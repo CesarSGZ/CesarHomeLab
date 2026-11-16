@@ -18,7 +18,7 @@ async function oldBodyWeight(env) {
   return row ? JSON.parse(row.payload).bodyWeight?.measurements || [] : [];
 }
 
-// Marialópoda's week, for the rivalry: only her summary leaves this function, never her rows.
+// María's week, for the rivalry: only her summary leaves this function, never her rows.
 // Her rows are also what Carlitos is fed with; they never leave this function.
 async function rivalRows(env) {
   try {
@@ -91,7 +91,7 @@ export async function onRequest({ request, env, data }) {
         .bind(DATASET, payload, new Date().toISOString()).run();
       return json({ ok: true });
     }
-    // The rivalry: the owner pastes Marialópoda's code once. It is checked against her Sheet before it is stored,
+    // The rivalry: the owner pastes María's code once. It is checked against her Sheet before it is stored,
     // and from then on only her summary is read with it, never shown back.
     if (action?.action === 'connect-rival') {
       const match = String(action.code || '').trim().match(CODE);
@@ -106,7 +106,7 @@ export async function onRequest({ request, env, data }) {
     if (action?.action === 'carlitos') {
       try { return json({ ok: true, carlitos: await carlitosAction(env, 'cesar', action.do) }); }
       catch (error) {
-        if (['bones', 'item', 'text', 'type', 'vale', 'vale_semana', 'fecha'].includes(error?.message)) return json({ ok: false, error: error.message }, { status: 400 });
+        if (['bones', 'item', 'text', 'type', 'vale', 'vale_semana', 'fecha', 'not_active'].includes(error?.message)) return json({ ok: false, error: error.message }, { status: 400 });
         throw error;
       }
     }
