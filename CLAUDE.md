@@ -88,3 +88,18 @@ Cuando César pida algo de Empleo («busca ofertas», «hazme la carta para…»
 5. Registrar una candidatura: `{"op":"app.put","app":{"company":"…","title":"…","date":"YYYY-MM-DD","time":"HH:MM","offer":"<id oferta>","channel":"Web empresa","cv":"CV-A","location":"madrid","daysPosted":2,"lang":"en","message":true}}`;
    cambiar de fase: `{"op":"app.put","app":{"id":"<id>","phase":"interview"}}` (fases en `PHASES`).
 6. Cuenta a César qué has cambiado. `node --test tests/empleo.test.mjs` cubre el modelo, el robot y la API.
+
+## DERIVA: el tower defense de Mission Control
+
+Sección `/control/#deriva`, visible para todas las cuentas (`deriva` y `deriva:play` en `accessForUser`). Modo historia,
+capítulo 1 («Lo que canta en el cristal»): 10 oleadas, jefes en la 5 (la Tejedora) y la 10 (el Heraldo). El modo arena está pendiente.
+
+- `control/deriva-model.js`: todo lo compartido entre juego, API y tests (mapa, ventanas, enemigos, torretas, drones,
+  investigación, oleadas, historia, logros y `normaliseSave`). Los cambios de contenido van aquí.
+- `control/deriva/engine.js` (motor, HUD, simulación) y `control/deriva/models.js` (modelos de vóxeles y animaciones). Three.js
+  de `control/vendor`, pintado a baja resolución (`px` 2–4) para que parezca pixel art. `control/deriva.js` lo carga solo al abrir
+  la sección. Si cambias el motor, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.
+  Solo se guarda entre oleadas; si se sale a mitad, se repite la oleada.
+- Probar sin desplegar: una página en `Claude\Temporal\deriva-dev\index.html` que monta `engine.js` con un guardado en localStorage
+  (servir `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
