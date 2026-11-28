@@ -64,8 +64,9 @@ export function accessForUser(user) {
   const configured = USER_ACCESS[normaliseUsername(user?.username)] || STANDARD_ACCESS;
   return {
     profile: configured.profile,
-    views: [...configured.views, ...(DOORS_VISIBLE ? ["doors"] : [])],
-    capabilities: [...configured.capabilities, "doors:play"],
+    // DERIVA, the tower defense, is for every account.
+    views: [...configured.views, "deriva", ...(DOORS_VISIBLE ? ["doors"] : [])],
+    capabilities: [...configured.capabilities, "doors:play", "deriva:play"],
   };
 }
 

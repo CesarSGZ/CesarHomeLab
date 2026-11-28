@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS deriva_saves (
+  user_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  state_json TEXT NOT NULL,
+  wave INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);

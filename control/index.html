@@ -16,7 +16,7 @@
   <title>Cesar HomeLab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Mono:wght@300;400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Mono:wght@300;400;500&family=Manrope:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="control.css?v=20261031thermal">
   <link rel="stylesheet" href="auth-overrides.css?v=20260728a">
   <link rel="stylesheet" href="refinement.css?v=20260909chat">
@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="mudanza.css?v=20261127a">
 <link rel="stylesheet" href="empleo.css?v=20261125c">
   <link rel="stylesheet" href="doors.css?v=20261031a">
+  <link rel="stylesheet" href="deriva.css?v=20261128a">
   <link rel="stylesheet" href="backtest.css?v=20261012n">
   <link rel="stylesheet" href="/theme.css?v=20261124where">
   <link rel="stylesheet" href="flight-control.css?v=20261014agent">
@@ -54,6 +55,7 @@
       <button class="nav-item" data-view="training"><span>05</span>Training</button>
       <button class="nav-item" data-view="finance"><span>06</span>Gastos</button>
       <button class="nav-item" data-view="doors"><span>07</span>Juego de las Puertas</button>
+      <button class="nav-item" data-view="deriva"><span>12</span>DERIVA · Juego</button>
       <button class="nav-item" data-view="backtest"><span>08</span>Backtest Lab</button>
     </nav>
     <div class="sidebar-foot"><span><i></i> Secure session</span><button id="sign-out" type="button">Sign out ↗</button></div>
@@ -73,6 +75,10 @@
       </div>
       <div class="status-strip"><span><i></i> SYSTEM READY</span><span id="access-summary">PERSONAL VIEW</span><span id="system-time">--:--:-- CET</span></div>
       <div class="dashboard-grid">
+        <article class="module module-wide doors-summary" data-requires-view="deriva" data-accent="cyan">
+          <header><span>DERIVA</span><small>TOWER DEFENSE / 12</small></header>
+          <div class="thermal-summary-body"><div class="doors-mini-mark" aria-hidden="true">✦</div><div><p>MODO HISTORIA / CAPÍTULO 1</p><strong>Despiertas solo en una estación a la deriva.</strong><small>Defiende el núcleo de los Vítreos, amplía la base y descubre qué pasó con tu escuadra. Tu progreso se guarda en tu cuenta.</small></div><button class="module-action" data-open="deriva">Jugar →</button></div>
+        </article>
         <article class="module module-wide doors-summary" data-requires-view="doors" data-accent="violet">
           <header><span>JUEGO DE LAS PUERTAS</span><small>PLAY TOGETHER / 07</small></header>
           <div class="thermal-summary-body"><div class="doors-mini-mark" aria-hidden="true">◇</div><div><p>ROLES SECRETOS / DECISIONES COMPARTIDAS</p><strong>Un arma. Una puerta. Ninguna garantía.</strong><small>Crea una sala y juega con otros usuarios del HomeLab. De 3 a 12 jugadores.</small></div><button class="module-action" data-open="doors">Entrar al juego →</button></div>
@@ -489,11 +495,15 @@
     <section class="view backtest-view" id="backtest" data-title="Backtest Lab" data-code="08" lang="es">
       <div id="backtest-app" aria-live="polite"><p class="eyebrow"><span></span> BACKTEST LAB</p><h2>Cargando el último backtest.</h2></div>
     </section>
+    <section class="view deriva-view" id="deriva" data-title="DERIVA" data-code="12" lang="es">
+      <div id="deriva-app"><p class="eyebrow"><span></span> DERIVA</p><h2>Despertando a VERA.</h2><p>Cargando la estación Lázaro…</p></div>
+    </section>
     <section class="view doors-view" id="doors" data-title="Juego de las Puertas" data-code="07" lang="es">
       <div id="doors-app"><p class="eyebrow"><span></span> JUEGO DE LAS PUERTAS</p><h2>Abriendo el portal.</h2><p>Conectando con las salas compartidas…</p></div>
     </section>
   </main>
   <script src="doors.js?v=20261031a"></script>
+  <script src="deriva.js?v=20261128a"></script>
   <script src="finance.js?v=20261112hora"></script>
   <script src="todo.js?v=20261124d"></script>
   <script src="mudanza.js?v=20261127a"></script>
@@ -503,7 +513,7 @@
   <script type="module" src="backtest.js?v=20261114a"></script>
   <script src="github-galaxy.js?v=20261125empleo"></script>
   <script src="thermal-deck.js?v=20261122final"></script>
-  <script src="control.js?v=20261125empleo"></script>
+  <script src="control.js?v=20261128deriva"></script>
   <script src="servercesar.js?v=20261020wake" defer></script>
   <script src="flight-control.js?v=20261014ar" defer></script>
   <script src="thermal-viewer.bundle.js?v=20261121cfd"></script>
