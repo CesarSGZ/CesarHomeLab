@@ -473,6 +473,7 @@ async function initialiseControl(){
   }
   applyAccess(session);
   if(allowedViews.has('doors'))window.DoorsGame?.initialise(csrfToken,session.user);
+  if(allowedViews.has('deriva'))window.DerivaGame?.initialise(csrfToken,session.user);
   showView(location.hash.slice(1)||'overview',false);
   if(hasCapability('github:read'))window.GitHubGalaxy?.initialise();
   if(hasCapability('training:read'))window.TrainingLab?.initialise(csrfToken);

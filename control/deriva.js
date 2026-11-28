@@ -1,0 +1,47 @@
+// DERIVA loader: the game (Three.js, ~1 MB with the engine) is only downloaded the first time the section opens.
+(() => {
+  const VERSION = '20261128a';
+  let game = null, loading = null, csrf = '', user = null, ready = false;
+  const root = () => document.getElementById('deriva-app');
+  const failure = async response => {
+    let body = {};
+    try { body = await response.json(); } catch {}
+    if (response.status === 401) location.assign('/control/login');
+    return Object.assign(new Error(body.error || 'No se pudo conectar.'), { status: response.status, version: body.version });
+  };
+  const api = {
+    async load() {
+      const response = await fetch('/control/api/deriva/save', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw await failure(response);
+      return response.json();
+    },
+    async store(save, version) {
+      const response = await fetch('/control/api/deriva/save', {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+        body: JSON.stringify({ version, save }),
+      });
+      if (!response.ok) throw await failure(response);
+      return response.json();
+    },
+  };
+  function open() {
+    if (!ready) return;
+    if (game) { game.setActive(true); return; }
+    if (loading) return;
+    loading = import(`./deriva/engine.js?v=${VERSION}`)
+      .then(module => { game = module.mount(root(), { api, user }); })
+      .catch(error => {
+        loading = null;
+        root().innerHTML = `<p class="eyebrow"><span></span> DERIVA</p><h2>No se pudo cargar el juego.</h2><p>${String(error.message || error).replace(/[<>&]/g, '')}</p>`;
+      });
+  }
+  window.addEventListener('homelab:view', event => { if (event.detail === 'deriva') open(); else game?.setActive(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game?.setActive(false); else if (document.getElementById('deriva')?.classList.contains('active')) game?.setActive(true); });
+  window.DerivaGame = {
+    initialise(token, sessionUser) {
+      csrf = token; user = sessionUser; ready = true;
+      if (document.getElementById('deriva')?.classList.contains('active')) open();
+    },
+  };
+})();
