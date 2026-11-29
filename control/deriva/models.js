@@ -174,8 +174,50 @@ function herald() {
   for (let i = 0; i < 5; i++) shape(b, OCTA, [0.12, 0.6 + i * 0.1, 0.12], (i - 2) * 0.3, -1.2 - (i % 2) * 0.3, 0, 0xff6fd8, 0xb0108c);
   g.userData.parts = p; return g;
 }
+function stalker() {
+  // Tall, thin, hunched. It owns its materials so it can fade in and out of sight.
+  const g = new THREE.Group(), b = pivot(g, 0, 0, 0), p = { b, mats: [], arms: [] };
+  const m = (color, em) => { const mm = new THREE.MeshLambertMaterial({ color, emissive: em || 0, flatShading: true, transparent: true, opacity: 1 }); p.mats.push(mm); return mm; };
+  const part = (parent, w, h, d, x, y, z, mm) => { const o = new THREE.Mesh(BOX, mm); o.scale.set(w, h, d); o.position.set(x, y, z); parent.add(o); return o; };
+  const skin = m(0x1a1424), bone = m(0x3a2f4a), glow = m(0xff3b3b, 0xff1010);
+  p.legL = pivot(b, -0.1, 0.55, 0); part(p.legL, 0.08, 0.6, 0.08, 0, -0.28, 0, skin);
+  p.legR = pivot(b, 0.1, 0.55, 0); part(p.legR, 0.08, 0.6, 0.08, 0, -0.28, 0, skin);
+  p.torso = pivot(b, 0, 0.55, 0);
+  part(p.torso, 0.26, 0.6, 0.16, 0, 0.3, 0.06, skin); part(p.torso, 0.3, 0.06, 0.18, 0, 0.5, 0.08, bone);
+  for (let i = 0; i < 4; i++) part(p.torso, 0.22, 0.03, 0.17, 0, 0.12 + i * 0.09, 0.08, bone);
+  p.head = pivot(p.torso, 0, 0.66, 0.16);
+  part(p.head, 0.2, 0.3, 0.2, 0, 0.08, 0.02, skin);
+  part(p.head, 0.03, 0.16, 0.02, 0, 0.1, 0.13, glow).userData.noFlash = true;
+  for (const side of [-1, 1]) {
+    const arm = pivot(p.torso, side * 0.18, 0.52, 0.06);
+    part(arm, 0.06, 0.5, 0.06, 0, -0.25, 0, skin);
+    const fore = pivot(arm, 0, -0.5, 0); part(fore, 0.05, 0.5, 0.05, 0, -0.25, 0.04, skin);
+    for (let k = 0; k < 3; k++) part(fore, 0.02, 0.18, 0.02, (k - 1) * 0.03, -0.56, 0.06, bone);
+    arm.userData.side = side; p.arms.push(arm);
+  }
+  p.torso.rotation.x = 0.35;
+  g.userData.parts = p; return g;
+}
+function drill() {
+  const g = new THREE.Group(), b = pivot(g, 0, 0.36, 0), p = { b, legs: [] };
+  box(b, 0.7, 0.42, 0.9, 0, 0, -0.1, 0x3d2a1c);
+  for (let i = 0; i < 3; i++) box(b, 0.76, 0.1, 0.22, 0, 0.24, -0.4 + i * 0.28, 0x7a5232);
+  box(b, 0.1, 0.1, 0.1, -0.2, 0.12, 0.38, 0xffb020, 0xff7a00).userData.noFlash = true;
+  box(b, 0.1, 0.1, 0.1, 0.2, 0.12, 0.38, 0xffb020, 0xff7a00).userData.noFlash = true;
+  p.bit = pivot(b, 0, 0, 0.4);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 6), mat(0xc9c2b8, 0x302010)); cone.rotation.x = Math.PI / 2; cone.position.z = 0.3; cone.castShadow = true; p.bit.add(cone);
+  for (let i = 0; i < 3; i++) box(p.bit, 0.04, 0.3, 0.04, Math.cos(i * 2.1) * 0.14, Math.sin(i * 2.1) * 0.14, 0.25, 0x8a8076).rotation.z = i * 2.1;
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const l = pivot(b, sx * 0.36, -0.12, 0.2 - i * 0.3); box(l, 0.3, 0.07, 0.07, sx * 0.14, -0.05, 0, 0x2a1c12).rotation.z = sx * -0.5; l.userData.ph = i * 2 + (sx > 0 ? 1 : 0); p.legs.push(l); }
+  g.userData.parts = p; return g;
+}
+export function eliteAura(g, radius) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.9, radius * 1.15, 16), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; g.add(ring);
+}
 export function enemy(type) {
   switch (type) {
+    case 'stalker': return stalker();
+    case 'drill': return drill();
     case 'moth': return moth();
     case 'brood': return moth(0.55, 0xff7ad6);
     case 'roller': return roller();
@@ -212,6 +254,16 @@ export function animateEnemy(g, type, t, e) {
     for (const l of p.legs) { const ph = t * speed + l.userData.phase; l.rotation.y = Math.sin(ph) * 0.3; l.rotation.x = Math.max(0, Math.cos(ph)) * 0.25; }
     p.b.position.y = 0.9 + Math.sin(t * speed * 2) * 0.04;
     p.b.rotation.x = e.attacking ? Math.sin(t * 8) * 0.08 : 0;
+  } else if (type === 'stalker') {
+    const s = Math.sin(t * 9 + e.seed * 4) * (e.attacking ? 0.2 : 0.6);
+    p.legL.rotation.x = s; p.legR.rotation.x = -s;
+    p.arms.forEach(a => { a.rotation.x = e.attacking ? -1.4 + Math.sin(t * 14 + a.userData.side) * 0.6 : -0.2 + Math.sin(t * 9 + a.userData.side * 2) * 0.3; });
+    p.head.rotation.z = Math.sin(t * 1.3 + e.seed * 9) * 0.25 + (Math.sin(t * 7.1) > 0.96 ? 0.6 : 0);
+    for (const mm of p.mats) mm.opacity = Math.max(0.04, e.vis);
+  } else if (type === 'drill') {
+    p.bit.rotation.z = t * (e.drilling ? 40 : 10);
+    p.legs.forEach(l => { l.rotation.y = Math.sin(t * 12 + l.userData.ph) * 0.4; });
+    p.b.position.y = 0.36 + (e.drilling ? Math.sin(t * 50) * 0.02 : 0);
   } else if (type === 'herald') {
     p.ring.rotation.y = t * 0.8; p.core.rotation.y = -t * 0.4;
     p.shards.forEach((s, i) => { s.rotation.y = t * 2 + i; s.position.y = Math.sin(t * 2 + i) * 0.3; });
@@ -227,7 +279,7 @@ function base(g, color = 0x3a4452) {
 }
 function pips(g, n) {
   const p = new THREE.Group();
-  for (let i = 0; i < 3; i++) { const m = box(p, 0.08, 0.05, 0.08, -0.14 + i * 0.14, 0.18, 0.44, 0x55f0ff, 0x2fb8d8); m.visible = i < n; m.userData.noFlash = true; }
+  for (let i = 0; i < 6; i++) { const m = box(p, 0.07, 0.05, 0.07, -0.25 + i * 0.1, 0.18, 0.44, 0x55f0ff, 0x2fb8d8); m.visible = i < n; m.userData.noFlash = true; }
   g.add(p); return p;
 }
 export function structure(type, level = 1) {
@@ -249,6 +301,18 @@ export function structure(type, level = 1) {
     p.orb = shape(p.head, ICO, 0.17, 0, 0, 0, 0xd9ccff, 0x9a7aff); p.orb.userData.noFlash = true;
     p.sparks = pivot(p.head, 0, 0, 0);
     for (let i = 0; i < 3; i++) { const a = i * 2.1; box(p.sparks, 0.05, 0.05, 0.05, Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28, 0xffffff, 0xc0b0ff).userData.noFlash = true; }
+  } else if (type === 'flame') {
+    base(g, 0x4a3a30);
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 8), mat(0xb0402a)); tank.position.set(-0.16, 0.4, -0.14); tank.castShadow = true; g.add(tank);
+    p.head = pivot(g, 0, 0.5, 0);
+    box(p.head, 0.34, 0.24, 0.4, 0, 0, 0, 0x6b5a4a); box(p.head, 0.12, 0.12, 0.42, 0, 0.02, 0.36, 0x262c36);
+    p.pilot = box(p.head, 0.08, 0.08, 0.05, 0, 0.02, 0.58, 0x6ab0ff, 0x2a70ff); p.pilot.userData.noFlash = true;
+  } else if (type === 'mortar') {
+    base(g, 0x3a4048); box(g, 0.5, 0.2, 0.5, 0, 0.26, 0, 0x55606e);
+    p.head = pivot(g, 0, 0.4, 0);
+    const barrel = pivot(p.head, 0, 0.05, 0); barrel.rotation.x = -0.75;
+    box(barrel, 0.22, 0.22, 0.62, 0, 0, 0.22, 0x2b3038); box(barrel, 0.26, 0.26, 0.08, 0, 0, 0.52, 0x8a96a6);
+    box(p.head, 0.1, 0.2, 0.1, -0.2, 0, -0.1, 0xf2c14e, 0x3a2a00);
   } else if (type === 'cryo') {
     base(g, 0x34465a);
     box(g, 0.24, 0.36, 0.24, 0, 0.34, 0, 0x6c8aa6);
@@ -266,6 +330,7 @@ export function animateStructure(g, type, t, s) {
   const p = g.userData.parts;
   if (type === 'arc') { p.sparks.rotation.y = t * 4; p.orb.scale.setScalar(0.17 + Math.sin(t * 9) * 0.02 + (s.fired > 0 ? 0.06 : 0)); }
   if (type === 'cryo') p.core.scale.y = 1 + Math.sin(t * 5) * 0.2;
+  if (type === 'flame') p.pilot.scale.setScalar(1 + Math.sin(t * 20) * 0.3);
   if (p.head && type === 'pulse') p.head.position.z = s.fired > 0 ? -0.05 : 0;
 }
 
@@ -363,3 +428,79 @@ export function windowPane(nx) {
 }
 export const ALARM_ON = mat(0xff4040, 0xff2020);
 export const ALARM_OFF = mat(0x501010, 0);
+
+// ---------- Robots ----------
+export function robot(type) {
+  const g = new THREE.Group(), b = pivot(g, 0, 0, 0), p = { b, wheels: [] };
+  if (type === 'mechanic') {
+    box(b, 0.42, 0.14, 0.5, 0, 0.14, 0, 0x2b3038);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = pivot(b, sx * 0.24, 0.1, sz * 0.18); box(w, 0.08, 0.18, 0.18, 0, 0, 0, 0x1a1e24); p.wheels.push(w); }
+    p.body = pivot(b, 0, 0.22, 0);
+    box(p.body, 0.36, 0.28, 0.36, 0, 0.14, 0, 0xd8c24a); box(p.body, 0.3, 0.04, 0.3, 0, 0.3, 0, 0x2b3038);
+    box(p.body, 0.14, 0.08, 0.04, 0, 0.2, 0.19, 0x6dff9c, 0x20c050).userData.noFlash = true;
+    p.arm = pivot(p.body, 0.16, 0.26, 0.1); box(p.arm, 0.06, 0.06, 0.34, 0, 0, 0.16, 0x8796a8);
+    p.tool = box(p.arm, 0.08, 0.08, 0.08, 0, 0, 0.34, 0x6dff9c, 0x30ff80); p.tool.userData.noFlash = true;
+  } else {
+    const big = type === 'bastion', k = big ? 1.5 : 1;
+    p.legL = pivot(b, -0.13 * k, 0.32 * k, 0); box(p.legL, 0.12 * k, 0.32 * k, 0.16 * k, 0, -0.16 * k, 0, 0x3b4452);
+    p.legR = pivot(b, 0.13 * k, 0.32 * k, 0); box(p.legR, 0.12 * k, 0.32 * k, 0.16 * k, 0, -0.16 * k, 0, 0x3b4452);
+    p.body = pivot(b, 0, 0.32 * k, 0); p.baseY = 0.32 * k;
+    box(p.body, 0.44 * k, 0.3 * k, 0.34 * k, 0, 0.16 * k, 0, big ? 0x7a6a52 : 0x5d7a8c);
+    box(p.body, 0.3 * k, 0.06 * k, 0.04, 0, 0.2 * k, 0.18 * k, big ? 0xff9a3c : 0x55f0ff, big ? 0xb04000 : 0x2fb8d8).userData.noFlash = true;
+    box(p.body, 0.5 * k, 0.08 * k, 0.3 * k, 0, 0.33 * k, 0, 0x2b3038);
+    if (big) { box(p.body, 0.1, 0.5, 0.56, -0.42, 0.14, 0.04, 0x9aa6b4); box(p.body, 0.1, 0.5, 0.56, 0.42, 0.14, 0.04, 0x9aa6b4); p.arm = pivot(p.body, 0, 0.2, 0.3); box(p.arm, 0.24, 0.24, 0.24, 0, 0, 0.1, 0x55606e); }
+    else { p.arm = pivot(p.body, 0.22, 0.2, 0.1); box(p.arm, 0.08, 0.1, 0.36, 0, 0, 0.12, 0x262c36); p.muzzle = box(p.arm, 0.12, 0.12, 0.12, 0, 0, 0.34, 0xfff2b0, 0xffd060); p.muzzle.visible = false; p.muzzle.userData.noFlash = true; }
+  }
+  p.sel = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xf2c14e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+  p.sel.rotation.x = -Math.PI / 2; p.sel.position.y = 0.04; p.sel.visible = false; p.sel.userData.noFlash = true; g.add(p.sel);
+  g.userData.parts = p; return g;
+}
+export function animateRobot(g, type, t, r) {
+  const p = g.userData.parts, s = r.moving ? Math.sin(t * 12 + r.seed * 5) : 0;
+  if (type === 'mechanic') { p.wheels.forEach(w => { if (r.moving) w.rotation.x += 0.3; }); p.arm.rotation.x = r.working ? Math.sin(t * 16) * 0.4 : -0.1; p.tool.visible = !r.working || Math.sin(t * 30) > 0; }
+  else {
+    p.legL.rotation.x = s * 0.6; p.legR.rotation.x = -s * 0.6; p.body.position.y = p.baseY + Math.abs(s) * 0.03;
+    if (type === 'bastion') p.arm.position.z = r.attacking ? 0.3 + Math.abs(Math.sin(t * 10)) * 0.2 : 0.3;
+  }
+  if (p.muzzle) p.muzzle.visible = r.muzzleT > 0;
+  p.sel.visible = Boolean(r.selected);
+}
+
+// ---------- Hatches, holes, scaffolding ----------
+export function hatch(width, nx) {
+  const g = new THREE.Group(), p = { panels: [] }, along = nx !== 0 ? 'z' : 'x';
+  const put = (w, h, d, a, y, color, em = 0) => { const [sx, sz] = along === 'x' ? [w, d] : [d, w]; const [px, pz] = along === 'x' ? [a, 0] : [0, a]; return box(g, sx, h, sz, px, y, pz, color, em); };
+  const half = width / 2;
+  put(0.24, 1.15, 1.1, -half - 0.02, 0.57, 0x5d6b80); put(0.24, 1.15, 1.1, half + 0.02, 0.57, 0x5d6b80);
+  put(width + 0.3, 0.18, 1.1, 0, 1.12, 0x3b4556);
+  p.light = put(0.5, 0.08, 1.14, 0, 1.24, 0x501010); p.light.userData.noFlash = true;
+  for (const side of [-1, 1]) {
+    const panel = new THREE.Group(); g.add(panel);
+    const w = half - 0.08, cx = side * (w / 2 + 0.04);
+    const [sx, sz] = along === 'x' ? [w, 0.3] : [0.3, w], [px, pz] = along === 'x' ? [cx, 0] : [0, cx];
+    box(panel, sx, 0.98, sz, px, 0.52, pz, 0x6a7484);
+    for (let i = 0; i < 3; i++) { const [a, c] = along === 'x' ? [w * 0.9, 0.32] : [0.32, w * 0.9]; box(panel, a, 0.08, c, px, 0.2 + i * 0.3, pz, i % 2 ? 0xf2c14e : 0x1c2028, i % 2 ? 0x3a2a00 : 0); }
+    panel.userData.side = side; p.panels.push(panel);
+  }
+  g.userData.parts = p; g.userData.along = along; return g;
+}
+export function setHatchState(g, hpFrac, broken, t) {
+  const p = g.userData.parts, along = g.userData.along;
+  p.panels.forEach(panel => {
+    panel.visible = !broken;
+    panel.rotation[along === 'x' ? 'z' : 'x'] = panel.userData.side * (1 - hpFrac) * 0.25 + (hpFrac < 0.3 ? Math.sin(t * 30) * 0.02 : 0);
+  });
+}
+export function hole() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 7; i++) box(g, 0.2 + Math.random() * 0.3, 0.1 + Math.random() * 0.5, 0.2 + Math.random() * 0.3, (Math.random() - 0.5) * 0.8, Math.random() * 0.4, (Math.random() - 0.5) * 0.8, i % 3 ? 0x3a4456 : 0xff7a2a, i % 3 ? 0 : 0xb04000).rotation.y = Math.random() * 3;
+  box(g, 0.9, 0.06, 0.9, 0, 0.02, 0, 0x08060a);
+  return g;
+}
+export function scaffold() {
+  const g = new THREE.Group(), c = 0xf2c14e;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.05, 1.0, 0.05, sx * 0.42, 0.5, sz * 0.42, c, 0x3a2a00);
+  for (const y of [0.1, 1.0]) { box(g, 0.9, 0.05, 0.05, 0, y, 0.42, c, 0x3a2a00); box(g, 0.9, 0.05, 0.05, 0, y, -0.42, c, 0x3a2a00); box(g, 0.05, 0.05, 0.9, 0.42, y, 0, c, 0x3a2a00); box(g, 0.05, 0.05, 0.9, -0.42, y, 0, c, 0x3a2a00); }
+  g.traverse(o => { if (o.isMesh) o.userData.noFlash = true; });
+  return g;
+}
