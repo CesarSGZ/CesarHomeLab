@@ -91,15 +91,20 @@ Cuando César pida algo de Empleo («busca ofertas», «hazme la carta para…»
 
 ## DERIVA: el tower defense de Mission Control
 
-Sección `/control/#deriva`, visible para todas las cuentas (`deriva` y `deriva:play` en `accessForUser`). Modo historia,
-capítulo 1 («Lo que canta en el cristal»): 10 oleadas, jefes en la 5 (la Tejedora) y la 10 (el Heraldo). El modo arena está pendiente.
+Sección `/control/#deriva`, visible para todas las cuentas (`deriva` y `deriva:play` en `accessForUser`). Modo infinito de
+terror: oleadas sin fin que se guardan al superarlas, jefes cada 5 (la Tejedora y el Heraldo; desde la 20, los dos), élites desde la 10.
+Si cae el reactor: repetir la oleada (copia de antes de empezarla) o empezar de cero (se quedan logros, récord y estadísticas).
 
-- `control/deriva-model.js`: todo lo compartido entre juego, API y tests (mapa, ventanas, enemigos, torretas, drones,
-  investigación, oleadas, historia, logros y `normaliseSave`). Los cambios de contenido van aquí.
-- `control/deriva/engine.js` (motor, HUD, simulación) y `control/deriva/models.js` (modelos de vóxeles y animaciones). Three.js
-  de `control/vendor`, pintado a baja resolución (`px` 2–4) para que parezca pixel art. `control/deriva.js` lo carga solo al abrir
-  la sección. Si cambias el motor, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- `control/deriva-model.js`: todo lo compartido entre juego, API y tests: mapa (hangar amplio, conducto estrecho y módulos
+  taller, laboratorio y refinería), compuertas (`HATCHES`), enemigos, torretas con energía, robots, investigación por niveles,
+  generador de oleadas (`waveSchedule`), logros, frases de VERA/radio y `normaliseSave`. Los cambios de contenido o equilibrio van aquí.
+- `control/deriva/engine.js` (motor, HUD, simulación), `models.js` (vóxeles y animaciones) y `audio.js` (música y efectos generados
+  con Web Audio, sin ficheros). Three.js de `control/vendor`, a baja resolución (`px` 2–4). `control/deriva.js` lo carga al abrir la
+  sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- Reglas que pidió César: el marine dispara solo; nada se repara solo (compuertas, agujeros, torretas, módulos y reactor se pagan o
+  los arreglan los mecánicos, que van a lo más cercano al jugador); vender devuelve todo lo invertido salvo lo roto; mover es gratis;
+  las torretas gastan energía del reactor y tardan en construirse; Esc cierra menús antes que la pantalla completa.
 - Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.
-  Solo se guarda entre oleadas; si se sale a mitad, se repite la oleada.
-- Probar sin desplegar: una página en `Claude\Temporal\deriva-dev\index.html` que monta `engine.js` con un guardado en localStorage
-  (servir `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
+  Solo se guarda entre oleadas. Las partidas de la versión 1 (modo historia) empiezan de cero conservando logros y estadísticas.
+- Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
+  `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
