@@ -339,3 +339,13 @@ test('the record carries a new run: huge momentum early, gone near the record, a
   assert.deepEqual(M.startWaves(300), [0, 70, 150, 210]); assert.deepEqual(M.startWaves(8), [0]);
   const kit = M.startKit(70); assert.ok(kit.scrap > 1e5 && kit.shards > 100);
 });
+
+test('a wave can be retried once; the attempt count and a lost run survive saving', () => {
+  const s = M.newSave(); s.wave = 40; s.tries = { wave: 41, count: 1 };
+  assert.deepEqual(M.normaliseSave(s).tries, { wave: 41, count: 1 });
+  assert.equal(M.normaliseSave({ ...s, tries: { wave: 12, count: 2 } }).tries, undefined, 'tries of another wave are dropped');
+  assert.equal(M.normaliseSave({ ...s, tries: { wave: 41, count: 99 } }).tries.count, M.MAX_TRIES);
+  assert.equal(M.normaliseSave({ ...s, lost: true }).lost, true);
+  assert.equal(M.normaliseSave({ ...s, lost: 'yes' }).lost, undefined);
+  assert.ok(M.coreRepairCost(s, 0) < M.waveReward(41, s).scrap * 2, 'repairing the reactor costs less than two wave rewards');
+});
