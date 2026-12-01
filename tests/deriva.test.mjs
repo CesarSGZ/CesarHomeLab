@@ -326,3 +326,16 @@ test('turret and robot records and robot names survive saving', () => {
   const again = M.normaliseSave(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(again.structures, s.structures); assert.deepEqual(again.robots, s.robots);
 });
+
+test('the record carries a new run: huge momentum early, gone near the record, and a head start', () => {
+  const s = M.newSave(); s.best = 300;
+  s.wave = 0; const early = M.momentum(s); assert.ok(early.dmg > 1e6 && early.loot > 1e4, 'early waves are a walk');
+  s.wave = 200; assert.ok(M.momentum(s).dmg > 10);
+  s.wave = 290; assert.equal(M.momentum(s).dmg, 1, 'near the record it is a real fight again');
+  s.wave = 400; assert.equal(M.momentum(s).dmg, 1);
+  s.wave = 0; s.mission = 'vega'; assert.equal(M.momentum(s).dmg, 1, 'missions are not affected'); delete s.mission;
+  const fresh = M.newSave(); assert.equal(M.momentum(fresh).dmg, 1);
+  s.wave = 50; assert.ok(M.structureStats('pulse', 1, {}, s).dmg > M.structureStats('pulse', 1, {}, { ...s, best: 0 }).dmg * 100);
+  assert.deepEqual(M.startWaves(300), [0, 70, 150, 210]); assert.deepEqual(M.startWaves(8), [0]);
+  const kit = M.startKit(70); assert.ok(kit.scrap > 1e5 && kit.shards > 100);
+});

@@ -126,6 +126,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   `wdmg` de la última oleada, guardados en la partida), quién rinde más y menos y mejoras en masa (`massUpgrade`). Los robots se
   pueden renombrar (`cleanName`) y cambian de aspecto con nivel y especialidad (`robotLook`).
 - **Reliquias**: una cada 10 oleadas del récord, para siempre (`RELICS`, `relicAt`, `relicK`); bonos pequeños que se acumulan.
+- **Ímpetu del récord** (legado): por debajo del récord todo lo del jugador pega, aguanta y gana mucho más (`momentum`), enorme al
+  empezar y nulo entre el 80 y el 95 % del récord. Una partida nueva puede empezar más adelante (`startWaves`, hasta el 70 % del
+  récord) con la chatarra y esquirlas de lo saltado (`startKit`, sin recuerdos).
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). El servidor lo dice en `GET /save` (`god: true`);
   usarlo marca `stats.god` y la partida sale con ⚡ en el ranking. **Ranking**: `GET /control/api/deriva/ranking` (solo números de juego).
 - Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.

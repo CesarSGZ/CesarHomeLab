@@ -349,6 +349,28 @@ export const PERKS = Object.freeze({
   arsenal: { name: 'Arsenal', max: 1, text: 'Empiezas con lanzallamas, arco y crio investigados.' },
   contactos: { name: 'Contactos en la flota', max: 20, text: '+2 de favor al empezar y +5 % de favor ganado, por nivel.' },
 });
+// ---------- Record momentum (part of the legacy) ----------
+// Your record carries you: below it, everything you own hits, lasts and earns far more, so getting back is quick.
+// It is huge at the start of a new run and fades out between 80 % and 95 % of the record, where the real fight starts again.
+const NO_MOMENTUM = Object.freeze({ dmg: 1, hp: 1, loot: 1, f: 0 });
+let momentumMemo = { key: '', value: NO_MOMENTUM };
+export function momentum(save) {
+  const best = save?.best || 0, n = (save?.wave || 0) + 1;
+  if (!save || save.mission || best < 10 || n >= best) return NO_MOMENTUM;
+  const key = `${best}:${n}`; if (momentumMemo.key === key) return momentumMemo.value;
+  const f = Math.max(0, Math.min(1, (best * 0.95 - n) / (best * 0.15)));
+  const ratio = hpScale(best) / hpScale(n), loot = lootScale(best) / lootScale(n);
+  const value = f ? { dmg: Math.pow(ratio, 0.7 * f), hp: Math.pow(ratio, 0.5 * f), loot: Math.pow(loot, 0.6 * f), f } : NO_MOMENTUM;
+  momentumMemo = { key, value }; return value;
+}
+// Where a new run can start: from scratch, or further ahead the higher your record (never past 70 % of it).
+export const startWaves = best => [...new Set([0, ...[0.25, 0.5, 0.7].map(k => Math.floor((best * k) / 10) * 10).filter(w => w >= 10)])];
+// What you get for the waves you skip: enough scrap and shards to rebuild fast (no memories: those are earned by playing).
+export function startKit(wave, perks = {}) {
+  const probe = newSave(perks); let scrap = 0, shards = 0;
+  for (let i = 1; i <= wave; i++) { probe.wave = i - 1; const r = waveReward(i, probe); scrap += r.scrap * 4; shards += r.shards * 2; }
+  return { scrap: Math.round(scrap), shards: Math.round(shards) };
+}
 export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.4, level));
 export const memoryFor = n => 1 + Math.floor(n / 5);
 
@@ -566,8 +588,8 @@ export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
-  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp')),
-    dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg'),
+  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp),
+    dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
     range: (s.range || 0) * (type === 'lamp' ? 1 + 0.2 * (research.optica || 0) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0 };
 }
@@ -575,24 +597,24 @@ export function robotStats(type, research = {}, save = null, lvl = 1, spec = nul
   const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, w = save ? Math.pow(1.05, save.wave) : 1;
   const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
   return { ...r, spec: sp, lvl: Math.max(1, lvl),
-    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w * Math.pow(1.3, L) * (sp.hp || 1) * relicK(save, 'robot')),
-    dmg: (r.dmg || 0) * k * g * w * Math.pow(1.35, L) * (sp.dmg || 1) * relicK(save, 'robot'), heal: (r.heal || 0) * k * w * Math.pow(1.35, L) * (sp.heal || 1),
+    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w * Math.pow(1.3, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp),
+    dmg: (r.dmg || 0) * k * g * w * Math.pow(1.35, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg, heal: (r.heal || 0) * k * w * Math.pow(1.35, L) * (sp.heal || 1) * momentum(save).hp,
     rate: (r.rate || 0) * (1 + 0.04 * L) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
 export function allyStats(save, wave) {
   const k = Math.pow(MULT.aliados, save.research.aliados || 0) * Math.pow(1.06, wave);
-  const rk = relicK(save, 'ally');
-  return { ...ALLY, hp: ALLY.hp * k * rk, dmg: ALLY.dmg * k * globalDamage(save) * rk, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
+  const rk = relicK(save, 'ally'), mo = momentum(save);
+  return { ...ALLY, hp: ALLY.hp * k * rk * mo.hp, dmg: ALLY.dmg * k * globalDamage(save) * rk * mo.dmg, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
-export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player');
+export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg;
 export const robotCap = save => 2 * moduleLevel(save, 'taller');
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
 export const robotMaxLevel = tallerLvl => 3 + 2 * tallerLvl;
 export const powerCap = save => 8 + 4 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
-export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save) * relicK(save, 'core'));
+export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save) * relicK(save, 'core') * momentum(save).hp);
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
 export const coreRepairCost = (save, hpFrac) => Math.ceil(300 * lootScale(save.wave + 1) * (1 - hpFrac));
@@ -605,11 +627,11 @@ export const dmgScale = n => Math.pow(1.05, n - 1);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
-export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * (1 + 0.06 * P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap')));
+export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * (1 + 0.06 * P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
 export const killShards = (type, wave, elite = false) => { const d = ENEMIES[type]; const base = (d.shard || 0) + (elite ? 1 : 0); return base ? base * shardScale(wave) : 0; };
 export const waveReward = (n, save) => ({
-  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * (1 + 0.06 * P(save, 'chatarrero'))),
-  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4) * relicK(save, 'shards')),
+  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * (1 + 0.06 * P(save, 'chatarrero')) * momentum(save).loot),
+  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4) * relicK(save, 'shards') * momentum(save).loot),
   memory: memoryFor(n),
 });
 // How far ahead the game shows what is coming: a little at first, more as you go (wave 25 sees the radio at 100).
