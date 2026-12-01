@@ -30,6 +30,7 @@ function shape(parent, geo, s, x, y, z, color, emissive = 0, opacity = 1) {
 }
 function pivot(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
 // Animate a part's size relative to the size it was built with (setting an absolute scale turns a small box into a 1x1 cube).
+const clamp01 = v => Math.max(0, Math.min(1, v));
 function rel(o, kx, ky = kx, kz = kx) { const b = o.userData.s0 || (o.userData.s0 = o.scale.clone()); o.scale.set(b.x * kx, b.y * ky, b.z * kz); }
 
 // ---------- Baking: merge the static boxes of every moving part into one mesh with vertex colours ----------
@@ -659,7 +660,7 @@ export function animateStructure(g, type, t, s) {
   if (type === 'arc') { p.sparks.rotation.y = t * 4; p.orb.scale.setScalar(0.17 + Math.sin(t * 9) * 0.02 + (s.fired > 0 ? 0.06 : 0)); }
   if (type === 'cryo') rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1);
   if (type === 'flame') rel(p.pilot, 1 + Math.sin(t * 20) * 0.3);
-  if (type === 'rail') rel(p.charge, 0.6 + (1 - Math.min(1, s.cool * 2.5)) * 0.8);
+  if (type === 'rail') rel(p.charge, 0.6 + (1 - clamp01(s.cool * 2.5)) * 0.8);
   if (type === 'shield') { p.core.rotation.y = t * 2; p.dome.rotation.y = t * 0.2; }
   if (type === 'singularity') { p.ring.rotation.x = t * 3; p.ring.rotation.y = t * 2; p.core.scale.setScalar(0.28 + Math.sin(t * 6) * 0.04); }
   if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.05);
@@ -807,6 +808,36 @@ export function robot(type) {
   p.sel = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xf2c14e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
   p.sel.rotation.x = -Math.PI / 2; p.sel.position.y = 0.04; p.sel.visible = false; p.sel.userData.noFlash = true; g.add(p.sel);
   g.userData.parts = p; return g;
+}
+// Upgrades show on the robot: it grows a little, gains antennas and armour with levels, and each speciality has its own kit.
+const SPEC_COLOR = { asalto: 0xff4a4a, pesado: 0xff9a3c, perforante: 0x55c8ff, rafaga: 0xf2c14e, muralla: 0x9aa6b4, trituradora: 0xff6a2a, avispero: 0xf2c14e, helado: 0xaee9ff, coloso: 0xd0a060, tormenta: 0xc98bff, veloz: 0x55c8ff, soldador: 0xff8a2a };
+export function robotLook(g, type, lvl = 1, spec = null) {
+  const p = g.userData.parts; if (!p) return;
+  if (p.look) { p.look.parent?.remove(p.look); p.look = null; }
+  g.scale.setScalar(1 + Math.min(0.3, 0.03 * (lvl - 1)));
+  const k = type === 'halcon' ? 3.1 : type === 'titan' ? 2.6 : type === 'bastion' ? 1.5 : type === 'sniper' ? 1.1 : 1;
+  const host = p.body || p.hub || p.b, look = new THREE.Group(); host.add(look); p.look = look;
+  const legged = !['mechanic', 'swarm', 'aegis'].includes(type), top = type === 'mechanic' ? 0.32 : legged ? 0.37 * k : 0.12, half = type === 'mechanic' ? 0.18 : legged ? 0.22 * k : 0.12;
+  const accent = spec ? SPEC_COLOR[spec] || 0xf2c14e : lvl >= 10 ? 0xff6fd8 : 0x55f0ff;
+  if (lvl >= 3) { box(look, 0.03, 0.26, 0.03, -half * 0.7, top + 0.13, -half * 0.5, 0x8796a8); box(look, 0.06, 0.06, 0.06, -half * 0.7, top + 0.27, -half * 0.5, accent, accent).userData.noFlash = true; }
+  if (lvl >= 6) for (const sx of [-1, 1]) box(look, 0.1 * Math.max(1, k * 0.8), 0.1 * Math.max(1, k * 0.8), half * 1.3, sx * (half + 0.04), top - 0.06, 0, 0x55606e);
+  if (lvl >= 10) for (let i = -1; i <= 1; i++) box(look, 0.05, 0.12 + (i ? 0 : 0.06), 0.05, i * half * 0.45, top + 0.08, half * 0.6, 0xff6fd8, 0xff2fa0).userData.noFlash = true;
+  if (spec) box(look, half * 2.05, 0.05, half * 1.6, 0, top - 0.02, 0, accent, 0x101010);
+  const z = half + 0.05;
+  switch (spec) {
+    case 'asalto': for (const sx of [-1, 1]) box(look, 0.06, 0.06, 0.4, sx * 0.08, top - 0.12, z + 0.15, 0x262c36); break;
+    case 'pesado': box(look, 0.2, 0.2, 0.2, half + 0.1, top - 0.1, 0, 0x3b4452); box(look, 0.12, 0.12, 0.5, 0.06, top - 0.12, z + 0.2, 0x262c36); break;
+    case 'perforante': box(look, 0.05, 0.05, 0.6, 0.2 * k, top - 0.1, z + 0.6, 0x55c8ff, 0x2a8fd0); box(look, 0.08, 0.08, 0.16, 0.2 * k, top + 0.02, z, 0x55c8ff, 0x2a8fd0); break;
+    case 'rafaga': for (let i = -1; i <= 1; i++) box(look, 0.04, 0.04, 0.5, 0.2 * k + i * 0.06, top - 0.1, z + 0.35, 0xf2c14e, 0x6a4a00); break;
+    case 'muralla': box(look, half * 2.4, 0.9 * k * 0.5, 0.08, 0, top * 0.5, z + 0.12, 0x9aa6b4); box(look, half * 2, 0.05, 0.09, 0, top * 0.5, z + 0.13, 0xf2c14e, 0x3a2a00); break;
+    case 'trituradora': for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(look, 0.06, 0.06, 0.14, sx * half * 0.8, top - 0.25 + i * 0.1, z + 0.1, 0xff6a2a, 0xb04000); break;
+    case 'avispero': { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 4, 16), mat(0xf2c14e, 0x6a4a00)); ring.rotation.x = Math.PI / 2; look.add(ring); break; }
+    case 'helado': for (let i = 0; i < 4; i++) { const c = box(look, 0.07, 0.2, 0.07, Math.cos(i * 1.57) * 0.18, 0.1, Math.sin(i * 1.57) * 0.18, 0xaee9ff, 0x55c8ff); c.rotation.z = 0.4; c.userData.noFlash = true; } break;
+    case 'coloso': for (const sx of [-1, 1]) box(look, 0.3, 0.5, 0.3, sx * half * 0.9, top + 0.25, -0.1, 0x7a6a52); break;
+    case 'tormenta': for (const sx of [-1, 1]) { box(look, 0.05, 0.6, 0.05, sx * half * 0.6, top + 0.3, -0.2, 0x3b4452); box(look, 0.12, 0.12, 0.12, sx * half * 0.6, top + 0.62, -0.2, 0xc98bff, 0x8a40ff).userData.noFlash = true; } break;
+    case 'veloz': box(look, 0.46, 0.04, 0.12, 0, top + 0.08, -half - 0.06, 0x55c8ff, 0x1a5080); for (const sx of [-1, 1]) box(look, 0.08, 0.08, 0.12, sx * 0.12, top - 0.18, -half - 0.08, 0xff8a2a, 0xff5000).userData.noFlash = true; break;
+    case 'soldador': box(look, 0.16, 0.3, 0.16, 0, top + 0.05, -half - 0.08, 0x8a3a2a); box(look, 0.22, 0.14, 0.06, 0, top - 0.08, half + 0.03, 0x2b3038); box(look, 0.18, 0.04, 0.02, 0, top - 0.06, half + 0.07, 0xff8a2a, 0xff5000).userData.noFlash = true; break;
+  }
 }
 export function animateRobot(g, type, t, r) {
   const p = g.userData.parts, s = r.moving ? Math.sin(t * 12 + r.seed * 5) : 0;
