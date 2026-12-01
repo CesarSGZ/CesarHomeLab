@@ -637,9 +637,22 @@ export function structure(type, level = 1) {
   if (!['wall', 'lamp', 'mine'].includes(type)) p.pips = pips(g, level);
   g.userData.parts = p; return g;
 }
-export function setLevel(g, level) { g.userData.parts.pips?.children.forEach((m, i) => { m.visible = i < level; }); }
+// Turrets evolve: pips show levels 1-10, and from level 10, 25 and 50 they get a glowing tier ring under the base.
+const TIERS = [[50, 0xff6fd8], [25, 0x55f0ff], [10, 0xf2c14e]];
+export function setLevel(g, level) {
+  const p = g.userData.parts;
+  p.pips?.children.forEach((m, i) => { m.visible = i < Math.min(level, 10); });
+  const tier = TIERS.find(([lv]) => level >= lv);
+  if (p.tier) { g.remove(p.tier); p.tier = null; }
+  if (tier) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 4, 24), new THREE.MeshBasicMaterial({ color: tier[1] }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; ring.userData.keep = true; g.add(ring); p.tier = ring;
+    if (level >= 25) { const glow = lightPool(tier[1], 0.9, 0.5); glow.position.y = 0.03; ring.add(glow); glow.rotation.x = 0; }
+  }
+}
 export function animateStructure(g, type, t, s) {
   const p = g.userData.parts;
+  if (p.tier) { p.tier.rotation.z = t * 1.5; p.tier.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
   if (type === 'arc') { p.sparks.rotation.y = t * 4; p.orb.scale.setScalar(0.17 + Math.sin(t * 9) * 0.02 + (s.fired > 0 ? 0.06 : 0)); }
   if (type === 'cryo') p.core.scale.y = 1 + Math.sin(t * 5) * 0.2;
   if (type === 'flame') p.pilot.scale.setScalar(1 + Math.sin(t * 20) * 0.3);
