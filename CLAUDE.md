@@ -131,6 +131,12 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Intentos**: cada oleada se juega como mucho dos veces (`MAX_TRIES`, `save.tries` cuenta al empezar, así recargar no da
   intentos gratis). Perderla la segunda vez marca `save.lost` y solo queda empezar de nuevo (con el ímpetu del récord).
   Esc solo cierra menús, todos a la vez; nunca sale de pantalla completa (bloqueo de teclado en Chrome/Edge).
+- **Contraataques**: Cazarrobots (`robothunter`, triple daño a robots y marines), Zapador (`sapper`, revienta torretas) y Lancero
+  (`lancer`, dispara más lejos que una torreta básica). Desde la 35/45 parte de cada oleada es `turretproof`/`botproof` (20 % del
+  daño de torretas/robots): no se gana con una sola cosa. Vida ×2 desde la 30 (`hpScale`), más daño y +25 % de enemigos.
+- **Meteoritos y portales**: desde la 30, cada 5 oleadas cae un meteorito en un pasillo (`CORRIDORS`, `meteorsFor`): escombros
+  (`save.rubble`) que bloquean al jugador, robots y marines pero no a los Vítreos, hasta despejarlos (`rubbleCost`). Los portales
+  (`portal`, por parejas en orden de construcción) los usan el jugador, los robots y los marines (BFS con aristas de portal).
 - **Reliquias**: una cada 10 oleadas del récord, para siempre (`RELICS`, `relicAt`, `relicK`); bonos pequeños que se acumulan.
 - **Ímpetu del récord** (legado): por debajo del récord todo lo del jugador pega, aguanta y gana mucho más (`momentum`), enorme al
   empezar y nulo entre el 80 y el 95 % del récord. Una partida nueva puede empezar más adelante (`startWaves`, hasta el 70 % del
