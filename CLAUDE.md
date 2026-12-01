@@ -92,12 +92,20 @@ Cuando César pida algo de Empleo («busca ofertas», «hazme la carta para…»
 ## DERIVA: el tower defense de Mission Control
 
 Sección `/control/#deriva`. Modo infinito de terror que se guarda al superar cada oleada. Mapa: sala del reactor (sin compuertas)
-→ hangar amplio → conducto largo que sale del hangar; los módulos (taller, laboratorio, refinería) se acoplan a la sala del reactor
-y cada uno trae su zona amplia (Desguace, Invernadero, Muelle minero), que es por donde entran los Vítreos. Escalado exponencial
-(`hpScale`, `lootScale`), las primeras 8 oleadas pagan el doble, desbloqueos en las oleadas 10, 25, 50 y 100 (`unlocksAt`),
-jefes cada 5 (Tejedora, Heraldo, Coloso), élites desde la 10 y mutaciones desde la 25. Legado (`PERKS`): recuerdos que se ganan
-por oleada y se conservan al empezar de cero.
+→ hangar amplio → conducto largo; los módulos (taller, laboratorio, refinería y, desde la 100, la torre de comunicaciones) traen
+cada uno su zona amplia, que es por donde entran los Vítreos.
 
+- **Progresión por eras hasta la 1000 y después infinita** (`ERAS`, `milestones()`, `unlocksAt()`): monstruos, jefes, mutaciones,
+  torretas, robots, habilidades, investigación, llamadas de radio, misiones y brechas nuevas van llegando por oleada. El mapa cambia:
+  brechas que se abren (`HATCHES[].from`), la torre cierra las que tapa (`blockedBy`) y la escarcha (`FROST_TIERS`) llena de cristal las
+  zonas amplias sin cerrar nunca una entrada (lo que quedaba debajo se devuelve en chatarra). Eventos: nidos, tormentas, eclipse,
+  grietas y corrupción (`waveEvents`). Desde la 1000, un logro nuevo cada cien oleadas (`infiniteAchievement`).
+- **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
+  crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
+  propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
+- **Equilibrio**: crecimiento exponencial en los dos lados (`hpScale` por eras, `lootScale`, `shardScale`, `MULT`). El test «balance»
+  simula a un jugador eficiente: cómodo al principio, más justo cada era, al límite hacia la 900 y un muro hacia la 1300-1500 (lo que
+  cuenta es el récord; el legado empuja más allá). Si cambias números, ese test dice si la curva sigue teniendo esa forma.
 - **El avance de los jugadores nunca se borra.** Si cambias el formato del guardado, sube `SAVE_VERSION` y añade el paso en
   `migrate()` de `control/deriva-model.js` (lo que ya no encaje se devuelve como chatarra, como al pasar de v2 a v3). Los logros
   conservan su `id`: no renombres ni quites ids de `ACHIEVEMENTS`. El test «old saves are migrated, never wiped» lo vigila.
