@@ -128,6 +128,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Puestos**: un robot mandado a una zona (`patrol`) se queda en su punto (`post`), ataca primero lo de su zona y solo si está
   tranquila ayuda en otras. Los módulos (desde nivel 2) y el reactor (desde 3) llevan torreta integrada (`moduleGun`). Las balas
   propias pasan un poco el casco para alcanzar a quien rompe compuertas o perfora. El mando también es la consola (-4, -4) del reactor.
+- **Intentos**: cada oleada se juega como mucho dos veces (`MAX_TRIES`, `save.tries` cuenta al empezar, así recargar no da
+  intentos gratis). Perderla la segunda vez marca `save.lost` y solo queda empezar de nuevo (con el ímpetu del récord).
+  Esc solo cierra menús, todos a la vez; nunca sale de pantalla completa (bloqueo de teclado en Chrome/Edge).
 - **Reliquias**: una cada 10 oleadas del récord, para siempre (`RELICS`, `relicAt`, `relicK`); bonos pequeños que se acumulan.
 - **Ímpetu del récord** (legado): por debajo del récord todo lo del jugador pega, aguanta y gana mucho más (`momentum`), enorme al
   empezar y nulo entre el 80 y el 95 % del récord. Una partida nueva puede empezar más adelante (`startWaves`, hasta el 70 % del
