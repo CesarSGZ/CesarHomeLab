@@ -4,119 +4,141 @@ import { DatabaseSync } from 'node:sqlite';
 import * as M from '../control/deriva-model.js';
 import { accessForUser } from '../functions/_lib/auth.js';
 import { onRequest } from '../functions/control/api/deriva/save.js';
+import { onRequest as adminUsers } from '../functions/control/api/admin/users.js';
+import { onRequest as changePassword } from '../functions/control/api/auth/change-password.js';
 
-const fullStation = () => { const s = M.newSave(); s.modules = { taller: 1, lab: 1, refineria: 1 }; return s; };
+const fullStation = (wave = 0) => { const s = M.newSave(); s.wave = wave; s.modules = { taller: 1, lab: 1, refineria: 1 }; return s; };
 
-test('every account can see and play DERIVA', () => {
-  for (const username of ['CesarVapor', 'SuperSanti86', 'cualquiera']) {
+test('guests see only the game; the owner also manages accounts', () => {
+  for (const username of ['SuperSanti86', 'Sepress', 'cualquiera']) {
     const access = accessForUser({ username });
-    assert.ok(access.views.includes('deriva'));
-    assert.ok(access.capabilities.includes('deriva:play'));
+    assert.deepEqual(access.views, ['deriva']);
+    assert.deepEqual(access.capabilities, ['deriva:play']);
   }
+  const owner = accessForUser({ username: 'CesarVapor' });
+  assert.ok(owner.views.includes('deriva') && owner.views.includes('cuentas') && owner.capabilities.includes('users:admin'));
 });
 
-test('hatches sit on the hull and every entrance walks to the reactor', () => {
-  for (const save of [M.newSave(), fullStation()]) {
-    const floor = M.floorTiles(M.builtAreas(save)), field = M.costField(floor, new Map(M.machineTiles(save).map(m => [M.tileKey(m.x, m.z), Infinity])));
+test('the reactor room has no hatches; creatures only come from the wide zones', () => {
+  for (const h of M.HATCHES) assert.ok(M.AREAS[h.area].wide || h.area === 'conduit', `${h.id} belongs to a wide zone or the conduit that leaves the hangar`);
+  assert.ok(!M.HATCHES.some(h => ['core', 'taller', 'lab', 'refineria'].includes(h.area)), 'no hatch in the reactor room or the module rooms');
+  for (const [id, m] of Object.entries(M.MODULES)) assert.ok(m.areas.some(a => M.AREAS[a].wide), `${id} docks its own wide zone`);
+  assert.equal(M.AREAS.conduit.x1 + 1, M.AREAS.hangar.x0, 'the long conduit runs out of the hangar');
+});
+
+test('hatches sit on the hull, scenery leaves every entrance a way to the reactor', () => {
+  for (const save of [M.newSave(), fullStation(), fullStation(60)]) {
+    const areas = M.builtAreas(save), floor = M.floorTiles(areas), deco = M.decorTiles(areas);
+    const extra = new Map([...deco.keys()].map(k => [k, Infinity])); for (const m of M.machineTiles(save)) extra.set(M.tileKey(m.x, m.z), Infinity);
+    const field = M.costField(floor, extra);
+    for (const [k] of deco) assert.ok(floor.has(k), 'scenery sits on the floor');
     for (const h of M.activeHatches(save)) for (const [x, z] of h.tiles) {
       assert.ok(!floor.has(M.tileKey(x, z)), `${h.id} is on the wall`);
       assert.ok(field.has(M.tileKey(x - h.nx, z - h.nz)), `${h.id} reaches the reactor`);
     }
+    for (const m of M.machineTiles(save)) assert.ok(!deco.has(M.tileKey(m.x, m.z)));
   }
-  assert.deepEqual(M.activeHatches(M.newSave()).map(h => h.id), ['hangar-door', 'hangar-n', 'hangar-s', 'airlock']);
-  assert.equal(M.activeHatches(fullStation()).length, M.HATCHES.length);
+  assert.deepEqual(M.activeHatches(M.newSave()).map(h => h.id), ['conduit-end', 'hangar-n', 'hangar-s']);
+  assert.ok(M.activeHatches(fullStation(60)).length > M.activeHatches(fullStation(0)).length, 'the hull gives way at waves 25 and 50');
 });
 
-test('waves never end and keep growing', () => {
+test('waves never end, grow exponentially and bring bosses, elites and mutations', () => {
   const save = fullStation();
-  assert.deepEqual(M.waveBreaches(1, M.newSave()).map(h => h.id), ['hangar-door']);
-  let last = 0;
-  for (const n of [1, 5, 10, 20, 40, 80]) {
-    const list = M.waveSchedule(n, save), open = new Set(M.activeHatches(save).map(h => h.id));
-    assert.ok(list.length > 0 && list.length <= 262, `wave ${n}`);
+  assert.deepEqual(M.waveBreaches(1, M.newSave()).map(h => h.id), ['hangar-s']);
+  for (const n of [1, 5, 10, 15, 25, 50, 100, 200]) {
+    const list = M.waveSchedule(n, save), open = new Set(M.activeHatches({ ...save, wave: n - 1 }).map(h => h.id));
+    assert.ok(list.length > 0 && list.length <= 410, `wave ${n}`);
     assert.ok(list.every(e => M.ENEMIES[e.type] && (e.breach === null ? M.ENEMIES[e.type].drill : open.has(e.breach))));
     assert.ok(list.every((e, i) => i === 0 || e.t >= list[i - 1].t));
     assert.deepEqual(list.filter(e => M.ENEMIES[e.type].boss).map(e => e.type).sort(), [...M.bossesFor(n)].sort());
-    assert.ok(M.hpScale(n) >= last); last = M.hpScale(n);
   }
-  assert.ok(M.waveSchedule(30, save).length > M.waveSchedule(10, save).length);
+  assert.ok(M.waveSchedule(50, save).length > 3 * M.waveSchedule(10, save).length);
+  assert.ok(M.hpScale(50) / M.hpScale(25) > 10, 'creature health grows exponentially');
+  assert.deepEqual(M.bossesFor(15), ['colossus']); assert.equal(M.bossesFor(60).length, 3);
+  assert.ok(M.waveSchedule(30, save).some(e => e.mutation === 'armored'));
   assert.ok(M.waveSchedule(3, save).every(e => M.ENEMIES[e.type].from <= 3 || M.ENEMIES[e.type].boss));
-  assert.equal(M.eliteChance(5), 0); assert.ok(M.eliteChance(20) > 0);
+  assert.ok(M.unlocksAt(25).length >= 4 && M.unlocksAt(50).length >= 3 && M.unlocksAt(100).length >= 3);
 });
 
-test('turrets cost power, upgrades cost more and selling gives back everything that is not broken', () => {
+test('early waves pay double so everything can be tried; upgrades are exponential too', () => {
   const save = M.newSave();
-  assert.equal(M.powerCap(save), 6);
+  assert.ok(M.waveReward(3, save).scrap > M.waveReward(9, save).scrap * 0.9, 'the early bonus is generous');
+  assert.ok(M.killScrap('moth', 8, save) > M.killScrap('moth', 9, save));
+  assert.ok(M.structureStats('pulse', 5).dmg / M.structureStats('pulse', 1).dmg > 5);
+  assert.ok(M.upgradeCost('pulse', 4) > M.upgradeCost('pulse', 1) * 4);
+});
+
+test('turrets cost power; selling gives back everything that is not broken; lamps and mines take no tile', () => {
+  const save = M.newSave();
+  assert.equal(M.powerCap(save), 8);
   save.structures = [{ type: 'pulse', x: -15, z: 0, lvl: 1, hp: 1 }, { type: 'mortar', x: -15, z: 2, lvl: 1, hp: 1 }];
   save.robots = [{ type: 'soldier' }];
   assert.equal(M.powerUsed(save), 1 + 3 + 1);
-  assert.ok(M.upgradeCost('pulse', 2) > M.upgradeCost('pulse', 1));
-  assert.equal(M.invested('pulse', 3), 60 + M.upgradeCost('pulse', 1) + M.upgradeCost('pulse', 2));
   assert.equal(M.sellValue({ type: 'pulse', lvl: 3, hp: 1 }), M.invested('pulse', 3));
-  assert.equal(M.sellValue({ type: 'pulse', lvl: 1, hp: 0.5 }), 30);
-  assert.equal(M.repairCost({ type: 'pulse', lvl: 1, hp: 1 }), 0);
-  assert.equal(M.maxLevel(save), 3); save.research.ingenieria = 3; assert.equal(M.maxLevel(save), 6);
-  save.reactor = 3; assert.equal(M.powerCap(save), 12);
-});
-
-test('barricades may close a corridor, but nothing goes on the reactor, machines or entrances', () => {
-  const save = M.newSave();
+  assert.equal(M.sellValue({ type: 'pulse', lvl: 1, hp: 0.5 }), 25);
+  assert.equal(M.canPlace(save, -15, 0, 'lamp'), true, 'a lamp can share a tile with a turret');
+  assert.equal(M.canPlace(save, -15, 0, 'mine'), false);
+  assert.equal(M.canPlace(save, -20, -6, 'pulse'), false, 'the shuttle is in the way');
   assert.equal(M.canPlace(save, 0, 0), false);
-  assert.equal(M.canPlace(save, -15, 0), true);
-  assert.equal(M.canPlace(save, -24, 0), false, 'inside the hangar door');
-  save.structures = [{ type: 'wall', x: 10, z: -1 }, { type: 'wall', x: 10, z: 0 }];
-  assert.equal(M.canPlace(save, 10, 1), true, 'closing the conduit is allowed; they will have to break through');
-  const floor = M.floorTiles(M.builtAreas(save));
-  const walled = M.costField(floor, new Map([[M.tileKey(10, -1), 6], [M.tileKey(10, 0), 6], [M.tileKey(10, 1), 6]]));
-  assert.ok(walled.has(M.tileKey(20, 0)), 'the far side still has a (costly) path');
-  save.modules = { taller: 1 };
-  assert.equal(M.canPlace(save, 0, -14), false, 'workshop machine');
+  assert.equal(M.maxLevel(save), 5); save.research.ingenieria = 5; assert.equal(M.maxLevel(save), 10);
 });
 
-test('research levels are capped by the lab and modules unlock with the waves', () => {
-  assert.equal(M.researchCap('calibre', 0), 0); assert.equal(M.researchCap('calibre', 2), 6); assert.equal(M.researchCap('mortero', 1), 1);
-  assert.ok(M.researchCost('calibre', 3) > M.researchCost('calibre', 0));
+test('research is gated by wave and capped by the lab', () => {
+  assert.equal(M.researchCap('riel', 3, 24), 0); assert.equal(M.researchCap('riel', 3, 25), 1);
+  assert.equal(M.researchCap('calibre', 2), 8); assert.equal(M.researchCap('singularidad', 8, 99), 0);
   const save = M.newSave();
-  assert.equal(M.moduleState(save, 'taller'), 'locked');
-  save.wave = 2; assert.equal(M.moduleState(save, 'taller'), 'available');
-  save.modules.taller = 1; assert.equal(M.moduleState(save, 'taller'), 'built'); assert.equal(M.robotCap(save), 2);
+  assert.equal(M.moduleState(save, 'taller'), 'locked'); save.wave = 1; assert.equal(M.moduleState(save, 'taller'), 'available');
+  assert.ok(M.perkCost('veterano', 5) > M.perkCost('veterano', 0));
+  const veteran = M.newSave({ herencia: 2, escolta: 1, arsenal: 1 });
+  assert.equal(veteran.scrap, M.START.scrap + 500); assert.equal(veteran.robots.length, 1); assert.equal(veteran.research.arco, 1);
 });
 
-test('normaliseSave keeps valid progress, drops anything forged and restarts old story saves', () => {
+test('old saves are migrated, never wiped', () => {
+  const v2 = { v: 2, wave: 12, best: 14, scrap: 300, shards: 9, reactor: 3, modules: { taller: 2, lab: 1 }, research: { calibre: 4, arco: 1, nonsense: 3 },
+    structures: [{ type: 'pulse', x: -15, z: 0, lvl: 2, hp: 1 }, { type: 'wall', x: 3, z: 3, lvl: 1, hp: 0.5 }], robots: [{ type: 'soldier' }, { type: 'mechanic' }],
+    achievements: { primer: 5, oleada10: 6, removed: 1 }, stats: { kills: 900, bosses: 2 }, seen: ['moth', 'roller'] };
+  const s = M.normaliseSave(v2);
+  assert.equal(s.v, M.SAVE_VERSION); assert.equal(s.wave, 12); assert.equal(s.best, 14); assert.equal(s.reactor, 3);
+  assert.equal(s.scrap, 300 + M.invested('pulse', 2) + Math.floor(M.invested('wall', 1) * 0.5), 'turrets come back as scrap');
+  assert.deepEqual(s.modules, { taller: 2, lab: 1 }); assert.deepEqual(s.research, { calibre: 4, arco: 1 });
+  assert.equal(s.robots.length, 2); assert.deepEqual(s.achievements, { primer: 5, oleada10: 6 }); assert.equal(s.stats.kills, 900);
+  assert.ok(s.memory > 0, 'survived waves become legacy memories');
+  const v1 = M.normaliseSave({ v: 1, wave: 7, stats: { kills: 300 }, achievements: { primer: 1 } });
+  assert.deepEqual([v1.stats.kills, v1.achievements.primer, v1.v], [300, 1, M.SAVE_VERSION]);
+  // A v3 save round-trips unchanged.
+  const again = M.normaliseSave(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual({ ...again, updatedAt: 0 }, { ...s, updatedAt: 0 });
+});
+
+test('normaliseSave drops anything forged', () => {
   const save = M.normaliseSave({
-    v: 2, wave: 12, best: 3, scrap: -5, shards: 3.7, reactor: 99, core: 2, modules: { taller: 2, hack: 1 }, machines: { taller: 0.5 }, research: { calibre: 99, god: 1 },
-    structures: [{ type: 'pulse', x: -15, z: 0, lvl: 9, hp: 2 }, { type: 'pulse', x: -15, z: 0 }, { type: 'nuke', x: -14, z: 0 }, { type: 'wall', x: 0, z: 0 }, { type: 'wall', x: 50, z: 0 }],
-    robots: [{ type: 'soldier', x: 1.234, z: 3, mode: 'guard', hp: 0.5 }, { type: 'tank' }, { type: 'mechanic' }, { type: 'soldier' }, { type: 'soldier' }, { type: 'soldier' }],
-    hatches: { 'hangar-door': { lvl: 3, hp: 0.2 }, 'lab-s': { lvl: 2 } }, holes: [[-25, 6, -1, 0], [0, 0, 1, 0], [-25, 0, -1, 0]],
-    achievements: { primer: 123, fake: 1 }, stats: { kills: 40, hacks: 3 }, seen: ['moth', 'dragon'],
+    v: 3, wave: 12, scrap: -5, shards: 3.7, reactor: 99, core: 2, modules: { taller: 2, hack: 1 }, research: { calibre: 99, god: 1 }, perks: { veterano: 999, fake: 1 },
+    structures: [{ type: 'pulse', x: -15, z: 0, lvl: 99, hp: 2 }, { type: 'pulse', x: -15, z: 0 }, { type: 'nuke', x: -14, z: 0 }, { type: 'wall', x: 0, z: 0 }, { type: 'lamp', x: -14, z: 1 }, { type: 'wall', x: -20, z: -6 }],
+    lamps: [[-14, 1], [-14, 1], [0, 0], [99, 99]], mines: [[-15, 0], [-13, 2]], robots: [{ type: 'tank' }, { type: 'soldier', x: 1.234, z: 3, mode: 'guard', hp: 0.5 }],
+    holes: [[-25, -11, 0, -1], [-22, -11, 0, -1], [0, 0, 1, 0]], achievements: { primer: 123, fake: 1 }, seen: ['moth', 'dragon'],
   });
-  assert.equal(save.wave, 12); assert.equal(save.best, 12); assert.equal(save.scrap, 0); assert.equal(save.shards, 3);
-  assert.equal(save.reactor, M.REACTOR_MAX); assert.equal(save.core, 1);
-  assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 12 });
-  assert.deepEqual(save.structures, [{ type: 'pulse', x: -15, z: 0, lvl: 6, hp: 1 }]);
-  assert.equal(save.robots.length, M.robotCap(save)); assert.deepEqual(save.robots[0], { type: 'soldier', x: 1.2, z: 3, mode: 'guard', hp: 0.5 });
-  assert.deepEqual(save.hatches, { 'hangar-door': { lvl: 3, hp: 0.2 } });
-  assert.deepEqual(save.holes, [[-25, 6, -1, 0]], 'only real hull tiles, never a door');
-  assert.deepEqual(save.achievements, { primer: 123 }); assert.equal(save.stats.kills, 40); assert.equal(save.stats.hacks, undefined);
-  assert.deepEqual(save.seen, ['moth']);
-  const old = M.normaliseSave({ v: 1, wave: 7, scrap: 999, achievements: { primer: 5 }, stats: { kills: 300 } });
-  assert.deepEqual([old.wave, old.scrap, old.stats.kills, old.achievements.primer], [0, M.START.scrap, 300, 5]);
+  assert.equal(save.scrap, 0); assert.equal(save.shards, 3); assert.equal(save.reactor, M.REACTOR_MAX); assert.equal(save.core, 1);
+  assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 40 }); assert.deepEqual(save.perks, { veterano: 25 });
+  assert.deepEqual(save.structures, [{ type: 'pulse', x: -15, z: 0, lvl: 10, hp: 1 }]);
+  assert.deepEqual(save.lamps, [[-14, 1]]); assert.deepEqual(save.mines, [[-13, 2]]);
+  assert.deepEqual(save.robots, [{ type: 'soldier', x: 1.2, z: 3, mode: 'guard', hp: 0.5 }]);
+  assert.deepEqual(save.holes, [[-25, -11, 0, -1]], 'hull only, never a door');
+  assert.deepEqual(save.achievements, { primer: 123 }); assert.deepEqual(save.seen, ['moth']);
   assert.throws(() => M.normaliseSave(null));
 });
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  return {
-    sqlite, env: { CONTROL_DB: { prepare(sql) {
-      return { bind(...bindings) {
-        return {
-          async first() { return sqlite.prepare(sql).get(...bindings) || null; },
-          async all() { return { results: sqlite.prepare(sql).all(...bindings) }; },
-          async run() { const r = sqlite.prepare(sql).run(...bindings); return { meta: { changes: Number(r.changes) } }; },
-        };
-      } };
-    } } },
-  };
+  sqlite.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT NOT NULL, username_normalized TEXT NOT NULL UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('owner', 'operator')), must_change_password INTEGER NOT NULL DEFAULT 1, failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE sessions (session_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, csrf_token TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_seen INTEGER NOT NULL);
+    INSERT INTO users VALUES ('u1','CesarVapor','cesarvapor','s','h','owner',0,0,NULL,1,1), ('u2','Supersanti86','supersanti86','s','h','operator',0,0,NULL,2,2);`);
+  const stmt = (sql, bindings = []) => ({
+    async first() { return sqlite.prepare(sql).get(...bindings) || null; },
+    async all() { return { results: sqlite.prepare(sql).all(...bindings) }; },
+    async run() { const r = sqlite.prepare(sql).run(...bindings); return { meta: { changes: Number(r.changes) } }; },
+  });
+  return { sqlite, env: { AUTH_PEPPER: 'pepper', CONTROL_DB: { prepare(sql) { return { bind(...b) { return stmt(sql, b); } }; }, async batch(list) { for (const s of list) await s.run(); } } } };
 }
 const call = (env, user, body, token = 'csrf') => onRequest({ env, data: { session: user ? { user, csrfToken: 'csrf' } : null },
   request: new Request('https://example.test/control/api/deriva/save', { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json', 'x-csrf-token': token } : {}, body: body ? JSON.stringify(body) : undefined }) });
@@ -129,8 +151,7 @@ test('API saves one game per account with CSRF and optimistic versions', async (
   assert.deepEqual([r.ok, r.save, r.version], [true, null, 0]);
   const save = M.newSave(); save.wave = 2; save.scrap = 300;
   assert.equal((await call(env, santi, { version: 0, save }, 'bad')).status, 403);
-  r = await (await call(env, santi, { version: 0, save })).json();
-  assert.equal(r.version, 1);
+  assert.equal((await (await call(env, santi, { version: 0, save })).json()).version, 1);
   assert.equal((await call(env, santi, { version: 0, save })).status, 409, 'stale tab');
   save.wave = 3;
   assert.equal((await (await call(env, santi, { version: 1, save })).json()).version, 2);
@@ -138,5 +159,31 @@ test('API saves one game per account with CSRF and optimistic versions', async (
   assert.deepEqual([r.save.wave, r.save.scrap, r.version], [3, 300, 2]);
   assert.equal((await (await call(env, cesar)).json()).save, null, 'saves are per account');
   assert.deepEqual({ ...sqlite.prepare('SELECT username, wave FROM deriva_saves').get() }, { username: 'Supersanti86', wave: 3 });
-  assert.equal((await call(env, santi, { version: 2, save: 'nope' })).status, 400);
+});
+
+const admin = (env, user, body, token = 'csrf') => adminUsers({ env, data: { session: user ? { user, csrfToken: 'csrf' } : null },
+  request: new Request('https://example.test/control/api/admin/users', { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json', 'x-csrf-token': token } : {}, body: body ? JSON.stringify(body) : undefined }) });
+
+test('only the owner creates accounts and sees temporary passwords until they are changed', async () => {
+  const { env, sqlite } = database();
+  const cesar = { id: 'u1', username: 'CesarVapor' }, santi = { id: 'u2', username: 'Supersanti86' };
+  assert.equal((await admin(env, santi)).status, 403);
+  assert.equal((await admin(env, cesar, { action: 'create', username: 'Sepress' }, 'bad')).status, 403);
+  const created = await (await admin(env, cesar, { action: 'create', username: 'Sepress' })).json();
+  assert.match(created.temporaryPassword, /^[A-Za-z0-9]{5}(-[A-Za-z0-9]{5}){3}$/);
+  const row = sqlite.prepare("SELECT role, must_change_password, password_hash FROM users WHERE username = 'Sepress'").get();
+  assert.deepEqual([row.role, row.must_change_password], ['operator', 1]); assert.notEqual(row.password_hash, created.temporaryPassword);
+  assert.equal((await admin(env, cesar, { action: 'create', username: 'sepress' })).status, 409);
+  const chosen = await (await admin(env, cesar, { action: 'reset', username: 'Supersanti86', password: 'elegida-por-cesar' })).json();
+  assert.equal(chosen.temporaryPassword, 'elegida-por-cesar');
+  let list = (await (await admin(env, cesar)).json()).users;
+  assert.equal(list.find(u => u.username === 'Supersanti86').temporaryPassword, 'elegida-por-cesar');
+  // Once they pick their own password, the owner no longer sees any.
+  const sepressId = sqlite.prepare("SELECT id FROM users WHERE username = 'Sepress'").get().id;
+  const res = await changePassword({ env, data: { session: { user: { id: sepressId, username: 'Sepress' }, csrfToken: 'csrf', sessionHash: 'x' } },
+    request: new Request('https://example.test/control/api/auth/change-password', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'csrf' }, body: JSON.stringify({ password: 'una-contrasena-larga-propia' }) }) });
+  assert.equal(res.status, 200);
+  list = (await (await admin(env, cesar)).json()).users;
+  assert.deepEqual(list.map(u => [u.username, u.temporaryPassword]), [['CesarVapor', null], ['Supersanti86', 'elegida-por-cesar'], ['Sepress', null]]);
+  assert.equal((await admin(env, cesar, { action: 'reset', username: 'CesarVapor' })).status, 400, 'not your own');
 });

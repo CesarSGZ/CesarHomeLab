@@ -8,16 +8,17 @@ export const MAX_SESSIONS_PER_USER = 10;
 const PBKDF2_ITERATIONS = 100_000;
 
 const encoder = new TextEncoder();
+// Guest accounts (friends who come to play) only see the game: no home, no data, no other API.
 const STANDARD_ACCESS = Object.freeze({
   profile: "standard",
-  views: ["overview"],
+  views: [],
   capabilities: [],
 });
 const USER_ACCESS = Object.freeze({
   cesarvapor: Object.freeze({
     profile: "owner",
-    views: ["overview", "todo", "mudanza", "empleo", "infrastructure", "github", "thermal", "training", "finance", "backtest"],
-    capabilities: ["servercesar:read", "servercesar:wake", "github:read", "thermal:read", "training:read", "finance:read", "todo:read", "mudanza:read", "empleo:read", "backtest:read", "backtest:run"],
+    views: ["overview", "cuentas", "todo", "mudanza", "empleo", "infrastructure", "github", "thermal", "training", "finance", "backtest"],
+    capabilities: ["users:admin", "servercesar:read", "servercesar:wake", "github:read", "thermal:read", "training:read", "finance:read", "todo:read", "mudanza:read", "empleo:read", "backtest:read", "backtest:run"],
   }),
 });
 
@@ -66,7 +67,7 @@ export function accessForUser(user) {
     profile: configured.profile,
     // DERIVA, the tower defense, is for every account.
     views: [...configured.views, "deriva", ...(DOORS_VISIBLE ? ["doors"] : [])],
-    capabilities: [...configured.capabilities, "doors:play", "deriva:play"],
+    capabilities: [...configured.capabilities, ...(configured.profile === "owner" ? ["doors:play"] : []), "deriva:play"],
   };
 }
 

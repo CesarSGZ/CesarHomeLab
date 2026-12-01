@@ -30,8 +30,10 @@ let capabilities=new Set();
 let accessProfile='standard';
 
 function showView(id,push=true){
-  const requested=allowedViews.has(id)?id:'overview';
-  const next=document.getElementById(requested)||document.getElementById('overview');
+  // Accounts without the home page land on their first section (game-only guests land on DERIVA).
+  const fallback=allowedViews.has('overview')?'overview':(navItems.find(item=>allowedViews.has(item.dataset.view))?.dataset.view||'overview');
+  const requested=allowedViews.has(id)?id:fallback;
+  const next=document.getElementById(requested)||document.getElementById(fallback);
   views.forEach(view=>view.classList.toggle('active',view===next));
   navItems.forEach(item=>item.classList.toggle('active',item.dataset.view===next.id));
   document.getElementById('view-code').textContent=`${next.dataset.title.toUpperCase()} · ${next.dataset.code}`;
@@ -474,6 +476,7 @@ async function initialiseControl(){
   applyAccess(session);
   if(allowedViews.has('doors'))window.DoorsGame?.initialise(csrfToken,session.user);
   if(allowedViews.has('deriva'))window.DerivaGame?.initialise(csrfToken,session.user);
+  if(hasCapability('users:admin'))window.CuentasAdmin?.initialise(csrfToken);
   showView(location.hash.slice(1)||'overview',false);
   if(hasCapability('github:read'))window.GitHubGalaxy?.initialise();
   if(hasCapability('training:read'))window.TrainingLab?.initialise(csrfToken);

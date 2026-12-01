@@ -41,5 +41,9 @@ export async function onRequest(context) {
     ).bind(session.user.id, session.sessionHash),
   ]);
 
+  // Once someone picks their own password, the temporary one the owner could see is gone for good.
+  try {
+    await context.env.CONTROL_DB.prepare("DELETE FROM admin_temp_passwords WHERE user_id = ?").bind(session.user.id).run();
+  } catch {}
   return json({ ok: true });
 }
