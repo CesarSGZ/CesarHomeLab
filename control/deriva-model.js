@@ -613,6 +613,7 @@ export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) 
 export const robotCap = save => 2 * moduleLevel(save, 'taller');
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
+export const MAX_TRIES = 2; // first attempt + one retry
 // The marine: faster and tougher with research.
 export const playerSpeedK = save => 1 + 0.08 * Math.min(15, save.research.zancada || 0);
 export const playerHpK = save => Math.pow(1.15, save.research.exoesqueleto || 0);
@@ -630,7 +631,7 @@ export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES
 export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save) * relicK(save, 'core') * momentum(save).hp);
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
-export const coreRepairCost = (save, hpFrac) => Math.ceil(300 * lootScale(save.wave + 1) * (1 - hpFrac));
+export const coreRepairCost = (save, hpFrac) => Math.ceil(80 * lootScale(save.wave + 1) * (1 - hpFrac));
 export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale(wave) * (1 - hpFrac));
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Each era makes creatures grow faster per wave (the player has more tools by then).
@@ -796,6 +797,10 @@ export function normaliseSave(input) {
   // v3 and v4 share the same shape; v4 only adds favour, radio and new content.
   save.perks = perks; save.memory = num(input.memory, 0, BIG);
   save.wave = int(input.wave, 0, 1e7); save.best = Math.max(save.best, save.wave);
+  // Each wave can be tried twice (the first go and one retry); losing the second time ends the run.
+  const tries = input.tries && typeof input.tries === 'object' ? input.tries : null;
+  if (tries && int(tries.wave, 1, 1e9, 0) === save.wave + 1) save.tries = { wave: save.wave + 1, count: int(tries.count, 0, MAX_TRIES, 0) };
+  if (input.lost === true) save.lost = true;
   save.scrap = num(input.scrap, 0, BIG); save.shards = num(input.shards, 0, BIG); save.favor = num(input.favor, 0, 1e9, save.favor);
   save.radio = { done: int(input.radio?.done, 0, 1e9), last: int(input.radio?.last, 0, 1e7) };
   save.core = frac(input.core); save.reactor = int(input.reactor, 1, REACTOR_MAX, 1);
