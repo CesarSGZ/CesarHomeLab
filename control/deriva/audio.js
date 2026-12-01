@@ -1,5 +1,6 @@
-// DERIVA sound: procedural ambient music and small effects with the Web Audio API. No audio files.
-// Calm minor pad with distant bells while you build; a heartbeat, wind and a darker filter during waves.
+// DERIVA sound: procedural music and small effects with the Web Audio API. No audio files.
+// A step sequencer over a minor pad: a relaxed groove (bass, soft kick, plucked arpeggio) while you build,
+// and a driving one during waves (four-on-the-floor kick, snare, sixteenth hats, rolling bass) that speeds up with the danger.
 const CHORDS = [[45, 48, 52], [41, 45, 48], [38, 41, 45], [40, 44, 47]]; // Am, F, Dm, E (MIDI)
 const BELLS = [69, 72, 74, 76, 79, 81];
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -41,7 +42,10 @@ export class Sound {
     this.wind = ctx.createBiquadFilter(); this.wind.type = 'bandpass'; this.wind.frequency.value = 400; this.wind.Q.value = 0.8;
     this.windGain = ctx.createGain(); this.windGain.gain.value = 0.004;
     noise.connect(this.wind); this.wind.connect(this.windGain); this.windGain.connect(this.musicBus); noise.start();
-    this.nextChord = ctx.currentTime + 9; this.nextBell = ctx.currentTime + 4; this.nextBeat = ctx.currentTime + 1;
+    this.nextBell = ctx.currentTime + 4; this.step = 0; this.nextStep = ctx.currentTime + 0.2;
+    // Drum and synth buses: a gentle low-pass on the arpeggio that opens up with the tension.
+    this.arpFilter = ctx.createBiquadFilter(); this.arpFilter.type = 'lowpass'; this.arpFilter.frequency.value = 1400; this.arpFilter.Q.value = 4; this.arpFilter.connect(this.musicBus); this.arpFilter.connect(this.delay);
+    this.drums = ctx.createGain(); this.drums.gain.value = 1; this.drums.connect(this.musicBus);
     this.timer = setInterval(() => this.tick(), 100);
   }
   setVolumes(music, sfx) {
@@ -59,12 +63,66 @@ export class Sound {
     this.subGain.gain.setTargetAtTime(0.02 + 0.06 * k, now, 1);
     this.windGain.gain.setTargetAtTime(0.004 + 0.03 * k, now, 1.5);
     this.wind.frequency.setTargetAtTime(300 + Math.sin(now * 0.3) * 150, now, 1);
-    if (now > this.nextChord) {
-      this.chord = (this.chord + 1) % CHORDS.length; this.nextChord = now + 9;
-      CHORDS[this.chord].forEach((n, i) => this.voices[i].oscs.forEach(o => o.frequency.setTargetAtTime(hz(n - (k > 0.5 ? 12 : 0)), now, 1.2)));
+    this.arpFilter.frequency.setTargetAtTime(1200 + 2200 * k, now, 0.8);
+    this.voices.forEach(v => v.g.gain.setTargetAtTime(0.055 - 0.02 * k, now, 1));
+    if (now > this.nextBell) { this.nextBell = now + 6 + Math.random() * 9; if (k < 0.5) this.bell(hz(BELLS[Math.floor(Math.random() * BELLS.length)]), 0.03); }
+    // Schedule the sequencer a little ahead so it never stutters.
+    const bpm = 98 + 44 * k, dur = 60 / bpm / 4;
+    if (this.nextStep < now - 0.5) this.nextStep = now + 0.05;
+    while (this.nextStep < now + 0.25) { this.playStep(this.step, this.nextStep, k); this.nextStep += dur; this.step++; }
+  }
+  playStep(i, t, k) {
+    const s = i % 16, wave = k > 0.15, barLen = wave ? 16 : 32;
+    if (i % barLen === 0) {
+      this.chord = (this.chord + 1) % CHORDS.length;
+      CHORDS[this.chord].forEach((n, j) => this.voices[j].oscs.forEach(o => o.frequency.setTargetAtTime(hz(n), t, 0.4)));
     }
-    if (now > this.nextBell) { this.nextBell = now + 5 + Math.random() * 9 - k * 3; this.bell(hz(BELLS[Math.floor(Math.random() * BELLS.length)] - (k > 0.5 ? 1 : 0)), k > 0.5 ? 0.025 : 0.04); }
-    if (k > 0.05 && now > this.nextBeat) { const gap = 1.3 - k * 0.55; this.nextBeat = now + gap; this.thump(now, 0.18 * k); this.thump(now + 0.22, 0.12 * k); }
+    const chord = CHORDS[this.chord], root = chord[0];
+    // Drums
+    if (wave ? s % 4 === 0 : s === 0 || s === 10) this.kick(t, wave ? 0.22 + 0.06 * k : 0.13);
+    if (wave && (s === 4 || s === 12)) this.snare(t, 0.07 + 0.04 * k);
+    if (wave ? true : s % 4 === 2) this.hat(t, wave ? (s % 2 ? 0.012 : 0.02) : 0.014, wave && s % 4 === 2);
+    if (!wave && (s === 6 || s === 14) && Math.random() < 0.5) this.hat(t, 0.008);
+    // Bass: syncopated while building, rolling eighths during a wave
+    const bassHit = wave ? s % 2 === 0 : [0, 3, 6, 8, 11, 14].includes(s);
+    if (bassHit) this.bass(t, hz(root - 12 + (wave && s % 8 === 6 ? 12 : 0)), wave ? 0.09 : 0.075, wave ? 0.16 : 0.22);
+    // Arpeggio over the chord
+    const pattern = [0, 1, 2, 1, 0, 2, 3, 2], notes = [...chord, chord[0] + 12];
+    if (wave || s % 2 === 0) { const n = notes[pattern[(i >> (wave ? 0 : 1)) % pattern.length]] + 12 + (wave && k > 0.7 && s >= 12 ? 12 : 0); this.pluck(t, hz(n), wave ? 0.03 : 0.022); }
+  }
+  kick(t, vol) {
+    const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g); g.connect(this.drums); o.start(t); o.stop(t + 0.3);
+  }
+  snare(t, vol) {
+    const ctx = this.ctx, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = this.noiseBuf; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.9;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    n.connect(f); f.connect(g); g.connect(this.drums); n.start(t, Math.random()); n.stop(t + 0.18);
+    const o = ctx.createOscillator(), g2 = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.08);
+    g2.gain.setValueAtTime(vol * 0.7, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g2); g2.connect(this.drums); o.start(t); o.stop(t + 0.12);
+  }
+  hat(t, vol, open = false) {
+    const ctx = this.ctx, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), len = open ? 0.12 : 0.04;
+    n.buffer = this.noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    n.connect(f); f.connect(g); g.connect(this.drums); n.start(t, Math.random()); n.stop(t + len + 0.02);
+  }
+  bass(t, freq, vol, len) {
+    const ctx = this.ctx, o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = freq; o2.type = 'square'; o2.frequency.value = freq / 2;
+    f.type = 'lowpass'; f.Q.value = 6; f.frequency.setValueAtTime(900 + 600 * this.tension, t); f.frequency.exponentialRampToValueAtTime(160, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    const g2 = ctx.createGain(); g2.gain.value = 0.5; o2.connect(g2); g2.connect(f);
+    o.connect(f); f.connect(g); g.connect(this.musicBus); o.start(t); o2.start(t); o.stop(t + len + 0.05); o2.stop(t + len + 0.05);
+  }
+  pluck(t, freq, vol) {
+    const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = (Math.random() - 0.5) * 8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(this.arpFilter); o.start(t); o.stop(t + 0.25);
   }
   bell(freq, vol) {
     const ctx = this.ctx, t = ctx.currentTime, o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
