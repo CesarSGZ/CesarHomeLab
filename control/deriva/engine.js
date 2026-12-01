@@ -309,7 +309,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(),
+      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(Number(arg) || 0),
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
       close: () => { this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(),
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
@@ -462,13 +462,16 @@ class Game {
     const gain = this.runMemory();
     this.overlay(`<div class="dv-card"><h2>¿Empezar de cero?</h2><p>Pierdes la estación, las mejoras y la oleada a la que has llegado. Se quedan los logros, el récord, las estadísticas y tu <b>legado</b>.</p>
       <p>Tienes ${ICON.memory} ${fmt(this.save.memory)} recuerdos para gastar en el legado (tecla K), que te hace más fuerte en cada partida nueva.</p>
-      <div class="dv-actions"><button type="button" class="dv-btn danger" data-act="reallynew">Sí, empezar de cero</button><button type="button" class="dv-btn" data-act="title">Volver</button></div></div>`);
+      ${this.save.best >= 10 ? `<p><b>Ímpetu del récord:</b> hasta acercarte a tu récord (oleada ${fmt(this.save.best)}) todo lo tuyo pega, aguanta y gana muchísimo más, así que volverás a esa altura enseguida. También puedes empezar más adelante con la chatarra y las esquirlas de las oleadas que te saltas.</p>` : ''}
+      <div class="dv-actions">${M.startWaves(this.save.best).map(w => `<button type="button" class="dv-btn ${w ? '' : 'danger'}" data-act="reallynew" data-arg="${w}">${w ? `Empezar en la oleada ${w + 1}` : 'Empezar desde la oleada 1'}</button>`).join('')}<button type="button" class="dv-btn" data-act="title">Volver</button></div></div>`);
     return gain;
   }
   runMemory() { return 0; }
-  newRun() {
+  newRun(start = 0) {
     const s = this.save, keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, memory: s.memory };
-    this.save = Object.assign(M.newSave(s.perks), keep); this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
+    const wave = M.startWaves(s.best).includes(start) ? start : 0;
+    this.save = Object.assign(M.newSave(s.perks), keep);
+    if (wave) { const kit = M.startKit(wave, s.perks); this.save.wave = wave; this.save.scrap += kit.scrap; this.save.shards += kit.shards; setTimeout(() => this.toast(`Empiezas en la oleada ${wave + 1} con ${fmt(kit.scrap)} de chatarra y ${fmt(kit.shards)} esquirlas.`), 1500); } this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
   }
   enterGame() {
     this.overlay(''); this.phase = 'build'; this.paused = false; this.stage.focus({ preventScroll: true });
@@ -1240,6 +1243,8 @@ class Game {
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
     this.schedule = M.waveSchedule(n, this.save); this.spawnIdx = 0; this.waveT = 0;
     for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; }
+    for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
+    if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
     this.waveStats = { coreHit: false, hatchLost: false, n, minCore: 1 };
     const fresh = M.newEnemiesIn(n, this.save);
     fresh.forEach((t, i) => { this.save.seen.push(t); if (M.WHISPERS.newEnemy[t]) setTimeout(() => this.whisper(M.WHISPERS.newEnemy[t]), 1500 + i * 6500); });
@@ -1459,6 +1464,7 @@ class Game {
       <div class="dv-foes">${Object.entries(counts).map(([t, c]) => `<span class="dv-foe foe-${t}"><i></i>${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}</div>
       ${elites || muts ? `<p class="warn">${elites ? `${elites} de élite` : ''}${elites && muts ? ' · ' : ''}${muts ? `${muts} mutados` : ''}</p>` : ''}
       <p>Entran por: ${breaches.slice(0, 4).map(h => esc(h.name)).join(', ')}${breaches.length > 4 ? ` y ${breaches.length - 4} más` : ''}${counts.drill ? ' · y por donde taladren' : ''}${sched.some(e => e.breach === 'rift') ? ' · y por grietas' : ''}</p>
+      ${(mo => (mo.f ? `<p class="dv-ok">Ímpetu del récord: daño ×${fmt(mo.dmg)} · botín ×${fmt(mo.loot)}</p>` : ''))(M.momentum({ ...s, wave: n - 1 }))}
       ${this.nextEventsLine(n)}
       ${this.mission ? `<p class="dv-ok">Misión: defiende ${esc(M.MISSIONS[this.mission.id].name)}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">📡 Llamada de socorro</button>` : ''}
       ${repair ? `<button type="button" class="dv-btn small" data-act="repairall">Reparar todo · ${cost(repair)}</button>` : ''}
@@ -1591,7 +1597,10 @@ class Game {
         (marks.filter(w => w < n).length ? `<h4>Ya conseguido</h4>${marks.filter(w => w < n).slice(-6).reverse().map(w => `<div class="dv-item done"><div><b>Oleada ${w}</b><p>${esc(M.unlocksAt(w).join(' · '))}</p></div></div>`).join('')}` : '') +
         `<p class="dv-meta">${n >= 250 ? 'Después de la oleada 1000, cada cien oleadas sube la corrupción y hay un logro nuevo. No tiene final.' : 'Lo que viene más adelante irá apareciendo aquí según avances.'}</p>`;
     } else if (name === 'legado') {
+      const mo = M.momentum(s);
       el.innerHTML = head('Legado', `${fmt(s.memory)} RECUERDOS`) + '<p>Los recuerdos se ganan al superar oleadas y no se pierden al empezar de cero. Cada nivel te hace más fuerte en todas tus partidas.</p>' +
+        `<div class="dv-item ${mo.f ? '' : 'done'}"><div><b>Ímpetu del récord</b><p>Tu récord (oleada ${fmt(s.best)}) te empuja: por debajo de él, tus torretas, robots, marines y tu rifle pegan y aguantan mucho más, y ganas mucha más chatarra y esquirlas. Se apaga entre el 80 y el 95 % del récord.</p>
+          <small>${mo.f ? `Ahora: daño ×${fmt(mo.dmg)} · vida ×${fmt(mo.hp)} · botín ×${fmt(mo.loot)}` : s.best >= 10 ? 'Ahora no: estás cerca de tu récord o por encima.' : 'Se activa cuando tu récord pasa de la oleada 10.'}</small></div></div>` +
         Object.entries(M.PERKS).map(([id, p]) => { const lvl = s.perks[id] || 0, c = M.perkCost(id, lvl), done = lvl >= p.max;
           return `<div class="dv-item ${done ? 'done' : ''}"><div><b>${esc(p.name)}${p.max > 1 ? ` <em>${lvl}/${p.max}</em>` : ''}</b><p>${esc(p.text)}</p></div>${done ? '<span class="dv-ok">Hecho</span>' : `<button type="button" class="dv-btn small" data-act="perk" data-arg="${id}" ${s.memory < c ? 'disabled' : ''}><span class="cost">${ICON.memory}${fmt(c)}</span></button>`}</div>`; }).join('');
     } else if (name === 'logros') {
