@@ -21,12 +21,12 @@ const ICON = {
   memory: '<svg class="ico" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#b7a6ff" stroke-width="1.4"/><circle cx="5" cy="5" r="1.6" fill="#b7a6ff"/></svg>',
 };
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
 const PLAYER = { hp: 140, speed: 6.5, rate: 6.5, range: 7.5, dashSpeed: 14, dashTime: 0.18, dashCool: 1.8, respawn: 5 };
-const TYPE_COLOR = { pulse: '#55f0ff', flame: '#ff8a2a', arc: '#b7a6ff', cryo: '#aee9ff', mortar: '#d0a060', laser: '#ff6a9a', rail: '#8fdfff', carrier: '#6dff9c', rocket: '#ff5a5a', shield: '#7fa8ff', amplifier: '#f2c14e', singularity: '#c98bff', robot: '#ff9a3c' };
+const TYPE_COLOR = { portal: '#c98bff', pulse: '#55f0ff', flame: '#ff8a2a', arc: '#b7a6ff', cryo: '#aee9ff', mortar: '#d0a060', laser: '#ff6a9a', rail: '#8fdfff', carrier: '#6dff9c', rocket: '#ff5a5a', shield: '#7fa8ff', amplifier: '#f2c14e', singularity: '#c98bff', robot: '#ff9a3c' };
 // How each research line shows in the lab: category, icon, what it improves and its total effect at a level.
 const LAB_CATS = [['turret', 'Torretas', '🔫', '#55f0ff'], ['global', 'Global', '✨', '#c98bff'], ['defense', 'Defensa', '🛡️', '#6dff9c'], ['marine', 'Marine', '🧑‍🚀', '#f2c14e'], ['robot', 'Robots y flota', '🤖', '#ff9a3c'], ['eco', 'Economía', '⚙️', '#d0a060'], ['unlock', 'Desbloqueos', '🔓', '#ff6fd8']];
 const pctUp = k => `+${fmt(Math.round((k - 1) * 100))} %`;
@@ -44,7 +44,7 @@ const LAB_UI = {
   robotica: ['robot', '🤖', 'Daño y vida de robots', mult('robotica')], aliados: ['robot', '🚀', 'Marines aliados', mult('aliados')], diplomacia: ['robot', '📡', 'Favor por oleada', l => `+${l}`],
   reciclaje: ['eco', '♻️', 'Chatarra por baja', l => `+${10 * l} %`],
 };
-const UNLOCK_ICON = { lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
+const UNLOCK_ICON = { portales: '🌀', lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
 function labUi(id) {
   const r = M.RESEARCH[id], x = LAB_UI[id];
   if (x) return { cat: x[0], icon: x[1], what: x[2], fx: x[3] };
@@ -307,6 +307,7 @@ class Game {
   thingAt(t) {
     if (!t) return null;
     if (!this.mission && t.x === MANDO_TILE[0] && t.z === MANDO_TILE[1] && this.save.wave + 1 > M.MANDO_WAVE) return { kind: 'mando' };
+    if (this.rubbleKeys?.has(M.tileKey(t.x, t.z))) { for (const r of this.rubble.values()) if (r.keys.has(M.tileKey(t.x, t.z))) return { kind: 'rubble', ref: r }; }
     let best = null, bd = 1;
     for (const r of this.robots) { const d = Math.hypot(r.pos.x - t.point.x, r.pos.z - t.point.z); if (d < bd) { bd = d; best = r; } }
     if (best) return { kind: 'robot', ref: best };
@@ -612,6 +613,8 @@ class Game {
     }
     this.passKeys = new Set([...hatchKeys.keys()]);
     for (const [x, z, nx, nz] of s.holes) this.addHole(x, z, nx, nz, false);
+    this.rubble = new Map(); this.rubbleKeys = new Set();
+    if (!this.mission) for (const id of s.rubble || []) this.addRubble(id, false);
     this.stationSig = this.stationSignature();
     this.holos = [];
     for (const [id, mod] of Object.entries(M.MODULES)) {
@@ -653,6 +656,59 @@ class Game {
     this.holes.set(key, { x, z, nx, nz, mesh });
     this.passKeys.add(M.tileKey(x, z));
     if (fresh) { this.save.holes = [...this.holes.values()].map(h => [h.x, h.z, h.nx, h.nz]); this.burst(x, 0.6, z, 0xff7a2a, 40, 4); this.shake = 0.5; this.sound.boom(); this.whisper('VERA: Han perforado el casco. Ese agujero se queda abierto hasta que lo soldes.'); }
+  }
+  addRubble(id, fresh) {
+    if (this.rubble.has(id)) return;
+    const tiles = M.rubbleTiles(id), g = new THREE.Group();
+    for (const [x, z] of tiles) for (let i = 0; i < 4; i++) { const m = V.box(g, 0.3 + Math.random() * 0.35, 0.2 + Math.random() * 0.5, 0.3 + Math.random() * 0.35, x + (Math.random() - 0.5) * 0.6, 0.15, z + (Math.random() - 0.5) * 0.6, i % 3 ? 0x4a3a34 : 0xff6a2a, i % 3 ? 0 : 0xb03000); m.rotation.set(Math.random(), Math.random() * 3, Math.random()); }
+    const cx = tiles.reduce((t, a) => t + a[0], 0) / tiles.length, cz = tiles.reduce((t, a) => t + a[1], 0) / tiles.length;
+    this.station.add(g); const r = { id, tiles, keys: new Set(tiles.map(([x, z]) => M.tileKey(x, z))), mesh: g, x: cx, z: cz };
+    this.rubble.set(id, r); for (const k of r.keys) this.rubbleKeys.add(k);
+    if (!this.save.rubble.includes(id)) this.save.rubble.push(id);
+    if (fresh) {
+      for (const st of [...this.structures]) if (r.keys.has(M.tileKey(st.x, st.z))) { const back = Math.floor(M.invested(st.type, st.lvl) * (st.dead ? 0 : st.hp / st.maxHp) * 0.5); this.save.scrap += back; this.scene.remove(st.mesh); if (st.scaf) this.scene.remove(st.scaf); this.structures = this.structures.filter(x => x !== st); }
+      for (const l of [...this.lamps]) if (r.keys.has(M.tileKey(l.x, l.z))) { this.scene.remove(l.mesh); this.scene.remove(l.pool); this.lamps = this.lamps.filter(x => x !== l); }
+      const p = this.player; if (!p.dead && Math.hypot(p.pos.x - cx, p.pos.z - cz) < 3) this.hurtPlayer(this.playerMax() * 0.4);
+      for (const rb of this.robots) if (r.keys.has(M.tileKey(Math.round(rb.pos.x), Math.round(rb.pos.z)))) { rb.pos.x += M.CORRIDORS[id] === 'x' ? 1 : 0; rb.pos.z += M.CORRIDORS[id] === 'z' ? 1 : 0; }
+      if (r.keys.has(M.tileKey(Math.round(p.pos.x), Math.round(p.pos.z)))) { p.pos.x += M.CORRIDORS[id] === 'x' ? 1.2 : 0; p.pos.z += M.CORRIDORS[id] === 'z' ? 1.2 : 0; }
+    }
+    this.fieldsDirty = true;
+  }
+  clearRubble(id) {
+    const r = this.rubble.get(id); if (!r) return;
+    this.station.remove(r.mesh); this.rubble.delete(id); for (const k of r.keys) this.rubbleKeys.delete(k);
+    this.save.rubble = this.save.rubble.filter(x => x !== id); this.burst(r.x, 0.5, r.z, 0x8796a8, 24, 3); this.fieldsDirty = true;
+    this.toast(`${this.zoneName(id)}: despejado.`);
+  }
+  // A meteor falls on a corridor: a warning ring, the rock coming down, a big impact and a line of rubble.
+  meteorStrike(id) {
+    const tiles = M.rubbleTiles(id), cx = tiles.reduce((t, a) => t + a[0], 0) / tiles.length, cz = tiles.reduce((t, a) => t + a[1], 0) / tiles.length;
+    this.ringFx(cx, 0.1, cz, 0xff5a2a, 3, 1.4); this.whisper(`VERA: ¡Algo viene del cielo hacia el ${this.zoneName(id).toLowerCase()}!`); this.sound.alarm();
+    const rock = new THREE.Group(); V.box(rock, 1.2, 1.2, 1.2, 0, 0, 0, 0x3a2a24, 0xff4a00); rock.position.set(cx + 14, 30, cz - 14); this.scene.add(rock);
+    (this.falling ||= []).push({ mesh: rock, t: 0, dur: 1.4, from: rock.position.clone(), to: new THREE.Vector3(cx, 0.5, cz), done: () => {
+      this.scene.remove(rock); this.explosionFx(cx, cz, 3.2, 0xff6a2a, 0.5); this.flashScreen('#ffb070', 0.5); this.punch(0.3); this.debris(cx, 1, cz, 0x4a3a34, 30, 7);
+      this.addRubble(id, true); this.toast(`Meteorito: el ${this.zoneName(id).toLowerCase()} está cortado. Despeja los escombros o usa portales.`); this.renderNext();
+    } });
+  }
+  updateFalling(dt) {
+    if (!this.falling?.length) return;
+    for (const f of [...this.falling]) { f.t += dt; const k = Math.min(1, f.t / f.dur); f.mesh.position.lerpVectors(f.from, f.to, k * k); f.mesh.rotation.x += dt * 6; f.mesh.rotation.z += dt * 4; if (Math.random() < 0.6) this.burst(f.mesh.position.x, f.mesh.position.y, f.mesh.position.z, 0xff8a3a, 2, 1.5); if (k >= 1) { this.falling = this.falling.filter(x => x !== f); f.done(); } }
+  }
+  // Portals work in pairs, in the order they were built (1st with 2nd, 3rd with 4th...).
+  portalPairs() {
+    const list = this.structures.filter(s => s.type === 'portal' && !s.dead), map = new Map();
+    for (let i = 0; i + 1 < list.length; i += 2) { map.set(M.tileKey(list[i].x, list[i].z), list[i + 1]); map.set(M.tileKey(list[i + 1].x, list[i + 1].z), list[i]); }
+    return map;
+  }
+  // Called for the player, robots and marines: stepping on a portal sends you to its pair (once; step off to use it again).
+  usePortal(who, pos) {
+    const pairs = this.portals; if (!pairs?.size) { who.portalLock = null; return false; }
+    const k = M.tileKey(Math.round(pos.x), Math.round(pos.z)), to = pairs.get(k);
+    if (!to) { who.portalLock = null; return false; }
+    if (who.portalLock === k) return false;
+    this.burst(pos.x, 0.8, pos.z, 0xc98bff, 10, 2); pos.x = to.x; pos.z = to.z; who.portalLock = M.tileKey(to.x, to.z); this.burst(to.x, 0.8, to.z, 0xc98bff, 14, 2.5);
+    if (who === this.player) this.sound.blip(660, 0.2, 0.05, 'sine', 2);
+    return true;
   }
   // How many tiles of empty space there are straight out from a wall tile (1 tile either side too).
   clearRay(x, z, nx, nz, max = 18) {
@@ -731,15 +787,17 @@ class Game {
     for (const s of this.structures) if (!s.dead) extra.set(M.tileKey(s.x, s.z), s.type === 'wall' ? 6 : 10);
     for (const m of this.machines) extra.set(M.tileKey(m.x, m.z), Infinity);
     for (const k of this.decor.keys()) extra.set(k, Infinity);
+    for (const k of this.rubbleKeys || []) extra.set(k, (extra.get(k) || 0) + 6); // the Vítreos crawl over rubble, slowly
     this.structAt = new Map(this.structures.filter(s => !s.dead).map(s => [M.tileKey(s.x, s.z), s]));
     this.groundField = M.costField(this.floor, extra);
     this.airField = M.costField(this.floor, new Map(this.machines.map(m => [M.tileKey(m.x, m.z), Infinity])));
+    this.portals = this.portalPairs();
     this.robotPaths.clear(); this.zoneCache = null; this.fieldsDirty = false;
   }
   // You and your robots walk through turrets and barricades; walls, scenery, machines and the reactor block.
   walkable(x, z) {
     const k = M.tileKey(x, z);
-    if (!this.floor.has(k) || M.isCoreTile(x, z) || this.decor.has(k)) return false;
+    if (!this.floor.has(k) || M.isCoreTile(x, z) || this.decor.has(k) || this.rubbleKeys?.has(k)) return false;
     return !this.machines.some(m => m.x === x && m.z === z);
   }
   solid(x, z) { return !this.walkable(Math.round(x), Math.round(z)); }
@@ -775,7 +833,7 @@ class Game {
     this.renderTools();
   }
   updateGhostRange(range) { this.ghostRing.visible = range > 0; this.ghostRing.scale.setScalar(range || 1); }
-  saveLike(ignore) { return { modules: this.save.modules, wave: this.save.wave, mission: this.save.mission, structures: this.structures.filter(s => s !== ignore), lamps: this.lamps.map(l => [l.x, l.z]), mines: this.mines.map(l => [l.x, l.z]), holes: [...this.holes.values()].map(h => [h.x, h.z, h.nx, h.nz]) }; }
+  saveLike(ignore) { return { modules: this.save.modules, wave: this.save.wave, mission: this.save.mission, structures: this.structures.filter(s => s !== ignore), lamps: this.lamps.map(l => [l.x, l.z]), mines: this.mines.map(l => [l.x, l.z]), holes: [...this.holes.values()].map(h => [h.x, h.z, h.nx, h.nz]), rubble: this.save.rubble }; }
   placeable(t, ignore, type = this.tool) { return Boolean(t) && M.canPlace(this.saveLike(ignore), t.x, t.z, type); }
   placeProblem(t) {
     const d = M.STRUCTURES[this.tool];
@@ -895,6 +953,7 @@ class Game {
     if (kind === 'reactor') return M.coreRepairCost(this.save, this.coreHp / this.coreMax);
     if (kind === 'hatch') return M.hatchRepairCost(ref.lvl, ref.broken ? 0 : ref.hp / ref.maxHp);
     if (kind === 'hole') return M.HOLE_WELD;
+    if (kind === 'rubble') return M.rubbleCost(this.save);
     if (kind === 'robot') return Math.ceil(M.robotInvested(ref.type, ref.lvl, ref.spec) * 0.25 * (1 - ref.hp / ref.maxHp));
     return 0;
   }
@@ -904,6 +963,7 @@ class Game {
     if (kind === 'machine') { ref.hp = ref.maxHp; ref.dead = false; ref.mesh.rotation.set(0, 0, 0); }
     if (kind === 'reactor') { this.coreHp = this.coreMax; at = { x: 0, z: 0 }; }
     if (kind === 'hatch') { ref.hp = ref.maxHp; ref.broken = false; at = { x: ref.cx, z: ref.cz }; }
+    if (kind === 'rubble') { this.clearRubble(ref.id); if (this.selected?.ref === ref) this.selected = null; at = ref; }
     if (kind === 'hole') { this.weldHole(ref); if (this.selected?.ref === ref) this.selected = null; }
     if (kind === 'robot') { ref.hp = ref.maxHp; at = ref.pos; }
     this.burst(at.x, 0.5, at.z, 0x6dff9c, 14, 2);
@@ -914,6 +974,7 @@ class Game {
     for (const m of this.machines) list.push({ kind: 'machine', ref: m });
     for (const h of this.hatches.values()) list.push({ kind: 'hatch', ref: h });
     for (const h of this.holes.values()) list.push({ kind: 'hole', ref: h });
+    for (const r of this.rubble?.values() || []) list.push({ kind: 'rubble', ref: r });
     for (const r of this.robots) list.push({ kind: 'robot', ref: r });
     list.push({ kind: 'reactor', ref: {} });
     return list.map(x => ({ ...x, cost: this.repairCostOf(x) })).filter(x => x.cost > 0);
@@ -922,7 +983,7 @@ class Game {
   repairAll() {
     const list = this.allRepairs(); if (!list.length) return;
     const frac = ({ kind, ref }) => kind === 'structure' ? (ref.dead ? 0 : ref.hp / ref.maxHp) : kind === 'machine' ? (ref.dead ? 0 : ref.hp / ref.maxHp) : kind === 'reactor' ? this.coreHp / this.coreMax : kind === 'hatch' ? (ref.broken ? 0 : ref.hp / ref.maxHp) : kind === 'robot' ? ref.hp / ref.maxHp : 0;
-    const whole = x => (x.kind === 'structure' && x.ref.dead) || (x.kind === 'hatch' && x.ref.broken) || x.kind === 'hole' || (x.kind === 'machine' && x.ref.dead);
+    const whole = x => (x.kind === 'structure' && x.ref.dead) || (x.kind === 'hatch' && x.ref.broken) || x.kind === 'hole' || x.kind === 'rubble' || (x.kind === 'machine' && x.ref.dead);
     list.sort((a, b) => whole(b) - whole(a) || (a.kind === 'reactor' ? -1 : 0) - (b.kind === 'reactor' ? -1 : 0) || frac(a) - frac(b));
     let fixed = 0, patched = 0, spent = 0;
     for (const x of list) {
@@ -1188,7 +1249,9 @@ class Game {
       }
       const ang = (i / Math.max(1, this.allies.length)) * Math.PI * 2, goal = sq.goal ? { x: sq.goal.x + Math.cos(ang) * 1.4, z: sq.goal.z + Math.sin(ang) * 1.4 } : a.home;
       if (Math.hypot(goal.x - a.pos.x, goal.z - a.pos.z) < 0.6) return;
-      const step = this.robotGoalStep(a, goal), v = new THREE.Vector3(step.x - a.pos.x, 0, step.z - a.pos.z), len = v.length(); if (len < 0.01) return;
+      const step = this.robotGoalStep(a, goal);
+      if (step.tp) { if (Math.hypot(Math.round(a.pos.x) - a.pos.x, Math.round(a.pos.z) - a.pos.z) < 0.3) { a.portalLock = null; this.usePortal(a, a.pos); return; } step.x = Math.round(a.pos.x); step.z = Math.round(a.pos.z); }
+      const v = new THREE.Vector3(step.x - a.pos.x, 0, step.z - a.pos.z), len = v.length(); if (len < 0.01) return;
       v.multiplyScalar(Math.min(len, a.speed * 1.5 * dt) / len);
       for (const o of this.allies) { if (o === a) continue; const dx = a.pos.x - o.pos.x, dz = a.pos.z - o.pos.z, d2 = dx * dx + dz * dz; if (d2 < 0.5 && d2 > 1e-6) { const d = Math.sqrt(d2); v.x += (dx / d) * (0.7 - d) * 0.25; v.z += (dz / d) * (0.7 - d) * 0.25; } }
       a.dir.copy(v).normalize();
@@ -1330,6 +1393,7 @@ class Game {
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
     this.schedule = M.waveSchedule(n, this.save); this.spawnIdx = 0; this.waveT = 0;
     for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; }
+    if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
     this.zoneHurt = {};
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
     if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
@@ -1561,6 +1625,7 @@ class Game {
   }
   nextEventsLine(n) {
     const ev = M.waveEvents(n), parts = [];
+    if (ev.meteors && !this.mission) parts.push(`${ev.meteors > 1 ? `${ev.meteors} meteoritos` : 'un meteorito'} sobre los pasillos`);
     if (ev.nests && !this.mission) parts.push(`${ev.nests} nido${ev.nests > 1 ? 's' : ''}`);
     if (ev.eclipse && !this.mission) parts.push('eclipse');
     if (ev.storms && !this.mission) parts.push('tormentas');
@@ -1578,6 +1643,7 @@ class Game {
     this.el.next.innerHTML = `<div class="dv-next-card"><small>PRÓXIMA</small><b>OLEADA ${n}${M.bossesFor(n).length ? ' · JEFE' : ''}</b>
       <div class="dv-foes">${Object.entries(counts).map(([t, c]) => `<span class="dv-foe foe-${t}"><i></i>${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}</div>
       ${elites || muts ? `<p class="warn">${elites ? `${elites} de élite` : ''}${elites && muts ? ' · ' : ''}${muts ? `${muts} mutados` : ''}</p>` : ''}
+      ${(tp => (tp.t || tp.b ? `<p class="warn">${tp.t ? `${tp.t} reflectantes (las torretas casi no les hacen nada)` : ''}${tp.t && tp.b ? ' · ' : ''}${tp.b ? `${tp.b} antirrobot (los robots casi no les hacen nada)` : ''}</p>` : ''))({ t: sched.filter(e => e.mutation === 'turretproof').length, b: sched.filter(e => e.mutation === 'botproof').length })}
       <p>Entran por: ${breaches.slice(0, 4).map(h => esc(h.name)).join(', ')}${breaches.length > 4 ? ` y ${breaches.length - 4} más` : ''}${counts.drill ? ' · y por donde taladren' : ''}${sched.some(e => e.breach === 'rift') ? ' · y por grietas' : ''}</p>
       ${(mo => (mo.f ? `<p class="dv-ok">Ímpetu del récord: daño ×${fmt(mo.dmg)} · botín ×${fmt(mo.loot)}</p>` : ''))(M.momentum({ ...s, wave: n - 1 }))}
       ${!this.mission && !this.missionOffer && n >= 22 && n < 30 ? '<p class="dv-hito">Desde la oleada 30: misiones de rescate en la radio (C)</p>' : ''}
@@ -1644,6 +1710,8 @@ class Game {
         el.innerHTML = head(ref.def.name, `COMPUERTA · NIVEL ${ref.lvl}`) + `<p>Los Vítreos tienen que romperla para entrar (menos las medusas, los acechadores y el Heraldo, que la atraviesan). Mientras aguanta, se amontonan fuera al alcance de tus torretas.</p>
           ${ref.broken ? '<p class="warn">Rota: entran sin parar hasta que la arregles.</p>' : hpRow(ref.hp, ref.maxHp)}
           <div class="dv-actions col">${ref.lvl < M.HATCH_MAX ? btn('hatchup', `Reforzar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : ''}${repairBtn}</div>`;
+      } else if (kind === 'rubble') {
+        el.innerHTML = head('Escombros', `METEORITO · ${esc(this.zoneName(ref.id).toUpperCase())}`) + `<p>Un meteorito ha cortado este pasillo. Ni tú ni tus robots podéis pasar hasta que lo despejes; los Vítreos sí trepan por encima, despacio.</p><p class="dv-meta">Mientras tanto, unos portales (desde la oleada 30) os dejan cruzar. Los mecánicos de nivel 3 también lo despejan.</p><div class="dv-actions col">${repairBtn}</div>`;
       } else if (kind === 'hole') {
         el.innerHTML = head('Agujero en el casco', 'PERFORADO') + `<p>Lo abrió un perforador. Por aquí pueden entrar más Vítreos hasta que lo soldes.</p><div class="dv-actions col">${repairBtn}</div>`;
       }
@@ -1837,7 +1905,7 @@ class Game {
     }
     this.shields = this.structures.filter(s => s.type === 'shield' && !s.dead && !s.build && s.off <= 0);
     this.boostMap();
-    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateBuiltInGuns(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
+    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
     this.barrier = Math.max(0, this.barrier - dt);
     if (this.phase === 'wave') this.waveStats.minCore = Math.min(this.waveStats.minCore, this.coreHp / this.coreMax);
     // A boss's death plays out before the wave ends.
@@ -1879,6 +1947,7 @@ class Game {
     const nx = p.pos.x + dir.x * speed * dt, nz = p.pos.z + dir.z * speed * dt;
     if (!this.solidAround(nx, p.pos.z, 0.28)) p.pos.x = nx;
     if (!this.solidAround(p.pos.x, nz, 0.28)) p.pos.z = nz;
+    this.usePortal(p, p.pos);
     p.moving = dir.lengthSq() > 0.01;
     if (p.hurt > 4 && p.hp < this.playerMax()) p.hp = Math.min(this.playerMax(), p.hp + dt * this.playerMax() * (0.06 + 0.01 * Math.min(20, this.save.research.exoesqueleto || 0)));
     if (!p.target || !this.enemies.includes(p.target) || !this.targetable(p.target, p.pos, PLAYER.range + 0.5)) p.target = this.nearestEnemy(p.pos, PLAYER.range);
@@ -1945,6 +2014,18 @@ class Game {
     const p = this.player, def = e.def, reach = def.range + def.radius * e.scale;
     if (!def.boss) for (const r of this.robots) { const taunt = M.ROBOTS[r.type].taunt && this.robotStatsOf(r).taunt; if (taunt && Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < taunt) return { kind: 'robot', ref: r, chase: true }; }
     const lure = this.lured(e); if (lure) return { kind: 'lure', at: lure };
+    // Counter-enemies: some hunt your robots and marines, some go for your turrets.
+    if (def.robothunter) {
+      let best = null, bd = 16;
+      for (const r of this.robots) { const d = Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'robot', ref: r, chase: true }; } }
+      for (const a of this.allies) { const d = Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'ally', ref: a, chase: true }; } }
+      if (best) return best;
+    }
+    if (def.sapper) {
+      let best = null, bd = 16;
+      for (const s of this.structures) { if (s.dead || s.type === 'wall') continue; const d = Math.hypot(s.x - e.pos.x, s.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'structure', ref: s, chase: true, pos: s }; } }
+      if (best) return best;
+    }
     if (e.type === 'wasp') {
       let best = null, bd = 9;
       for (const s of this.structures) { if (s.dead) continue; const d = Math.hypot(s.x - e.pos.x, s.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'structure', ref: s, chase: true, pos: s }; } }
@@ -1952,10 +2033,10 @@ class Game {
       if (best) return best;
     }
     for (const a of this.allies) if (Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z) < reach + 0.35) return { kind: 'ally', ref: a };
-    if (def.webber) {
+    if (def.webber || def.lancer) {
       let best = null, bd = def.range;
       const consider = (kind, ref, x, z) => { const d = Math.hypot(x - e.pos.x, z - e.pos.z); if (d < bd) { bd = d; best = { kind, ref, ranged: true }; } };
-      if (!p.dead) consider('player', null, p.pos.x, p.pos.z);
+      if (!p.dead && !def.lancer) consider('player', null, p.pos.x, p.pos.z);
       for (const s of this.structures) if (!s.dead && s.off <= 0) consider('structure', s, s.x, s.z);
       for (const r of this.robots) if (r.off <= 0) consider('robot', r, r.pos.x, r.pos.z);
       if (best) return best;
@@ -2029,7 +2110,7 @@ class Game {
         else if (t && t.ranged) {
           const pos = t.kind === 'player' ? p.pos : t.kind === 'robot' ? t.ref.pos : t.ref, alive = t.kind === 'player' ? !p.dead : t.kind === 'robot' ? this.robots.includes(t.ref) : !t.ref.dead;
           if (!alive) e.target = null;
-          else { e.attacking = true; e.dir.lerp(new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize(), 0.2); if ((e.cool -= dt) <= 0) { e.cool = 1 / def.rate; const v = new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize().multiplyScalar(9); this.shoot(new THREE.Vector3(e.pos.x, 0.5, e.pos.z), v, e.dmg, 'web', 0xf0eaff, 1); } }
+          else { e.attacking = true; e.dir.lerp(new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize(), 0.2); if ((e.cool -= dt) <= 0) { e.cool = 1 / def.rate; const v = new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize().multiplyScalar(def.lancer ? 13 : 9); this.shoot(new THREE.Vector3(e.pos.x, def.lancer ? 0.9 : 0.5, e.pos.z), v, e.dmg, def.lancer ? 'enemy' : 'web', def.lancer ? 0x9fe8ff : 0xf0eaff, def.lancer ? 0.9 : 1); } }
         } else if (t && (t.kind === 'hunt' || t.chase)) {
           const pos = t.kind === 'hunt' ? p.pos : t.ref.pos || t.ref, d = Math.hypot(pos.x - e.pos.x, pos.z - e.pos.z);
           if ((p.dead && t.kind === 'hunt') || (t.chase && (t.kind === 'robot' ? !this.robots.includes(t.ref) : t.ref.dead))) e.target = null;
@@ -2084,7 +2165,7 @@ class Game {
     if ((e.cool -= dt) > 0) return;
     e.cool = 1 / e.def.rate;
     if (e.def.bloat) { this.explode(e); return; }
-    const dmg = e.dmg;
+    const dmg = e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1);
     if (t.kind === 'player') this.hurtPlayer(dmg);
     else if (t.kind === 'core') this.hurtCore(dmg, e.pos);
     else if (t.kind === 'structure') { if (this.damageStructure(t.ref, dmg)) this.feed(e); }
@@ -2205,6 +2286,7 @@ class Game {
   }
   hitEnemy(e, dmg, source) {
     if (e.hp <= 0) return;
+    if ((e.mut === 'turretproof' && source === 'turret') || (e.mut === 'botproof' && source === 'robot')) { dmg *= 0.2; if (Math.random() < 0.08) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR[e.mut], 2, 1.5); }
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) by.kills = (by.kills || 0) + 1; }
     e.hp -= dealt; e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true);
@@ -2319,7 +2401,7 @@ class Game {
         continue;
       }
       s.fired = Math.max(0, s.fired - dt);
-      if (s.type === 'wall' || s.type === 'shield' || s.type === 'amplifier') continue;
+      if (s.type === 'wall' || s.type === 'shield' || s.type === 'amplifier' || s.type === 'portal') continue;
       if (s.off > 0) { s.off -= dt; if (Math.random() < dt * 8) this.burst(s.x, 0.9, s.z, 0xf0eaff, 1, 1); continue; }
       const st = M.structureStats(s.type, s.lvl, this.save.research, this.save), from = { x: s.x, z: s.z };
       st.dmg *= s.boostK || 1;
@@ -2382,7 +2464,11 @@ class Game {
       field = new Map(); const q = [];
       if (this.walkable(gx, gz)) { field.set(key, 0); q.push([gx, gz]); }
       else for (let rr = 1; rr <= 3 && !q.length; rr++) for (let dx = -rr; dx <= rr; dx++) for (let dz = -rr; dz <= rr; dz++) if (Math.max(Math.abs(dx), Math.abs(dz)) === rr && this.walkable(gx + dx, gz + dz)) { field.set(M.tileKey(gx + dx, gz + dz), 0); q.push([gx + dx, gz + dz]); }
-      for (let i = 0; i < q.length; i++) { const [x, z] = q[i], d = field.get(M.tileKey(x, z)); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = M.tileKey(x + dx, z + dz); if (field.has(k) || !this.walkable(x + dx, z + dz)) continue; field.set(k, d + 1); q.push([x + dx, z + dz]); } }
+      for (let i = 0; i < q.length; i++) {
+        const [x, z] = q[i], d = field.get(M.tileKey(x, z));
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = M.tileKey(x + dx, z + dz); if (field.has(k) || !this.walkable(x + dx, z + dz)) continue; field.set(k, d + 1); q.push([x + dx, z + dz]); }
+        const pair = this.portals?.get(M.tileKey(x, z)); if (pair) { const k = M.tileKey(pair.x, pair.z); if (!field.has(k)) { field.set(k, d + 1); q.push([pair.x, pair.z]); } }
+      }
       if (this.robotPaths.size > 80) this.robotPaths.clear();
       this.robotPaths.set(key, field);
     }
@@ -2392,6 +2478,8 @@ class Game {
       return goal;
     }
     if (here <= 1) return goal;
+    // Standing on a portal whose other end is closer to the goal: take it.
+    const pair = this.portals?.get(M.tileKey(tx, tz)); if (pair && (field.get(M.tileKey(pair.x, pair.z)) ?? Infinity) < here) return { x: pair.x, z: pair.z, tp: true };
     let best = null, bd = here;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const d = field.get(M.tileKey(tx + dx, tz + dz)); if (d === undefined) continue;
@@ -2411,6 +2499,7 @@ class Game {
     for (const s of this.structures) if (s.dead) out.push({ x: s.x, z: s.z, ref: s, wreck: { kind: 'structure', ref: s } });
     for (const h of this.hatches.values()) if (h.broken) out.push({ x: h.cx - h.def.nx, z: h.cz - h.def.nz, ref: h, wreck: { kind: 'hatch', ref: h } });
     for (const h of this.holes.values()) out.push({ x: h.x - h.nx, z: h.z - h.nz, ref: h, wreck: { kind: 'hole', ref: h } });
+    for (const r of this.rubble?.values() || []) out.push({ x: r.x, z: r.z, ref: r, wreck: { kind: 'rubble', ref: r } });
     return out;
   }
   updateRobots(dt) {
@@ -2508,7 +2597,9 @@ class Game {
   moveRobot(r, goal, speed, flying, dt) {
     r.moving = false;
     if (!goal || Math.hypot(goal.x - r.pos.x, goal.z - r.pos.z) <= 0.25) { r.stuckT = 0; return; }
-    const step = flying ? goal : this.robotGoalStep(r, goal), v = new THREE.Vector3(step.x - r.pos.x, 0, step.z - r.pos.z), len = v.length();
+    const step = flying ? goal : this.robotGoalStep(r, goal);
+    if (step.tp) { const k = M.tileKey(Math.round(r.pos.x), Math.round(r.pos.z)); r.portalLock = null; if (Math.hypot(Math.round(r.pos.x) - r.pos.x, Math.round(r.pos.z) - r.pos.z) < 0.3) { this.usePortal(r, r.pos); return; } step.x = Math.round(r.pos.x); step.z = Math.round(r.pos.z); void k; }
+    const v = new THREE.Vector3(step.x - r.pos.x, 0, step.z - r.pos.z), len = v.length();
     if (len <= 0.01) return;
     v.multiplyScalar(Math.min(len, speed * dt) / len);
     for (const o of this.robots) { if (o === r) continue; const dx = r.pos.x - o.pos.x, dz = r.pos.z - o.pos.z, d2 = dx * dx + dz * dz; if (d2 < 0.36 && d2 > 1e-6) { const d = Math.sqrt(d2); v.x += (dx / d) * (0.6 - d) * 0.2; v.z += (dz / d) * (0.6 - d) * 0.2; } }
@@ -2766,8 +2857,8 @@ class Game {
       for (const g of buckets.values()) marks.push({ kind: g.boss ? 'foe boss' : 'foe', x: g.x / g.n, y: g.y / g.n, n: g.n });
       const fixes = this.allRepairs().filter(r => r.kind !== 'robot');
       for (const r of fixes.slice(0, 40)) {
-        const ref = r.ref, at = r.kind === 'reactor' ? { x: 0, z: 0 } : r.kind === 'hatch' ? { x: ref.cx, z: ref.cz } : r.kind === 'hole' ? { x: ref.x - ref.nx * 0.5, z: ref.z - ref.nz * 0.5 } : ref;
-        const urgent = (r.kind === 'structure' && ref.dead) || (r.kind === 'hatch' && ref.broken) || r.kind === 'hole' || (r.kind === 'machine' && ref.dead) || (r.kind === 'reactor' && this.coreHp < this.coreMax * 0.5);
+        const ref = r.ref, at = r.kind === 'rubble' ? ref : r.kind === 'reactor' ? { x: 0, z: 0 } : r.kind === 'hatch' ? { x: ref.cx, z: ref.cz } : r.kind === 'hole' ? { x: ref.x - ref.nx * 0.5, z: ref.z - ref.nz * 0.5 } : ref;
+        const urgent = (r.kind === 'structure' && ref.dead) || (r.kind === 'hatch' && ref.broken) || r.kind === 'hole' || r.kind === 'rubble' || (r.kind === 'machine' && ref.dead) || (r.kind === 'reactor' && this.coreHp < this.coreMax * 0.5);
         if (this.phase === 'wave' && !urgent) continue;
         const [x, y] = this.project(v.set(at.x, r.kind === 'reactor' ? 2.6 : 1.8, at.z));
         marks.push({ kind: urgent ? 'fix urgent' : 'fix', x, y, n: 0, world: true });

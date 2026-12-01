@@ -256,7 +256,7 @@ test('balance: comfortable early, tighter every era, a wall eventually (infinite
     const K = Math.min(40, Math.floor(M.powerCap(save) / 1.5)); let L = 1; while (L < M.maxLevel(save) && M.invested('pulse', L + 1) * K <= turretBudget) L++;
     const st = M.structureStats('pulse', L, research, save); ratio[n] = K * st.dmg * st.rate * 0.35 / (hp / 90);
   }
-  assert.ok(ratio[10] > 5 && ratio[50] > 5 && ratio[100] > 5, 'early game is generous');
+  assert.ok(ratio[10] > 4 && ratio[50] > 2 && ratio[100] > 1.5, 'the start gives room to learn, but it is never a walk');
   assert.ok(ratio[400] < ratio[100] && ratio[800] < ratio[400], 'each era bites');
   assert.ok(ratio[900] > 0.5 && ratio[900] < 5, 'around wave 900 it is right at the edge');
   assert.ok(ratio[1500] < 1, 'eventually the crystal wins: the record is what counts');
@@ -348,4 +348,28 @@ test('a wave can be retried once; the attempt count and a lost run survive savin
   assert.equal(M.normaliseSave({ ...s, lost: true }).lost, true);
   assert.equal(M.normaliseSave({ ...s, lost: 'yes' }).lost, undefined);
   assert.ok(M.coreRepairCost(s, 0) < M.waveReward(41, s).scrap * 2, 'repairing the reactor costs less than two wave rewards');
+});
+
+test('counter-enemies: robot hunters, turret sappers and lancers that outrange basic turrets', () => {
+  assert.ok(M.ENEMIES.hunter.robothunter && M.ENEMIES.hunter.from <= 15);
+  assert.ok(M.ENEMIES.sapper.sapper && M.ENEMIES.sapper.from <= 20);
+  assert.ok(M.ENEMIES.lancer.range > M.structureStats('pulse', 1).range + 1, 'lancers shoot from beyond a basic pulse turret');
+  const types = new Set(); for (let n = 22; n <= 40; n++) for (const e of M.waveSchedule(n, M.newSave())) types.add(e.type);
+  for (const t of ['hunter', 'sapper', 'lancer']) assert.ok(types.has(t), `${t} shows up in waves 22-40`);
+  assert.ok(M.hpScale(40) / M.hpScale(1) > 2 * Math.pow(1.07, 14) * Math.pow(1.1, 25), 'enemies are twice as tough from wave 30');
+});
+
+test('meteors cut corridors with rubble that blocks building and survives saving; portals unlock at 30', () => {
+  assert.equal(M.meteorsFor(29), 0); assert.equal(M.meteorsFor(30), 1); assert.equal(M.meteorsFor(31), 0); assert.ok(M.meteorsFor(500) >= 3);
+  const s = M.newSave(); s.wave = 40; s.modules = { taller: 1 };
+  const [x, z] = M.rubbleTiles('wcor')[2];
+  assert.ok(M.canPlace(s, x, z, 'pulse'));
+  const cut = M.normaliseSave({ ...s, rubble: ['wcor', 'wcor', 'scor', 'nope'], structures: [{ type: 'pulse', x, z, lvl: 3, hp: 1 }] });
+  assert.deepEqual(cut.rubble, ['wcor'], 'only built corridors, once');
+  assert.equal(cut.structures.length, 0, 'a turret under the rubble is refunded');
+  assert.ok(cut.scrap > s.scrap);
+  assert.ok(!M.canPlace(cut, x, z, 'pulse'), 'nothing is built on rubble');
+  assert.equal(M.RESEARCH.portales.wave, 30); assert.equal(M.STRUCTURES.portal.research, 'portales');
+  const mixed = M.waveSchedule(80, M.newSave());
+  assert.ok(mixed.some(e => e.mutation === 'turretproof') && mixed.some(e => e.mutation === 'botproof'), 'from wave 80 every wave mixes turret-proof and robot-proof Vítreos');
 });
