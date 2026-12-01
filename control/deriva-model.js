@@ -291,6 +291,8 @@ export const RESEARCH = Object.freeze({
   robotica: { name: 'Robótica', lab: 2, base: 3, max: INF, text: '+12 % de vida y daño de tus robots por nivel (se multiplica).' },
   explosivos: { name: 'Explosivos', lab: 3, base: 2, max: INF, text: '+20 % de daño de granadas, minas, morteros y cohetes por nivel (se multiplica).' },
   reflejos: { name: 'Reflejos', lab: 3, base: 3, max: 10, text: '−7 % de recarga de tus habilidades por nivel.' },
+  zancada: { name: 'Zancada', lab: 1, base: 2, max: 15, text: '+8 % de velocidad de tu marine por nivel (y el impulso recarga antes).' },
+  exoesqueleto: { name: 'Exoesqueleto', lab: 2, base: 3, max: INF, text: '+15 % de vida de tu marine por nivel (se multiplica) y se cura más rápido.' },
   optica: { name: 'Óptica', lab: 2, base: 1, max: 5, text: '+20 % de alcance de focos y linterna por nivel.' },
   ingenieria: { name: 'Ingeniería', lab: 3, base: 5, max: 10, wave: 10, text: 'Las torretas pueden subir dos niveles más por nivel.' },
   lanzallamas: { name: 'Lanzallamas', base: 1, max: 1, text: 'Desbloquea el lanzallamas.' },
@@ -611,6 +613,17 @@ export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) 
 export const robotCap = save => 2 * moduleLevel(save, 'taller');
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
+// The marine: faster and tougher with research.
+export const playerSpeedK = save => 1 + 0.08 * Math.min(15, save.research.zancada || 0);
+export const playerHpK = save => Math.pow(1.15, save.research.exoesqueleto || 0);
+// Built-in defences: every docked module from level 2, and the reactor from level 3, carry a gun that grows with them.
+export const MODULE_GUN_LEVEL = 2, REACTOR_GUN_LEVEL = 3;
+export function moduleGun(save, id) {
+  const lvl = id === 'reactor' ? save.reactor - REACTOR_GUN_LEVEL + 1 : moduleLevel(save, id) - MODULE_GUN_LEVEL + 1;
+  if (lvl < 1 || (id !== 'reactor' && !MODULES[id])) return null;
+  const st = structureStats('pulse', Math.min(500, 2 + lvl * 2), save.research, save);
+  return { lvl, dmg: st.dmg * (id === 'reactor' ? 2 : 1.5), rate: 2 + Math.min(4, lvl * 0.25), range: 7 + Math.min(4, lvl * 0.2) };
+}
 export const robotMaxLevel = tallerLvl => 3 + 2 * tallerLvl;
 export const powerCap = save => 8 + 4 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
@@ -621,7 +634,7 @@ export const coreRepairCost = (save, hpFrac) => Math.ceil(300 * lootScale(save.w
 export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale(wave) * (1 - hpFrac));
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Each era makes creatures grow faster per wave (the player has more tools by then).
-const HP_STEPS = [[1, 1.07], [100, 1.088], [300, 1.09], [500, 1.0935], [1000, 1.106]];
+const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.082], [300, 1.084], [500, 1.0935], [1000, 1.106]];
 export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150); };
 export const dmgScale = n => Math.pow(1.05, n - 1);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
