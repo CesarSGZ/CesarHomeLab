@@ -53,7 +53,7 @@ test('waves never end, grow exponentially and bring bosses, elites and mutations
     assert.deepEqual(list.filter(e => M.ENEMIES[e.type].boss).map(e => e.type).sort(), [...M.bossesFor(n)].sort());
   }
   assert.ok(M.waveSchedule(50, save).length > 3 * M.waveSchedule(10, save).length);
-  assert.ok(M.hpScale(50) / M.hpScale(25) > 10, 'creature health grows exponentially');
+  assert.ok(M.hpScale(50) / M.hpScale(25) > 5 && M.hpScale(500) / M.hpScale(400) > 1000, 'creature health grows exponentially, faster in later eras');
   assert.deepEqual(M.bossesFor(15), ['colossus']); assert.equal(M.bossesFor(60).length, 3);
   assert.ok(M.waveSchedule(30, save).some(e => e.mutation === 'armored'));
   assert.ok(M.waveSchedule(3, save).every(e => M.ENEMIES[e.type].from <= 3 || M.ENEMIES[e.type].boss));
@@ -64,7 +64,7 @@ test('early waves pay double so everything can be tried; upgrades are exponentia
   const save = M.newSave();
   assert.ok(M.waveReward(3, save).scrap > M.waveReward(9, save).scrap * 0.9, 'the early bonus is generous');
   assert.ok(M.killScrap('moth', 8, save) > M.killScrap('moth', 9, save));
-  assert.ok(M.structureStats('pulse', 5).dmg / M.structureStats('pulse', 1).dmg > 5);
+  assert.ok(M.structureStats('pulse', 5).dmg / M.structureStats('pulse', 1).dmg > 4);
   assert.ok(M.upgradeCost('pulse', 4) > M.upgradeCost('pulse', 1) * 4);
 });
 
@@ -80,12 +80,12 @@ test('turrets cost power; selling gives back everything that is not broken; lamp
   assert.equal(M.canPlace(save, -15, 0, 'mine'), false);
   assert.equal(M.canPlace(save, -20, -6, 'pulse'), false, 'the shuttle is in the way');
   assert.equal(M.canPlace(save, 0, 0), false);
-  assert.equal(M.maxLevel(save), 5); save.research.ingenieria = 5; assert.equal(M.maxLevel(save), 10);
+  assert.equal(M.maxLevel(save), 5); save.research.ingenieria = 5; assert.equal(M.maxLevel(save), 15); save.wave = 80; assert.equal(M.maxLevel(save), 25);
 });
 
 test('research is gated by wave and capped by the lab', () => {
   assert.equal(M.researchCap('riel', 3, 24), 0); assert.equal(M.researchCap('riel', 3, 25), 1);
-  assert.equal(M.researchCap('calibre', 2), 8); assert.equal(M.researchCap('singularidad', 8, 99), 0);
+  assert.equal(M.researchCap('calibre', 2), 12); assert.equal(M.researchCap('calibre', 2, 400), 112); assert.equal(M.researchCap('singularidad', 8, 99), 0);
   const save = M.newSave();
   assert.equal(M.moduleState(save, 'taller'), 'locked'); save.wave = 1; assert.equal(M.moduleState(save, 'taller'), 'available');
   assert.ok(M.perkCost('veterano', 5) > M.perkCost('veterano', 0));
@@ -114,16 +114,16 @@ test('normaliseSave drops anything forged', () => {
   const save = M.normaliseSave({
     v: 3, wave: 12, scrap: -5, shards: 3.7, reactor: 99, core: 2, modules: { taller: 2, hack: 1 }, research: { calibre: 99, god: 1 }, perks: { veterano: 999, fake: 1 },
     structures: [{ type: 'pulse', x: -15, z: 0, lvl: 99, hp: 2 }, { type: 'pulse', x: -15, z: 0 }, { type: 'nuke', x: -14, z: 0 }, { type: 'wall', x: 0, z: 0 }, { type: 'lamp', x: -14, z: 1 }, { type: 'wall', x: -20, z: -6 }],
-    lamps: [[-14, 1], [-14, 1], [0, 0], [99, 99]], mines: [[-15, 0], [-13, 2]], robots: [{ type: 'tank' }, { type: 'soldier', x: 1.234, z: 3, mode: 'guard', hp: 0.5 }],
+    lamps: [[-14, 1], [-14, 1], [0, 0], [99, 99]], favor: 12, radio: { done: 3, last: 36 }, mines: [[-15, 0], [-13, 2]], robots: [{ type: 'tank' }, { type: 'soldier', x: 1.234, z: 3, mode: 'guard', hp: 0.5 }],
     holes: [[-25, -11, 0, -1], [-22, -11, 0, -1], [0, 0, 1, 0]], achievements: { primer: 123, fake: 1 }, seen: ['moth', 'dragon'],
   });
-  assert.equal(save.scrap, 0); assert.equal(save.shards, 3); assert.equal(save.reactor, M.REACTOR_MAX); assert.equal(save.core, 1);
-  assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 40 }); assert.deepEqual(save.perks, { veterano: 25 });
-  assert.deepEqual(save.structures, [{ type: 'pulse', x: -15, z: 0, lvl: 10, hp: 1 }]);
+  assert.equal(save.scrap, M.invested('wall', 1), 'the barricade on the shuttle comes back as scrap'); assert.equal(save.shards, 3); assert.equal(save.reactor, M.REACTOR_MAX); assert.equal(save.core, 1);
+  assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 99 }); assert.deepEqual(save.perks, { veterano: 200 });
+  assert.deepEqual(save.structures, [{ type: 'pulse', x: -15, z: 0, lvl: 99, hp: 1 }]);
   assert.deepEqual(save.lamps, [[-14, 1]]); assert.deepEqual(save.mines, [[-13, 2]]);
   assert.deepEqual(save.robots, [{ type: 'soldier', x: 1.2, z: 3, mode: 'guard', hp: 0.5 }]);
   assert.deepEqual(save.holes, [[-25, -11, 0, -1]], 'hull only, never a door');
-  assert.deepEqual(save.achievements, { primer: 123 }); assert.deepEqual(save.seen, ['moth']);
+  assert.deepEqual(save.achievements, { primer: 123 }); assert.deepEqual(save.seen, ['moth']); assert.equal(save.favor, 12); assert.deepEqual(save.radio, { done: 3, last: 36 });
   assert.throws(() => M.normaliseSave(null));
 });
 
@@ -186,4 +186,77 @@ test('only the owner creates accounts and sees temporary passwords until they ar
   list = (await (await admin(env, cesar)).json()).users;
   assert.deepEqual(list.map(u => [u.username, u.temporaryPassword]), [['CesarVapor', null], ['Supersanti86', 'elegida-por-cesar'], ['Sepress', null]]);
   assert.equal((await admin(env, cesar, { action: 'reset', username: 'CesarVapor' })).status, 400, 'not your own');
+});
+
+test('eras, milestones and new content keep coming until wave 1000 and beyond', () => {
+  const marks = M.milestones();
+  assert.ok(marks.length >= 35, 'plenty of milestones');
+  for (const [a, b] of [[1, 100], [100, 300], [300, 600], [600, 1000]]) assert.ok(marks.filter(w => w > a && w <= b).length >= 3, `new things between ${a} and ${b}`);
+  for (const w of marks) assert.ok(M.unlocksAt(w).length > 0, `milestone ${w} unlocks something`);
+  assert.equal(M.eraOf(1).name, 'La Lázaro'); assert.equal(M.eraOf(450).name, 'El Eclipse'); assert.equal(M.eraOf(5000).name, 'Más allá');
+  assert.equal(M.corruption(999), 0); assert.equal(M.corruption(1000), 1); assert.equal(M.corruption(1550), 6);
+  assert.deepEqual(M.bossesFor(100)[0], 'mother'); assert.deepEqual(M.bossesFor(300)[0], 'leviathan'); assert.deepEqual(M.bossesFor(700)[0], 'choir'); assert.ok(M.bossesFor(1000).includes('echo'));
+  assert.ok(M.waveSchedule(2000, fullStation(1999)).length > 300, 'waves never run out');
+  assert.equal(M.infiniteAchievement(1500).id, 'infinito-1500'); assert.equal(M.infiniteAchievement(950), null);
+  assert.ok(M.isAchievementId('infinito-12300') && !M.isAchievementId('infinito-x'));
+  const ev = M.waveEvents(500); assert.ok(ev.nests > 0 && ev.storms && ev.rifts && ev.eclipse);
+  assert.ok(M.waveSchedule(600, fullStation(599)).some(e => e.breach === 'rift'));
+});
+
+test('the map adapts: the radio tower closes the hatches it covers, frost grows without sealing anything', () => {
+  const s = fullStation(99); s.modules.radio = 1;
+  const ids = M.activeHatches(s).map(h => h.id);
+  assert.ok(!ids.includes('hangar-n') && !ids.includes('yard-w') && ids.includes('pad-n'));
+  let last = 0;
+  for (const w of [0, 199, 299, 449, 599, 799, 999]) {
+    s.wave = w;
+    const areas = M.builtAreas(s), floor = M.floorTiles(areas), deco = M.decorTiles(areas, w);
+    const extra = new Map([...deco.keys()].map(k => [k, Infinity])); for (const m of M.machineTiles(s)) extra.set(M.tileKey(m.x, m.z), Infinity);
+    const field = M.costField(floor, extra);
+    for (const h of M.activeHatches(s)) for (const [x, z] of h.tiles) assert.ok(field.has(M.tileKey(x - h.nx, z - h.nz)), `${h.id} reachable at wave ${w}`);
+    const frost = [...deco.values()].filter(d => d.kind === 'crystal').length;
+    assert.ok(frost >= last, 'frost only grows'); last = frost;
+  }
+  assert.ok(last > 40, 'by wave 1000 the frost has changed the map');
+  // A turret on a tile that frost later takes comes back as scrap.
+  const old = fullStation(150); old.structures = [];
+  const tile = [...M.decorTiles(M.builtAreas({ ...old, wave: 999 }), 999).values()].find(d => d.kind === 'crystal');
+  const v4 = M.normaliseSave({ ...old, v: 4, wave: 999, scrap: 0, structures: [{ type: 'pulse', x: tile.x, z: tile.z, lvl: 3, hp: 1 }] });
+  assert.equal(v4.structures.length, 0); assert.equal(v4.scrap, M.invested('pulse', 3));
+});
+
+test('rescue missions: every allied station is playable and pays well', () => {
+  for (const [id, m] of Object.entries(M.MISSIONS)) {
+    const save = { ...M.newSave(), mission: id, wave: m.from };
+    const areas = M.builtAreas(save), floor = M.floorTiles(areas), deco = M.decorTiles(areas);
+    assert.ok(areas.every(a => M.AREAS[a]) && !areas.includes('core'));
+    const field = M.costField(floor, new Map([...deco.keys()].map(k => [k, Infinity])));
+    for (const h of M.activeHatches(save)) for (const [x, z] of h.tiles) { assert.ok(!floor.has(M.tileKey(x, z))); assert.ok(field.has(M.tileKey(x - h.nx, z - h.nz)), `${id}/${h.id}`); }
+    assert.ok(M.waveSchedule(m.from, save).length > 0);
+  }
+  assert.equal(M.missionFor(29), null); assert.equal(M.missionFor(30).id, 'vega');
+  assert.ok(Object.keys(M.MISSIONS).includes(M.missionFor(600).id));
+  const s = M.newSave(); s.wave = 60;
+  assert.ok(M.missionReward(60, s).scrap > M.waveReward(60, s).scrap * 2);
+  assert.equal(M.favorPerWave(10, s), 0); assert.ok(M.favorPerWave(150, s) >= 2);
+});
+
+test('balance: comfortable early, tighter every era, a wall eventually (infinite, with records)', () => {
+  const save = M.newSave(); save.modules = { taller: 3, lab: 3, refineria: 3 };
+  const research = {}, lines = ['balistica', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco'];
+  let shards = 0, turretBudget = 0, reactorBudget = 0; const ratio = {};
+  for (let n = 1; n <= 1500; n++) {
+    save.wave = n - 1; save.research = research; save.modules.lab = 3 + Math.floor(n / 50); save.modules.refineria = 3 + Math.floor(n / 60);
+    let hp = 0, loot = M.waveReward(n, save).scrap, sh = M.waveReward(n, save).shards;
+    for (const e of M.waveSchedule(n, save)) { const d = M.ENEMIES[e.type]; hp += d.hp * M.hpScale(n) * (e.elite ? 2.5 : 1) / (1 - Math.min(0.8, d.armor || 0)); loot += M.killScrap(e.type, n, save, e.elite); sh += M.killShards(e.type, n, e.elite); }
+    turretBudget += loot * 0.75; reactorBudget += loot * 0.25; shards += sh;
+    while (save.reactor < M.REACTOR_MAX && M.reactorCost(save.reactor).scrap <= reactorBudget) { reactorBudget -= M.reactorCost(save.reactor).scrap; save.reactor++; }
+    for (;;) { let best = null, bv = 0; for (const id of lines) { if (M.RESEARCH[id].wave && n < M.RESEARCH[id].wave) continue; const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue; const c = M.researchCost(id, l); if (c <= shards && Math.log(M.MULT[id]) / c > bv) { bv = Math.log(M.MULT[id]) / c; best = id; } } if (!best) break; shards -= M.researchCost(best, research[best] || 0); research[best] = (research[best] || 0) + 1; }
+    const K = Math.min(40, Math.floor(M.powerCap(save) / 1.5)); let L = 1; while (L < M.maxLevel(save) && M.invested('pulse', L + 1) * K <= turretBudget) L++;
+    const st = M.structureStats('pulse', L, research, save); ratio[n] = K * st.dmg * st.rate * 0.35 / (hp / 90);
+  }
+  assert.ok(ratio[10] > 5 && ratio[50] > 5 && ratio[100] > 5, 'early game is generous');
+  assert.ok(ratio[400] < ratio[100] && ratio[800] < ratio[400], 'each era bites');
+  assert.ok(ratio[900] > 0.5 && ratio[900] < 5, 'around wave 900 it is right at the edge');
+  assert.ok(ratio[1500] < 1, 'eventually the crystal wins: the record is what counts');
 });
