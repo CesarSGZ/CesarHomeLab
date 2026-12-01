@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import * as M from '../control/deriva-model.js';
 import { accessForUser } from '../functions/_lib/auth.js';
 import { onRequest } from '../functions/control/api/deriva/save.js';
+import { onRequest as ranking } from '../functions/control/api/deriva/ranking.js';
 import { onRequest as adminUsers } from '../functions/control/api/admin/users.js';
 import { onRequest as changePassword } from '../functions/control/api/auth/change-password.js';
 
@@ -288,4 +289,40 @@ test('robots level up, specialise and keep their patrol zone across saves', () =
   assert.ok(M.robotInvested('soldier', 5, 'asalto') > M.robotInvested('soldier', 5));
   const s = M.normaliseSave({ ...save, robots: [{ type: 'soldier', x: 0, z: 3, mode: 'patrol', zone: 'hangar', hp: 1, lvl: 6, spec: 'asalto' }, { type: 'sniper', lvl: 99, spec: 'nope', mode: 'patrol', zone: 'nowhere' }] });
   assert.deepEqual(s.robots.map(r => [r.lvl, r.spec, r.mode, r.zone]), [[6, 'asalto', 'patrol', 'hangar'], [M.robotMaxLevel(2), null, 'follow', null]]);
+});
+
+test('god mode is only offered to CesarVapor; everyone sees the ranking', async () => {
+  const { env } = database();
+  const santi = { id: 'u2', username: 'Supersanti86' }, cesar = { id: 'u1', username: 'CesarVapor' };
+  assert.equal((await (await call(env, santi)).json()).god, false);
+  assert.equal((await (await call(env, cesar)).json()).god, true);
+  assert.ok(!accessForUser(santi).capabilities.includes('deriva:god'));
+  const a = M.newSave(); a.wave = 40; a.best = 55; a.stats.kills = 900;
+  const b = M.newSave(); b.wave = 12; b.best = 12; b.stats.god = 1;
+  await call(env, santi, { version: 0, save: a }); await call(env, cesar, { version: 0, save: b });
+  const rank = (user) => ranking({ env, data: { session: user ? { user, csrfToken: 'csrf' } : null }, request: new Request('https://example.test/control/api/deriva/ranking') });
+  assert.equal((await rank(null)).status, 401);
+  const r = await (await rank(santi)).json();
+  assert.deepEqual(r.players.map(p => [p.name, p.best, p.you, p.god]), [['Supersanti86', 55, true, false], ['CesarVapor', 12, false, true]]);
+  assert.ok(!('state_json' in r.players[0]) && !('research' in r.players[0]), 'only game numbers leave the server');
+});
+
+test('relics arrive every 10 waves forever and never go away', () => {
+  assert.equal(M.relicAt(9), null); assert.equal(M.relicAt(10).id, 'filo'); assert.equal(M.relicAt(110).tier, 2);
+  const marks = M.milestones();
+  for (let w = 10; w <= 1000; w += 10) assert.ok(marks.includes(w) && M.unlocksAt(w).some(x => x.startsWith('Reliquia')), `relic at ${w}`);
+  const save = M.newSave(); assert.equal(M.relicK(save, 'turretDmg'), 1);
+  save.best = 9; assert.equal(M.relicCount(save), 1); assert.ok(M.relicK(save, 'turretDmg') > 1);
+  save.best = 1999; assert.ok(M.relicK(save, 'cool') >= 0.5);
+  assert.ok(M.structureStats('pulse', 1, {}, save).dmg > M.structureStats('pulse', 1, {}, M.newSave()).dmg);
+});
+
+test('turret and robot records and robot names survive saving', () => {
+  const save = M.newSave(); save.modules.taller = 1;
+  const s = M.normaliseSave({ ...save, structures: [{ type: 'pulse', x: -15, z: 0, lvl: 2, hp: 1, dmg: 1234.7, kills: 9 }, { type: 'pulse', x: -15, z: 2, lvl: 1, hp: 1 }],
+    robots: [{ type: 'soldier', name: '  <b>Rambo</b>  ', dmg: 50, kills: 2 }, { type: 'mechanic', name: 42 }] });
+  assert.deepEqual(s.structures.map(x => [x.dmg, x.kills]), [[1234, 9], [undefined, undefined]]);
+  assert.deepEqual(s.robots.map(r => [r.name, r.dmg, r.kills]), [['bRambo/b', 50, 2], [undefined, undefined, undefined]]);
+  const again = M.normaliseSave(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(again.structures, s.structures); assert.deepEqual(again.robots, s.robots);
 });

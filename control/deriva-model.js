@@ -566,8 +566,8 @@ export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
-  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1)),
-    dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive,
+  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp')),
+    dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg'),
     range: (s.range || 0) * (type === 'lamp' ? 1 + 0.2 * (research.optica || 0) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0 };
 }
@@ -575,21 +575,24 @@ export function robotStats(type, research = {}, save = null, lvl = 1, spec = nul
   const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, w = save ? Math.pow(1.05, save.wave) : 1;
   const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
   return { ...r, spec: sp, lvl: Math.max(1, lvl),
-    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w * Math.pow(1.3, L) * (sp.hp || 1)),
-    dmg: (r.dmg || 0) * k * g * w * Math.pow(1.35, L) * (sp.dmg || 1), heal: (r.heal || 0) * k * w * Math.pow(1.35, L) * (sp.heal || 1),
-    rate: (r.rate || 0) * (1 + 0.04 * L) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1), range: (r.range || 0) * (sp.range || 1),
+    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w * Math.pow(1.3, L) * (sp.hp || 1) * relicK(save, 'robot')),
+    dmg: (r.dmg || 0) * k * g * w * Math.pow(1.35, L) * (sp.dmg || 1) * relicK(save, 'robot'), heal: (r.heal || 0) * k * w * Math.pow(1.35, L) * (sp.heal || 1),
+    rate: (r.rate || 0) * (1 + 0.04 * L) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
 export function allyStats(save, wave) {
   const k = Math.pow(MULT.aliados, save.research.aliados || 0) * Math.pow(1.06, wave);
-  return { ...ALLY, hp: ALLY.hp * k, dmg: ALLY.dmg * k * globalDamage(save), count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
+  const rk = relicK(save, 'ally');
+  return { ...ALLY, hp: ALLY.hp * k * rk, dmg: ALLY.dmg * k * globalDamage(save) * rk, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
-export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save);
+export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player');
 export const robotCap = save => 2 * moduleLevel(save, 'taller');
+// The command post (Mando): turret and robot statistics and mass upgrades.
+export const MANDO_WAVE = 5;
 export const robotMaxLevel = tallerLvl => 3 + 2 * tallerLvl;
 export const powerCap = save => 8 + 4 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
-export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save));
+export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save) * relicK(save, 'core'));
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
 export const coreRepairCost = (save, hpFrac) => Math.ceil(300 * lootScale(save.wave + 1) * (1 - hpFrac));
@@ -602,11 +605,11 @@ export const dmgScale = n => Math.pow(1.05, n - 1);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
-export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * (1 + 0.06 * P(save, 'chatarrero')) * (elite ? 3 : 1)));
+export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * (1 + 0.06 * P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap')));
 export const killShards = (type, wave, elite = false) => { const d = ENEMIES[type]; const base = (d.shard || 0) + (elite ? 1 : 0); return base ? base * shardScale(wave) : 0; };
 export const waveReward = (n, save) => ({
   scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * (1 + 0.06 * P(save, 'chatarrero'))),
-  shards: Math.round((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4),
+  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4) * relicK(save, 'shards')),
   memory: memoryFor(n),
 });
 // How far ahead the game shows what is coming: a little at first, more as you go (wave 25 sees the radio at 100).
@@ -617,8 +620,38 @@ export function moduleState(save, id) {
   return save.wave >= MODULES[id].unlock ? 'available' : 'locked';
 }
 // Everything that opens at a given wave (banners, the progress timeline and the tests use it).
+// ---------- Relics ----------
+// Something new every 10 waves, forever: a relic with a small bonus that stacks. They count from your record,
+// so starting over never takes them away. Every 100 waves the list starts again one tier higher.
+export const RELICS = Object.freeze([
+  { id: 'filo', name: 'Filo de cristal', key: 'turretDmg', k: 0.03, text: '+3 % de daño de las torretas' },
+  { id: 'coraza', name: 'Coraza de casco', key: 'turretHp', k: 0.04, text: '+4 % de vida de las torretas' },
+  { id: 'chip', name: 'Chip de mando', key: 'robot', k: 0.04, text: '+4 % de daño y vida de los robots' },
+  { id: 'latido', name: 'Latido del reactor', key: 'core', k: 0.05, text: '+5 % de vida del reactor' },
+  { id: 'botin', name: 'Garfio de chatarrero', key: 'scrap', k: 0.03, text: '+3 % de chatarra por baja' },
+  { id: 'prisma', name: 'Prisma roto', key: 'shards', k: 0.04, text: '+4 % de esquirlas por oleada' },
+  { id: 'gatillo', name: 'Gatillo de Vera', key: 'player', k: 0.05, text: '+5 % de daño de tu rifle' },
+  { id: 'insignia', name: 'Insignia Halcón', key: 'ally', k: 0.05, text: '+5 % de daño y vida de los marines aliados' },
+  { id: 'reloj', name: 'Reloj parado', key: 'cool', k: 0.02, text: '−2 % de recarga de tus habilidades' },
+  { id: 'rueda', name: 'Rueda de inercia', key: 'speed', k: 0.02, text: '+2 % de velocidad de los robots' },
+]);
+export function relicAt(n) {
+  if (n < 10 || n % 10) return null;
+  const i = n / 10 - 1, r = RELICS[i % RELICS.length], tier = Math.floor(i / RELICS.length) + 1;
+  return { ...r, tier, name: tier > 1 ? `${r.name} ${tier}` : r.name };
+}
+// Relics you hold: one for every 10 waves of your record (you have relic 10k once your next wave would be 10k).
+export const relicCount = save => Math.floor(((save?.best || 0) + 1) / 10);
+export function relicK(save, key) {
+  if (!save) return 1;
+  const n = relicCount(save), L = RELICS.length, i = RELICS.findIndex(r => r.key === key);
+  if (i < 0 || !n) return 1;
+  const times = Math.floor(n / L) + (i < n % L ? 1 : 0);
+  return key === 'cool' ? Math.max(0.5, 1 - RELICS[i].k * times) : 1 + RELICS[i].k * times;
+}
 export function unlocksAt(n) {
   const out = [];
+  const relic = relicAt(n); if (relic) out.push(`Reliquia: ${relic.name} (${relic.text})`);
   for (const [, r] of Object.entries(RESEARCH)) if (r.wave === n) out.push(r.name);
   for (const [, e] of Object.entries(ENEMIES)) if (e.from === n && !e.boss) out.push(`Enemigo: ${e.name}`);
   for (const [, e] of Object.entries(ENEMIES)) if (e.boss && e.from === n) out.push(`Jefe: ${e.name}`);
@@ -633,7 +666,7 @@ export function unlocksAt(n) {
   return out;
 }
 export const milestones = () => [...new Set([...Object.values(RESEARCH).map(r => r.wave), ...Object.values(ENEMIES).map(e => e.from), ...MUTATIONS.map(m => m.from), ...HATCHES.map(h => h.from),
-  ...Object.values(EVENTS).map(e => e.from), ...Object.values(CALLS).map(c => c.from), ...Object.values(MISSIONS).map(m => m.from), ...ERAS.map(e => e.from), ...FROST_TIERS].filter(n => n > 1))].sort((a, b) => a - b);
+  ...Object.values(EVENTS).map(e => e.from), ...Object.values(CALLS).map(c => c.from), ...Object.values(MISSIONS).map(m => m.from), ...ERAS.map(e => e.from), ...FROST_TIERS, ...Array.from({ length: 200 }, (_, i) => (i + 1) * 10)].filter(n => n > 1))].sort((a, b) => a - b);
 
 // ---------- Endless waves ----------
 export function rng(seed) {
@@ -693,7 +726,7 @@ export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).m
 export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
-    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0 }, memory: 0, perks: { ...perks },
+    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0 }, memory: 0, perks: { ...perks },
     favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, crio: 1 });
@@ -703,6 +736,13 @@ const int = (v, min, max, fallback = min) => (Number.isFinite(Number(v)) ? Math.
 const num = (v, min, max, fallback = min) => (Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Math.floor(Number(v)))) : fallback);
 const frac = (v, fallback = 1) => (Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : fallback);
 const BIG = 1e300;
+// Lifetime damage and kills of a turret or robot; only stored once there is something to store.
+function record(s) {
+  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0);
+  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills;
+  return out;
+}
+export const cleanName = v => (typeof v === 'string' ? v.replace(/[<>&"'` -]/g, '').trim().slice(0, 18) : '');
 const points = (list, floor, max) => (Array.isArray(list) ? list : []).filter(p => Array.isArray(p) && floor.has(tileKey(int(p[0], -GRID, GRID), int(p[1], -GRID, GRID))))
   .map(p => [int(p[0], -GRID, GRID), int(p[1], -GRID, GRID)]).filter((p, i, a) => a.findIndex(q => q[0] === p[0] && q[1] === p[1]) === i).slice(0, max);
 export function normaliseSave(input) {
@@ -739,7 +779,7 @@ export function normaliseSave(input) {
     if (!floor.has(key) || isCoreTile(x, z) || taken.has(key)) continue;
     if (deco.has(key)) { refund += invested(s.type, lvl) * hp; continue; }
     taken.add(key);
-    save.structures.push({ type: s.type, x, z, lvl, hp });
+    save.structures.push({ type: s.type, x, z, lvl, hp, ...record(s) });
   }
   save.scrap += Math.floor(refund);
   const open = new Map([...floor].filter(([k, t]) => !deco.has(k) && !isCoreTile(t.x, t.z)));
@@ -750,7 +790,8 @@ export function normaliseSave(input) {
     const x = Number(r.x), z = Number(r.z);
     const lvl = Math.max(1, Math.min(robotMaxLevel(moduleLevel(save, 'taller')), Math.floor(Number(r.lvl) || 1))), spec = lvl >= ROBOT_SPEC_LEVEL && ROBOT_SPECS[r.type]?.[r.spec] ? r.spec : null;
     const zone = typeof r.zone === 'string' && AREAS[r.zone] ? r.zone : null, mode = r.mode === 'guard' ? 'guard' : r.mode === 'patrol' && zone ? 'patrol' : 'follow';
-    save.robots.push({ type: r.type, x: Number.isFinite(x) ? Math.round(x * 10) / 10 : 0, z: Number.isFinite(z) ? Math.round(z * 10) / 10 : 3, mode, hp: frac(r.hp), lvl, spec, zone: mode === 'patrol' ? zone : null });
+    const name = cleanName(r.name);
+    save.robots.push({ type: r.type, x: Number.isFinite(x) ? Math.round(x * 10) / 10 : 0, z: Number.isFinite(z) ? Math.round(z * 10) / 10 : 3, mode, hp: frac(r.hp), lvl, spec, zone: mode === 'patrol' ? zone : null, ...(name ? { name } : {}), ...record(r) });
   }
   const doors = new Set(HATCHES.flatMap(h => h.tiles.map(([x, z]) => tileKey(x, z))));
   save.holes = [];
