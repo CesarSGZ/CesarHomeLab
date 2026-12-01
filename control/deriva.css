@@ -213,3 +213,27 @@
 .dv-next-card .dv-hito{color:#b7a6ff;font-size:12px}
 .dv-hpbar.ally i{background:#55c8ff}
 .dv-panel .dv-item kbd{font-size:10px;margin-left:4px}
+/* Cinematic layer: vignette, letterbox bars, flash, title cards, wave sweep, death */
+.dv-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dv-vignette{position:absolute;inset:0;opacity:0;--vig:255,40,40;background:radial-gradient(ellipse at center,transparent 45%,rgba(var(--vig),.55) 100%);transition:opacity .08s}
+.dv-letterbox i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.dv-letterbox i:first-child{top:0}.dv-letterbox i:last-child{bottom:0}
+.dv-letterbox.on i{height:9%}
+.dv-flash{position:absolute;inset:0;opacity:0;background:#fff}
+.dv-cine{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:6px;padding:22px 0;opacity:0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.72) 18% 82%,transparent);transition:opacity .35s}
+.dv-cine.on{opacity:1}
+.dv-cine small{font:700 12px var(--dv-font);letter-spacing:.5em;color:#ff6fd8;animation:dvBlink .5s steps(2) 4}
+.dv-cine b{font:clamp(30px,5.2vw,64px) var(--dv-pixel);letter-spacing:.1em;color:#fff;text-shadow:0 0 24px rgba(255,111,216,.6),0 4px 0 #000;transform:scale(1.25);opacity:0}
+.dv-cine.on b{animation:dvSlam .55s cubic-bezier(.2,1.4,.4,1) forwards}
+.dv-cine span{max-width:70%;text-align:center;font-size:16px;color:#ffd0f0;opacity:0}
+.dv-cine.on span{animation:dvFadeUp .6s .35s forwards}
+.dv-cine.era small{color:#9ff6ff}.dv-cine.era b{text-shadow:0 0 30px rgba(85,240,255,.6),0 4px 0 #000}.dv-cine.era span{color:#c9f6ff}
+.dv-cine.win small{display:none}.dv-cine.win b{color:#ffe9a0;text-shadow:0 0 30px rgba(242,193,78,.7),0 4px 0 #000}.dv-cine.win span{color:#f2c14e}
+.dv-stage.sweep::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,40,40,.35),transparent);transform:translateX(-100%);animation:dvSweep 1.1s ease-out}
+.dv-stage.is-dead .dv-canvas{filter:grayscale(.9) brightness(.7) contrast(1.1);transition:filter .4s}
+.dv-canvas{transition:filter .6s}
+.dv-float.evolve{color:#ff9aff;font-size:18px;letter-spacing:.1em}
+@keyframes dvSlam{0%{opacity:0;transform:scale(1.6)}60%{opacity:1;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
+@keyframes dvFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes dvSweep{to{transform:translateX(100%)}}
+@keyframes dvBlink{50%{opacity:.2}}
