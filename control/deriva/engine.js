@@ -27,6 +27,29 @@ const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
 const PLAYER = { hp: 140, speed: 6.5, rate: 6.5, range: 7.5, dashSpeed: 14, dashTime: 0.18, dashCool: 1.8, respawn: 5 };
 const TYPE_COLOR = { pulse: '#55f0ff', flame: '#ff8a2a', arc: '#b7a6ff', cryo: '#aee9ff', mortar: '#d0a060', laser: '#ff6a9a', rail: '#8fdfff', carrier: '#6dff9c', rocket: '#ff5a5a', shield: '#7fa8ff', amplifier: '#f2c14e', singularity: '#c98bff', robot: '#ff9a3c' };
+// How each research line shows in the lab: category, icon, what it improves and its total effect at a level.
+const LAB_CATS = [['turret', 'Torretas', '🔫', '#55f0ff'], ['global', 'Global', '✨', '#c98bff'], ['defense', 'Defensa', '🛡️', '#6dff9c'], ['marine', 'Marine', '🧑‍🚀', '#f2c14e'], ['robot', 'Robots y flota', '🤖', '#ff9a3c'], ['eco', 'Economía', '⚙️', '#d0a060'], ['unlock', 'Desbloqueos', '🔓', '#ff6fd8']];
+const pctUp = k => `+${fmt(Math.round((k - 1) * 100))} %`;
+const mult = id => l => pctUp(Math.pow(M.MULT[id], l));
+const LAB_UI = {
+  balistica: ['turret', '💥', 'Daño de torretas', mult('balistica')], servos: ['turret', '⚡', 'Cadencia de torretas', l => `+${6 * l} %`],
+  resonancia: ['turret', '🔊', 'Daño de torretas', mult('resonancia')], explosivos: ['turret', '🧨', 'Daño explosivo', mult('explosivos')],
+  ingenieria: ['turret', '📐', 'Nivel máximo de torretas', l => `+${2 * l} niveles`],
+  sobrecarga: ['global', '🔥', 'Todo el daño', mult('sobrecarga')], trascendencia: ['global', '🌌', 'Todo el daño y la vida', mult('trascendencia')],
+  omega: ['global', 'Ω', 'Todo el daño y la vida', mult('omega')], eco: ['global', '💎', 'Todo el daño y la vida', mult('eco')],
+  blindaje: ['defense', '🧱', 'Vida de torretas, robots y compuertas', mult('blindaje')], nucleo: ['defense', '☢️', 'Vida del reactor', mult('nucleo')],
+  calibre: ['marine', '🎯', 'Daño de tu rifle', mult('calibre')], zancada: ['marine', '👟', 'Velocidad del marine', l => `+${8 * Math.min(15, l)} %`],
+  exoesqueleto: ['marine', '🦾', 'Vida del marine', l => pctUp(Math.pow(1.15, l))], reflejos: ['marine', '⏱️', 'Recarga de habilidades', l => `−${Math.round((1 - Math.pow(0.93, l)) * 100)} %`],
+  optica: ['marine', '🔦', 'Alcance de focos y linterna', l => `+${20 * l} %`],
+  robotica: ['robot', '🤖', 'Daño y vida de robots', mult('robotica')], aliados: ['robot', '🚀', 'Marines aliados', mult('aliados')], diplomacia: ['robot', '📡', 'Favor por oleada', l => `+${l}`],
+  reciclaje: ['eco', '♻️', 'Chatarra por baja', l => `+${10 * l} %`],
+};
+const UNLOCK_ICON = { lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
+function labUi(id) {
+  const r = M.RESEARCH[id], x = LAB_UI[id];
+  if (x) return { cat: x[0], icon: x[1], what: x[2], fx: x[3] };
+  return { cat: 'unlock', icon: UNLOCK_ICON[id] || '🔓', what: r.text.replace(/\.$/, '').replace(/ Desde la oleada \d+$/, ''), fx: () => '' };
+}
 const MANDO_TILE = [-4, -4]; // one of the reactor room consoles
 const PANEL_KEYS = { y: 'ranking', u: 'mando', t: 'taller', l: 'lab', m: 'station', k: 'legado', o: 'logros', c: 'radio', p: 'progreso' };
 const TOOL_KEYS = Object.fromEntries(Object.entries(M.STRUCTURES).map(([t, d]) => [d.key, t]));
@@ -80,14 +103,14 @@ class Game {
         <div class="dv-down" data-down hidden></div>
         <div class="dv-stick" data-stick><i></i></div>
         <div class="dv-zoom"><button type="button" data-act="zoomin">+</button><button type="button" data-act="zoomout">−</button></div>
-        <div class="dv-fx"><div class="dv-vignette" data-vig></div><div class="dv-letterbox" data-bars><i></i><i></i></div><div class="dv-flash" data-flash></div><div class="dv-cine" data-cine></div></div>
+        <div class="dv-fx"><div class="dv-vignette" data-vig></div><div class="dv-letterbox" data-bars><i></i><i></i></div><div class="dv-flash" data-flash></div><div class="dv-cine" data-cine></div><div class="dv-achpop" data-achpop></div></div>
         <div class="dv-overlay" data-overlay></div>
       </div></div>`;
     const q = s => this.root.querySelector(s);
     this.stage = q('.dv-stage'); this.canvas = q('.dv-canvas'); this.worldLayer = q('.dv-world');
     this.el = { wave: q('[data-wave]'), best: q('[data-best]'), status: q('[data-status]'), scrap: q('[data-scrap]'), shards: q('[data-shards]'), power: q('[data-power]'),
       hp: q('[data-hp]'), core: q('[data-core]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
-      sub: q('[data-sub]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]') };
+      sub: q('[data-sub]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
     this.stage.addEventListener('click', e => this.onClick(e));
     window.addEventListener('pagehide', () => this.persist(true));
     this.stage.addEventListener('pointerdown', () => { this.pointerDown = true; });
@@ -327,6 +350,7 @@ class Game {
       mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
       mzone: () => { const a = M.AREAS[arg]; if (a) this.focusOn((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, 2); }, mfocus: () => this.focusUnit(arg),
       rup: () => this.upgradeRobot(), rname: () => this.renameRobot(), rspec: () => this.specRobot(arg), patrol: () => { if (sel) { this.order(sel, 'patrol', arg); this.toast(`${this.robotLabel(sel)}: defiende ${this.zoneName(arg)}.`); } }, dismantle: () => this.dismantleRobot(), retry: () => this.retry(), abandon: () => this.abandonMission(),
+      labcat: () => { this.labCat = arg; this.openPanel('lab'); },
       blvl: () => this.setBuildLevel(arg === 'best' ? 'best' : Number(arg)),
       ability: () => this.useAbility(arg), perk: () => this.buyPerk(arg), dash: () => this.dash(), call: () => this.call(arg), mission: () => this.acceptMission(),
       pixel: () => { this.px = Number(arg); try { localStorage.setItem('deriva:px3', String(this.px)); } catch {} this.resize(); this.togglePause(true); },
@@ -1647,18 +1671,27 @@ class Game {
         (this.robots.length ? `<div class="dv-actions">${btn('spread', 'Repartir en las brechas (H)', '', true, 'primary')}${btn('allfollow', 'Todos: seguidme (G)', '', true)}${btn('allguard', 'Todos: quietos', '', true)}</div>
           <h4>En servicio</h4>${this.robots.map((r, i) => `<div class="dv-item"><div><b>${esc(M.ROBOTS[r.type].name)} · nivel ${r.lvl}${r.spec ? ` · ${esc(M.ROBOT_SPECS[r.type][r.spec].name)}` : ''}</b><small>${r.mode === 'follow' ? 'Te sigue' : r.mode === 'patrol' ? `Defiende ${esc(this.zoneName(r.zone))}` : 'Quieto'}</small></div><button type="button" class="dv-btn small" data-act="pickrobot" data-arg="${i}">Abrir</button></div>`).join('')}` : '');
     } else if (name === 'lab') {
-      const ok = this.machineOk('lab'), lab = M.moduleLevel(s, 'lab'), n = s.wave + 1;
+      const ok = this.machineOk('lab'), lab = M.moduleLevel(s, 'lab'), n = s.wave + 1, filter = this.labCat || 'all';
       const hz = M.horizon(n), need = id => M.researchLab(id), shut = ([id, r]) => Number(need(id) > lab || (r.wave || 0) > n);
-      const rows = Object.entries(M.RESEARCH).filter(([id, r]) => s.research[id] || ((r.wave || 0) <= hz && need(id) <= lab + 2))
+      const visible = Object.entries(M.RESEARCH).filter(([id, r]) => s.research[id] || ((r.wave || 0) <= hz && need(id) <= lab + 2));
+      const rows = visible.filter(([id]) => filter === 'all' || labUi(id).cat === filter)
         .sort((a, b) => (shut(a) - shut(b)) || (a[1].wave || 0) - (b[1].wave || 0) || need(a[0]) - need(b[0]));
-      const hidden = Object.keys(M.RESEARCH).length - rows.length;
-      el.innerHTML = head('Laboratorio', `NIVEL ${lab} · ${fmt(s.shards)} ESQUIRLAS`) + (lab ? `<p>Las esquirlas salen de cada oleada, de los Vítreos de élite, de los grandes y de los jefes.</p><p class="dv-meta">${esc(this.moduleLine('lab', lab))}</p>` : `<p>Acopla el laboratorio (tras la oleada ${M.MODULES.lab.unlock}) para investigar.</p>`) +
-        rows.map(([id, r]) => {
-          const lvl = s.research[id] || 0, cap = M.researchCap(id, lab, n), done = lvl >= r.max, c = M.researchCost(id, lvl), soon = r.wave && n < r.wave, labLock = !soon && need(id) > lab;
-          const top = r.max === 1 ? '' : ` <em>${lvl}/${cap ? Math.min(r.max, cap) : r.max < 9999 ? r.max : '—'}</em>`;
-          return `<div class="dv-item ${done ? 'done' : ''} ${soon || labLock ? 'locked' : ''}"><div><b>${esc(r.name)}${top}</b><p>${esc(r.text)}</p>${soon ? `<small>Desde la oleada ${r.wave}${need(id) > lab ? ` · laboratorio ${need(id)}` : ''}</small>` : labLock ? `<small>Necesita el laboratorio a nivel ${need(id)}</small>` : !done && lvl >= cap && lab ? '<small>Tope alcanzado: sube el laboratorio (+6) o espera unas oleadas (+1 cada 4)</small>' : ''}</div>
-            ${done ? '<span class="dv-ok">Hecho</span>' : soon ? `<span class="dv-lock">Oleada ${r.wave}</span>` : labLock ? `<span class="dv-lock">Lab. ${need(id)}</span>` : `<button type="button" class="dv-btn small" data-act="research" data-arg="${id}" ${!ok || s.shards < c || lvl >= cap ? 'disabled' : ''}>${cost(0, c)}</button>`}</div>`;
-        }).join('') + (hidden ? `<p class="dv-meta">Hay ${hidden} investigaciones más que irán apareciendo según avances.</p>` : '');
+      const hidden = Object.keys(M.RESEARCH).length - visible.length, cats = [...new Set(visible.map(([id]) => labUi(id).cat))];
+      el.innerHTML = head('Laboratorio', `NIVEL ${lab} · ${fmt(s.shards)} ESQUIRLAS`) + (lab ? `<p class="dv-meta">${esc(this.moduleLine('lab', lab))}</p>` : `<p>Acopla el laboratorio (tras la oleada ${M.MODULES.lab.unlock}) para investigar.</p>`) +
+        `<div class="dv-tabs wrap">${[['all', 'Todo', '🔬'], ...LAB_CATS.filter(([c]) => cats.includes(c))].map(([c, label, icon]) => `<button type="button" class="dv-zone ${filter === c ? 'on' : ''}" data-act="labcat" data-arg="${c}">${icon} ${label}</button>`).join('')}</div>` +
+        `<div class="dv-labgrid">${rows.map(([id, r]) => {
+          const ui = labUi(id), cat = LAB_CATS.find(c => c[0] === ui.cat), lvl = s.research[id] || 0, cap = M.researchCap(id, lab, n), done = lvl >= r.max, c = M.researchCost(id, lvl), soon = r.wave && n < r.wave, labLock = !soon && need(id) > lab;
+          const top = r.max === 1 ? null : Math.min(r.max, cap || 0), unlock = r.max === 1;
+          const now = unlock ? '' : lvl ? ui.fx(lvl) : '—', next = unlock || done ? '' : ui.fx(lvl + 1);
+          const state = done ? (unlock ? '<span class="dv-ok">Desbloqueado</span>' : '<span class="dv-ok">Máximo</span>') : soon ? `<span class="dv-lock">Oleada ${r.wave}</span>` : labLock ? `<span class="dv-lock">Lab. ${need(id)}</span>`
+            : `<button type="button" class="dv-btn small ${ok && s.shards >= c && lvl < cap ? 'primary' : ''}" data-act="research" data-arg="${id}" ${!ok || s.shards < c || lvl >= cap ? 'disabled' : ''}>${cost(0, c)}</button>`;
+          return `<div class="dv-rcard ${done ? 'done' : ''} ${soon || labLock ? 'locked' : ''}" style="--cat:${cat[3]}" title="${esc(r.text)}">
+            <div class="ico">${ui.icon}</div><div class="body"><b>${esc(r.name)}</b>
+            <div class="fx">${unlock ? `<span class="pill">${esc(ui.what)}</span>` : `<span class="pill">${esc(ui.what)}</span><span class="val">${now}${next ? ` <small>→ ${next}</small>` : ''}</span>`}</div>
+            ${top !== null ? `<div class="lv"><i style="width:${top ? Math.min(100, (lvl / top) * 100) : 0}%"></i><span>Nivel ${lvl}${top ? ` / ${top}` : ''}</span></div>` : ''}
+            ${soon ? `<small>Desde la oleada ${r.wave}${need(id) > lab ? ` · laboratorio ${need(id)}` : ''}</small>` : labLock ? `<small>Necesita el laboratorio a nivel ${need(id)}</small>` : !done && lvl >= cap && lab ? '<small>Tope: sube el laboratorio (+6) o espera (+1 cada 4 oleadas)</small>' : ''}</div>
+            <div class="act">${state}</div></div>`;
+        }).join('')}</div>` + (hidden ? `<p class="dv-meta">Hay ${hidden} investigaciones más que irán apareciendo según avances.</p>` : '');
     } else if (name === 'station') {
       const rc = M.reactorCost(s.reactor);
       el.innerHTML = head('Estación', `ENERGÍA ${this.powerUsed()}/${M.powerCap(s)}`) +
@@ -1746,12 +1779,14 @@ class Game {
     this.achQueue = this.achQueue || []; this.achQueue.push(a);
     if (this.achQueue.length === 1) this.showNextAchievement();
   }
+  // A big gold card at the top of the screen, one achievement at a time.
   showNextAchievement() {
     const a = this.achQueue?.[0]; if (!a) return;
-    const t = document.createElement('div'); t.className = 'dv-toast ach'; t.innerHTML = `<small>LOGRO DESBLOQUEADO</small><b>${esc(a.name)}</b><span>${esc(a.text)}</span>`;
-    this.el.toasts.append(t); this.sound.blip(990, 0.25, 0.05, 'triangle', 1.5);
-    setTimeout(() => t.classList.add('out'), 3400); setTimeout(() => t.remove(), 4000);
-    setTimeout(() => { this.achQueue.shift(); this.showNextAchievement(); }, 1400);
+    const el = this.el.achpop, got = Object.keys(this.save.achievements).length;
+    el.innerHTML = `<i>🏆</i><div><small>LOGRO DESBLOQUEADO · ${got}/${M.ACHIEVEMENTS.length}</small><b>${esc(a.name)}</b><span>${esc(a.text)}</span></div>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    this.sound.blip(784, 0.18, 0.05, 'triangle', 1); setTimeout(() => this.sound.blip(1175, 0.35, 0.05, 'triangle', 1.2), 140);
+    clearTimeout(this.achTimer); this.achTimer = setTimeout(() => { el.classList.remove('on'); setTimeout(() => { this.achQueue.shift(); this.showNextAchievement(); }, 450); }, 3600);
   }
   checkAchievements() {
     const s = this.save, turrets = this.structures.filter(x => !x.dead && x.type !== 'wall').length, research = Object.values(s.research).reduce((t, l) => t + l, 0);
