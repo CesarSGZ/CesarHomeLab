@@ -209,3 +209,7 @@
   .dv-stage.is-touch .dv-zoom{top:48px;right:8px}
   .dv-boss{top:48px;width:60%}
 }
+/* v4: milestones, radio, allies */
+.dv-next-card .dv-hito{color:#b7a6ff;font-size:12px}
+.dv-hpbar.ally i{background:#55c8ff}
+.dv-panel .dv-item kbd{font-size:10px;margin-left:4px}
