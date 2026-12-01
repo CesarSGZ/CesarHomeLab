@@ -167,6 +167,12 @@ export const ENEMIES = Object.freeze({
     text: 'Casi invisible en la oscuridad. Solo se le ve de cerca, bajo tu linterna o junto a un foco. Siempre viene a por ti.' },
   leaper: { name: 'Saltador', hp: 60, speed: 3.6, dmg: 16, rate: 1.1, range: 0.85, radius: 0.35, scrap: 10, leaper: true, hunts: 6, cost: 5, from: 12, weight: 1.6,
     text: 'Salta por encima de barricadas y torretas en cuanto te ve cerca.' },
+  hunter: { name: 'Cazarrobots', hp: 85, speed: 4.4, dmg: 26, rate: 1.4, range: 0.85, radius: 0.36, scrap: 12, shard: 0.2, robothunter: true, cost: 6, from: 14, weight: 1.5,
+    text: 'Huele el aceite: va directo a por tus robots y los marines aliados, y les hace el triple de daño.' },
+  sapper: { name: 'Zapador', hp: 140, speed: 2.4, dmg: 70, rate: 1, range: 0.8, radius: 0.4, scrap: 14, shard: 0.25, sapper: true, bloat: true, cost: 7, from: 18, weight: 1.3,
+    text: 'Corre hacia tus torretas con una carga de cristal y revienta pegado a ellas. Tumba torretas enteras.' },
+  lancer: { name: 'Lancero', hp: 110, speed: 1.7, dmg: 20, rate: 0.55, range: 8.5, radius: 0.42, scrap: 16, shard: 0.3, lancer: true, cost: 8, from: 22, weight: 1.2,
+    text: 'Dispara espinas desde más lejos de lo que alcanzan tus torretas básicas. Ve a por él o sube el alcance.' },
   webber: { name: 'Tejedor', hp: 75, speed: 1.8, dmg: 6, rate: 0.5, range: 4.5, radius: 0.4, scrap: 12, shard: 0.2, webber: true, cost: 7, from: 16, weight: 1.1,
     text: 'Se queda a distancia y escupe telarañas que dejan inútiles torretas y robots.' },
   wasp: { name: 'Aguijón', hp: 30, speed: 5, dmg: 45, rate: 1, range: 0.7, radius: 0.28, air: true, bloat: true, scrap: 8, cost: 3, from: 35, weight: 2.2,
@@ -202,6 +208,8 @@ export const ENEMIES = Object.freeze({
 export const BOSS_ORDER = Object.freeze(['weaver', 'herald', 'colossus', 'mother', 'leviathan', 'choir', 'echo']);
 // Mutations make creatures tougher from certain waves on.
 export const MUTATIONS = Object.freeze([
+  { id: 'turretproof', from: 35, name: 'Reflectante', color: 0xe8f1ff, forced: true, text: 'Algunos Vítreos reflejan los disparos de las torretas (solo les hacen un 20 %). Hacen falta robots, marines o tu rifle.' },
+  { id: 'botproof', from: 45, name: 'Antirrobot', color: 0xff9a3c, forced: true, text: 'Algunos Vítreos apenas notan a los robots (solo les hacen un 20 %). Hacen falta torretas o tu rifle.' },
   { id: 'armored', from: 25, name: 'Caparazón', color: 0x9aa6b4, text: 'Algunos Vítreos llegan acorazados: −30 % de daño recibido.' },
   { id: 'fast', from: 50, name: 'Frenesí', color: 0xf2c14e, text: 'Algunos Vítreos corren un 40 % más.' },
   { id: 'regen', from: 100, name: 'Regeneración', color: 0x6dff9c, text: 'Algunos Vítreos se curan solos.' },
@@ -213,6 +221,7 @@ export const MUTATIONS = Object.freeze([
 export const EVENTS = Object.freeze({
   allies: { from: 20, name: 'La flota', text: 'Naves aliadas aterrizan a veces y sueltan marines que luchan contigo.' },
   missions: { from: 30, name: 'Llamadas de socorro', text: 'Otras estaciones piden ayuda por radio. Ve a defenderlas a cambio de recompensas.' },
+  meteors: { from: 30, name: 'Meteoritos', text: 'Cada pocas oleadas cae un meteorito en un pasillo y lo corta: ni tú ni tus robots podéis pasar hasta que despejes los escombros (o pongas portales). Los Vítreos sí trepan por encima.' },
   nests: { from: 150, name: 'Nidos', text: 'Al empezar la oleada brotan nidos dentro de las zonas amplias.' },
   frost: { from: 200, name: 'La Escarcha', text: 'El cristal crece dentro de la estación y cambia los caminos.' },
   storms: { from: 250, name: 'Tormentas iónicas', text: 'Durante la oleada, rayos de iones apagan las torretas de una zona entera.' },
@@ -233,6 +242,7 @@ export const STRUCTURES = Object.freeze({
   rail: { name: 'Cañón de riel', key: '7', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
   carrier: { name: 'Hangar de drones', key: '8', cost: 700, power: 4, hp: 220, range: 6, dmg: 14, rate: 3, drones: 3, research: 'hangar', text: 'Lanza tres drones que vuelan alrededor y acribillan lo que se acerque. Desde la oleada 80.' },
   rocket: { name: 'Lanzacohetes', key: '', cost: 1500, power: 5, hp: 200, range: 10, dmg: 120, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
+  portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
   shield: { name: 'Escudo', key: '', cost: 600, power: 5, hp: 220, range: 3.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño. Desde la oleada 50.' },
   amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Desde la oleada 500.' },
   singularity: { name: 'Singularidad', key: '', cost: 2500, power: 10, hp: 300, range: 5.5, dmg: 30, rate: 4, research: 'singularidad', text: 'Un agujero negro que arrastra y tritura. Desde la oleada 100.' },
@@ -318,6 +328,7 @@ export const RESEARCH = Object.freeze({
   cohetes: { name: 'Lanzacohetes', lab: 6, base: 80, max: 1, wave: 175, text: 'Desbloquea el lanzacohetes.' },
   resonancia: { name: 'Resonancia', lab: 7, base: 120, max: INF, wave: 200, text: '+8 % de daño de las torretas por nivel (se multiplica).' },
   guardian: { name: 'Robot guardián', lab: 7, base: 150, max: 1, wave: 250, text: 'El taller puede fabricar guardianes.' },
+  portales: { name: 'Portales', lab: 3, base: 6, max: 1, wave: 30, text: 'Desbloquea los portales: cruzan la estación aunque un meteorito corte un pasillo.' },
   vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
   omega: { name: 'Protocolo Omega', lab: 12, base: 8000, max: INF, wave: 500, text: '+5 % de todo el daño y la vida por nivel (se multiplica).' },
@@ -461,7 +472,8 @@ export const WHISPERS = Object.freeze({
     roller: 'VERA: Esos ruedan. Y muerden el metal.', jelly: 'VERA: Lecturas eléctricas. Atraviesan las puertas cerradas.',
     drill: 'VERA: Oigo un taladro en el casco. No viene por ninguna puerta.', glutton: 'VERA: Uno grande. Se está comiendo la estación.',
     bloater: 'VERA: Esa cosa está llena de gas. No dejes que llegue a nada.', stalker: 'VERA: Hay algo que no consigo ver. Pon focos.',
-    leaper: 'VERA: Esos saltan. Las barricadas no los paran.', webber: 'VERA: Telarañas en los sensores. Busca al que las escupe.',
+    leaper: 'VERA: Esos saltan. Las barricadas no los paran.', hunter: 'VERA: Esos van a por los robots. Protégelos o perderás la escolta.',
+    sapper: 'VERA: Llevan cargas. Si llegan a una torreta, adiós torreta.', lancer: 'VERA: Disparan desde muy lejos. Más alcance o sal a por ellos.', webber: 'VERA: Telarañas en los sensores. Busca al que las escupe.',
     wasp: 'VERA: Algo muy rápido viene directo a las torretas.', wraith: 'VERA: Lo he visto… y ya no está. Ahora está más cerca.',
     juggernaut: 'VERA: Blindaje pesado. Necesitarás más que balas.', nest: 'VERA: Algo está creciendo DENTRO de la estación.',
     crystallizer: 'VERA: El cristal se extiende por las torretas. Mata al que lo esparce.', eclipse: 'VERA: Los focos se apagan solos. No es una avería.',
@@ -565,6 +577,7 @@ export function canPlace(save, x, z, type = 'pulse') {
   const areas = builtAreas(save), floor = floorTiles(areas), key = tileKey(x, z);
   if (!floor.has(key) || isCoreTile(x, z) || decorTiles(areas, save.wave).has(key)) return false;
   if (machineTiles(save).some(m => m.x === x && m.z === z)) return false;
+  if ((save.rubble || []).some(id => rubbleTiles(id).some(([rx, rz]) => rx === x && rz === z))) return false;
   if (type === 'lamp') return !(save.lamps || []).some(([lx, lz]) => lx === x && lz === z);
   if (type === 'mine') return !(save.mines || []).some(([lx, lz]) => lx === x && lz === z) && !save.structures.some(s => s.x === x && s.z === z);
   if (save.structures.some(s => s.x === x && s.z === z)) return false;
@@ -636,8 +649,8 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Each era makes creatures grow faster per wave (the player has more tools by then).
 const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.082], [300, 1.084], [500, 1.0935], [1000, 1.106]];
-export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150); };
-export const dmgScale = n => Math.pow(1.05, n - 1);
+export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + Math.min(1, (n - 1) / 30)); }; // the last factor: tougher from wave 1 to 30, then twice as tough for good
+export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25));
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
@@ -719,8 +732,19 @@ export const bossesFor = n => {
   if (debut && !list.includes(debut)) list[0] = debut;
   return list;
 };
+// ---------- Meteors ----------
+// A meteor cuts a corridor with a line of rubble across it. Rubble blocks you and your robots (not the crawling Vítreos) until you clear it.
+export const CORRIDORS = Object.freeze({ wcor: 'x', ncor: 'z', scor: 'z', ecor: 'x', rdcor: 'z' });
+export function rubbleTiles(id) {
+  const a = AREAS[id], axis = CORRIDORS[id], out = []; if (!a || !axis) return out;
+  if (axis === 'x') { const x = Math.round((a.x0 + a.x1) / 2); for (let z = a.z0; z <= a.z1; z++) out.push([x, z]); }
+  else { const z = Math.round((a.z0 + a.z1) / 2); for (let x = a.x0; x <= a.x1; x++) out.push([x, z]); }
+  return out;
+}
+export const meteorsFor = n => (n >= 30 && n % 5 === 0 ? 1 + Math.floor((n - 30) / 150) : 0);
+export const rubbleCost = save => Math.ceil(90 * lootScale(save.wave + 1));
 export function waveEvents(n) {
-  return { nests: n >= 150 ? Math.min(8, 1 + Math.floor((n - 150) / 120)) : 0, storms: n >= 250, eclipse: n >= 400 && n % 4 === 0, rifts: n >= 500, allies: n >= 20 && n % 10 === 0, corruption: corruption(n) };
+  return { meteors: meteorsFor(n), nests: n >= 150 ? Math.min(8, 1 + Math.floor((n - 150) / 120)) : 0, storms: n >= 250, eclipse: n >= 400 && n % 4 === 0, rifts: n >= 500, allies: n >= 20 && n % 10 === 0, corruption: corruption(n) };
 }
 export function waveBreaches(n, save) {
   const open = activeHatches({ ...save, wave: n - 1 }).slice().sort((a, b) => a.id.localeCompare(b.id));
@@ -734,7 +758,7 @@ export function waveSchedule(n, save) {
   const breaches = waveBreaches(n, save), random = rng(n * 7919 + 17 + (save.mission ? 3 : 0)), list = [];
   if (!breaches.length) return [];
   const bosses = bossesFor(n), ev = waveEvents(n);
-  let budget = (10 + 7 * n + 0.4 * n * Math.min(n, 300)) * (bosses.length ? 0.7 : 1) * (save.mission ? 0.8 : 1);
+  let budget = (10 + 7 * n + 0.4 * n * Math.min(n, 300)) * (n >= 6 ? 1.25 : 1) * (bosses.length ? 0.7 : 1) * (save.mission ? 0.8 : 1);
   const pool = Object.entries(ENEMIES).filter(([, e]) => e.from && e.from <= n && e.weight);
   const total = pool.reduce((t, [, e]) => t + e.weight, 0);
   while (budget > 0 && list.length < 400) {
@@ -745,13 +769,15 @@ export function waveSchedule(n, save) {
     for (let k = 0; k < n2; k++) list.push({ type: pick[0] });
     budget -= pick[1].cost * n2;
   }
-  const muts = MUTATIONS.filter(m => n >= m.from), mutChance = 0.25 + corruption(n) * 0.05, duration = Math.min(75, 14 + n * 1.3), bursts = Math.max(2, Math.round(duration / 8));
+  const muts = MUTATIONS.filter(m => n >= m.from && !m.forced), mutChance = 0.25 + corruption(n) * 0.05, duration = Math.min(75, 14 + n * 1.3), bursts = Math.max(2, Math.round(duration / 8));
   list.forEach((e, i) => {
     const burst = Math.floor((i / list.length) * bursts);
     e.t = Math.round((2 + (duration * burst) / bursts + random() * 4) * 100) / 100;
     e.breach = ENEMIES[e.type].drill ? null : ev.rifts && !save.mission && random() < 0.12 ? 'rift' : breaches[Math.floor(random() * breaches.length)].id;
     e.elite = random() < eliteChance(n);
     e.mutation = muts.length && random() < Math.min(0.9, mutChance) ? muts[Math.floor(random() * muts.length)].id : null;
+    // From some waves on a slice of every wave resists turrets or robots: one kind of defence alone is not enough.
+    if (!e.mutation && !save.mission) { const tp = n >= 35 ? Math.min(0.25, 0.08 + (n - 35) * 0.004) : 0, bp = n >= 45 ? Math.min(0.25, 0.08 + (n - 45) * 0.004) : 0, roll = random(); e.mutation = roll < tp ? 'turretproof' : roll < tp + bp ? 'botproof' : null; }
   });
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null }));
   return list.sort((a, b) => a.t - b.t);
@@ -761,7 +787,7 @@ export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).m
 // ---------- Saves ----------
 export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
-    modules: {}, machines: {}, structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
+    modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
     stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0 }, memory: 0, perks: { ...perks },
     favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
@@ -810,6 +836,8 @@ export function normaliseSave(input) {
   save.hatches = {};
   for (const h of activeHatches(save)) { const s = input.hatches?.[h.id]; if (s) save.hatches[h.id] = { lvl: int(s.lvl, 1, HATCH_MAX, 1), hp: frac(s.hp) }; }
   const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), taken = new Set(machineTiles(save).map(m => tileKey(m.x, m.z)));
+  save.rubble = [...new Set((Array.isArray(input.rubble) ? input.rubble : []).filter(id => CORRIDORS[id] && areas.includes(id)))];
+  const rubbleKeys = new Set(save.rubble.flatMap(id => rubbleTiles(id).map(([x, z]) => tileKey(x, z))));
   save.structures = [];
   let refund = 0;
   for (const s of (Array.isArray(input.structures) ? input.structures : []).slice(0, 400)) {
@@ -818,6 +846,7 @@ export function normaliseSave(input) {
     // A tile that frost has taken gives its turret back as scrap: nothing is ever lost.
     if (!floor.has(key) || isCoreTile(x, z) || taken.has(key)) continue;
     if (deco.has(key)) { refund += invested(s.type, lvl) * hp; continue; }
+    if (rubbleKeys.has(key)) { refund += invested(s.type, lvl) * hp * 0.5; continue; }
     taken.add(key);
     save.structures.push({ type: s.type, x, z, lvl, hp, ...record(s) });
   }

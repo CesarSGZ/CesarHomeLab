@@ -289,6 +289,33 @@ function leaper() {
   }
   g.userData.parts = p; return g;
 }
+function hunter() {
+  const g = new THREE.Group(), b = pivot(g, 0, 0.42, 0), p = { b, legs: [] };
+  box(b, 0.3, 0.2, 0.62, 0, 0, 0, 0x5a2a2a); box(b, 0.32, 0.05, 0.5, 0, 0.12, -0.04, 0xa04040);
+  p.head = pivot(b, 0, 0.04, 0.36); box(p.head, 0.22, 0.14, 0.24, 0, 0, 0.06, 0x5a2a2a);
+  for (const sx of [-1, 1]) { box(p.head, 0.04, 0.04, 0.28, sx * 0.09, -0.04, 0.24, 0xffd0d0, 0xff6060).userData.noFlash = true; }
+  box(p.head, 0.16, 0.04, 0.03, 0, 0.05, 0.19, 0xff3030, 0xff0000).userData.noFlash = true;
+  for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, z = i < 2 ? 0.18 : -0.18; const l = pivot(b, sx * 0.17, -0.06, z); box(l, 0.06, 0.4, 0.06, sx * 0.06, -0.16, 0, 0x3a1a1a).rotation.z = sx * 0.35; l.userData.ph = i * 1.6; p.legs.push(l); }
+  box(b, 0.05, 0.05, 0.3, 0, 0.02, -0.42, 0xa04040);
+  g.userData.parts = p; return g;
+}
+function sapper() {
+  const g = new THREE.Group(), b = pivot(g, 0, 0.36, 0), p = { b, legs: [] };
+  box(b, 0.36, 0.26, 0.4, 0, 0, 0, 0x4a4a2a);
+  p.charge = pivot(b, 0, 0.24, -0.04); shape(p.charge, new THREE.OctahedronGeometry(1, 0), [0.22, 0.28, 0.22], 0, 0.06, 0, 0xffe066, 0xffb000);
+  p.charge.children[0].userData.noFlash = true;
+  for (const sx of [-1, 1]) box(b, 0.05, 0.05, 0.05, sx * 0.1, 0.04, 0.21, 0xffe066, 0xffb000).userData.noFlash = true;
+  for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, z = i < 2 ? 0.14 : -0.14; const l = pivot(b, sx * 0.2, -0.08, z); box(l, 0.07, 0.3, 0.07, sx * 0.04, -0.12, 0, 0x2e2e1a).rotation.z = sx * 0.3; l.userData.ph = i * 1.6; p.legs.push(l); }
+  g.userData.parts = p; return g;
+}
+function lancer() {
+  const g = new THREE.Group(), b = pivot(g, 0, 0.6, 0), p = { b, legs: [] };
+  box(b, 0.3, 0.5, 0.3, 0, 0, 0, 0x2a3a5a); box(b, 0.34, 0.06, 0.34, 0, 0.26, 0, 0x55c8ff, 0x1a5080).userData.noFlash = true;
+  p.head = pivot(b, 0, 0.32, 0.06); box(p.head, 0.2, 0.16, 0.24, 0, 0.06, 0, 0x2a3a5a); box(p.head, 0.12, 0.04, 0.03, 0, 0.08, 0.13, 0x9fe8ff, 0x55c8ff).userData.noFlash = true;
+  p.spine = pivot(b, 0, 0.3, -0.1); box(p.spine, 0.06, 0.06, 0.8, 0, 0.12, 0.3, 0x9fe8ff, 0x2a8fd0); p.spine.rotation.x = -0.5;
+  for (const sx of [-1, 1]) { const l = pivot(b, sx * 0.1, -0.22, 0); box(l, 0.08, 0.42, 0.08, 0, -0.18, 0, 0x1a2a40); l.userData.ph = sx > 0 ? Math.PI : 0; p.legs.push(l); }
+  g.userData.parts = p; return g;
+}
 function webber() {
   const g = new THREE.Group(), b = pivot(g, 0, 0.4, 0), p = { b, legs: [] };
   shape(b, new THREE.IcosahedronGeometry(1, 0), [0.34, 0.28, 0.42], 0, 0.06, -0.2, 0x3a3348);
@@ -426,6 +453,9 @@ export function enemy(type) {
     case 'moth': return moth();
     case 'brood': return moth(0.55, 0xff7ad6);
     case 'roller': return roller();
+    case 'hunter': return hunter();
+    case 'sapper': return sapper();
+    case 'lancer': return lancer();
     case 'jelly': return jelly();
     case 'glutton': return glutton();
     case 'weaver': return weaver();
@@ -487,6 +517,12 @@ export function animateEnemy(g, type, t, e) {
   } else if (type === 'bloater') {
     const k = 1 + Math.sin(t * 4 + e.seed * 5) * 0.06 + (e.attacking ? Math.sin(t * 18) * 0.08 : 0);
     p.sac.scale.set(k, 1 / k, k); p.legs.forEach(l => { l.rotation.x = Math.sin(t * 7 + l.userData.ph) * 0.5; });
+  } else if (type === 'hunter' || type === 'sapper' || type === 'lancer') {
+    const speed = type === 'hunter' ? 18 : type === 'sapper' ? 14 : 7;
+    p.legs.forEach(l => { l.rotation.x = Math.sin(t * speed + l.userData.ph + e.seed * 4) * (type === 'lancer' ? 0.5 : 0.7); });
+    if (type === 'hunter') { p.b.position.y = 0.42 + Math.abs(Math.sin(t * 18)) * 0.05; p.head.rotation.x = e.attacking ? Math.sin(t * 20) * 0.3 : 0; }
+    if (type === 'sapper') { const k = 1 + Math.sin(t * (e.attacking ? 30 : 8)) * 0.15; p.charge.scale.setScalar(k); }
+    if (type === 'lancer') { p.spine.rotation.x = e.attacking ? -1.2 + Math.sin(t * 6) * 0.1 : -0.5; p.b.position.y = 0.6 + Math.sin(t * 3 + e.seed) * 0.03; }
   } else if (type === 'leaper') {
     const crouch = e.leapT > 0 ? -0.6 : e.attacking ? Math.sin(t * 16) * 0.2 : Math.sin(t * 10 + e.seed) * 0.15;
     p.hipL.rotation.x = crouch; p.hipR.rotation.x = crouch; p.armL.rotation.x = e.attacking ? -1 + Math.sin(t * 18) * 0.6 : 0.2; p.armR.rotation.x = e.attacking ? -1 + Math.cos(t * 18) * 0.6 : 0.2;
@@ -597,6 +633,12 @@ export function structure(type, level = 1) {
     for (const x of [-0.09, 0.09]) box(p.head, 0.06, 0.1, 0.95, x, 0.02, 0.5, 0x262c36);
     for (let i = 0; i < 4; i++) box(p.head, 0.3, 0.16, 0.06, 0, 0.02, 0.2 + i * 0.2, 0x55c8ff, 0x1f6fb0);
     p.charge = box(p.head, 0.1, 0.1, 0.1, 0, 0.02, 1.0, 0xbfefff, 0x8fdfff); p.charge.userData.noFlash = true;
+  } else if (type === 'portal') {
+    box(g, 0.9, 0.06, 0.9, 0, 0.03, 0, 0x2a2440);
+    for (const sx of [-1, 1]) box(g, 0.12, 1.1, 0.16, sx * 0.4, 0.55, 0, 0x3a3456);
+    box(g, 0.92, 0.12, 0.18, 0, 1.12, 0, 0x3a3456);
+    p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 6, 24), mat(0xc98bff, 0x8a40ff)); p.ring.position.y = 0.58; p.ring.userData.noFlash = true; g.add(p.ring);
+    p.disc = new THREE.Mesh(new THREE.CircleGeometry(0.33, 24), new THREE.MeshBasicMaterial({ color: 0xc98bff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); p.disc.position.y = 0.58; p.disc.userData.noFlash = true; p.disc.userData.keep = true; g.add(p.disc);
   } else if (type === 'shield') {
     base(g, 0x2c3a4a); box(g, 0.2, 0.7, 0.2, 0, 0.5, 0, 0x8796a8);
     p.head = pivot(g, 0, 0.95, 0);
@@ -661,6 +703,7 @@ export function animateStructure(g, type, t, s) {
   if (type === 'cryo') rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1);
   if (type === 'flame') rel(p.pilot, 1 + Math.sin(t * 20) * 0.3);
   if (type === 'rail') rel(p.charge, 0.6 + (1 - clamp01(s.cool * 2.5)) * 0.8);
+  if (type === 'portal') { p.ring.rotation.z = t * 2; p.disc.material.opacity = 0.25 + Math.sin(t * 4) * 0.12; }
   if (type === 'shield') { p.core.rotation.y = t * 2; p.dome.rotation.y = t * 0.2; }
   if (type === 'singularity') { p.ring.rotation.x = t * 3; p.ring.rotation.y = t * 2; p.core.scale.setScalar(0.28 + Math.sin(t * 6) * 0.04); }
   if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.05);
