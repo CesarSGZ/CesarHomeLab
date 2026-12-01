@@ -121,7 +121,7 @@ test('normaliseSave drops anything forged', () => {
   assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 99 }); assert.deepEqual(save.perks, { veterano: 200 });
   assert.deepEqual(save.structures, [{ type: 'pulse', x: -15, z: 0, lvl: 99, hp: 1 }]);
   assert.deepEqual(save.lamps, [[-14, 1]]); assert.deepEqual(save.mines, [[-13, 2]]);
-  assert.deepEqual(save.robots, [{ type: 'soldier', x: 1.2, z: 3, mode: 'guard', hp: 0.5 }]);
+  assert.deepEqual(save.robots, [{ type: 'soldier', x: 1.2, z: 3, mode: 'guard', hp: 0.5, lvl: 1, spec: null, zone: null }]);
   assert.deepEqual(save.holes, [[-25, -11, 0, -1]], 'hull only, never a door');
   assert.deepEqual(save.achievements, { primer: 123 }); assert.deepEqual(save.seen, ['moth']); assert.equal(save.favor, 12); assert.deepEqual(save.radio, { done: 3, last: 36 });
   assert.throws(() => M.normaliseSave(null));
@@ -259,4 +259,33 @@ test('balance: comfortable early, tighter every era, a wall eventually (infinite
   assert.ok(ratio[400] < ratio[100] && ratio[800] < ratio[400], 'each era bites');
   assert.ok(ratio[900] > 0.5 && ratio[900] < 5, 'around wave 900 it is right at the edge');
   assert.ok(ratio[1500] < 1, 'eventually the crystal wins: the record is what counts');
+});
+
+test('lab levels open research lines and the toolbar shows the future little by little', () => {
+  assert.equal(M.researchCap('laser', 3, 40), 0, 'the laser needs lab 4');
+  assert.equal(M.researchCap('laser', 4, 40), 1);
+  assert.ok(M.labUnlocks(1).includes('lanzallamas') && M.labUnlocks(4).includes('laser'));
+  for (const id of Object.keys(M.RESEARCH)) assert.ok(M.researchLab(id) >= 1 && M.researchLab(id) <= M.MODULE_MAX, id);
+  const save = M.newSave();
+  save.wave = 10; assert.equal(M.moduleVisible(save, 'radio'), false, 'the radio tower is not announced at wave 11');
+  save.wave = 24; assert.equal(M.moduleVisible(save, 'radio'), true, 'it shows up from wave 25');
+  assert.ok(M.horizon(1) >= 11 && M.horizon(25) === 100);
+});
+
+test('moving costs a little and buying at a level costs the same as upgrading', () => {
+  assert.equal(M.buyCost('pulse', 1), M.STRUCTURES.pulse.cost);
+  assert.equal(M.buyCost('pulse', 6), M.invested('pulse', 6));
+  const c = M.moveCost('pulse', 6);
+  assert.ok(c > 0 && c < M.invested('pulse', 6) * 0.15);
+  assert.equal(M.moveCost('lamp', 1), 0);
+});
+
+test('robots level up, specialise and keep their patrol zone across saves', () => {
+  const save = M.newSave(); save.modules.taller = 2; save.wave = 20;
+  const a = M.robotStats('soldier', {}, save, 1), b = M.robotStats('soldier', {}, save, 5), c = M.robotStats('soldier', {}, save, 5, 'asalto');
+  assert.ok(b.dmg > a.dmg * 3 && b.hp > a.hp * 2.5 && b.speed > a.speed);
+  assert.ok(c.rate > b.rate * 1.9);
+  assert.ok(M.robotInvested('soldier', 5, 'asalto') > M.robotInvested('soldier', 5));
+  const s = M.normaliseSave({ ...save, robots: [{ type: 'soldier', x: 0, z: 3, mode: 'patrol', zone: 'hangar', hp: 1, lvl: 6, spec: 'asalto' }, { type: 'sniper', lvl: 99, spec: 'nope', mode: 'patrol', zone: 'nowhere' }] });
+  assert.deepEqual(s.robots.map(r => [r.lvl, r.spec, r.mode, r.zone]), [[6, 'asalto', 'patrol', 'hangar'], [M.robotMaxLevel(2), null, 'follow', null]]);
 });
