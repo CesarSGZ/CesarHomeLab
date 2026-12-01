@@ -18,7 +18,7 @@ const USER_ACCESS = Object.freeze({
   cesarvapor: Object.freeze({
     profile: "owner",
     views: ["overview", "cuentas", "todo", "mudanza", "empleo", "infrastructure", "github", "thermal", "training", "finance", "backtest"],
-    capabilities: ["users:admin", "servercesar:read", "servercesar:wake", "github:read", "thermal:read", "training:read", "finance:read", "todo:read", "mudanza:read", "empleo:read", "backtest:read", "backtest:run"],
+    capabilities: ["users:admin", "deriva:god", "servercesar:read", "servercesar:wake", "github:read", "thermal:read", "training:read", "finance:read", "todo:read", "mudanza:read", "empleo:read", "backtest:read", "backtest:run"],
   }),
 });
 

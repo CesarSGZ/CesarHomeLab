@@ -4,7 +4,7 @@ import { normaliseSave } from '../../../../control/deriva-model.js';
 
 // One saved game per account. The table creates itself, like the doors game, so no migration step is needed to deploy.
 const schemas = new WeakMap();
-async function ensureSchema(db) {
+export async function ensureSchema(db) {
   if (!schemas.has(db)) {
     const pending = db.prepare(`CREATE TABLE IF NOT EXISTS deriva_saves (
       user_id TEXT PRIMARY KEY, username TEXT NOT NULL, state_json TEXT NOT NULL,
@@ -26,7 +26,8 @@ export async function onRequest({ request, env, data }) {
   const row = await db.prepare('SELECT state_json, version, updated_at FROM deriva_saves WHERE user_id = ?').bind(userId).first();
 
   if (request.method === 'GET') {
-    return json({ ok: true, save: row ? normaliseSave(JSON.parse(row.state_json)) : null, version: row ? row.version : 0 });
+    // God mode is only offered to the owner's account (the server decides, never the page).
+    return json({ ok: true, save: row ? normaliseSave(JSON.parse(row.state_json)) : null, version: row ? row.version : 0, god: userCan(session.user, 'deriva:god') });
   }
   if (!validCsrf(request, session)) return json({ ok: false, error: 'Sesión de seguridad caducada. Recarga la página.' }, { status: 403 });
   let input;
