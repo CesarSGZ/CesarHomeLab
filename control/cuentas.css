@@ -1,0 +1,21 @@
+/* Cuentas: owner-only account admin. */
+.cuentas-new{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 22px}
+.cuentas-new label{display:grid;gap:6px;font:10px DM Mono;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.cuentas-new input{min-width:260px;padding:11px 12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:15px Manrope}
+.cuentas-new button,.cuentas-row button,.cuentas-secret button{padding:10px 14px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);font:11px DM Mono;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.cuentas-list{display:grid;gap:8px}
+.cuentas-row{display:grid;grid-template-columns:1.4fr 1fr .8fr auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.cuentas-row b{display:block;font-size:16px}.cuentas-row small,.cuentas-row span{color:var(--muted);font-size:12px}
+.cuentas-secret{margin:0 0 22px;padding:18px;border:1px solid var(--cyan);background:rgba(85,240,255,.06)}
+.cuentas-secret code{display:block;margin:10px 0;font:22px DM Mono;letter-spacing:.06em;color:var(--ink);user-select:all}
+.cuentas-secret div{display:flex;gap:10px}
+.cuentas-error{color:#ff8f8f}
+@media (max-width:760px){.cuentas-row{grid-template-columns:1fr}.cuentas-new input{min-width:0;width:100%}}
+.cuentas-row{grid-template-columns:1.1fr 1.3fr .9fr auto}
+.cuentas-pass{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cuentas-pass small{width:100%;color:var(--muted);font-size:11px}
+.cuentas-pass code{font:15px DM Mono;letter-spacing:.04em;color:var(--ink);user-select:all}
+.cuentas-pass button{padding:5px 9px}
+.cuentas-set{display:flex;gap:6px}
+.cuentas-set input{width:170px;padding:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink)}
+.cuentas-ok{color:#8affc1;font-family:DM Mono}

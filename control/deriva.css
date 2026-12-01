@@ -159,3 +159,53 @@
 @keyframes dvIn{from{opacity:0}}
 @keyframes dvBanner{0%{opacity:0;transform:scale(1.15)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 @media (max-width:1100px){.dv-tool span{display:none}.dv-tool{min-width:56px}.dv-next{width:240px}.dv-panel{width:280px}.dv-bars{width:170px}.dv-tools{max-width:calc(100% - 270px)}}
+/* v3: abilities, legacy, joystick, zoom and mobile */
+.dv-bars{bottom:150px}
+.dv-abilities{position:absolute;left:14px;bottom:86px;display:flex;gap:6px}
+.dv-ability{position:relative;overflow:hidden;width:72px;height:54px;padding:4px;border:2px solid #47557a;background:#0e1424;color:var(--dv-ink);font:600 11px var(--dv-font);cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px}
+.dv-ability kbd{font-size:10px}
+.dv-ability i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.65);pointer-events:none}
+.dv-ability.locked{opacity:.4}
+.dv-ability:hover{border-color:var(--dv-cyan)}
+.dv-chip.wide{width:auto;padding:0 10px}
+.dv-panel dd b.up{color:var(--dv-green)}
+.dv-card .dv-ok{color:var(--dv-green)}
+.dv-toast.unlock{border-color:var(--dv-cyan)}.dv-toast.unlock small{color:var(--dv-cyan)}.dv-toast.unlock b{font-size:14px}
+.ic-rail{background:linear-gradient(#55c8ff 0 0) 3px 9px/16px 4px no-repeat,linear-gradient(#262c36 0 0) 2px 6px/18px 3px no-repeat,linear-gradient(#2c3a4a 0 0) 4px 16px/14px 6px no-repeat}
+.ic-shield{background:radial-gradient(circle at 11px 9px,#9fe8ff 0 3px,transparent 4px),radial-gradient(circle at 11px 11px,transparent 7px,#55c8ff 8px 9px,transparent 10px)}
+.ic-singularity{background:radial-gradient(circle at 11px 11px,#000 0 4px,#d59cff 5px 6px,transparent 7px 9px,#5a2aa0 10px,transparent 11px)}
+.ic-lamp{background:radial-gradient(circle at 11px 5px,#fff1c0 0 3px,transparent 4px),linear-gradient(#5d6b80 0 0) 10px 7px/2px 12px no-repeat,linear-gradient(#2b3038 0 0) 6px 19px/10px 3px no-repeat}
+.ic-mine{background:radial-gradient(circle at 11px 13px,#ff3a3a 0 2px,#3a3a2a 3px 7px,transparent 8px)}
+.dv-stick,.dv-zoom{display:none}
+.dv-stage.is-touch .dv-stick{display:block;position:absolute;left:22px;bottom:96px;width:130px;height:130px;border-radius:50%;background:rgba(10,16,30,.55);border:2px solid rgba(85,240,255,.35);touch-action:none}
+.dv-stage.is-touch .dv-stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(85,240,255,.35);border:2px solid var(--dv-cyan)}
+.dv-stage.is-touch .dv-zoom{display:flex;flex-direction:column;gap:6px;position:absolute;right:12px;top:58px}
+.dv-zoom button{width:38px;height:38px;border:2px solid var(--dv-line);background:var(--dv-panel);color:var(--dv-ink);font-size:20px}
+.dv-stage.is-touch .dv-canvas{touch-action:none}
+.dv-stage.is-touch .dv-abilities{left:auto;right:12px;bottom:96px;flex-direction:column}
+.dv-stage.is-touch .dv-ability{width:64px;height:58px}
+.dv-stage.is-touch .dv-bars{left:12px;top:72px;bottom:auto;width:150px}
+.dv-stage.is-touch .dv-tools{left:0;right:0;transform:none;max-width:none;bottom:0;overflow-x:auto;scrollbar-width:none;border-left:0;border-right:0}
+.dv-stage.is-touch .dv-tool{min-width:64px}
+.dv-stage.is-touch .dv-tool span{display:none}
+.dv-stage.is-touch .dv-next{right:auto;left:50%;transform:translateX(-50%);top:58px;bottom:auto;width:min(300px,62%)}
+.dv-stage.is-touch .dv-next-card .dv-foes,.dv-stage.is-touch .dv-next-card p{display:none}
+.dv-stage.is-touch .dv-panel{left:8px;right:8px;top:auto;bottom:84px;width:auto;max-height:55%}
+.dv-stage.is-touch .dv-toasts{top:auto;bottom:250px;width:min(320px,70%)}
+.dv-stage.is-touch .dv-sub{bottom:240px;font-size:14px}
+@media (max-width:760px){
+  .view.deriva-view{padding:0}
+  .dv-stage{height:calc(100dvh - 64px);min-height:420px;border:0}
+  .dv-tl strong{font-size:20px}.dv-tl span{font-size:12px}
+  .dv-tr{gap:4px;right:6px;top:6px}.dv-res{padding:3px 6px;font-size:13px}.dv-tr button{width:30px;height:30px}
+  .dv-banner-in b{font-size:24px}
+  .dv-card{padding:16px}.dv-card h1{font-size:48px}
+}
+@media (max-width:760px){
+  .dv-stage.is-touch .dv-tl,.dv-tl{top:48px;left:10px;max-width:42%}
+  .dv-stage.is-touch .dv-bars{top:136px;left:10px;width:120px}
+  .dv-stage.is-touch .dv-next{top:48px;right:56px;left:auto;transform:none;width:min(180px,46%)}
+  .dv-stage.is-touch .dv-next-card{padding:8px}.dv-stage.is-touch .dv-next-card>b{font-size:16px}
+  .dv-stage.is-touch .dv-zoom{top:48px;right:8px}
+  .dv-boss{top:48px;width:60%}
+}

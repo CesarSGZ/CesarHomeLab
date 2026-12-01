@@ -91,20 +91,31 @@ Cuando César pida algo de Empleo («busca ofertas», «hazme la carta para…»
 
 ## DERIVA: el tower defense de Mission Control
 
-Sección `/control/#deriva`, visible para todas las cuentas (`deriva` y `deriva:play` en `accessForUser`). Modo infinito de
-terror: oleadas sin fin que se guardan al superarlas, jefes cada 5 (la Tejedora y el Heraldo; desde la 20, los dos), élites desde la 10.
-Si cae el reactor: repetir la oleada (copia de antes de empezarla) o empezar de cero (se quedan logros, récord y estadísticas).
+Sección `/control/#deriva`. Modo infinito de terror que se guarda al superar cada oleada. Mapa: sala del reactor (sin compuertas)
+→ hangar amplio → conducto largo que sale del hangar; los módulos (taller, laboratorio, refinería) se acoplan a la sala del reactor
+y cada uno trae su zona amplia (Desguace, Invernadero, Muelle minero), que es por donde entran los Vítreos. Escalado exponencial
+(`hpScale`, `lootScale`), las primeras 8 oleadas pagan el doble, desbloqueos en las oleadas 10, 25, 50 y 100 (`unlocksAt`),
+jefes cada 5 (Tejedora, Heraldo, Coloso), élites desde la 10 y mutaciones desde la 25. Legado (`PERKS`): recuerdos que se ganan
+por oleada y se conservan al empezar de cero.
 
-- `control/deriva-model.js`: todo lo compartido entre juego, API y tests: mapa (hangar amplio, conducto estrecho y módulos
-  taller, laboratorio y refinería), compuertas (`HATCHES`), enemigos, torretas con energía, robots, investigación por niveles,
-  generador de oleadas (`waveSchedule`), logros, frases de VERA/radio y `normaliseSave`. Los cambios de contenido o equilibrio van aquí.
-- `control/deriva/engine.js` (motor, HUD, simulación), `models.js` (vóxeles y animaciones) y `audio.js` (música y efectos generados
-  con Web Audio, sin ficheros). Three.js de `control/vendor`, a baja resolución (`px` 2–4). `control/deriva.js` lo carga al abrir la
-  sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
-- Reglas que pidió César: el marine dispara solo; nada se repara solo (compuertas, agujeros, torretas, módulos y reactor se pagan o
-  los arreglan los mecánicos, que van a lo más cercano al jugador); vender devuelve todo lo invertido salvo lo roto; mover es gratis;
-  las torretas gastan energía del reactor y tardan en construirse; Esc cierra menús antes que la pantalla completa.
+- **El avance de los jugadores nunca se borra.** Si cambias el formato del guardado, sube `SAVE_VERSION` y añade el paso en
+  `migrate()` de `control/deriva-model.js` (lo que ya no encaje se devuelve como chatarra, como al pasar de v2 a v3). Los logros
+  conservan su `id`: no renombres ni quites ids de `ACHIEVEMENTS`. El test «old saves are migrated, never wiped» lo vigila.
+- `control/deriva-model.js`: todo lo compartido (mapa, `DECOR`, compuertas, enemigos, torretas con energía, robots, habilidades,
+  investigación, legado, oleadas, logros, `normaliseSave`/`migrate`). Los cambios de contenido o equilibrio van aquí.
+- `control/deriva/engine.js` (motor, HUD, controles de teclado y táctiles), `models.js` (vóxeles, `bake()` funde las piezas para que
+  quepan cientos de monstruos, decorado, texturas) y `audio.js` (música y efectos con Web Audio). `control/deriva.js` lo carga al abrir
+  la sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
+  invertido salvo lo roto; mover es gratis; focos y minas no ocupan casilla; Esc cierra menús antes que la pantalla completa; jugable en móvil.
 - Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.
-  Solo se guarda entre oleadas. Las partidas de la versión 1 (modo historia) empiezan de cero conservando logros y estadísticas.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
+
+## Cuentas: invitados que solo juegan
+
+Las cuentas que no son la de César (perfil `standard`) solo ven DERIVA: ni Home ni ningún otro dato o API. César las gestiona en
+`/control/#cuentas` (`control/cuentas.js`, API `functions/control/api/admin/users.js`, capacidad `users:admin`): crear una cuenta,
+ponerle la contraseña que quiera o generar una. La contraseña temporal se ve en el panel (tabla `admin_temp_passwords`) hasta que
+la persona la cambia al entrar; la que elija después solo existe como hash (PBKDF2 con `AUTH_PEPPER`) y nadie puede leerla.
+Claude no puede crear cuentas escribiendo en D1 a mano: sin el pepper del servidor no se puede calcular el hash.
