@@ -34,7 +34,7 @@ const LIGHT_POOL = 6;
 const CONTROLS = [['WASD', 'moverte (disparas solo)'], ['Espacio', 'esquivar'], ['Q · E · R', 'granada · bengala · ataque orbital'], ['1-9 · 0 · -', 'construir (0 foco, - mina)'],
   ['Clic', 'construir / seleccionar'], ['Clic dcho.', 'cancelar · enviar robot'], ['G · H', 'robots: seguidme · quietos'], ['T · L · M · K · O', 'robots, laboratorio, estación, legado, logros'],
   ['C · V · P', 'radio · pedir refuerzos · hitos'], ['Z · B · N', 'escudo · vacío · supernova (cuando se desbloquean)'],
-  ['Enter', 'siguiente oleada'], ['X', 'velocidad'], ['F', 'pantalla completa'], ['Esc', 'cerrar menús / pausa']];
+  ['Enter', 'siguiente oleada'], ['X', 'velocidad'], ['F', 'pantalla completa'], ['Esc', 'cerrar todos los menús']];
 
 export function mount(root, options) { return new Game(root, options); }
 
@@ -267,13 +267,12 @@ class Game {
     if (this.holoAt(t)) { this.openPanel('station'); return; }
     if (this.selected) { this.selected = null; if (this.panel === 'select') this.openPanel(null); }
   }
+  // Escape closes every menu at once and nothing else: it never leaves fullscreen (use F or the button for that).
   escape() {
-    if (this.paused) { this.togglePause(false); return; }
-    if (this.moving) { this.cancelMove(); return; }
-    if (this.tool) { this.setTool(null); return; }
-    if (this.panel || this.selected) { this.selected = null; this.openPanel(null); return; }
-    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-    this.togglePause();
+    if (this.moving) this.cancelMove();
+    if (this.tool) this.setTool(null);
+    if (this.panel || this.selected) { this.selected = null; this.openPanel(null); }
+    if (this.paused) this.togglePause(false);
   }
   playing() { return (this.phase === 'build' || this.phase === 'wave') && !this.paused; }
   hoverTile() {
@@ -335,8 +334,11 @@ class Game {
     actions[act]?.();
   }
   toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else (this.stage.requestFullscreen?.() || Promise.reject()).catch(() => this.toast('Tu navegador no deja usar la pantalla completa aquí.'));
+    if (document.fullscreenElement) { navigator.keyboard?.unlock?.(); document.exitFullscreen?.(); }
+    else (this.stage.requestFullscreen?.() || Promise.reject())
+      // Keyboard lock keeps Escape for the game (browsers would otherwise always leave fullscreen with it).
+      .then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {}))
+      .catch(() => this.toast('Tu navegador no deja usar la pantalla completa aquí.'));
   }
   // ---------------- God mode (only the owner's account; the server says who) ----------------
   godFlag(id) { return Boolean(this.god && this.godOn?.[id]); }
@@ -461,7 +463,7 @@ class Game {
     this.overlay(`<div class="dv-card dv-title"><small>MISSION CONTROL PRESENTA</small><h1>DERIVA</h1><p class="dv-sub">Modo infinito</p>
       <p>Estación Lázaro, a la deriva sobre Tántalo. La tripulación ya no está. Algo vive en el cristal del anillo, y ha olido el calor de tu reactor.</p>
       ${this.migrated && started ? '<p class="dv-ok">La estación ha cambiado de forma, pero tu avance sigue aquí: oleada, investigación, módulos y robots. Lo que tenías en torretas te lo devolvemos en chatarra.</p>' : ''}
-      <div class="dv-actions">${started ? `<button type="button" class="dv-btn primary" data-act="continue">Continuar · oleada ${s.wave + 1}</button><button type="button" class="dv-btn" data-act="newgame">Empezar de cero</button>`
+      <div class="dv-actions">${s.lost ? `<button type="button" class="dv-btn primary" data-act="newgame">La Lázaro cayó · empezar de nuevo</button>` : started ? `<button type="button" class="dv-btn primary" data-act="continue">Continuar · oleada ${s.wave + 1}${this.triesLeft() < M.MAX_TRIES ? ' (último intento)' : ''}</button><button type="button" class="dv-btn" data-act="newgame">Empezar de cero</button>`
         : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}
         <button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button></div>
       <p class="dv-meta">Récord: oleada ${s.best} · ${got}/${M.ACHIEVEMENTS.length} logros · ${fmt(s.stats.kills)} Vítreos · ${ICON.memory} ${fmt(s.memory)} recuerdos · guardado en tu cuenta (${esc(this.name)})</p>
@@ -892,11 +894,25 @@ class Game {
     list.push({ kind: 'reactor', ref: {} });
     return list.map(x => ({ ...x, cost: this.repairCostOf(x) })).filter(x => x.cost > 0);
   }
+  // Repairs as much as the scrap allows: what is broken first (it lets enemies in), then the most damaged; the rest gets patched part of the way.
   repairAll() {
-    const list = this.allRepairs(), total = list.reduce((t, x) => t + x.cost, 0);
-    if (!total) return;
-    if (this.save.scrap < total) { this.toast('Te falta chatarra para repararlo todo. Repara lo más urgente desde su panel.'); return; }
-    this.save.scrap -= total; list.forEach(x => this.fix(x)); this.sound.build(); this.renderNext(); this.updateHud(true); this.persist();
+    const list = this.allRepairs(); if (!list.length) return;
+    const frac = ({ kind, ref }) => kind === 'structure' ? (ref.dead ? 0 : ref.hp / ref.maxHp) : kind === 'machine' ? (ref.dead ? 0 : ref.hp / ref.maxHp) : kind === 'reactor' ? this.coreHp / this.coreMax : kind === 'hatch' ? (ref.broken ? 0 : ref.hp / ref.maxHp) : kind === 'robot' ? ref.hp / ref.maxHp : 0;
+    const whole = x => (x.kind === 'structure' && x.ref.dead) || (x.kind === 'hatch' && x.ref.broken) || x.kind === 'hole' || (x.kind === 'machine' && x.ref.dead);
+    list.sort((a, b) => whole(b) - whole(a) || (a.kind === 'reactor' ? -1 : 0) - (b.kind === 'reactor' ? -1 : 0) || frac(a) - frac(b));
+    let fixed = 0, patched = 0, spent = 0;
+    for (const x of list) {
+      if (this.save.scrap <= 0) break;
+      if (this.save.scrap >= x.cost) { this.save.scrap -= x.cost; spent += x.cost; this.fix(x); fixed++; continue; }
+      if (whole(x)) continue;
+      // Partial: the cost is linear in the missing health, so spend what is left on part of it.
+      const f = frac(x), k = this.save.scrap / x.cost, nf = Math.min(1, f + (1 - f) * k); spent += this.save.scrap; this.save.scrap = 0; patched++;
+      if (x.kind === 'reactor') this.coreHp = this.coreMax * nf; else x.ref.hp = x.ref.maxHp * nf;
+    }
+    if (!fixed && !patched) { this.toast('No tienes chatarra para reparar nada todavía.'); return; }
+    this.sound.build();
+    this.toast(patched || fixed < list.length ? `Reparado lo que alcanzaba (${fmt(spent)} de chatarra). Falta chatarra para el resto.` : `Todo reparado · ${fmt(spent)} de chatarra.`);
+    this.renderNext(); this.updateHud(true); this.persist();
   }
   sellSelected() {
     const sel = this.selected; if (!sel) return;
@@ -1274,9 +1290,13 @@ class Game {
   }
 
   // ---------------- Waves ----------------
+  triesLeft() { const s = this.save, t = s.tries?.wave === s.wave + 1 ? s.tries.count : 0; return M.MAX_TRIES - t; }
   startWave() {
     if (this.phase !== 'build') return;
+    if (this.save.lost) { this.gameOver(); return; }
     this.setTool(null); this.cancelMove(); this.selected = null; this.openPanel(null);
+    // The attempt counts as soon as it starts (reloading mid-wave does not give a free try).
+    if (!this.mission) { const n = this.save.wave + 1; this.save.tries = { wave: n, count: (this.save.tries?.wave === n ? this.save.tries.count : 0) + 1 }; }
     this.persist(true);
     this.snapshot = JSON.parse(JSON.stringify(this.save));
     const n = this.save.wave + 1, ev = M.waveEvents(n);
@@ -1345,7 +1365,7 @@ class Game {
   waveCleared() {
     if (this.lastKill) { this.slowmo(0.3, 0.9); this.punch(0.25); this.focusOn(this.lastKill.x, this.lastKill.z, 1); this.burst(this.lastKill.x, 1, this.lastKill.z, 0xf2c14e, 40, 4); this.flashScreen('#fff4d0', 0.35); }
     const n = this.save.wave + 1, reward = M.waveReward(n, this.save), s = this.save;
-    s.wave = n; s.best = Math.max(s.best, n); s.scrap += reward.scrap; s.shards += reward.shards; s.memory += reward.memory; s.favor += M.favorPerWave(n, s);
+    delete s.tries; s.wave = n; s.best = Math.max(s.best, n); s.scrap += reward.scrap; s.shards += reward.shards; s.memory += reward.memory; s.favor += M.favorPerWave(n, s);
     const inf = M.infiniteAchievement(n); if (inf) this.unlock(inf.id);
     if (M.corruption(n) >= 5) this.unlock('corrupcion');
     if (this.eclipse) this.unlock('eclipse');
@@ -1395,13 +1415,23 @@ class Game {
   fail() {
     this.phase = 'failed'; this.save.stats.fails++; this.shake = 1; this.sound.boom(); this.sound.setTension(0);
     this.burst(0, 1.5, 0, 0x3ff0d0, 120, 6);
-    this.overlay(`<div class="dv-card"><small>OLEADA ${this.save.wave + 1}</small><h2>El reactor ha caído</h2><p>VERA guardó una copia de la estación de antes de la oleada. Puedes repetirla o empezar de cero con tu legado (${ICON.memory} ${fmt(this.save.memory)} recuerdos).</p>
-      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="retry">Repetir la oleada</button><button type="button" class="dv-btn danger" data-act="newgame">Empezar de cero</button><button type="button" class="dv-btn" data-act="title">Menú</button></div>
+    if (this.triesLeft() <= 0) { this.restoreSnapshot(); this.save.lost = true; this.phase = 'build'; this.persist(true); this.phase = 'failed'; this.gameOver(); return; }
+    this.overlay(`<div class="dv-card"><small>OLEADA ${this.save.wave + 1}</small><h2>El reactor ha caído</h2><p>VERA guardó una copia de la estación de antes de la oleada. Puedes repetirla <b>una sola vez</b>: si vuelves a perderla, la Lázaro cae y empiezas de cero con tu legado (${ICON.memory} ${fmt(this.save.memory)} recuerdos).</p>
+      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="retry">Repetir la oleada (último intento)</button><button type="button" class="dv-btn danger" data-act="newgame">Empezar de cero</button><button type="button" class="dv-btn" data-act="title">Menú</button></div>
       <p class="dv-meta">Récord: oleada ${this.save.best}</p></div>`);
   }
+  // Second loss of the same wave: the run is over, only a new one (helped by the record) is left.
+  gameOver() {
+    const s = this.save; this.phase = 'failed';
+    this.overlay(`<div class="dv-card"><small>OLEADA ${s.wave + 1} · SEGUNDO INTENTO</small><h2>La Lázaro ha caído</h2><p>No quedan intentos para esta oleada. Empiezas de nuevo, pero conservas los logros, el récord, las reliquias y el legado (${ICON.memory} ${fmt(s.memory)} recuerdos para gastar con la tecla K).</p>
+      ${s.best >= 10 ? `<p>El ímpetu del récord te llevará rápido otra vez hasta cerca de la oleada ${fmt(s.best)}.</p>` : ''}
+      <div class="dv-actions">${M.startWaves(s.best).map(w => `<button type="button" class="dv-btn ${w ? '' : 'primary'}" data-act="reallynew" data-arg="${w}">${w ? `Empezar en la oleada ${w + 1}` : 'Empezar desde la oleada 1'}</button>`).join('')}</div>
+      <p class="dv-meta">Récord: oleada ${s.best}</p></div>`);
+  }
   restoreSnapshot() {
-    const keep = { fails: this.save.stats.fails, achievements: this.save.achievements, seen: this.save.seen, kills: this.save.stats.kills };
+    const keep = { fails: this.save.stats.fails, achievements: this.save.achievements, seen: this.save.seen, kills: this.save.stats.kills, lost: this.save.lost };
     this.save = M.normaliseSave(this.snapshot); Object.assign(this.save.stats, { fails: keep.fails, kills: Math.max(this.save.stats.kills, keep.kills) }); this.save.achievements = keep.achievements; this.save.seen = keep.seen;
+    if (keep.lost) this.save.lost = true;
     this.applySave();
   }
   retry() { this.restoreSnapshot(); this.overlay(''); this.phase = 'build'; this.persist(true); this.updateHud(true); }
