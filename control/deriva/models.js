@@ -29,6 +29,8 @@ function shape(parent, geo, s, x, y, z, color, emissive = 0, opacity = 1) {
   m.position.set(x, y, z); m.castShadow = opacity >= 1; parent.add(m); return m;
 }
 function pivot(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+// Animate a part's size relative to the size it was built with (setting an absolute scale turns a small box into a 1x1 cube).
+function rel(o, kx, ky = kx, kz = kx) { const b = o.userData.s0 || (o.userData.s0 = o.scale.clone()); o.scale.set(b.x * kx, b.y * ky, b.z * kz); }
 
 // ---------- Baking: merge the static boxes of every moving part into one mesh with vertex colours ----------
 // A creature goes from ~25 draw calls to ~5, so hundreds can be on screen at once.
@@ -490,7 +492,7 @@ export function animateEnemy(g, type, t, e) {
     p.b.position.y = 0.35 + (e.jumpY || 0);
   } else if (type === 'webber') {
     for (const l of p.legs) { const ph = t * (e.attacking ? 3 : 9) + l.userData.ph; l.rotation.y = Math.sin(ph) * 0.35; l.rotation.x = Math.max(0, Math.cos(ph)) * 0.2; }
-    p.spinner.scale.setScalar(1 + (e.attacking ? Math.sin(t * 10) * 0.25 : 0));
+    rel(p.spinner, 1 + (e.attacking ? Math.sin(t * 10) * 0.25 : 0));
   } else if (type === 'colossus') {
     for (const l of p.legs) { const ph = t * 3 + l.userData.ph; l.rotation.y = Math.sin(ph) * 0.25; l.rotation.x = Math.max(0, Math.cos(ph)) * 0.2; }
     const smash = e.attacking ? Math.abs(Math.sin(t * 4)) : 0;
@@ -516,7 +518,7 @@ export function animateEnemy(g, type, t, e) {
     for (const mm of p.mats || []) mm.opacity = Math.max(0.08, e.vis);
   } else if (type === 'chorister') {
     p.rings.forEach((r, i) => { r.rotation.y = t * (1 + i * 0.6); r.position.y = 1.2 + i * 0.35 + Math.sin(t * 3 + i) * 0.06; });
-    p.mouth.scale.y = 0.5 + Math.abs(Math.sin(t * 7)) * 1.2;
+    rel(p.mouth, 1, 0.5 + Math.abs(Math.sin(t * 7)) * 1.2, 1);
   } else if (type === 'mother') {
     p.b.position.y = 2.6 + Math.sin(t * 1.1) * 0.25; p.b.rotation.y = t * 0.3;
     p.wings.forEach((w, i) => { w.rotation.z = w.userData.side * (0.4 + Math.sin(t * 22 + i) * 0.5); });
@@ -525,7 +527,7 @@ export function animateEnemy(g, type, t, e) {
     p.segs.forEach((sg, i) => { sg.position.x = Math.sin(t * 4 - i * 0.7) * (0.15 + i * 0.05) * (e.charging ? 0.3 : 1); sg.position.y = 0.6 + Math.abs(Math.sin(t * 4 - i * 0.7)) * 0.1; sg.rotation.y = Math.cos(t * 4 - i * 0.7) * 0.25; });
     p.jaw.rotation.x = e.attacking || e.charging ? 0.5 + Math.sin(t * 12) * 0.3 : 0.15;
   } else if (type === 'choir') {
-    p.voices.forEach((v, i) => { const a = t * 0.9 + i * 2.094; v.position.set(Math.cos(a) * 1.6, 2.4 + Math.sin(t * 2 + i) * 0.3, Math.sin(a) * 1.6); v.rotation.y = -a; v.children[0].scale.y = 1 + Math.abs(Math.sin(t * 6 + i)) * 0.6; });
+    p.voices.forEach((v, i) => { const a = t * 0.9 + i * 2.094; v.position.set(Math.cos(a) * 1.6, 2.4 + Math.sin(t * 2 + i) * 0.3, Math.sin(a) * 1.6); v.rotation.y = -a; rel(v.children[0], 1, 1 + Math.abs(Math.sin(t * 6 + i)) * 0.6, 1); });
     p.core.rotation.y = t * 0.5; p.core.position.y = 2.4 + Math.sin(t * 1.3) * 0.2;
   } else if (type === 'echo') {
     p.parts.forEach((q, i) => { q.rotation.y = t * (0.5 + i * 0.3) * (i % 2 ? -1 : 1); q.position.y = 2.2 + Math.sin(t * 1.7 + i) * 0.3; });
@@ -608,8 +610,9 @@ export function structure(type, level = 1) {
     p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 4, 20), mat(0xd59cff, 0x9a4aff)); p.ring.userData.noFlash = true; p.head.add(p.ring);
     for (const sx of [-1, 1]) box(g, 0.1, 1.0, 0.1, sx * 0.4, 0.6, 0, 0x3a3450);
   } else if (type === 'lamp') {
-    box(g, 0.24, 0.06, 0.24, 0, 0.03, 0, 0x2b3038); box(g, 0.05, 0.7, 0.05, 0, 0.38, 0, 0x5d6b80);
-    p.bulb = box(g, 0.18, 0.12, 0.18, 0, 0.76, 0, 0xfff1c0, 0xffe080); p.bulb.userData.noFlash = true;
+    box(g, 0.16, 0.04, 0.16, 0, 0.02, 0, 0x2b3038); box(g, 0.04, 0.5, 0.04, 0, 0.27, 0, 0x5d6b80);
+    box(g, 0.14, 0.04, 0.14, 0, 0.54, 0, 0x3a4250);
+    p.bulb = box(g, 0.1, 0.06, 0.1, 0, 0.5, 0, 0xfff1c0, 0xffe080); p.bulb.userData.noFlash = true;
   } else if (type === 'laser') {
     base(g, 0x3a2a3a); box(g, 0.3, 0.35, 0.3, 0, 0.35, 0, 0x5a4a6a);
     p.head = pivot(g, 0, 0.62, 0);
@@ -654,14 +657,14 @@ export function animateStructure(g, type, t, s) {
   const p = g.userData.parts;
   if (p.tier) { p.tier.rotation.z = t * 1.5; p.tier.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
   if (type === 'arc') { p.sparks.rotation.y = t * 4; p.orb.scale.setScalar(0.17 + Math.sin(t * 9) * 0.02 + (s.fired > 0 ? 0.06 : 0)); }
-  if (type === 'cryo') p.core.scale.y = 1 + Math.sin(t * 5) * 0.2;
-  if (type === 'flame') p.pilot.scale.setScalar(1 + Math.sin(t * 20) * 0.3);
-  if (type === 'rail') p.charge.scale.setScalar(0.6 + (1 - Math.min(1, s.cool * 2.5)) * 0.8);
+  if (type === 'cryo') rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1);
+  if (type === 'flame') rel(p.pilot, 1 + Math.sin(t * 20) * 0.3);
+  if (type === 'rail') rel(p.charge, 0.6 + (1 - Math.min(1, s.cool * 2.5)) * 0.8);
   if (type === 'shield') { p.core.rotation.y = t * 2; p.dome.rotation.y = t * 0.2; }
   if (type === 'singularity') { p.ring.rotation.x = t * 3; p.ring.rotation.y = t * 2; p.core.scale.setScalar(0.28 + Math.sin(t * 6) * 0.04); }
-  if (type === 'lamp') p.bulb.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
+  if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.05);
   if (type === 'mine') p.led.visible = Math.sin(t * 6) > 0;
-  if (type === 'laser') p.lens.scale.setScalar(1 + (s.beam ? 0.4 + Math.sin(t * 40) * 0.15 : 0));
+  if (type === 'laser') rel(p.lens, 1 + (s.beam ? 0.4 + Math.sin(t * 40) * 0.15 : 0));
   if (type === 'carrier') p.drones.forEach((d, i) => { const a = t * 2 + i * 2.09; if (!s.drones?.[i]) d.position.set(Math.cos(a) * 0.3, 0.8, Math.sin(a) * 0.3); });
   if (type === 'amplifier') { p.core.rotation.y = t * 2; p.ring.rotation.z = t; p.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.1); }
   if (p.head && type === 'pulse') p.head.position.z = s.fired > 0 ? -0.05 : 0;
@@ -840,7 +843,8 @@ export function setHatchState(g, hpFrac, broken, t) {
   const p = g.userData.parts, along = g.userData.along;
   p.panels.forEach(panel => {
     panel.visible = !broken;
-    panel.rotation[along === 'x' ? 'z' : 'x'] = panel.userData.side * (1 - hpFrac) * 0.25 + (hpFrac < 0.3 ? Math.sin(t * 30) * 0.02 : 0);
+    // Damage opens a small gap between the two leaves; they stay inside the wall.
+    panel.position[along] = panel.userData.side * (1 - hpFrac) * 0.1;
   });
 }
 export function hole() {
