@@ -244,15 +244,28 @@ export const BUILD_TIME = 2;
 export const UPGRADE_TIME = 3;
 
 export const ROBOTS = Object.freeze({
-  soldier: { name: 'Soldado', cost: 120, power: 1, hp: 140, dmg: 8, rate: 3, range: 5, speed: 3.4, text: 'Dispara a lo que se acerque a su puesto.' },
-  mechanic: { name: 'Mecánico', cost: 100, power: 1, hp: 100, heal: 24, range: 1.4, speed: 3.6, text: 'Repara lo que esté más cerca de ti hasta dejarlo como nuevo.' },
-  bastion: { name: 'Bastión', cost: 220, power: 2, hp: 520, dmg: 16, rate: 1.2, range: 1.7, speed: 2.6, taunt: 3.5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos y los aplasta.' },
-  sniper: { name: 'Tirador', cost: 380, power: 2, hp: 120, dmg: 70, rate: 0.6, range: 11, speed: 3.2, research: 'tirador', text: 'Dispara desde muy lejos y prioriza a los más duros. Desde la oleada 25.' },
-  swarm: { name: 'Enjambre', cost: 700, power: 3, hp: 200, dmg: 6, rate: 8, range: 4, speed: 5, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
-  aegis: { name: 'Guardián', cost: 1800, power: 3, hp: 600, range: 0, speed: 5, guard: true, research: 'guardian', text: 'Un dron escudo que va pegado a ti y se come la mitad del daño que recibes. Desde la oleada 250.' },
-  titan: { name: 'Titán', cost: 3000, power: 6, hp: 3000, dmg: 120, rate: 1, range: 2.2, speed: 2.2, taunt: 5, splash: 1.8, research: 'titan', text: 'Un mecha gigante. Aplasta grupos enteros. Desde la oleada 100.' },
-  halcon: { name: 'Mecha Halcón', cost: 25000, power: 10, hp: 9000, dmg: 260, rate: 1.4, range: 8, speed: 2.8, missiles: 3, splash: 1.5, research: 'halcon', text: 'El mecha de la Escuadra Halcón, recuperado del astillero. Misiles y blindaje. Desde la oleada 750.' },
+  soldier: { name: 'Soldado', cost: 160, power: 1, hp: 160, dmg: 10, rate: 3.5, range: 6.5, speed: 6.5, text: 'Corre a por lo que entra en su zona y lo acribilla.' },
+  mechanic: { name: 'Mecánico', cost: 140, power: 1, hp: 120, heal: 40, range: 1.4, speed: 7, text: 'Repara lo que esté más cerca de ti hasta dejarlo como nuevo. Desde el nivel 3 también levanta torretas destruidas, compuertas rotas y agujeros (pagando la reparación).' },
+  bastion: { name: 'Bastión', cost: 260, power: 2, hp: 600, dmg: 18, rate: 1.2, range: 1.7, speed: 5, taunt: 3.5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos y los aplasta.' },
+  sniper: { name: 'Tirador', cost: 380, power: 2, hp: 120, dmg: 70, rate: 0.7, range: 12, speed: 6, research: 'tirador', text: 'Dispara desde muy lejos y prioriza a los más duros. Desde la oleada 25.' },
+  swarm: { name: 'Enjambre', cost: 700, power: 3, hp: 200, dmg: 6, rate: 8, range: 4.5, speed: 8, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
+  aegis: { name: 'Guardián', cost: 1800, power: 3, hp: 600, range: 0, speed: 8, guard: true, research: 'guardian', text: 'Un dron escudo que va pegado a ti y se come la mitad del daño que recibes. Desde la oleada 250.' },
+  titan: { name: 'Titán', cost: 3000, power: 6, hp: 3000, dmg: 120, rate: 1, range: 2.2, speed: 4.2, taunt: 5, splash: 1.8, research: 'titan', text: 'Un mecha gigante. Aplasta grupos enteros. Desde la oleada 100.' },
+  halcon: { name: 'Mecha Halcón', cost: 25000, power: 10, hp: 9000, dmg: 260, rate: 1.4, range: 8, speed: 5, missiles: 3, splash: 1.5, research: 'halcon', text: 'El mecha de la Escuadra Halcón, recuperado del astillero. Misiles y blindaje. Desde la oleada 750.' },
 });
+// From level 5 a robot can specialise in one of two directions (once, for good).
+export const ROBOT_SPECS = Object.freeze({
+  soldier: { asalto: { name: 'Asalto', text: 'Doble cadencia y un 30 % más rápido.', rate: 2, speed: 1.3 }, pesado: { name: 'Pesado', text: 'Balas explosivas: más del doble de daño en área, algo más lento disparando.', dmg: 2.2, rate: 0.75, splash: 1.1 } },
+  sniper: { perforante: { name: 'Perforante', text: 'Cada disparo atraviesa a todos los que hay en la línea.', dmg: 1.5, pierce: true }, rafaga: { name: 'Ráfaga', text: 'Dispara el triple de rápido, con algo menos de daño.', rate: 3, dmg: 0.7 } },
+  bastion: { muralla: { name: 'Muralla', text: 'El triple de vida y atrae a todo lo que tiene cerca.', hp: 3, taunt: 2 }, trituradora: { name: 'Trituradora', text: 'Golpes en área con el doble de daño.', dmg: 2, splash: 1.5 } },
+  swarm: { avispero: { name: 'Avispero', text: 'Más drones: +70 % de cadencia y más alcance.', rate: 1.7, range: 1.3 }, helado: { name: 'Escarcha', text: 'Sus balas frenan a lo que tocan.', slow: true, dmg: 1.2 } },
+  titan: { coloso: { name: 'Coloso', text: 'El doble de vida y un área de golpe enorme.', hp: 2, splash: 1.6 }, tormenta: { name: 'Tormenta', text: 'Golpea casi el doble de rápido.', rate: 1.9 } },
+  mechanic: { veloz: { name: 'Veloz', text: 'Corre un 50 % más y repara el doble de rápido.', speed: 1.5, heal: 2 }, soldador: { name: 'Soldador', text: 'Levanta torretas, compuertas y agujeros a mitad de precio y cura a los robots cercanos.', heal: 1.4, half: true } },
+});
+export const ROBOT_SPEC_LEVEL = 5;
+export const robotUpgradeCost = (type, lvl) => Math.round(ROBOTS[type].cost * 0.9 * Math.pow(1.65, lvl - 1));
+export const robotSpecCost = type => ROBOTS[type].cost * 6;
+export const robotInvested = (type, lvl, spec = null) => { let t = ROBOTS[type].cost; for (let l = 1; l < lvl; l++) t += robotUpgradeCost(type, l); return t + (spec ? robotSpecCost(type) : 0); };
 // Allied marines dropped by the fleet. They fight until they fall or the wave ends.
 export const ALLY = Object.freeze({ name: 'Marine aliado', hp: 160, dmg: 9, rate: 3, range: 5.5, speed: 3.2 });
 
@@ -271,54 +284,57 @@ const INF = 9999;
 export const RESEARCH = Object.freeze({
   calibre: { name: 'Calibre', base: 2, max: INF, text: '+12 % de daño de tu rifle por nivel (se multiplica).' },
   balistica: { name: 'Balística', base: 2, max: INF, text: '+10 % de daño de todas las torretas por nivel (se multiplica).' },
-  servos: { name: 'Servomotores', base: 3, max: 20, text: '+6 % de cadencia de las torretas por nivel.' },
+  servos: { name: 'Servomotores', lab: 2, base: 3, max: 20, text: '+6 % de cadencia de las torretas por nivel.' },
   blindaje: { name: 'Blindaje', base: 2, max: INF, text: '+10 % de vida de torretas, robots y compuertas por nivel (se multiplica).' },
   nucleo: { name: 'Escudo del reactor', base: 2, max: INF, text: '+15 % de vida del reactor por nivel (se multiplica).' },
-  reciclaje: { name: 'Reciclaje', base: 2, max: 40, text: '+10 % de chatarra por baja por nivel.' },
-  robotica: { name: 'Robótica', base: 3, max: INF, text: '+12 % de vida y daño de tus robots por nivel (se multiplica).' },
-  explosivos: { name: 'Explosivos', base: 2, max: INF, text: '+20 % de daño de granadas, minas, morteros y cohetes por nivel (se multiplica).' },
-  reflejos: { name: 'Reflejos', base: 3, max: 10, text: '−7 % de recarga de tus habilidades por nivel.' },
-  optica: { name: 'Óptica', base: 1, max: 5, text: '+20 % de alcance de focos y linterna por nivel.' },
-  ingenieria: { name: 'Ingeniería', base: 5, max: 10, wave: 10, text: 'Las torretas pueden subir dos niveles más por nivel.' },
+  reciclaje: { name: 'Reciclaje', lab: 2, base: 2, max: 40, text: '+10 % de chatarra por baja por nivel.' },
+  robotica: { name: 'Robótica', lab: 2, base: 3, max: INF, text: '+12 % de vida y daño de tus robots por nivel (se multiplica).' },
+  explosivos: { name: 'Explosivos', lab: 3, base: 2, max: INF, text: '+20 % de daño de granadas, minas, morteros y cohetes por nivel (se multiplica).' },
+  reflejos: { name: 'Reflejos', lab: 3, base: 3, max: 10, text: '−7 % de recarga de tus habilidades por nivel.' },
+  optica: { name: 'Óptica', lab: 2, base: 1, max: 5, text: '+20 % de alcance de focos y linterna por nivel.' },
+  ingenieria: { name: 'Ingeniería', lab: 3, base: 5, max: 10, wave: 10, text: 'Las torretas pueden subir dos niveles más por nivel.' },
   lanzallamas: { name: 'Lanzallamas', base: 1, max: 1, text: 'Desbloquea el lanzallamas.' },
   arco: { name: 'Bobina de arco', base: 2, max: 1, text: 'Desbloquea la bobina de arco.' },
   crio: { name: 'Proyector crio', base: 2, max: 1, text: 'Desbloquea el proyector crio.' },
-  mortero: { name: 'Mortero', base: 3, max: 1, text: 'Desbloquea el mortero.' },
-  bastion: { name: 'Robot bastión', base: 3, max: 1, text: 'El taller puede fabricar bastiones.' },
-  minas: { name: 'Minas', base: 4, max: 1, wave: 10, text: 'Desbloquea las minas.' },
-  aliados: { name: 'Mando aliado', base: 4, max: INF, wave: 20, text: '+15 % de vida y daño de los marines aliados por nivel y un marine más cada 5 niveles.' },
-  riel: { name: 'Cañón de riel', base: 8, max: 1, wave: 25, text: 'Desbloquea el cañón de riel.' },
-  tirador: { name: 'Robot tirador', base: 8, max: 1, wave: 25, text: 'El taller puede fabricar tiradores.' },
-  orbital: { name: 'Ataque orbital', base: 10, max: 1, wave: 25, text: 'Desbloquea la habilidad R.' },
-  sobrecarga: { name: 'Sobrecarga', base: 12, max: INF, wave: 25, text: '+6 % de todo el daño por nivel (se multiplica).' },
-  diplomacia: { name: 'Diplomacia', base: 8, max: 20, wave: 30, text: '+1 de favor por oleada y misiones mejor pagadas, por nivel.' },
-  laser: { name: 'Láser', base: 10, max: 1, wave: 40, text: 'Desbloquea el láser.' },
-  escudo: { name: 'Escudo', base: 15, max: 1, wave: 50, text: 'Desbloquea el escudo.' },
-  enjambre: { name: 'Enjambre', base: 15, max: 1, wave: 50, text: 'El taller puede fabricar enjambres de drones.' },
-  escudopersonal: { name: 'Escudo personal', base: 18, max: 1, wave: 60, text: 'Desbloquea la habilidad Z.' },
-  hangar: { name: 'Hangar de drones', base: 25, max: 1, wave: 80, text: 'Desbloquea el hangar de drones.' },
-  singularidad: { name: 'Singularidad', base: 40, max: 1, wave: 100, text: 'Desbloquea la singularidad.' },
-  titan: { name: 'Titán', base: 40, max: 1, wave: 100, text: 'El taller puede fabricar titanes.' },
-  trascendencia: { name: 'Trascendencia', base: 50, max: INF, wave: 100, text: '+10 % de todo el daño y la vida por nivel (se multiplica).' },
-  cohetes: { name: 'Lanzacohetes', base: 80, max: 1, wave: 175, text: 'Desbloquea el lanzacohetes.' },
-  resonancia: { name: 'Resonancia', base: 120, max: INF, wave: 200, text: '+8 % de daño de las torretas por nivel (se multiplica).' },
-  guardian: { name: 'Robot guardián', base: 150, max: 1, wave: 250, text: 'El taller puede fabricar guardianes.' },
-  vacio: { name: 'Bomba de vacío', base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
-  amplificador: { name: 'Amplificador', base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
-  omega: { name: 'Protocolo Omega', base: 8000, max: INF, wave: 500, text: '+5 % de todo el daño y la vida por nivel (se multiplica).' },
-  halcon: { name: 'Mecha Halcón', base: 4000, max: 1, wave: 750, text: 'El taller puede fabricar el Mecha Halcón.' },
-  supernova: { name: 'Supernova', base: 9000, max: 1, wave: 900, text: 'Desbloquea la habilidad N.' },
-  eco: { name: 'Eco del cristal', base: 400000, max: INF, wave: 1000, text: '+5 % de todo el daño y la vida por nivel. Carísimo, pero no tiene techo.' },
+  mortero: { name: 'Mortero', lab: 2, base: 3, max: 1, text: 'Desbloquea el mortero.' },
+  bastion: { name: 'Robot bastión', lab: 2, base: 3, max: 1, text: 'El taller puede fabricar bastiones.' },
+  minas: { name: 'Minas', lab: 3, base: 4, max: 1, wave: 10, text: 'Desbloquea las minas.' },
+  aliados: { name: 'Mando aliado', lab: 3, base: 4, max: INF, wave: 20, text: '+15 % de vida y daño de los marines aliados por nivel y un marine más cada 5 niveles.' },
+  riel: { name: 'Cañón de riel', lab: 3, base: 8, max: 1, wave: 25, text: 'Desbloquea el cañón de riel.' },
+  tirador: { name: 'Robot tirador', lab: 3, base: 8, max: 1, wave: 25, text: 'El taller puede fabricar tiradores.' },
+  orbital: { name: 'Ataque orbital', lab: 3, base: 10, max: 1, wave: 25, text: 'Desbloquea la habilidad R.' },
+  sobrecarga: { name: 'Sobrecarga', lab: 3, base: 12, max: INF, wave: 25, text: '+6 % de todo el daño por nivel (se multiplica).' },
+  diplomacia: { name: 'Diplomacia', lab: 3, base: 8, max: 20, wave: 30, text: '+1 de favor por oleada y misiones mejor pagadas, por nivel.' },
+  laser: { name: 'Láser', lab: 4, base: 10, max: 1, wave: 40, text: 'Desbloquea el láser.' },
+  escudo: { name: 'Escudo', lab: 4, base: 15, max: 1, wave: 50, text: 'Desbloquea el escudo.' },
+  enjambre: { name: 'Enjambre', lab: 4, base: 15, max: 1, wave: 50, text: 'El taller puede fabricar enjambres de drones.' },
+  escudopersonal: { name: 'Escudo personal', lab: 4, base: 18, max: 1, wave: 60, text: 'Desbloquea la habilidad Z.' },
+  hangar: { name: 'Hangar de drones', lab: 4, base: 25, max: 1, wave: 80, text: 'Desbloquea el hangar de drones.' },
+  singularidad: { name: 'Singularidad', lab: 5, base: 40, max: 1, wave: 100, text: 'Desbloquea la singularidad.' },
+  titan: { name: 'Titán', lab: 5, base: 40, max: 1, wave: 100, text: 'El taller puede fabricar titanes.' },
+  trascendencia: { name: 'Trascendencia', lab: 5, base: 50, max: INF, wave: 100, text: '+10 % de todo el daño y la vida por nivel (se multiplica).' },
+  cohetes: { name: 'Lanzacohetes', lab: 6, base: 80, max: 1, wave: 175, text: 'Desbloquea el lanzacohetes.' },
+  resonancia: { name: 'Resonancia', lab: 7, base: 120, max: INF, wave: 200, text: '+8 % de daño de las torretas por nivel (se multiplica).' },
+  guardian: { name: 'Robot guardián', lab: 7, base: 150, max: 1, wave: 250, text: 'El taller puede fabricar guardianes.' },
+  vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
+  amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
+  omega: { name: 'Protocolo Omega', lab: 12, base: 8000, max: INF, wave: 500, text: '+5 % de todo el daño y la vida por nivel (se multiplica).' },
+  halcon: { name: 'Mecha Halcón', lab: 16, base: 4000, max: 1, wave: 750, text: 'El taller puede fabricar el Mecha Halcón.' },
+  supernova: { name: 'Supernova', lab: 18, base: 9000, max: 1, wave: 900, text: 'Desbloquea la habilidad N.' },
+  eco: { name: 'Eco del cristal', lab: 20, base: 400000, max: INF, wave: 1000, text: '+5 % de todo el daño y la vida por nivel. Carísimo, pero no tiene techo.' },
 });
 // How much each leveled line multiplies per level, and how fast its cost grows. Tuned with a simulation so an efficient
 // player stays ahead early, feels each era bite, and sits right at the edge around wave 1000.
 export const MULT = Object.freeze({ calibre: 1.12, balistica: 1.1, resonancia: 1.08, sobrecarga: 1.06, trascendencia: 1.1, omega: 1.05, eco: 1.05, robotica: 1.12, explosivos: 1.2, blindaje: 1.1, nucleo: 1.15, aliados: 1.15 });
 const GLOBAL_LINES = new Set(['resonancia', 'sobrecarga', 'trascendencia', 'omega', 'eco']);
 export const researchCost = (id, level) => Math.ceil(RESEARCH[id].base * Math.pow(GLOBAL_LINES.has(id) ? 1.7 : 1.45, level));
+// Each lab level opens new lines (`lab`) and lets every leveled line go 6 levels higher.
+export const researchLab = id => RESEARCH[id].lab || 1;
+export const labUnlocks = level => Object.entries(RESEARCH).filter(([, r]) => (r.lab || 1) === level).map(([id]) => id);
 export const researchCap = (id, labLevel, wave = Infinity) => {
   const r = RESEARCH[id];
   if (r.wave && wave < r.wave) return 0;
-  if (!labLevel) return 0;
+  if (!labLevel || labLevel < (r.lab || 1)) return 0;
   return r.max === 1 ? 1 : Math.min(r.max, labLevel * 6 + Math.floor((Number.isFinite(wave) ? wave : 0) / 4));
 };
 
@@ -430,7 +446,7 @@ export const WHISPERS = Object.freeze({
     colossus: 'VERA: El suelo tiembla. Eso no es un Vítreo cualquiera.', mother: 'VERA: Una colmena entera, volando. Viene a por nosotros.',
     leviathan: 'VERA: Algo muy largo se mueve por el casco.', choir: 'VERA: Tres voces. Una sola cosa.', echo: 'VERA: Reconozco esa forma. Las reconozco todas.',
   },
-  radio: ['RADIO: …¿hay alguien en la Lázaro?…', 'RADIO: …no abráis la escotilla… no abráis…', 'RADIO: …ven al muelle… ven al muelle…',
+  radio: ['RADIO: …¿hay alguien en la Lázaro?…', 'RADIO: …no abráis la escotilla… no abráis…', 'RADIO: …no dejéis que se apague el reactor…',
     'RADIO: …Halcón-2… seguimos aquí dentro…', 'VERA: El casco cruje. No es el frío.', 'VERA: Cuento más latidos que tripulantes.',
     'RADIO: …las luces… mantened las luces encendidas…', 'VERA: Algo ha tocado el cristal desde fuera. Tres veces.'],
   fleet: ['FLOTA: Lázaro, aquí el transporte Vega-3. Bajamos tropas, aguantad.', 'FLOTA: Marines en tierra. Cubridnos.', 'FLOTA: Os vemos desde arriba. Buena suerte, Lázaro.'],
@@ -538,6 +554,10 @@ export const maxLevel = save => 5 + 2 * (save.research.ingenieria || 0) + Math.f
 export const upgradeCost = (type, level) => Math.round(STRUCTURES[type].cost * 1.2 * Math.pow(1.7, level - 1));
 export const invested = (type, level) => { let t = STRUCTURES[type].cost; for (let l = 1; l < level; l++) t += upgradeCost(type, l); return t; };
 // Selling or moving never loses money: you get everything back, minus whatever is still broken.
+// Moving costs a little (8 % of what it is worth), so rearranging is a choice and not a free trick.
+export const moveCost = (type, level) => (STRUCTURES[type].free ? 0 : Math.max(5, Math.round(invested(type, level) * 0.08)));
+// Building straight at a level costs exactly what building it and upgrading would.
+export const buyCost = (type, level) => invested(type, level);
 export const sellValue = s => Math.floor(invested(s.type, s.lvl) * Math.max(0, Math.min(1, s.hp)));
 export const repairCost = s => Math.ceil(invested(s.type, s.lvl) * 0.4 * (1 - Math.max(0, Math.min(1, s.hp))));
 const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
@@ -551,9 +571,14 @@ export function structureStats(type, level = 1, research = {}, save = null) {
     range: (s.range || 0) * (type === 'lamp' ? 1 + 0.2 * (research.optica || 0) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0 };
 }
-export function robotStats(type, research = {}, save = null) {
+export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
   const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, w = save ? Math.pow(1.05, save.wave) : 1;
-  return { ...r, hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w), dmg: (r.dmg || 0) * k * g * w, heal: (r.heal || 0) * k * w };
+  const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
+  return { ...r, spec: sp, lvl: Math.max(1, lvl),
+    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w * Math.pow(1.3, L) * (sp.hp || 1)),
+    dmg: (r.dmg || 0) * k * g * w * Math.pow(1.35, L) * (sp.dmg || 1), heal: (r.heal || 0) * k * w * Math.pow(1.35, L) * (sp.heal || 1),
+    rate: (r.rate || 0) * (1 + 0.04 * L) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1), range: (r.range || 0) * (sp.range || 1),
+    splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
 export function allyStats(save, wave) {
   const k = Math.pow(MULT.aliados, save.research.aliados || 0) * Math.pow(1.06, wave);
@@ -561,6 +586,7 @@ export function allyStats(save, wave) {
 }
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save);
 export const robotCap = save => 2 * moduleLevel(save, 'taller');
+export const robotMaxLevel = tallerLvl => 3 + 2 * tallerLvl;
 export const powerCap = save => 8 + 4 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
 export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save));
@@ -583,6 +609,9 @@ export const waveReward = (n, save) => ({
   shards: Math.round((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4),
   memory: memoryFor(n),
 });
+// How far ahead the game shows what is coming: a little at first, more as you go (wave 25 sees the radio at 100).
+export const horizon = n => Math.max(n + 10, n * 4);
+export const moduleVisible = (save, id) => moduleLevel(save, id) > 0 || save.wave + 1 >= Math.floor(MODULES[id].unlock / 4);
 export function moduleState(save, id) {
   if (moduleLevel(save, id) > 0) return 'built';
   return save.wave >= MODULES[id].unlock ? 'available' : 'locked';
@@ -719,7 +748,9 @@ export function normaliseSave(input) {
   save.robots = [];
   for (const r of (Array.isArray(input.robots) ? input.robots : []).filter(r => r && ROBOTS[r.type]).slice(0, Math.max(robotCap(save), perks.escolta ? 1 : 0))) {
     const x = Number(r.x), z = Number(r.z);
-    save.robots.push({ type: r.type, x: Number.isFinite(x) ? Math.round(x * 10) / 10 : 0, z: Number.isFinite(z) ? Math.round(z * 10) / 10 : 3, mode: r.mode === 'guard' ? 'guard' : 'follow', hp: frac(r.hp) });
+    const lvl = Math.max(1, Math.min(robotMaxLevel(moduleLevel(save, 'taller')), Math.floor(Number(r.lvl) || 1))), spec = lvl >= ROBOT_SPEC_LEVEL && ROBOT_SPECS[r.type]?.[r.spec] ? r.spec : null;
+    const zone = typeof r.zone === 'string' && AREAS[r.zone] ? r.zone : null, mode = r.mode === 'guard' ? 'guard' : r.mode === 'patrol' && zone ? 'patrol' : 'follow';
+    save.robots.push({ type: r.type, x: Number.isFinite(x) ? Math.round(x * 10) / 10 : 0, z: Number.isFinite(z) ? Math.round(z * 10) / 10 : 3, mode, hp: frac(r.hp), lvl, spec, zone: mode === 'patrol' ? zone : null });
   }
   const doors = new Set(HATCHES.flatMap(h => h.tiles.map(([x, z]) => tileKey(x, z))));
   save.holes = [];
@@ -745,7 +776,7 @@ export function migrate(input, save) {
     save.reactor = int(input.reactor, 1, REACTOR_MAX, 1);
     for (const id of Object.keys(MODULES)) { const l = int(input.modules?.[id], 0, MODULE_MAX, 0); if (l) { save.modules[id] = l; save.machines[id] = 1; } }
     for (const id of Object.keys(RESEARCH)) { const l = int(input.research?.[id], 0, RESEARCH[id].max, 0); if (l) save.research[id] = l; }
-    save.robots = (Array.isArray(input.robots) ? input.robots : []).filter(r => r && ROBOTS[r.type]).slice(0, robotCap(save)).map(r => ({ type: r.type, x: 0, z: 3, mode: 'follow', hp: 1 }));
+    save.robots = (Array.isArray(input.robots) ? input.robots : []).filter(r => r && ROBOTS[r.type]).slice(0, robotCap(save)).map(r => ({ type: r.type, x: 0, z: 3, mode: 'follow', hp: 1, lvl: 1, spec: null, zone: null }));
     save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
   } else {
     // Story mode (v1): its waves were a 10-wave chapter; keep the record and give a head start.

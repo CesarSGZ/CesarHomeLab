@@ -115,7 +115,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   quepan cientos de monstruos, decorado, texturas) y `audio.js` (música y efectos con Web Audio). `control/deriva.js` lo carga al abrir
   la sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
-  invertido salvo lo roto; mover es gratis; focos y minas no ocupan casilla; Esc cierra menús antes que la pantalla completa; jugable en móvil.
+  invertido salvo lo roto; mover cuesta poco (`moveCost`, 8 %); se puede comprar una torreta ya a un nivel (`buyCost`); focos y minas no ocupan casilla; Esc cierra menús antes que la pantalla completa; jugable en móvil.
+- **Información progresiva**: la barra solo enseña lo que ya puedes usar o investigar y lo siguiente que llega; hitos, radio,
+  robots e investigaciones lejanas se ocultan hasta `horizon(n)` (en la 25 se ve hasta la 100). Los módulos se anuncian desde
+  `unlock / 4` (`moduleVisible`). Cada línea de investigación pide un nivel de laboratorio (`lab`, `researchLab`, `labUnlocks`).
+- **Robots**: niveles (`robotUpgradeCost`, tope `robotMaxLevel` según el taller), dos especialidades por tipo desde el nivel 5
+  (`ROBOT_SPECS`) y patrulla por zonas (modo `patrol` con `zone` = id de `AREAS`). Los mecánicos reparan lo más cercano a ti y
+  desde el nivel 3 levantan lo destruido pagando la reparación.
 - Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
