@@ -42,14 +42,13 @@ function allVote(room, votes) {
   voters.forEach((id, i) => action(room, Number(id.slice(1)), { action: 'vote', yes: votes[i % votes.length] }));
 }
 
-test('The doors game is hidden from every menu while its capability stays for the API', () => {
-  for (const username of ['CesarVapor', 'SuperSanti86', 'future-account']) {
-    const access = accessForUser({ username });
-    assert.ok(!access.views.includes('doors')); assert.ok(access.capabilities.includes('doors:play'));
-  }
+test('The doors game is hidden from every menu and only the owner keeps its API', () => {
+  for (const username of ['CesarVapor', 'SuperSanti86', 'future-account']) assert.ok(!accessForUser({ username }).views.includes('doors'));
+  assert.ok(accessForUser({ username: 'CesarVapor' }).capabilities.includes('doors:play'));
+  // Guest accounts only get the game.
   const access = accessForUser({ username: 'future-account', role: 'operator' });
-  assert.deepEqual(access.views, ['overview', 'deriva']);
-  assert.deepEqual(access.capabilities, ['doors:play', 'deriva:play']);
+  assert.deepEqual(access.views, ['deriva']);
+  assert.deepEqual(access.capabilities, ['deriva:play']);
 });
 test('Scalable roles always include a mortal and rewards really change with player count', () => {
   for (let n = 3; n <= 12; n++) {
@@ -192,7 +191,9 @@ function database(initialise = true) {
     } } },
   };
 }
-const request = (env, user, path = '', body, token = 'csrf') => onRequest({ env, data: { session: user ? { user, csrfToken: 'csrf' } : null },
+// The doors API is now owner-only (guests only get DERIVA), so API tests play as owner-profile accounts.
+const ownerProfile = user => user && { ...user, username: 'CesarVapor' };
+const request = (env, user, path = '', body, token = 'csrf') => onRequest({ env, data: { session: user ? { user: ownerProfile(user), csrfToken: 'csrf' } : null },
   request: new Request(`https://example.test/control/api/doors${path}`, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json', 'x-csrf-token': token } : {}, body: body ? JSON.stringify(body) : undefined }) });
 test('API enforces authentication, CSRF, membership and optimistic concurrency against real SQLite', async () => {
   const { env, sqlite } = database();
