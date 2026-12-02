@@ -43,6 +43,7 @@ const LAB_UI = {
   optica: ['marine', '🔦', 'Alcance de focos y linterna', l => `+${20 * l} %`],
   robotica: ['robot', '🤖', 'Daño y vida de robots', mult('robotica')], aliados: ['robot', '🚀', 'Marines aliados', mult('aliados')], diplomacia: ['robot', '📡', 'Favor por oleada', l => `+${l}`],
   reciclaje: ['eco', '♻️', 'Chatarra por baja', l => `+${10 * l} %`],
+  hangarrobots: ['robot', '🏭', 'Robots a la vez', l => `+${2 * l}`],
 };
 const UNLOCK_ICON = { nanoreparacion: '💚', balizas: '📡', portales: '🌀', lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
 function labUi(id) {
@@ -1245,7 +1246,7 @@ class Game {
     const def = M.ROBOTS[type];
     if (!this.machineOk('taller')) { this.toast('Necesitas el taller acoplado y en marcha.'); return; }
     if (def.research && !this.save.research[def.research]) { this.toast('Primero investígalo en el laboratorio.'); return; }
-    if (this.robots.length >= M.robotCap(this.save)) { this.toast('Mejora el taller para tener más robots.'); return; }
+    if (this.robots.length >= M.robotCap(this.save)) { this.toast(`Tope de ${M.robotCap(this.save)} robots: sube el taller (uno más cada 2 niveles) o investiga Hangar de robots (+2 por nivel).`); return; }
     if (def.power > this.powerFree()) { this.toast('Sin energía: mejora el reactor.'); return; }
     lvl = clamp(Math.floor(lvl) || 1, 1, this.robotMax());
     const price = M.robotInvested(type, lvl);
@@ -1878,7 +1879,7 @@ class Game {
     return `${base} ${g ? `Defensa integrada: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s.` : ng ? `Desde el nivel ${M.MODULE_GUN_LEVEL} lleva una torreta integrada.` : ''}`.trim(); }
   moduleBaseLine(id, lvl) {
     const s = this.save, n = s.wave + 1, L = M.lootScale(n);
-    if (id === 'taller') { const cap = l => M.robotCap({ modules: { taller: l } }); return lvl ? `Ahora: hasta ${cap(lvl)} robots, que suben hasta el nivel ${M.robotMaxLevel(lvl)}. Siguiente nivel: +2 niveles de robot${cap(lvl + 1) > cap(lvl) ? ' y un robot más' : ''}. Nunca más de 10 robots.` : 'Fabrica robots.'; }
+    if (id === 'taller') { const cap = l => M.robotCap({ modules: { taller: l }, research: s.research }); return lvl ? `Ahora: hasta ${cap(lvl)} robots, que suben hasta el nivel ${M.robotMaxLevel(lvl)}. Siguiente nivel: +2 niveles de robot${cap(lvl + 1) > cap(lvl) ? ' y un robot más' : ''}. Más robots: un nivel de taller cada 2, y la investigación Hangar de robots (+2 por nivel).` : 'Fabrica robots.'; }
     if (id === 'lab') { const next = M.labUnlocks(lvl + 1).map(x => M.RESEARCH[x].name); return `${lvl ? `Ahora: cada investigación llega hasta el nivel ${lvl * 6 + Math.floor(n / 4)}. ` : ''}Siguiente nivel: +6 a ese tope${next.length ? ` y abre ${next.join(', ')}` : ''}.`; }
     if (id === 'refineria') return `${lvl ? `Ahora: +${fmt(60 * lvl * L)} de chatarra al acabar cada oleada. ` : ''}Cada nivel: +${fmt(60 * L)} más por oleada (crece con las oleadas).`;
     if (id === 'radio') return `${lvl ? `Ahora: +${lvl} de favor por oleada y llamadas 1 punto más baratas. ` : ''}Cada nivel: +1 de favor por oleada.`;
