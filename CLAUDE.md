@@ -103,26 +103,31 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
   propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
-- **Equilibrio** (lo que pidió César: el óptimo llega a la ~1500 sin legado; perfiles peores se atascan antes, del peor a la 25
-  al casi óptimo a la 1500; con legado cada perfil llega algo más lejos): `tools/deriva-sim/sim.mjs` (v2) simula partidas enteras
-  oleada a oleada. Un jugador es un perfil de hábitos (`profile(s)`, s de 0 a 1 entre `WORST` y `OPTIMAL`): chatarra recogida,
-  colocación (parte de la defensa a tiro), reparto entre reactor/módulos/torretas/robots, mezcla de familias de torretas (pulso,
-  arco contra enjambres, láser contra pesados), investigación, especialidades de robots y misiones. `optimise()` busca el mejor
-  reparto, `skillFor(oleada)` la habilidad que llega a cada objetivo y `simulateCareer` encadena partidas gastando el legado.
-  `node tools/deriva-sim/sim.mjs` imprime la escalera (unos 30 s). Hoy, sin legado → con 5 partidas de legado: óptimo 1660;
-  habilidad 0 → 33 (53), 0,02 → 56 (75), 0,18 → 155 (315), 0,24 → 290 (480), 0,39 → 600 (880), 0,59 → 1080 (1405), 0,83 → 1600 (2000).
-  El test «balance» lo vigila con esas habilidades fijas: si cambias números, mira la salida del simulador.
-
+- **Equilibrio** (lo que pidió César: el óptimo, usándolo todo de la mejor forma, pasa de la 1500 sin legado; perfiles peores se
+  atascan antes, del peor a la ~25 al casi óptimo a la ~1500; con legado cada perfil llega unas 50 oleadas más):
+  `tools/deriva-sim/sim.mjs` (v3) simula partidas enteras oleada a oleada. Cada oleada (`waveInfo`) trae vida por clase (enjambre,
+  normal, pesada), invisibles (hacen falta focos), reflectantes, antirrobot, espejos, rompetorretas, apagadores y su presión de daño.
+  El jugador tiene todas las torretas, robots con especialidad, apoyo (balizas, amplificadores, escudos, torres de reparación),
+  rifle, misiones, investigación y legado. `evalWave` calcula el combate: la oleada dura lo que tardas en matar la clase en la que
+  peor vas (media armónica: solo láseres no limpian enjambres) y mientras dura te rompen cosas (`EXPOSURE`, `breakK`, espejos),
+  que se reparan con mecánicos, torres de reparación y escudos o se pagan en chatarra. Vender devuelve lo invertido, así que el
+  óptimo rehace su defensa cada oleada leyendo la tarjeta (`bestMix`, búsqueda local). Un perfil de habilidad s (`profile(s)`) busca
+  igual de bien pero pierde (1 − s) del dinero en torretas de pulso y recoge, coloca, ilumina, investiga y hace misiones peor.
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (~30 s). Hoy, sin legado → con 5 partidas: óptimo 1983 (pasa de lanzallamas y
+  crio a soldados, raíles y láser, luego láser con cohetes, balizas, crio y amplificadores); habilidad 0 → 27 (61), 0,165 → 55,
+  0,24 → 160, 0,275 → 250, 0,32 → 302 (346), 0,46 → 550 (598), 0,665 → 1065 (1159), 0,87 → 1550 (1632). El test «balance» lo vigila.
 - **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
   exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
   límite rompería el juego hay rendimientos decrecientes (`playerSpeedK`, `opticsK`, conversiones ×0,8 por nivel).
-- **Curva** (`HP_STEPS`, ajustada con el simulador): la vida crece por tramos de 100 oleadas lo justo para que el margen de todos
-  los perfiles baje igual (×0,87 cada 100 oleadas en la peor oleada de cada tramo); así un empujón pequeño no salta cientos de
-  oleadas. Si añades contenido que cambie el poder del jugador o de las oleadas, reajusta los tramos y repasa la escalera.
-  Jefes: el daño crece con `bossK`; la vida con `bossHpK`, que comprime a los gigantes (raíz de `BOSS_REF`/vida) para que un jefe
-  enorme repetido en la rotación no sea un muro diez veces más alto. Las investigaciones que se abren tarde cuentan su tope desde
-  la oleada en que se abren (`researchCap`): sin eso, el Eco del cristal se compraba 87 niveles de golpe en la 1000.
-
+- **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja
+  igual (×0,82 cada 100 oleadas) y desde la 2100 la cola infinita sigue bajando parecido. Jefes: daño con `bossK` (1 + n/500) y vida
+  con `bossHpK` (los gigantes, comprimidos con exponente 0,85 hacia `BOSS_REF`), para que una oleada de jefes sea un muro parecido
+  sea cual sea el jefe. Investigaciones tardías: su tope cuenta desde la oleada en que se abren (`researchCap`).
+- **Desgaste** (`breakK`, `BREAK_STEPS`): multiplica el daño de los Vítreos contra torretas y robots (no contra ti, el reactor ni las
+  compuertas). Sin él, desde la ~300 las torretas de un buen jugador eran indestructibles. Ajustado para que el ritmo de destrozos
+  de un jugador top sea constante. Los espejos devuelven la mitad de cada impacto, pero como mucho `MIRROR_BACK` (2 %) de la vida de
+  quien dispara (antes borraban cualquier defensa en segundos). Explosivos (+10 %) sustituye a Balística en morteros, minas y cohetes
+  (antes se sumaban y los morteros lo dominaban todo).
 - **El avance de los jugadores nunca se borra.** Si cambias el formato del guardado, sube `SAVE_VERSION` y añade el paso en
   `migrate()` de `control/deriva-model.js` (lo que ya no encaje se devuelve como chatarra, como al pasar de v2 a v3). Los logros
   conservan su `id`: no renombres ni quites ids de `ACHIEVEMENTS`. El test «old saves are migrated, never wiped» lo vigila.
@@ -154,11 +159,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Saltos de amenaza**: cada 25 oleadas desde la 50 (`THREAT_STEP`, `isThreatJump`) la vida enemiga sube de golpe (antes de la
   100 ×1,3 sobre una base ×1,1; después ×1,35 sobre ×1,25) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana.
 
-- **Legado**: recuerdos por oleada `memoryFor` = 1 + n/5 + n²/4000 (polinómico: con exponencial el óptimo se iba al infinito).
-  Ventajas con rendimientos decrecientes y sin techo (`legacyK`: 1 + k·ln(1 + nivel/4); Veterano y Casco k = 0,3, Chatarrero 0,2):
-  los primeros niveles se notan mucho (eso es lo que ayuda a los perfiles flojos) y luego siempre suman, pero poco. El ímpetu del
-  récord da daño y vida por debajo del récord, y como mucho ×1,3 de botín (más hacía bola de nieve).
-
+- **Legado**: Veterano da **veteranía en oleadas** (`veteranWaves`, `effWave`): los Vítreos (vida, daño, destrozos, jefes) y el
+  botín son los de N oleadas antes (24·ln(1 + nivel/4): 30 al nivel 10, 50 al 30, sin techo). Así vale unas N oleadas para
+  cualquier perfil; un multiplicador no podía, porque los muros de jefe hacían que el mismo ×1,1 diera +0 o +600. Los saltos de
+  amenaza y la tarjeta usan la oleada efectiva. Casco (+20 % al nivel 25) y Chatarrero (+40 %) con rendimientos decrecientes
+  (`legacyK`). Recuerdos `memoryFor` = 1 + n/5 + n²/4000. Ímpetu del récord: botín como mucho ×1,3.
 - **Robots**: tope (`robotCap`: 2 + 1 cada 2 niveles de taller + 2 por nivel de la investigación `hangarrobots`, máximo `ROBOT_CAP_MAX` = 30; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
 - **Pantalla completa**: se pide sobre el propio juego (`enterFullscreen`, no sobre toda la página: se descolocaba) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
