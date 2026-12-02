@@ -1514,8 +1514,10 @@ class Game {
     this.whisper(M.WHISPERS.fleet[Math.floor(Math.random() * M.WHISPERS.fleet.length)]);
   }
   spawnAlly(x, z, k = 1) {
+    // k: 1 for an ordinary fleet marine, or a squad marine's own stats ({ dmg, hp }).
+    const sq = typeof k === 'object' ? k : null; if (sq) k = 2;
     const st = M.allyStats(this.save, this.save.wave + 1), mesh = V.marine(k > 1 ? 0x3a5a8a : 0x5a7a6a, k > 1 ? 0xf2c14e : 0x55c8ff); mesh.position.set(x, 0, z); this.scene.add(mesh); if (k > 1) mesh.scale.setScalar(1.15);
-    const a = { pos: new THREE.Vector3(x, 0, z), home: { x, z }, hp: st.hp * k, maxHp: st.hp * k, dmg: st.dmg * k, rate: st.rate, range: st.range, speed: st.speed, cool: Math.random(), mesh, dir: new THREE.Vector3(0, 0, 1), seed: Math.random(), moving: false, firing: false, flashT: 0 };
+    const a = { pos: new THREE.Vector3(x, 0, z), home: { x, z }, hp: sq ? sq.hp : st.hp * k, maxHp: sq ? sq.hp : st.hp * k, dmg: sq ? sq.dmg : st.dmg * k, rate: st.rate, range: st.range, speed: st.speed, cool: Math.random(), mesh, dir: new THREE.Vector3(0, 0, 1), seed: Math.random(), moving: false, firing: false, flashT: 0 };
     this.allies.push(a); return a;
   }
   damageAlly(a, dmg) {
@@ -1566,7 +1568,7 @@ class Game {
       else if (sh.phase === 'hover') {
         m.position.y = 3 + Math.sin(sh.t * 3) * 0.1;
         if (sh.hostile && !sh.dropped && sh.t > 1.2) { sh.dropped = true; this.boardSquad(sh); }
-        else if (!sh.hostile && !sh.dropped && sh.t > 0.6) { sh.dropped = true; const n = sh.squad ? M.squadSize(this.save) : M.allyStats(this.save, this.save.wave + 1).count, kk = sh.squad ? M.squadK(this.save) : 1; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const x = at.x + Math.cos(a) * 1.2, z = at.z + Math.sin(a) * 1.2; this.spawnAlly(this.walkable(Math.round(x), Math.round(z)) ? x : at.x, this.walkable(Math.round(x), Math.round(z)) ? z : at.z, kk); } this.burst(at.x, 0.4, at.z, sh.squad ? 0xf2c14e : 0x9ff6ff, 30, 3); if (sh.squad) this.whisper('FLOTA: Escuadrón en tierra. Os cubrimos.'); }
+        else if (!sh.hostile && !sh.dropped && sh.t > 0.6) { sh.dropped = true; const n = sh.squad ? M.squadSize(this.save) : M.allyStats(this.save, this.save.wave + 1).count, kk = sh.squad ? M.squadMarine(this.save, this.save.wave + 1, this.waveLife || 0) : 1; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const x = at.x + Math.cos(a) * 1.2, z = at.z + Math.sin(a) * 1.2; this.spawnAlly(this.walkable(Math.round(x), Math.round(z)) ? x : at.x, this.walkable(Math.round(x), Math.round(z)) ? z : at.z, kk); } this.burst(at.x, 0.4, at.z, sh.squad ? 0xf2c14e : 0x9ff6ff, 30, 3); if (sh.squad) this.whisper('FLOTA: Escuadrón en tierra. Os cubrimos.'); }
         if (sh.t > 2.2) { sh.phase = 'out'; sh.t = 0; }
       } else { m.position.y += dt * 6; m.position.x -= dt * 14; if (sh.t > 3) { this.scene.remove(m); sh.done = true; } }
       m.userData.parts?.engines?.forEach(e => e.scale.setScalar(0.8 + Math.random() * 0.5));
@@ -1701,7 +1703,7 @@ class Game {
     this.missionOffer = null;
     this.eclipse = !this.mission && ev.eclipse; this.stormT = 15 + Math.random() * 10; this.storm = null;
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
-    this.schedule = M.waveSchedule(n, this.save); this.spawnIdx = 0; this.waveT = 0;
+    this.schedule = M.waveSchedule(n, this.save); this.waveLife = M.waveLife(this.schedule, n); this.spawnIdx = 0; this.waveT = 0;
     for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; }
     if (!this.mission && M.frigateArrives(this.save, n)) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
