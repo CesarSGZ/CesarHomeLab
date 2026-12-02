@@ -403,7 +403,7 @@ test('late game: lethal specialists, three new bosses and achievements for deep 
 
 test('robots: a low cap (the strongest stay, the rest come back as scrap) and no growth with the waves', () => {
   const s = M.newSave(); s.modules = { taller: 4 }; s.wave = 80;
-  assert.equal(M.robotCap(s), 4); assert.equal(M.robotCap({ modules: { taller: 40 } }), 10); assert.equal(M.robotCap({ modules: {} }), 0);
+  assert.equal(M.robotCap(s), 4); assert.equal(M.robotCap({ modules: { taller: 16 } }), 10); assert.equal(M.robotCap({ modules: { taller: 16 }, research: { hangarrobots: 3 } }), 16); assert.equal(M.robotCap({ modules: { taller: 99 }, research: { hangarrobots: 9 } }), M.ROBOT_CAP_MAX); assert.equal(M.robotCap({ modules: {} }), 0);
   const robots = Array.from({ length: 8 }, (_, i) => ({ type: 'soldier', lvl: i + 1, hp: 1 }));
   const out = M.normaliseSave({ ...s, robots });
   assert.deepEqual(out.robots.map(r => r.lvl).sort((a, b) => a - b), [5, 6, 7, 8], 'the four strongest stay');

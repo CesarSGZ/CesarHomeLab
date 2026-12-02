@@ -385,6 +385,7 @@ export const RESEARCH = Object.freeze({
   antiabordaje: { name: 'Protocolo antiabordaje', lab: 6, base: 40, max: 10, wave: 150, text: '+25 % de daño contra piratas y miembros de la Iglesia por nivel.' },
   fe: { name: 'Firmware sin fe', lab: 7, base: 80, max: 5, wave: 300, text: 'Tus robots resisten los sermones de la Iglesia: cada nivel acorta un 20 % lo que dura una conversión.' },
   mamparos: { name: 'Mamparos', lab: 6, base: 60, max: 5, wave: 150, text: 'Cada nivel deja entrar un asaltante menos por cada nave de abordaje (nunca menos de 2).' },
+  hangarrobots: { name: 'Hangar de robots', lab: 3, base: 10, max: 6, wave: 30, text: '+2 robots a la vez por nivel (además de los que da el taller).' },
   portales: { name: 'Portales', lab: 3, base: 6, max: 1, wave: 30, text: 'Desbloquea los portales: cruzan la estación aunque un meteorito corte un pasillo.' },
   vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
@@ -717,8 +718,9 @@ export function allyStats(save, wave) {
   return { ...ALLY, hp: ALLY.hp * k * rk * mo.hp, dmg: ALLY.dmg * k * globalDamage(save) * rk * mo.dmg, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg;
-// Few robots, each one worth caring about: 2 with the workshop, one more every 2 workshop levels, never more than 10.
-export const robotCap = save => (moduleLevel(save, 'taller') ? Math.min(10, 2 + Math.floor(moduleLevel(save, 'taller') / 2)) : 0);
+// Robots: 2 with the workshop, one more every 2 workshop levels, and 2 more per level of the "Hangar de robots" research.
+export const ROBOT_CAP_MAX = 30;
+export const robotCap = save => (moduleLevel(save, 'taller') ? Math.min(ROBOT_CAP_MAX, 2 + Math.floor(moduleLevel(save, 'taller') / 2) + 2 * (save.research?.hangarrobots || 0)) : 0);
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
 // From this wave on you cannot pay to repair robots: only mechanics fix them (soldiers and each other). A destroyed robot is gone for good.
