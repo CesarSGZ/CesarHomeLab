@@ -444,6 +444,8 @@ class Game {
       this.toast('Sin conexión con el servidor: se usará la copia de este navegador.');
     }
     if (loaded) { try { this.migrated = loaded.v !== M.SAVE_VERSION; this.save = M.normaliseSave(loaded); } catch { this.save = M.newSave(); } }
+    const gone = (loaded?.robots?.length || 0) - this.save.robots.length;
+    if (loaded && gone > 0) setTimeout(() => this.toast(`Ahora hay un tope de ${M.robotCap(this.save)} robots: ${gone} se han desmontado y te devuelvo lo que costaron en chatarra.`), 2500);
     if (this.god) { try { this.godOn = JSON.parse(localStorage.getItem(`deriva:god:${this.user?.id}`) || '{}'); } catch { this.godOn = {}; } this.root.querySelector('.dv-god').hidden = false; }
     this.applySave(); this.toTitle();
     if (this.migrated && loaded) { this.phase = 'build'; this.persist(true); this.phase = 'title'; }
@@ -1664,7 +1666,7 @@ class Game {
     return `${base} ${g ? `Defensa integrada: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s.` : ng ? `Desde el nivel ${M.MODULE_GUN_LEVEL} lleva una torreta integrada.` : ''}`.trim(); }
   moduleBaseLine(id, lvl) {
     const s = this.save, n = s.wave + 1, L = M.lootScale(n);
-    if (id === 'taller') return lvl ? `Ahora: hasta ${2 * lvl} robots, que suben hasta el nivel ${M.robotMaxLevel(lvl)}. Siguiente nivel: +2 robots y +2 niveles de robot.` : 'Fabrica robots.';
+    if (id === 'taller') { const cap = l => M.robotCap({ modules: { taller: l } }); return lvl ? `Ahora: hasta ${cap(lvl)} robots, que suben hasta el nivel ${M.robotMaxLevel(lvl)}. Siguiente nivel: +2 niveles de robot${cap(lvl + 1) > cap(lvl) ? ' y un robot más' : ''}. Nunca más de 10 robots.` : 'Fabrica robots.'; }
     if (id === 'lab') { const next = M.labUnlocks(lvl + 1).map(x => M.RESEARCH[x].name); return `${lvl ? `Ahora: cada investigación llega hasta el nivel ${lvl * 6 + Math.floor(n / 4)}. ` : ''}Siguiente nivel: +6 a ese tope${next.length ? ` y abre ${next.join(', ')}` : ''}.`; }
     if (id === 'refineria') return `${lvl ? `Ahora: +${fmt(60 * lvl * L)} de chatarra al acabar cada oleada. ` : ''}Cada nivel: +${fmt(60 * L)} más por oleada (crece con las oleadas).`;
     if (id === 'radio') return `${lvl ? `Ahora: +${lvl} de favor por oleada y llamadas 1 punto más baratas. ` : ''}Cada nivel: +1 de favor por oleada.`;

@@ -398,3 +398,15 @@ test('late game: lethal specialists, three new bosses and achievements for deep 
   const ids = M.ACHIEVEMENTS.map(a => a.id); assert.equal(new Set(ids).size, ids.length, 'achievement ids are unique');
   for (const id of ['tirano', 'arquitecta', 'vacio', 'jefes1000', 'intocable200', 'puro', 'salto40', 'oleada5000', 'diezmillones']) assert.ok(ids.includes(id), id);
 });
+
+test('robots: a low cap (the strongest stay, the rest come back as scrap) and no growth with the waves', () => {
+  const s = M.newSave(); s.modules = { taller: 4 }; s.wave = 80;
+  assert.equal(M.robotCap(s), 4); assert.equal(M.robotCap({ modules: { taller: 40 } }), 10); assert.equal(M.robotCap({ modules: {} }), 0);
+  const robots = Array.from({ length: 8 }, (_, i) => ({ type: 'soldier', lvl: i + 1, hp: 1 }));
+  const out = M.normaliseSave({ ...s, robots });
+  assert.deepEqual(out.robots.map(r => r.lvl).sort((a, b) => a - b), [5, 6, 7, 8], 'the four strongest stay');
+  const refund = [1, 2, 3, 4].reduce((t, l) => t + M.robotInvested('soldier', l), 0);
+  assert.equal(out.scrap, s.scrap + refund, 'the others are paid back');
+  const early = M.robotStats('soldier', {}, { ...s, wave: 0 }, 5), late = M.robotStats('soldier', {}, { ...s, wave: 300 }, 5);
+  assert.equal(late.dmg, early.dmg); assert.equal(late.hp, early.hp);
+});
