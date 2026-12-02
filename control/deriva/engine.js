@@ -367,6 +367,8 @@ class Game {
       mtab: () => { this.mandoTab = arg; this.openPanel('mando'); },
       mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
       mzone: () => { const a = M.AREAS[arg]; if (a) this.focusOn((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, 2); }, mfocus: () => this.focusUnit(arg),
+      rupto: () => { if (this.selected?.kind === 'robot') this.robotUpgradeTo(this.selected.ref, Number(arg)); },
+      upto: () => { if (this.selected?.kind === 'structure') this.upgradeTo(this.selected.ref, Number(arg)); },
       rup: () => this.upgradeRobot(), rname: () => this.renameRobot(), rspec: () => this.specRobot(arg), patrol: () => { if (sel) { this.order(sel, 'patrol', arg); this.toast(`${this.robotLabel(sel)}: defiende ${this.zoneName(arg)}.`); } }, dismantle: () => this.dismantleRobot(), retry: () => this.retry(), abandon: () => this.abandonMission(),
       labcat: () => { this.labCat = arg; this.openPanel('lab'); },
       blvl: () => this.setBuildLevel(arg === 'best' ? 'best' : Number(arg)),
@@ -391,9 +393,27 @@ class Game {
   }
   // ---------------- God mode (only the owner's account; the server says who) ----------------
   godFlag(id) { return Boolean(this.god && this.godOn?.[id]); }
+  // "Reality": a copy of the real game taken the first time god mode touches anything; one button brings it all back.
+  realityKey() { return `deriva:reality:${this.user?.id}`; }
+  reality() { try { return JSON.parse(localStorage.getItem(this.realityKey()) || 'null'); } catch { return null; } }
+  keepReality(force = false) {
+    if (!force && this.reality()) return;
+    this.serialise(); const real = JSON.parse(JSON.stringify(this.phase === 'wave' && this.snapshot ? this.snapshot : this.save));
+    if (this.godOn?.bank) Object.assign(real, this.godOn.bank);
+    try { localStorage.setItem(this.realityKey(), JSON.stringify({ at: Date.now(), save: real })); } catch {}
+  }
+  backToReality() {
+    const r = this.reality(); if (!r) { this.toast('No hay ninguna realidad guardada.'); return; }
+    this.godOn = {}; try { localStorage.setItem(`deriva:god:${this.user?.id}`, '{}'); localStorage.removeItem(this.realityKey()); } catch {}
+    this.speed = 1; this.el.speed.textContent = 'x1';
+    this.save = M.normaliseSave(r.save); this.snapshot = null; this.applySave(); this.phase = 'build'; this.paused = false; this.overlay('');
+    this.persist(true); this.renderTools(); this.renderNext(); this.updateHud(true); this.openPanel('god');
+    this.toast(`De vuelta a la realidad: oleada ${this.save.wave + 1}, todo como estaba.`);
+  }
   godToggle(id) {
     if (!this.god) return;
-    this.godOn[id] = !this.godOn[id]; this.save.stats.god = 1;
+    this.keepReality();
+    this.godOn[id] = !this.godOn[id];
     // Infinite money keeps what you had aside and gives it back when you switch it off.
     if (id === 'money') {
       const s = this.save;
@@ -406,7 +426,10 @@ class Game {
   }
   godAction(id) {
     if (!this.god) return;
-    const s = this.save; s.stats.god = 1;
+    if (id === 'reality') { this.backToReality(); return; }
+    if (id === 'snap') { this.keepReality(true); this.toast('Realidad guardada tal como está ahora.'); this.openPanel('god'); return; }
+    this.keepReality();
+    const s = this.save;
     if (id === 'wave') {
       if (this.phase !== 'build' || this.mission) { this.toast('Cambia de oleada entre oleadas (y fuera de una misión).'); return; }
       const n = Math.max(1, Math.min(100000, Math.floor(Number(this.el.panel.querySelector('[data-godwave]')?.value) || 1)));
@@ -417,8 +440,8 @@ class Game {
     else if (id === 'research') { for (const [rid, r] of Object.entries(M.RESEARCH)) s.research[rid] = r.max === 1 ? 1 : Math.max(s.research[rid] || 0, Math.min(r.max, M.researchCap(rid, Math.max(1, M.moduleLevel(s, 'lab')), Infinity) || 6)); for (const l of this.lamps) l.range = M.structureStats('lamp', 1, s.research).range; this.toast('Todo investigado.'); }
     else if (id === 'modules') { for (const mid of Object.keys(M.MODULES)) s.modules[mid] = M.MODULE_MAX; s.reactor = M.REACTOR_MAX; this.serialise(); this.applySave(); this.toast('Módulos y reactor al máximo.'); }
     else if (id === 'max') {
-      const max = M.maxLevel(s); for (const x of this.structures) if (x.type !== 'wall' && !x.dead && x.lvl < max) { x.lvl = max; const st = M.structureStats(x.type, x.lvl, s.research, s); x.maxHp = st.hp; x.hp = st.hp; V.setLevel(x.mesh, x.lvl); }
-      const rmax = M.robotMaxLevel(M.moduleLevel(s, 'taller')); for (const r of this.robots) { r.lvl = Math.max(r.lvl, rmax); this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); }
+      const max = this.maxLvl(); for (const x of this.structures) if (x.type !== 'wall' && !x.dead && x.lvl < max) { x.lvl = max; const st = M.structureStats(x.type, x.lvl, s.research, s); x.maxHp = st.hp; x.hp = st.hp; V.setLevel(x.mesh, x.lvl); }
+      const rmax = this.robotMax(); for (const r of this.robots) { r.lvl = Math.max(r.lvl, rmax); this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); }
       this.toast('Torretas y robots al nivel máximo.');
     } else if (id === 'repair') { for (const x of this.allRepairs()) this.fix(x); }
     else if (id === 'spawn') {
@@ -446,8 +469,14 @@ class Game {
   godHtml() {
     const s = this.save, on = id => this.godOn?.[id], t = (id, label, text) => `<div class="dv-item"><div><b>${label}</b><p>${text}</p></div><button type="button" class="dv-btn small ${on(id) ? 'primary' : ''}" data-act="godt" data-arg="${id}">${on(id) ? 'Activado' : 'Desactivado'}</button></div>`;
     const a = (id, label) => `<button type="button" class="dv-btn small" data-act="goda" data-arg="${id}">${label}</button>`;
-    return `<p class="dv-meta">Solo lo ves tú. Si usas algo de aquí, tu partida sale con ⚡ en el ranking.</p>
+    return `<p class="dv-meta">Solo lo ves tú y nadie más sabe que existe.</p>
+      ${(r => `<div class="dv-reality ${r ? 'on' : ''}"><div><b>${r ? 'Realidad guardada' : 'Aún no has tocado nada'}</b><small>${r ? `Oleada ${r.save.wave + 1} · ${fmt(r.save.scrap)} de chatarra · ${new Date(r.at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'La primera vez que uses algo de aquí se guarda una copia de tu partida real.'}</small></div>${r ? `<button type="button" class="dv-btn small primary" data-act="goda" data-arg="reality">Volver a la realidad</button>` : ''}<button type="button" class="dv-btn small" data-act="goda" data-arg="snap">${r ? 'Guardar la actual como realidad' : 'Guardar realidad ahora'}</button></div>`)(this.reality())}
       <h4>Interruptores</h4>
+      ${t('power', 'Energía infinita', 'Construye y fabrica robots sin mirar la energía.')}
+      ${t('nocap', 'Sin topes de nivel', 'Torretas y robots pueden subir sin límite de nivel.')}
+      ${t('flash', 'Marine relámpago', 'Corres dos veces y media más y el impulso casi no recarga.')}
+      ${t('rifle', 'Rifle devastador', 'Tu rifle hace cincuenta veces más daño.')}
+      ${t('daylight', 'Luz de día', 'Las oleadas no se oscurecen.')}
       ${t('money', 'Dinero infinito', 'Chatarra, esquirlas, favor y recuerdos sin fin. Al quitarlo vuelves a tener lo que tenías antes.')}
       ${t('oneshot', 'Un golpe', 'Todo lo que pegas mata de un golpe: tú, torretas, robots y marines.')}
       ${t('freeze', 'Congelar Vítreos', 'Los monstruos se quedan quietos donde están.')}
@@ -465,7 +494,7 @@ class Game {
     if (!this.api.ranking) return '<p>El ranking solo está disponible en la web.</p>';
     if (!this.rankCache || Date.now() - this.rankCache.at > 20000) { try { this.rankCache = { at: Date.now(), data: await this.api.ranking() }; } catch { return '<p>No se pudo cargar el ranking.</p>'; } }
     const list = this.rankCache.data.players || [], top = Math.max(1, ...list.map(p => p.best)), hours = ms => { const h = ms / 3600000; return h >= 1 ? `${h.toFixed(1)} h` : `${Math.round(ms / 60000)} min`; };
-    return `<div class="dv-rank">${list.map((p, i) => `<div class="dv-rankrow ${p.you ? 'you' : ''}"><span class="pos">${i + 1}</span><div class="who"><b>${esc(p.name)}${p.god ? ' <em title="Ha usado el god mode">⚡</em>' : ''}</b>
+    return `<div class="dv-rank">${list.map((p, i) => `<div class="dv-rankrow ${p.you ? 'you' : ''}"><span class="pos">${i + 1}</span><div class="who"><b>${esc(p.name)}</b>
       <div class="bar"><i style="width:${(p.best / top) * 100}%"></i></div><small>Récord ${fmt(p.best)} · ahora en la ${fmt(p.wave + 1)} · ${fmt(p.kills)} bajas · ${p.bosses} jefes · ${p.achievements} logros · ${hours(p.playMs)} jugadas</small>
       <small>${p.turrets} torretas · ${p.robots} robots · reactor ${p.reactor} · ${p.missions} misiones · ${p.runs} partida${p.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p>Nadie ha jugado todavía.</p>'}</div>`;
   }
@@ -896,13 +925,15 @@ class Game {
     }
   }
   powerUsed() { return this.structures.reduce((t, s) => t + M.STRUCTURES[s.type].power, 0) + this.robots.reduce((t, r) => t + M.ROBOTS[r.type].power, 0); }
-  powerFree() { return M.powerCap(this.save) - this.powerUsed(); }
+  powerFree() { return this.godFlag('power') ? 1e9 : M.powerCap(this.save) - this.powerUsed(); }
+  maxLvl() { return this.godFlag('nocap') ? 9999 : M.maxLevel(this.save); }
+  robotMax() { return this.godFlag('nocap') ? 9999 : M.robotMaxLevel(M.moduleLevel(this.save, 'taller')); }
   locked(type) { const r = M.STRUCTURES[type].research; return Boolean(r && !this.save.research[r]); }
   levelable(type) { const d = M.STRUCTURES[type]; return Boolean(d) && !d.free && type !== 'wall'; }
-  toolLevel() { return this.tool && this.levelable(this.tool) ? clamp(this.buildLvl || 1, 1, M.maxLevel(this.save)) : 1; }
+  toolLevel() { return this.tool && this.levelable(this.tool) ? clamp(this.buildLvl || 1, 1, this.maxLvl()) : 1; }
   toolCost() { return this.tool ? M.buyCost(this.tool, this.toolLevel()) : 0; }
   setBuildLevel(v) {
-    const max = M.maxLevel(this.save);
+    const max = this.maxLvl();
     if (v === 'best') { let l = 1; while (l < max && M.buyCost(this.tool, l + 1) <= this.save.scrap) l++; v = l; }
     this.buildLvl = clamp(Number(v) || 1, 1, max); this.openPanel('build');
   }
@@ -970,7 +1001,38 @@ class Game {
     this.startBuild(s, 1); this.moving = null; this.fieldsDirty = true; this.sound.build(); this.persist();
     this.select({ kind: 'structure', ref: s });
   }
-  canUpgrade(s) { return s && !s.dead && s.type !== 'wall' && !s.build && s.lvl < M.maxLevel(this.save); }
+  // Jump a turret several levels at once: to your best of that kind, or as high as the scrap allows.
+  upgradeTo(s, lvl) {
+    if (!this.canUpgrade(s)) return false;
+    lvl = Math.min(this.maxLvl(), lvl); if (lvl <= s.lvl) return false;
+    const c = M.invested(s.type, lvl) - M.invested(s.type, s.lvl); if (this.save.scrap < c) { this.toast('Te falta chatarra.'); return false; }
+    const before = M.structureStats(s.type, s.lvl, this.save.research, this.save);
+    this.save.scrap -= c; s.lvl = lvl; const st = M.structureStats(s.type, s.lvl, this.save.research, this.save), f = s.hp / s.maxHp; s.maxHp = st.hp; s.hp = st.hp * f;
+    V.setLevel(s.mesh, s.lvl); this.startBuild(s, M.UPGRADE_TIME); this.sound.build(); this.turretLevelFx(s); this.upgradeNote(M.STRUCTURES[s.type].name, s.lvl, before, st, this.turretRows());
+    this.checkAchievements(); this.updateHud(true); this.persist(); if (this.selected?.ref === s) this.openPanel('select');
+    return true;
+  }
+  affordableLevel(s) { let l = s.lvl; const max = this.maxLvl(); while (l < max && M.invested(s.type, l + 1) - M.invested(s.type, s.lvl) <= this.save.scrap) l++; return l; }
+  jumpButtons(ref, btn) {
+    if (ref.type === 'wall' || ref.dead || !this.canUpgrade(ref)) return '';
+    const best = Math.min(this.maxLvl(), Math.max(0, ...this.structures.filter(x => x.type === ref.type && !x.dead).map(x => x.lvl))), afford = this.affordableLevel(ref), price = l => cost(M.invested(ref.type, l) - M.invested(ref.type, ref.lvl));
+    return (best > ref.lvl + 1 ? btn('upto', `Subir a nivel ${best} (tu mejor)`, price(best), M.invested(ref.type, best) - M.invested(ref.type, ref.lvl) <= this.save.scrap, '', String(best)) : '')
+      + (afford > ref.lvl + 1 && afford !== best ? btn('upto', `Subir a nivel ${afford} (lo que puedes pagar)`, price(afford), true, '', String(afford)) : '');
+  }
+  robotPriceTo(r, l) { let t = 0; for (let x = r.lvl; x < l; x++) t += M.robotUpgradeCost(r.type, x); return t; }
+  robotJumpButtons(r, btn) {
+    const max = this.robotMax(), best = Math.min(max, Math.max(0, ...this.robots.map(o => o.lvl))); let afford = r.lvl; while (afford < max && this.robotPriceTo(r, afford + 1) <= this.save.scrap) afford++;
+    return (best > r.lvl + 1 ? btn('rupto', `Subir a nivel ${best} (tu mejor robot)`, cost(this.robotPriceTo(r, best)), this.robotPriceTo(r, best) <= this.save.scrap, '', String(best)) : '')
+      + (afford > r.lvl + 1 && afford !== best ? btn('rupto', `Subir a nivel ${afford} (lo que puedes pagar)`, cost(this.robotPriceTo(r, afford)), true, '', String(afford)) : '');
+  }
+  robotUpgradeTo(r, lvl) {
+    lvl = Math.min(this.robotMax(), lvl); if (lvl <= r.lvl) return;
+    const c = this.robotPriceTo(r, lvl); if (this.save.scrap < c) { this.toast('Te falta chatarra.'); return; }
+    const before = this.robotStatsOf(r); this.save.scrap -= c; const f = r.hp / r.maxHp; r.lvl = lvl; const st = this.robotStatsOf(r); r.maxHp = st.hp; r.hp = st.hp * f;
+    this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); this.upgradeNote(this.robotLabel(r), r.lvl, before, st, this.robotRows()); this.sound.build();
+    this.openPanel('select'); this.updateHud(true); this.persist();
+  }
+  canUpgrade(s) { return s && !s.dead && s.type !== 'wall' && !s.build && s.lvl < this.maxLvl(); }
   upgradeStructure(s, quiet = false) {
     if (!this.canUpgrade(s)) return false;
     const c = M.upgradeCost(s.type, s.lvl); if (this.save.scrap < c) return false;
@@ -1000,7 +1062,7 @@ class Game {
   }
   // Bring every turret (of one type, or all) up to the level of the best one, cheapest first, as far as the scrap goes.
   levelUpToBest(type) {
-    const max = M.maxLevel(this.save), pool = this.structures.filter(x => !x.dead && x.type !== 'wall' && (!type || x.type === type));
+    const max = this.maxLvl(), pool = this.structures.filter(x => !x.dead && x.type !== 'wall' && (!type || x.type === type));
     const target = Math.min(max, Math.max(0, ...pool.map(x => x.lvl))); let n = 0, spent = 0;
     for (const x of pool.filter(x => x.lvl < target).sort((a, b) => M.invested(a.type, target) - M.invested(a.type, a.lvl) - (M.invested(b.type, target) - M.invested(b.type, b.lvl)))) {
       let to = target; while (to > x.lvl && M.invested(x.type, to) - M.invested(x.type, x.lvl) > this.save.scrap) to--;
@@ -1014,11 +1076,11 @@ class Game {
   }
   // What the mass buttons would cost in full (so every button says its price).
   topCost(type) {
-    const max = M.maxLevel(this.save), pool = this.structures.filter(x => !x.dead && x.type !== 'wall' && (!type || x.type === type)), target = Math.min(max, Math.max(0, ...pool.map(x => x.lvl)));
+    const max = this.maxLvl(), pool = this.structures.filter(x => !x.dead && x.type !== 'wall' && (!type || x.type === type)), target = Math.min(max, Math.max(0, ...pool.map(x => x.lvl)));
     return pool.reduce((t, x) => t + (x.lvl < target ? M.invested(x.type, target) - M.invested(x.type, x.lvl) : 0), 0);
   }
   lowCost(type) { const x = this.structures.filter(s => this.canUpgrade(s) && s.type === type).sort((a, b) => a.lvl - b.lvl)[0]; return x ? M.upgradeCost(x.type, x.lvl) : 0; }
-  robotTarget(type) { const rmax = M.robotMaxLevel(M.moduleLevel(this.save, 'taller')), pool = this.robots.filter(r => !type || r.type === type); return { pool, target: Math.min(rmax, Math.max(0, ...pool.map(r => r.lvl))) }; }
+  robotTarget(type) { const rmax = this.robotMax(), pool = this.robots.filter(r => !type || r.type === type); return { pool, target: Math.min(rmax, Math.max(0, ...pool.map(r => r.lvl))) }; }
   robotTopCost(type) { const { pool, target } = this.robotTarget(type); let t = 0; for (const r of pool) for (let l = r.lvl; l < target; l++) t += M.robotUpgradeCost(r.type, l); return t; }
   // Every robot (of one type, or all) up to the level of the best one, cheapest first.
   levelRobotsToBest(type) {
@@ -1033,7 +1095,7 @@ class Game {
     this.openPanel('mando');
   }
   massRobotUpgrade() {
-    const max = M.robotMaxLevel(M.moduleLevel(this.save, 'taller')), r = this.robots.filter(r => r.lvl < max).sort((a, b) => a.lvl - b.lvl)[0];
+    const max = this.robotMax(), r = this.robots.filter(r => r.lvl < max).sort((a, b) => a.lvl - b.lvl)[0];
     if (!r) { this.toast('Tus robots están al máximo que deja el taller.'); return; }
     const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando');
   }
@@ -1151,7 +1213,7 @@ class Game {
     if (this.save.scrap < c.scrap || this.save.shards < c.shards) { this.toast('No te llega para mejorar el reactor.'); return; }
     this.save.scrap -= c.scrap; this.save.shards -= c.shards; this.save.reactor++;
     const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f;
-    this.explosionFx(0, 0, 2, 0x3ff0d0, 1.5); this.focusOn(0, 0, 1.2); this.reactorPulse = 1; this.sound.build(); this.banner(`REACTOR · NIVEL ${this.save.reactor}`, '+4 de energía y +30 % de vida');
+    this.explosionFx(0, 0, 2, 0x3ff0d0, 1.5); this.focusOn(0, 0, 1.2); this.reactorPulse = 1; this.sound.build(); this.banner(`REACTOR · NIVEL ${this.save.reactor}`, '+5 de energía y +30 % de vida');
     this.openPanel(this.panel); this.renderTools(); this.updateHud(true); this.persist();
   }
   refreshStats() {
@@ -1182,7 +1244,7 @@ class Game {
   }
   // Levels offered when buying a robot: 1, the level of your best robot of that kind (or of any kind), and the top the workshop allows.
   robotBuyLevels(type) {
-    const max = M.robotMaxLevel(M.moduleLevel(this.save, 'taller')), same = Math.max(0, ...this.robots.filter(r => r.type === type).map(r => r.lvl), ...(this.fallen || []).filter(r => r.type === type).map(r => r.lvl)), any = Math.max(0, ...this.robots.map(r => r.lvl));
+    const max = this.robotMax(), same = Math.max(0, ...this.robots.filter(r => r.type === type).map(r => r.lvl), ...(this.fallen || []).filter(r => r.type === type).map(r => r.lvl)), any = Math.max(0, ...this.robots.map(r => r.lvl));
     return [...new Set([1, Math.min(max, same || any), Math.min(max, Math.max(same, any, 1))].filter(l => l >= 1))].sort((a, b) => a - b).slice(0, 3);
   }
   fallenCost() { return (this.fallen || []).reduce((t, r) => t + M.robotInvested(r.type, r.lvl, r.spec), 0); }
@@ -1202,7 +1264,7 @@ class Game {
     if (def.research && !this.save.research[def.research]) { this.toast('Primero investígalo en el laboratorio.'); return; }
     if (this.robots.length >= M.robotCap(this.save)) { this.toast('Mejora el taller para tener más robots.'); return; }
     if (def.power > this.powerFree()) { this.toast('Sin energía: mejora el reactor.'); return; }
-    lvl = clamp(Math.floor(lvl) || 1, 1, M.robotMaxLevel(M.moduleLevel(this.save, 'taller')));
+    lvl = clamp(Math.floor(lvl) || 1, 1, this.robotMax());
     const price = M.robotInvested(type, lvl);
     if (this.save.scrap < price) { this.toast('Te falta chatarra.'); return; }
     this.save.scrap -= price;
@@ -1217,7 +1279,7 @@ class Game {
   }
   upgradeRobot() {
     const r = this.selected?.ref; if (!r || this.selected.kind !== 'robot') return;
-    if (r.lvl >= M.robotMaxLevel(M.moduleLevel(this.save, 'taller'))) { this.toast('Mejora el taller para subir más a tus robots.'); return; }
+    if (r.lvl >= this.robotMax()) { this.toast('Mejora el taller para subir más a tus robots.'); return; }
     const c = M.robotUpgradeCost(r.type, r.lvl); if (this.save.scrap < c) { this.toast('Te falta chatarra.'); return; }
     const before = this.robotStatsOf(r);
     this.save.scrap -= c; const f = r.hp / r.maxHp; r.lvl++; const st = this.robotStatsOf(r); r.maxHp = st.hp; r.hp = st.hp * f;
@@ -1771,7 +1833,7 @@ class Game {
   }
   mandoHtml() {
     const btn = (act, label, c, ok, cls = '', arg = '') => `<button type="button" class="dv-btn small ${cls}" data-act="${act}" ${arg ? `data-arg="${arg}"` : ''} ${ok ? '' : 'disabled'}>${label}${c ? ` · ${c}` : ''}</button>`;
-    const s = this.save, view = this.mandoView || 'wave', key = view === 'wave' ? 'wdmg' : 'dmg', max = M.maxLevel(s);
+    const s = this.save, view = this.mandoView || 'wave', key = view === 'wave' ? 'wdmg' : 'dmg', max = this.maxLvl();
     const units = [
       ...this.structures.filter(x => x.type !== 'wall').map(x => ({ kind: 'structure', ref: x, group: x.type, name: M.STRUCTURES[x.type].name, lvl: x.lvl, d: x[key] || 0, kills: x.kills || 0, zone: this.zoneOf(x.x, x.z), color: TYPE_COLOR[x.type] || '#93a0bd', state: x.dead ? 'dead' : x.build ? 'build' : x.hp < x.maxHp * 0.5 ? 'hurt' : '' })),
       ...this.robots.map(r => ({ kind: 'robot', ref: r, group: `robot:${r.type}`, name: this.robotLabel(r), lvl: r.lvl, d: r[key] || 0, kills: r.kills || 0, zone: this.zoneOf(r.pos.x, r.pos.z), color: TYPE_COLOR.robot, state: r.hp < r.maxHp * 0.5 ? 'hurt' : '', rep: r.repaired || 0 })),
@@ -1814,7 +1876,7 @@ class Game {
         ${tile('Zona más castigada', worstZone ? esc(this.zoneName(worstZone[0])) : 'ninguna', worstZone ? 'mira la pestaña Zonas' : '', worstZone ? 'warn' : '')}
         ${tile('Vítreos adaptados', ad ? (ad.turret ? 'a tus torretas' : 'a tus robots') : 'no', ad ? '−40 % de ese daño esta oleada' : 'mezcla defensas para evitarlo', ad ? 'bad' : '')}</div>`;
     const legend = total ? `<div class="dv-legend">${gl.filter(g => g.d > 0).map(g => `<span><i style="background:${g.color}"></i>${esc(g.name)} <b>${pct(g.d)} %</b></span>`).join('')}</div>` : '';
-    const robotRows = this.robots.map((r, i) => { const rmax = M.robotMaxLevel(M.moduleLevel(s, 'taller')), c = M.robotUpgradeCost(r.type, r.lvl);
+    const robotRows = this.robots.map((r, i) => { const rmax = this.robotMax(), c = M.robotUpgradeCost(r.type, r.lvl);
         return `<div class="dv-unit ${r.hp < r.maxHp * 0.5 ? 'hurt' : ''}"><span class="dot" style="background:${TYPE_COLOR.robot}"></span><div class="who"><b>${esc(this.robotLabel(r))}</b><small>${esc(M.ROBOTS[r.type].name)} niv. ${r.lvl}/${rmax}${r.spec ? ` · ${esc(M.ROBOT_SPECS[r.type][r.spec].name)}` : r.lvl >= M.ROBOT_SPEC_LEVEL && M.ROBOT_SPECS[r.type] ? ' · <em>puede especializarse</em>' : ''} · ${r.mode === 'follow' ? 'te sigue' : r.mode === 'patrol' ? esc(this.zoneName(r.zone)) : 'quieto'}</small><div class="hp"><i style="width:${Math.round((r.hp / r.maxHp) * 100)}%"></i></div></div>
           <span class="val">${fmt(r.type === 'mechanic' ? r.repaired || 0 : r.dmg || 0)}<small>${r.type === 'mechanic' ? 'reparado' : 'de daño'}</small></span>${btn('mrup', '+1', r.lvl < rmax ? cost(c) : '', r.lvl < rmax && s.scrap >= c, '', String(i))}<button type="button" class="dv-btn small" data-act="pickrobot" data-arg="${i}">Abrir</button></div>`; }).join('');
     const tabs = `<div class="dv-mtabs">${[['resumen', 'Resumen'], ['torretas', 'Torretas'], ['robots', 'Robots'], ['zonas', 'Zonas']].map(([id, label]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="mtab" data-arg="${id}">${label}</button>`).join('')}</div>
@@ -1887,20 +1949,20 @@ class Game {
       const { kind, ref } = this.selected, rc = this.repairCostOf(this.selected);
       const repairBtn = rc ? btn('repair', kind === 'hole' ? 'Soldar' : 'Reparar', cost(rc), s.scrap >= rc) : '';
       if (kind === 'structure') {
-        const d = M.STRUCTURES[ref.type], st = M.structureStats(ref.type, ref.lvl, s.research, s), max = M.maxLevel(s), uc = M.upgradeCost(ref.type, ref.lvl), nx = M.structureStats(ref.type, ref.lvl + 1, s.research, s);
+        const d = M.STRUCTURES[ref.type], st = M.structureStats(ref.type, ref.lvl, s.research, s), max = this.maxLvl(), uc = M.upgradeCost(ref.type, ref.lvl), nx = M.structureStats(ref.type, ref.lvl + 1, s.research, s);
         const value = M.sellValue({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp }), inv = M.invested(ref.type, ref.lvl);
         const up = ref.type === 'wall' || ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc && !ref.build, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
         el.innerHTML = head(d.name, ref.type === 'wall' ? 'BARRICADA' : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
           ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
           <p class="dv-meta">Energía ${d.power} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
-          <div class="dv-actions col">${up}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl)), s.scrap >= M.moveCost(ref.type, ref.lvl)) : ''}
+          <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl)), s.scrap >= M.moveCost(ref.type, ref.lvl)) : ''}
           ${btn('sell', ref.dead ? 'Retirar los restos' : 'Vender', value ? `+${cost(value)}` : '', true, 'danger')}</div>
           <p class="dv-meta">Invertido: ${fmt(inv)}. Al venderla entera recuperas todo; si está dañada, la parte que le queda. Moverla cuesta el 8 % de lo invertido.</p>`;
       } else if (kind === 'lamp' || kind === 'mine') {
         const d = M.STRUCTURES[kind];
         el.innerHTML = head(d.name, kind === 'lamp' ? 'FOCO' : 'MINA') + `<p>${esc(d.text)}</p><div class="dv-actions col">${btn('sell', 'Quitar', `+${cost(d.cost)}`, true, 'danger')}</div>`;
       } else if (kind === 'robot') {
-        const d = M.ROBOTS[ref.type], st = this.robotStatsOf(ref), max = M.robotMaxLevel(M.moduleLevel(s, 'taller')), uc = M.robotUpgradeCost(ref.type, ref.lvl);
+        const d = M.ROBOTS[ref.type], st = this.robotStatsOf(ref), max = this.robotMax(), uc = M.robotUpgradeCost(ref.type, ref.lvl);
         const nx = ref.lvl < max ? M.robotStats(ref.type, s.research, s, ref.lvl + 1, ref.spec) : null, specs = M.ROBOT_SPECS[ref.type], fighter = ref.type !== 'mechanic' && ref.type !== 'aegis';
         const modeText = ref.mode === 'follow' ? 'TE SIGUE' : ref.mode === 'patrol' ? `DEFIENDE ${this.zoneName(ref.zone).toUpperCase()}` : 'VIGILANDO';
         const zones = ref.type !== 'aegis' ? [...new Set([...this.floor.values()].map(t => t.area))].filter(a => M.AREAS[a] && this.zoneTiles(a).length) : [];
@@ -1909,7 +1971,7 @@ class Game {
           ${this.deltaHtml(st, nx, this.robotRows())}
           <p class="dv-meta">${ref.type === 'mechanic' ? `${fmt(ref.repaired || 0)} de vida reparada en total.` : `${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas en total${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.`}</p>
           <div class="dv-rename"><input data-rname maxlength="18" placeholder="Ponle nombre" value="${esc(ref.name || '')}"><button type="button" class="dv-btn small" data-act="rname">Renombrar</button></div>
-          <div class="dv-actions col">${ref.lvl < max ? btn('rup', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo con este taller. Cada nivel del taller deja subir 2 más.</p>`}</div>
+          <div class="dv-actions col">${ref.lvl < max ? btn('rup', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') + this.robotJumpButtons(ref, btn) : `<p class="dv-meta">Nivel máximo con este taller. Cada nivel del taller deja subir 2 más.</p>`}</div>
           ${specs && !ref.spec ? `<h4>Especialidad ${ref.lvl < M.ROBOT_SPEC_LEVEL ? `(desde el nivel ${M.ROBOT_SPEC_LEVEL})` : ''}</h4>${Object.entries(specs).map(([id, x]) => `<div class="dv-item ${ref.lvl < M.ROBOT_SPEC_LEVEL ? 'locked' : ''}"><div><b>${esc(x.name)}</b><p>${esc(x.text)}</p></div><button type="button" class="dv-btn small" data-act="rspec" data-arg="${id}" ${ref.lvl >= M.ROBOT_SPEC_LEVEL && s.scrap >= M.robotSpecCost(ref.type) ? '' : 'disabled'}>${cost(M.robotSpecCost(ref.type))}</button></div>`).join('')}` : ''}
           <h4>Órdenes</h4><div class="dv-actions">${btn('follow', 'Seguirme', '', ref.mode !== 'follow')}${btn('guard', 'Quieto aquí', '', ref.mode !== 'guard')}</div>
           ${zones.length ? `<div class="dv-zones">${zones.map(z => `<button type="button" class="dv-zone ${ref.mode === 'patrol' && ref.zone === z ? 'on' : ''} ${hot.has(z) ? 'hot' : ''}" data-act="patrol" data-arg="${z}">${esc(this.zoneName(z))}</button>`).join('')}</div>` : ''}
@@ -1922,7 +1984,7 @@ class Game {
           ${ref.id === 'taller' || ref.id === 'lab' ? btn('panel', 'Abrir', '', true, '', ref.id) : ''}</div>`;
       } else if (kind === 'reactor') {
         const c = M.reactorCost(s.reactor);
-        el.innerHTML = head('Reactor', `NIVEL ${s.reactor}`) + `<p>El corazón de la estación. Si cae, pierdes la oleada. Cada nivel da +4 de energía y +30 % de vida.</p><p class="dv-meta">${(g => g ? `Cañón integrado: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s. Sube con el reactor.` : `Desde el nivel ${M.REACTOR_GUN_LEVEL} lleva un cañón integrado.`)(M.moduleGun(s, 'reactor'))}</p>${hpRow(this.coreHp, this.coreMax)}
+        el.innerHTML = head('Reactor', `NIVEL ${s.reactor}`) + `<p>El corazón de la estación. Si cae, pierdes la oleada. Cada nivel da +5 de energía y +30 % de vida.</p><p class="dv-meta">${(g => g ? `Cañón integrado: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s. Sube con el reactor.` : `Desde el nivel ${M.REACTOR_GUN_LEVEL} lleva un cañón integrado.`)(M.moduleGun(s, 'reactor'))}</p>${hpRow(this.coreHp, this.coreMax)}
           <dl><dt>Energía</dt><dd>${this.powerUsed()} / ${M.powerCap(s)}</dd></dl>
           <div class="dv-actions col">${s.reactor < M.REACTOR_MAX ? btn('reactor', `Mejorar a nivel ${s.reactor + 1}`, cost(c.scrap, c.shards), s.scrap >= c.scrap && s.shards >= c.shards, 'primary') : ''}${repairBtn}</div>`;
       } else if (kind === 'hatch') {
@@ -1945,10 +2007,10 @@ class Game {
     } else if (name === 'mando') {
       el.innerHTML = head('Puesto de mando', `${this.structures.length} TORRETAS · ${this.robots.length} ROBOTS`) + this.mandoHtml();
     } else if (name === 'build' && this.tool && this.levelable(this.tool)) {
-      const t = this.tool, d = M.STRUCTURES[t], lvl = this.toolLevel(), max = M.maxLevel(s), c = M.buyCost(t, lvl), st = M.structureStats(t, lvl, s.research, s);
+      const t = this.tool, d = M.STRUCTURES[t], lvl = this.toolLevel(), max = this.maxLvl(), c = M.buyCost(t, lvl), st = M.structureStats(t, lvl, s.research, s);
       el.innerHTML = head(d.name, 'CONSTRUIR') + `<p>${esc(d.text)}</p>
         <div class="dv-lvlpick"><button type="button" class="dv-btn small" data-act="blvl" data-arg="${lvl - 1}" ${lvl > 1 ? '' : 'disabled'}>−</button><b>Nivel ${lvl}</b><button type="button" class="dv-btn small" data-act="blvl" data-arg="${lvl + 1}" ${lvl < max ? '' : 'disabled'}>+</button></div>
-        <div class="dv-actions">${btn('blvl', 'Nivel 1', '', lvl !== 1, '', '1')}${btn('blvl', 'El mejor que pueda pagar', '', true, 'primary', 'best')}</div>
+        <div class="dv-actions">${(b => (b > 1 && b !== lvl ? btn('blvl', `Como tu mejor ${d.name.toLowerCase()} (nivel ${b})`, cost(M.buyCost(t, b)), true, '', String(b)) : ''))(Math.min(max, Math.max(0, ...this.structures.filter(x => x.type === t && !x.dead).map(x => x.lvl))))}${btn('blvl', 'Nivel 1', '', lvl !== 1, '', '1')}${btn('blvl', 'El mejor que pueda pagar', '', true, 'primary', 'best')}</div>
         <dl><dt>Precio</dt><dd class="${s.scrap < c ? 'warn' : ''}">${fmt(c)}</dd>${st.dmg ? `<dt>Daño</dt><dd>${fmt(st.dmg)}</dd><dt>Alcance</dt><dd>${st.range.toFixed(1)}</dd><dt>Disparos/s</dt><dd>${st.rate.toFixed(1)}</dd>` : ''}<dt>Energía</dt><dd>${d.power}</dd></dl>
         <p class="dv-meta">Comprarla a un nivel alto cuesta lo mismo que construirla y mejorarla, pero te ahorras las esperas. Tope ahora: nivel ${max}. ${this.touch ? 'Toca el suelo para colocarla.' : 'Clic en el suelo para colocarla; con Mayús pones varias. Rueda + Ctrl o [ ] cambian el nivel.'}</p>`;
     } else if (name === 'taller') {
@@ -1986,7 +2048,7 @@ class Game {
     } else if (name === 'station') {
       const rc = M.reactorCost(s.reactor);
       el.innerHTML = head('Estación', `ENERGÍA ${this.powerUsed()}/${M.powerCap(s)}`) +
-        `<div class="dv-item"><div><b>Reactor · nivel ${s.reactor}</b><p>+4 de energía y +30 % de vida por nivel.</p></div>${s.reactor < M.REACTOR_MAX ? `<button type="button" class="dv-btn small primary" data-act="reactor" ${s.scrap >= rc.scrap && s.shards >= rc.shards ? '' : 'disabled'}>${cost(rc.scrap, rc.shards)}</button>` : '<span class="dv-ok">Máx.</span>'}</div>` +
+        `<div class="dv-item"><div><b>Reactor · nivel ${s.reactor}</b><p>+5 de energía y +30 % de vida por nivel.</p></div>${s.reactor < M.REACTOR_MAX ? `<button type="button" class="dv-btn small primary" data-act="reactor" ${s.scrap >= rc.scrap && s.shards >= rc.shards ? '' : 'disabled'}>${cost(rc.scrap, rc.shards)}</button>` : '<span class="dv-ok">Máx.</span>'}</div>` +
         Object.entries(M.MODULES).filter(([id]) => M.moduleVisible(s, id)).map(([id, m]) => {
           const st = M.moduleState(s, id), lvl = M.moduleLevel(s, id), c = M.moduleCost(id, lvl);
           const action = st === 'available' ? `<button type="button" class="dv-btn small primary" data-act="dock" data-arg="${id}" ${s.scrap < m.cost || this.phase !== 'build' ? 'disabled' : ''}>Acoplar · ${cost(m.cost)}</button>`
@@ -2034,7 +2096,7 @@ class Game {
     const s = this.save, p = this.player;
     const set = (el, v) => { if (el.textContent !== String(v)) el.textContent = v; };
     set(this.el.scrap, fmt(s.scrap)); set(this.el.shards, fmt(s.shards));
-    const used = this.powerUsed(), cap = M.powerCap(s); set(this.el.power, `${used}/${cap}`); this.el.power.classList.toggle('full', used >= cap);
+    const used = this.powerUsed(), cap = M.powerCap(s); set(this.el.power, this.godFlag('power') ? `${used}/∞` : `${used}/${cap}`); this.el.power.classList.toggle('full', !this.godFlag('power') && used >= cap);
     set(this.el.wave, this.phase === 'wave' ? `OLEADA ${s.wave + 1}` : `OLEADA ${s.wave}`);
     set(this.el.best, `RÉCORD ${s.best}`);
     const left = this.phase === 'wave' ? this.enemies.length + (this.schedule.length - this.spawnIdx) : 0;
@@ -2144,7 +2206,7 @@ class Game {
   dash() {
     const p = this.player; if (p.dead || p.dashCool > 0 || !this.playing()) return;
     const dir = this.moveDir(); if (dir.lengthSq() === 0) dir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
-    p.dashDir.copy(dir); p.dashT = PLAYER.dashTime; p.dashCool = PLAYER.dashCool;
+    p.dashDir.copy(dir); p.dashT = PLAYER.dashTime; p.dashCool = this.godFlag('flash') ? 0.15 : PLAYER.dashCool;
     this.burst(p.pos.x, 0.3, p.pos.z, 0x55f0ff, 10, 2);
   }
   moveDir() {
@@ -2171,7 +2233,7 @@ class Game {
       if (p.dead <= 0) { p.dead = 0; p.hp = this.playerMax(); p.pos.set(0, 0, 3); p.mesh.visible = true; this.burst(0, 0.5, 3, 0x55f0ff, 20, 3); }
       return;
     }
-    const dir = p.dashT > 0 ? p.dashDir : this.moveDir(), speed = (p.dashT > 0 ? PLAYER.dashSpeed : PLAYER.speed) * M.playerSpeedK(this.save) * (p.webbed > 0 ? 0.5 : 1);
+    const dir = p.dashT > 0 ? p.dashDir : this.moveDir(), speed = (p.dashT > 0 ? PLAYER.dashSpeed : PLAYER.speed) * M.playerSpeedK(this.save) * (this.godFlag('flash') ? 2.5 : 1) * (p.webbed > 0 ? 0.5 : 1);
     p.dashT = Math.max(0, p.dashT - dt);
     const nx = p.pos.x + dir.x * speed * dt, nz = p.pos.z + dir.z * speed * dt;
     if (!this.solidAround(nx, p.pos.z, 0.28)) p.pos.x = nx;
@@ -2188,7 +2250,7 @@ class Game {
     p.fireCool -= dt; p.firing = Boolean(target) && Math.abs(diff) < 0.5;
     if (p.firing && p.fireCool <= 0) {
       p.fireCool = 1 / PLAYER.rate;
-      const a = p.yaw + (Math.random() - 0.5) * 0.05, dmg = M.playerDamage(this.save) * Math.pow(1.06, this.save.wave);
+      const a = p.yaw + (Math.random() - 0.5) * 0.05, dmg = M.playerDamage(this.save) * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1);
       const from = new THREE.Vector3(p.pos.x + Math.sin(p.yaw) * 0.6 + Math.cos(p.yaw) * 0.06, 0.66, p.pos.z + Math.cos(p.yaw) * 0.6 - Math.sin(p.yaw) * 0.06);
       this.shoot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(26), dmg, 'player', 0x9ff6ff, 0.45);
       p.mesh.userData.parts.muzzle.visible = true; p.muzzleT = 0.04; this.sound.shot();
@@ -3074,7 +3136,7 @@ class Game {
   project(pos) { const v = pos.clone().project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
   visuals(dt, real = dt) {
     const t = this.animT, p = this.player, wave = this.phase === 'wave';
-    this.dark = lerp(this.dark, wave ? 1 : 0, dt * 1.5);
+    this.dark = lerp(this.dark, wave && !this.godFlag('daylight') ? 1 : 0, dt * 1.5);
     const flicker = wave && Math.random() < 0.03 ? 0.4 : 1;
     const night = this.eclipse && wave ? 0.12 : 1;
     this.hemi.intensity = lerp(1.2, 0.28, this.dark) * flicker * night; this.sun.intensity = lerp(1.9, 0.4, this.dark) * night;

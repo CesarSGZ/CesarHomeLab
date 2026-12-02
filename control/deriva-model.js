@@ -736,7 +736,7 @@ export function moduleGun(save, id) {
   return { lvl, dmg: st.dmg * (id === 'reactor' ? 2 : 1.5), rate: 2 + Math.min(4, lvl * 0.25), range: 7 + Math.min(4, lvl * 0.2) };
 }
 export const robotMaxLevel = tallerLvl => 3 + 2 * tallerLvl;
-export const powerCap = save => 8 + 4 * (save.reactor - 1);
+export const powerCap = save => 10 + 5 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
 export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp);
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
