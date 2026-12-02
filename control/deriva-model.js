@@ -73,8 +73,9 @@ export const MODULES = Object.freeze({
   refineria: { name: 'Refinería', areas: ['ecor', 'refineria', 'dock'], machine: [14, 0], cost: 450, unlock: 4, text: 'Más chatarra al acabar cada oleada. Trae el Muelle minero, con sus propias compuertas.' },
   radio: { name: 'Torre de comunicaciones', areas: ['rdcor', 'radio', 'pad'], machine: [-17, -18], cost: 150000, unlock: 100, text: 'Más favor por oleada, llamadas más baratas y una plataforma donde aterriza la flota. Su zona amplia trae compuertas propias.' },
 });
-export const MODULE_MAX = 30;
-export const REACTOR_MAX = 60;
+// No absolute ceilings: prices grow exponentially, so the economy is what limits you. These are only overflow guards.
+export const MODULE_MAX = 1e6;
+export const REACTOR_MAX = 1e6;
 
 // Hatches: reinforced doors in the hull. `from` = wave where the hull gives way there; `blockedBy` = closed when that module docks.
 export const HATCHES = Object.freeze([
@@ -189,6 +190,28 @@ export const ENEMIES = Object.freeze({
     text: 'Una fragata que manda otro jugador. Derríbala antes de que suelte la carga.' },
   sentry: { name: 'Robot torreta', hp: 600, speed: 0, dmg: 30, rate: 1.4, range: 7, radius: 0.45, static: true, sentry: true, scrap: 50, shard: 1, cost: 0, from: 1, weight: 0,
     text: 'Una torreta que ha desplegado la fragata de otro jugador. Dispara a todo lo tuyo.' },
+  stormcaller: { name: 'Invocatormentas', hp: 1100, speed: 1.4, dmg: 30, rate: 0.4, range: 9, radius: 0.5, air: true, disruptor: true, scrap: 50, shard: 1.5, cost: 18, from: 450, weight: 0.7,
+    text: 'Flota lejos y lanza rayos que apagan torretas en área. Ve a por él.' },
+  leech: { name: 'Sanguijuela del núcleo', hp: 1800, speed: 2.2, dmg: 70, rate: 1, range: 1, radius: 0.5, corerunner: true, armor: 0.3, scrap: 70, shard: 2, cost: 30, from: 500, weight: 0.6,
+    text: 'Blindada y sin prisa: solo quiere pegarse al reactor y chuparlo.' },
+  carapace: { name: 'Caparazón errante', hp: 3500, speed: 0.9, dmg: 90, rate: 0.6, range: 1.3, radius: 0.75, breaker: true, armor: 0.6, noslow: true, scrap: 120, shard: 3, cost: 58, from: 550, weight: 0.5,
+    text: 'Casi todo rebota en su concha. Hace falta mucho daño de golpe.' },
+  swarmqueen: { name: 'Reina del enjambre', hp: 2500, speed: 1.2, dmg: 40, rate: 0.6, range: 1.2, radius: 0.65, air: true, spawns: 'swarmer', scrap: 100, shard: 3, cost: 42, from: 600, weight: 0.5,
+    text: 'No es un jefe, pero suelta enjambrillos sin parar mientras viva.' },
+  voidling: { name: 'Ser del vacío', hp: 1500, speed: 3, dmg: 110, rate: 1, range: 0.9, radius: 0.45, air: true, ghost: true, blink: true, corerunner: true, scrap: 70, shard: 2, cost: 25, from: 650, weight: 0.6,
+    text: 'Salta a través de todo directo al reactor.' },
+  siren: { name: 'Sirena de cristal', hp: 2200, speed: 1.6, dmg: 35, rate: 0.7, range: 6, radius: 0.5, gunner: true, singer: true, converts: true, scrap: 90, shard: 3, cost: 37, from: 700, weight: 0.5,
+    text: 'Su canto cura a los Vítreos y pone a tus robots en tu contra.' },
+  ram: { name: 'Ariete', hp: 5000, speed: 1.1, dmg: 160, rate: 0.6, range: 1.4, radius: 0.7, breaker: true, charge: true, armor: 0.3, noslow: true, scrap: 160, shard: 4, cost: 83, from: 750, weight: 0.45,
+    text: 'Embiste en línea recta y se lleva por delante barricadas y torretas.' },
+  necro: { name: 'Nigromante', hp: 3500, speed: 1.3, dmg: 50, rate: 0.6, range: 1.2, radius: 0.55, air: true, ghost: true, spawns: 'wraith', singer: true, scrap: 130, shard: 4, cost: 58, from: 800, weight: 0.45,
+    text: 'Levanta espectros y cura a los que tiene cerca.' },
+  prism: { name: 'Prisma', hp: 2800, speed: 1.8, dmg: 60, rate: 0.8, range: 1, radius: 0.5, air: true, ghost: true, mirror: true, scrap: 110, shard: 3, cost: 47, from: 900, weight: 0.5,
+    text: 'Un espejo volador: devuelve la mitad del daño de torretas y robots.' },
+  abyssal: { name: 'Abisal', hp: 9000, speed: 1.1, dmg: 220, rate: 0.6, range: 1.6, radius: 0.85, breaker: true, shredder: true, slam: true, armor: 0.45, noslow: true, scrap: 300, shard: 8, cost: 150, from: 1000, weight: 0.4,
+    text: 'Lo que sube del fondo del cristal. Tritura todo lo que es tuyo.' },
+  hydrahead: { name: 'Cabeza de la Hidra', hp: 20000, speed: 1.2, dmg: 120, rate: 1, range: 7, radius: 0.7, gunner: true, scrap: 400, shard: 8, cost: 0, from: 600, weight: 0,
+    text: 'Le sale a la Hidra cada pocos segundos. Escupe cristal desde lejos.' },
   swarmer: { name: 'Enjambrillo', hp: 22, speed: 4.6, dmg: 9, rate: 1.6, range: 0.6, radius: 0.22, air: true, scrap: 3, hunts: 7, cost: 1, from: 40, weight: 4,
     text: 'Diminutos y rapidísimos. Llegan a cientos y se te tiran encima.' },
   brute: { name: 'Bruto', hp: 700, speed: 1.0, dmg: 55, rate: 0.6, range: 1.1, radius: 0.6, scrap: 30, shard: 1, breaker: true, armor: 0.3, cost: 14, from: 55, weight: 1.1,
@@ -250,10 +273,18 @@ export const ENEMIES = Object.freeze({
     text: 'Llama a los meteoritos: mientras viva, caen sobre tus pasillos uno detrás de otro.' },
   void: { name: 'El Vacío', hp: 250000, speed: 0.6, dmg: 200, rate: 0.6, range: 2.2, radius: 1.6, air: true, ghost: true, scrap: 15000, shard: 300, boss: true, from: 1500, blackout: true, blink: true, spawns: 'devourer', armor: 0.3,
     text: 'Donde pasa se apaga todo: deja a oscuras y sin energía las torretas de alrededor y suelta devoradores de núcleos.' },
+  hydra: { name: 'La Hidra', hp: 400000, speed: 0.5, dmg: 250, rate: 0.5, range: 2.4, radius: 1.8, breaker: true, boss: true, armor: 0.35, noslow: true, slam: true, spawns: 'hydrahead', scrap: 30000, shard: 500, from: 600,
+    text: 'Le crecen cabezas que escupen desde lejos. Mientras viva, no dejan de salir.' },
+  starmaw: { name: 'Las Fauces Estelares', hp: 900000, speed: 0.45, dmg: 300, rate: 0.5, range: 2.6, radius: 2, air: true, ghost: true, boss: true, armor: 0.3, pull: true, volley: true, blackout: true, scrap: 60000, shard: 900, from: 900,
+    text: 'Una boca que traga luz: te arrastra a ti y a tus robots hacia ella y apaga todo a su paso.' },
+  crystalgod: { name: 'El Dios de Cristal', hp: 4000000, speed: 0.4, dmg: 500, rate: 0.5, range: 3, radius: 2.4, air: true, ghost: true, boss: true, armor: 0.4, noslow: true, summonboss: true, meteorcall: true, blackout: true, volley: true, scrap: 250000, shard: 3000, from: 2000,
+    text: 'Lo que adoran los de la Iglesia. Llama a los demás jefes, a los meteoritos y a la oscuridad.' },
   echo: { name: 'El Eco', hp: 90000, speed: 0.7, dmg: 120, rate: 0.6, range: 2, radius: 1.4, air: true, ghost: true, scrap: 6000, shard: 150, boss: true, from: 1000, volley: true, slam: true, spawns: 'wraith', blink: true,
     text: 'Todo lo que has matado, devuelto a la vez. Usa las armas de todos los jefes.' },
 });
-export const BOSS_ORDER = Object.freeze(['weaver', 'herald', 'colossus', 'mother', 'tyrant', 'leviathan', 'architect', 'choir', 'echo', 'void']);
+export const BOSS_ORDER = Object.freeze(['weaver', 'herald', 'colossus', 'mother', 'tyrant', 'leviathan', 'architect', 'hydra', 'choir', 'starmaw', 'echo', 'void', 'crystalgod']);
+// Bosses grow with the wave on top of the normal scaling: the later, the more they hurt.
+export const bossK = n => 1 + n / 200;
 // Mutations make creatures tougher from certain waves on.
 export const MUTATIONS = Object.freeze([
   { id: 'turretproof', from: 35, name: 'Reflectante', color: 0xe8f1ff, forced: true, text: 'Algunos Vítreos reflejan los disparos de las torretas (solo les hacen un 20 %). Hacen falta robots, marines o tu rifle.' },
@@ -342,21 +373,21 @@ export const ABILITIES = Object.freeze({
 
 // ---------- Research ----------
 // Leveled lines have (almost) no ceiling: the lab level and the wave set how far you can go. `wave` = first wave it shows up.
-const INF = 9999;
+const INF = 1e9;
 export const RESEARCH = Object.freeze({
   calibre: { name: 'Calibre', base: 2, max: INF, text: '+12 % de daño de tu rifle por nivel (se multiplica).' },
   balistica: { name: 'Balística', base: 2, max: INF, text: '+10 % de daño de todas las torretas por nivel (se multiplica).' },
-  servos: { name: 'Servomotores', lab: 2, base: 3, max: 20, text: '+6 % de cadencia de las torretas por nivel.' },
+  servos: { name: 'Servomotores', lab: 2, base: 3, max: INF, text: '+6 % de cadencia de las torretas por nivel.' },
   blindaje: { name: 'Blindaje', base: 2, max: INF, text: '+10 % de vida de torretas, robots y compuertas por nivel (se multiplica).' },
   nucleo: { name: 'Escudo del reactor', base: 2, max: INF, text: '+15 % de vida del reactor por nivel (se multiplica).' },
-  reciclaje: { name: 'Reciclaje', lab: 2, base: 2, max: 40, text: '+10 % de chatarra por baja por nivel.' },
+  reciclaje: { name: 'Reciclaje', lab: 2, base: 2, max: INF, text: '+10 % de chatarra por baja por nivel.' },
   robotica: { name: 'Robótica', lab: 2, base: 3, max: INF, text: '+12 % de vida y daño de tus robots por nivel (se multiplica).' },
   explosivos: { name: 'Explosivos', lab: 3, base: 2, max: INF, text: '+20 % de daño de granadas, minas, morteros y cohetes por nivel (se multiplica).' },
-  reflejos: { name: 'Reflejos', lab: 3, base: 3, max: 10, text: '−7 % de recarga de tus habilidades por nivel.' },
-  zancada: { name: 'Zancada', lab: 1, base: 2, max: 15, text: '+8 % de velocidad de tu marine por nivel (y el impulso recarga antes).' },
+  reflejos: { name: 'Reflejos', lab: 3, base: 3, max: INF, text: '−7 % de recarga de tus habilidades por nivel.' },
+  zancada: { name: 'Zancada', lab: 1, base: 2, max: INF, text: 'Más velocidad para tu marine: +9 % el primer nivel y un poco menos cada uno, sin límite.' },
   exoesqueleto: { name: 'Exoesqueleto', lab: 2, base: 3, max: INF, text: '+15 % de vida de tu marine por nivel (se multiplica) y se cura más rápido.' },
-  optica: { name: 'Óptica', lab: 2, base: 1, max: 5, text: '+20 % de alcance de focos y linterna por nivel.' },
-  ingenieria: { name: 'Ingeniería', lab: 3, base: 5, max: 10, wave: 10, text: 'Las torretas pueden subir dos niveles más por nivel.' },
+  optica: { name: 'Óptica', lab: 2, base: 1, max: INF, text: 'Más alcance de focos y linterna: +24 % el primer nivel y un poco menos cada uno.' },
+  ingenieria: { name: 'Ingeniería', lab: 3, base: 5, max: INF, wave: 10, text: 'Las torretas pueden subir dos niveles más por nivel.' },
   lanzallamas: { name: 'Lanzallamas', base: 1, max: 1, text: 'Desbloquea el lanzallamas.' },
   arco: { name: 'Bobina de arco', base: 2, max: 1, text: 'Desbloquea la bobina de arco.' },
   crio: { name: 'Proyector crio', base: 2, max: 1, text: 'Desbloquea el proyector crio.' },
@@ -368,7 +399,7 @@ export const RESEARCH = Object.freeze({
   tirador: { name: 'Robot tirador', lab: 3, base: 8, max: 1, wave: 25, text: 'El taller puede fabricar tiradores.' },
   orbital: { name: 'Ataque orbital', lab: 3, base: 10, max: 1, wave: 25, text: 'Desbloquea la habilidad R.' },
   sobrecarga: { name: 'Sobrecarga', lab: 3, base: 12, max: INF, wave: 25, text: '+6 % de todo el daño por nivel (se multiplica).' },
-  diplomacia: { name: 'Diplomacia', lab: 3, base: 8, max: 20, wave: 30, text: '+1 de favor por oleada y misiones mejor pagadas, por nivel.' },
+  diplomacia: { name: 'Diplomacia', lab: 3, base: 8, max: INF, wave: 30, text: '+1 de favor por oleada y misiones mejor pagadas, por nivel.' },
   laser: { name: 'Láser', lab: 4, base: 10, max: 1, wave: 40, text: 'Desbloquea el láser.' },
   escudo: { name: 'Escudo', lab: 4, base: 15, max: 1, wave: 50, text: 'Desbloquea el escudo.' },
   enjambre: { name: 'Enjambre', lab: 4, base: 15, max: 1, wave: 50, text: 'El taller puede fabricar enjambres de drones.' },
@@ -382,10 +413,10 @@ export const RESEARCH = Object.freeze({
   guardian: { name: 'Robot guardián', lab: 7, base: 150, max: 1, wave: 250, text: 'El taller puede fabricar guardianes.' },
   nanoreparacion: { name: 'Nanorreparación', lab: 4, base: 14, max: 1, wave: 45, text: 'Desbloquea la torre de reparación: cura en área a torretas, robots y compuertas.' },
   balizas: { name: 'Balizas tácticas', lab: 5, base: 22, max: 1, wave: 70, text: 'Desbloquea la baliza táctica: más cadencia y alcance para lo que tiene cerca.' },
-  antiabordaje: { name: 'Protocolo antiabordaje', lab: 6, base: 40, max: 10, wave: 150, text: '+25 % de daño contra piratas y miembros de la Iglesia por nivel.' },
-  fe: { name: 'Firmware sin fe', lab: 7, base: 80, max: 5, wave: 300, text: 'Tus robots resisten los sermones de la Iglesia: cada nivel acorta un 20 % lo que dura una conversión.' },
-  mamparos: { name: 'Mamparos', lab: 6, base: 60, max: 5, wave: 150, text: 'Cada nivel deja entrar un asaltante menos por cada nave de abordaje (nunca menos de 2).' },
-  hangarrobots: { name: 'Hangar de robots', lab: 3, base: 10, max: 6, wave: 30, text: '+2 robots a la vez por nivel (además de los que da el taller).' },
+  antiabordaje: { name: 'Protocolo antiabordaje', lab: 6, base: 40, max: INF, wave: 150, text: '+25 % de daño contra piratas y miembros de la Iglesia por nivel.' },
+  fe: { name: 'Firmware sin fe', lab: 7, base: 80, max: INF, wave: 300, text: 'Tus robots resisten los sermones de la Iglesia: cada nivel acorta un 20 % lo que dura una conversión.' },
+  mamparos: { name: 'Mamparos', lab: 6, base: 60, max: INF, wave: 150, text: 'Cada nivel deja entrar un asaltante menos por cada nave de abordaje (nunca menos de 2).' },
+  hangarrobots: { name: 'Hangar de robots', lab: 3, base: 10, max: INF, wave: 30, text: '+2 robots a la vez por nivel (además de los que da el taller).' },
   portales: { name: 'Portales', lab: 3, base: 6, max: 1, wave: 30, text: 'Desbloquea los portales: cruzan la estación aunque un meteorito corte un pasillo.' },
   vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
@@ -406,19 +437,20 @@ export const researchCap = (id, labLevel, wave = Infinity) => {
   const r = RESEARCH[id];
   if (r.wave && wave < r.wave) return 0;
   if (!labLevel || labLevel < (r.lab || 1)) return 0;
-  return r.max === 1 ? 1 : Math.min(r.max, labLevel * 6 + Math.floor((Number.isFinite(wave) ? wave : 0) / 4));
+  // The lab sets how far you can go, but never far ahead of the wave you are in: no absolute ceiling, and no snowball either.
+  return r.max === 1 ? 1 : Math.min(r.max, Math.min(labLevel * 6, 12 + Math.floor(wave * 0.5)) + Math.floor((Number.isFinite(wave) ? wave : 0) / 4));
 };
 
 // Legacy: memories you keep when you start over. Earned by clearing waves.
 export const PERKS = Object.freeze({
-  herencia: { name: 'Herencia', max: 50, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veterano', max: 400, text: '×1,10 de todo tu daño (torretas, robots, marines y rifle) por nivel. Se multiplica.' },
-  casco: { name: 'Casco reforzado', max: 400, text: '×1,08 de vida de todo lo tuyo (torretas, robots, reactor y compuertas) por nivel. Se multiplica.' },
-  chatarrero: { name: 'Chatarrero', max: 400, text: '×1,05 de chatarra por nivel. Se multiplica.' },
-  archivista: { name: 'Archivista', max: 50, text: '+3 esquirlas al empezar, por nivel.' },
+  herencia: { name: 'Herencia', max: INF, text: '+250 de chatarra al empezar, por nivel.' },
+  veterano: { name: 'Veterano', max: INF, text: '×1,10 de todo tu daño (torretas, robots, marines y rifle) por nivel. Se multiplica.' },
+  casco: { name: 'Casco reforzado', max: INF, text: '×1,08 de vida de todo lo tuyo (torretas, robots, reactor y compuertas) por nivel. Se multiplica.' },
+  chatarrero: { name: 'Chatarrero', max: INF, text: '×1,05 de chatarra por nivel. Se multiplica.' },
+  archivista: { name: 'Archivista', max: INF, text: '+3 esquirlas al empezar, por nivel.' },
   escolta: { name: 'Escolta', max: 1, text: 'Empiezas con un soldado robot.' },
   arsenal: { name: 'Arsenal', max: 1, text: 'Empiezas con lanzallamas, arco y crio investigados.' },
-  contactos: { name: 'Contactos en la flota', max: 20, text: '+2 de favor al empezar y +5 % de favor ganado, por nivel.' },
+  contactos: { name: 'Contactos en la flota', max: INF, text: '+2 de favor al empezar y +5 % de favor ganado, por nivel.' },
 });
 // ---------- Record momentum (part of the legacy) ----------
 // Your record carries you: below it, everything you own hits, lasts and earns far more, so getting back is quick.
@@ -431,7 +463,7 @@ export function momentum(save) {
   const key = `${best}:${n}`; if (momentumMemo.key === key) return momentumMemo.value;
   const f = Math.max(0, Math.min(1, (best * 0.95 - n) / (best * 0.15)));
   const ratio = hpScale(best) / hpScale(n), loot = lootScale(best) / lootScale(n);
-  const value = f ? { dmg: Math.pow(ratio, 0.7 * f), hp: Math.pow(ratio, 0.5 * f), loot: Math.pow(loot, 0.6 * f), f } : NO_MOMENTUM;
+  const value = f ? { dmg: Math.pow(ratio, 0.7 * f), hp: Math.pow(ratio, 0.5 * f), loot: Math.pow(loot, 0.45 * f), f } : NO_MOMENTUM;
   momentumMemo = { key, value }; return value;
 }
 // Where a new run can start: from scratch, or further ahead the higher your record (never past 70 % of it).
@@ -444,7 +476,7 @@ export function startKit(wave, perks = {}) {
 }
 export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.3, level));
 // Memories grow exponentially with the wave: a deeper run buys much more legacy, and the legacy is what gets you further next time.
-export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor(Math.pow(1.04, n) / 3);
+export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor(Math.pow(1.06, n) / 3);
 
 // ---------- Radio: favour, calls and rescue missions ----------
 export const CALLS = Object.freeze({
@@ -515,6 +547,9 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'ultimointento', name: 'Al límite', text: 'Supera una oleada en su último intento.' },
   { id: 'sinrobots', name: 'A la antigua', text: 'Supera una oleada de la 50 en adelante sin ningún robot.' },
   { id: 'tirano', name: 'Regicida', text: 'Derrota al Tirano.' },
+  { id: 'hidra', name: 'Sin cabezas', text: 'Derrota a la Hidra.' },
+  { id: 'fauces', name: 'Contra la corriente', text: 'Derrota a las Fauces Estelares.' },
+  { id: 'diosdecristal', name: 'Deicida', text: 'Derrota al Dios de Cristal.' },
   { id: 'antiaerea', name: 'Antiaérea', text: 'Derriba la fragata de otro jugador antes de que suelte la carga.' },
   { id: 'corsario', name: 'Corsario', text: 'Manda tu primera fragata contra otro jugador.' },
   { id: 'saqueo', name: 'Saqueo', text: 'Haz que otro jugador pierda una oleada con tu fragata.' },
@@ -565,6 +600,8 @@ export const WHISPERS = Object.freeze({
     parasite: 'VERA: Algo se engancha a los robots. Quítaselo de encima.', disruptor: 'VERA: Pulsos. Las torretas se apagan a su paso.',
     devourer: 'VERA: ¡Van directos al reactor! ¡No los dejes llegar!', mirror: 'VERA: Esa cosa devuelve los disparos. Cuidado con las torretas.',
     shredder: 'VERA: Una trituradora con patas. Va a por el metal.', tyrant: 'VERA: Un rey. Y trae su ejército.', architect: 'VERA: Ella mueve las rocas del cielo.', void: 'VERA: Todo se apaga. No queda nada.',
+    hydra: 'VERA: Le crecen cabezas. Hay que darle a la grande.', starmaw: 'VERA: Nos arrastra. ¡Agárrate a algo!', crystalgod: 'VERA: Es el cristal entero. Es… un dios.',
+    stormcaller: 'VERA: Tormenta dentro de la estación.', siren: 'VERA: Ese canto… los robots lo oyen.', abyssal: 'VERA: Algo sube desde muy abajo.',
     sapper: 'VERA: Llevan cargas. Si llegan a una torreta, adiós torreta.', lancer: 'VERA: Disparan desde muy lejos. Más alcance o sal a por ellos.', webber: 'VERA: Telarañas en los sensores. Busca al que las escupe.',
     wasp: 'VERA: Algo muy rápido viene directo a las torretas.', wraith: 'VERA: Lo he visto… y ya no está. Ahora está más cerca.',
     juggernaut: 'VERA: Blindaje pesado. Necesitarás más que balas.', nest: 'VERA: Algo está creciendo DENTRO de la estación.',
@@ -692,12 +729,13 @@ export const repairCost = s => Math.ceil(invested(s.type, s.lvl) * 0.4 * (1 - Ma
 const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
 export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * Math.pow(1.1, P(save, 'veterano'));
 export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * Math.pow(1.08, P(save, 'casco'));
+export const opticsK = research => 1 + 2 * (1 - Math.pow(0.88, research.optica || 0)); // ever closer to ×3
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
   return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp),
     dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
-    range: (s.range || 0) * (type === 'lamp' ? 1 + 0.2 * (research.optica || 0) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
+    range: (s.range || 0) * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
     heal: type === 'medbay' ? Math.min(0.12, 0.03 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
@@ -719,15 +757,14 @@ export function allyStats(save, wave) {
 }
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg;
 // Robots: 2 with the workshop, one more every 2 workshop levels, and 2 more per level of the "Hangar de robots" research.
-export const ROBOT_CAP_MAX = 30;
-export const robotCap = save => (moduleLevel(save, 'taller') ? Math.min(ROBOT_CAP_MAX, 2 + Math.floor(moduleLevel(save, 'taller') / 2) + 2 * (save.research?.hangarrobots || 0)) : 0);
+export const robotCap = save => (moduleLevel(save, 'taller') ? 2 + Math.floor(moduleLevel(save, 'taller') / 2) + 2 * (save.research?.hangarrobots || 0) : 0);
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
 // From this wave on you cannot pay to repair robots: only mechanics fix them (soldiers and each other). A destroyed robot is gone for good.
 export const ROBOT_NO_REPAIR_WAVE = 30;
 export const MAX_TRIES = 2; // first attempt + one retry
 // The marine: faster and tougher with research.
-export const playerSpeedK = save => 1 + 0.08 * Math.min(15, save.research.zancada || 0);
+export const playerSpeedK = save => 1 + 1.5 * (1 - Math.pow(0.94, save.research.zancada || 0)); // ever closer to +150 %
 export const playerHpK = save => Math.pow(1.15, save.research.exoesqueleto || 0);
 // Built-in defences: every docked module from level 2, and the reactor from level 3, carry a gun that grows with them.
 export const MODULE_GUN_LEVEL = 2, REACTOR_GUN_LEVEL = 3;
@@ -752,11 +789,12 @@ const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.082], [300, 1.084], [500, 1.0935
 // flatter, so what you feel is a wall every 25 waves that you have to prepare for, on top of an overall harder game.
 export const THREAT_STEP = 25;
 // A steady extra climb so that, without legacy, a good run stalls around wave 100: the legacy is what carries the next one further.
-const LEGACY_WALL = 1.008;
+// Up to wave LEGACY_FROM the game is about learning and building; from there a steady extra climb means the legacy is what carries you further.
+const LEGACY_WALL = 1.035, LEGACY_FROM = 100;
 export const threatLevel = n => Math.floor(n / THREAT_STEP);
 export const isThreatJump = n => n >= THREAT_STEP && n % THREAT_STEP === 0;
 const threatK = (n, base, jump) => (n < THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
-export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 2 * Math.min(1, (n - 1) / 45)) * threatK(n, 1.5, 1.6) * Math.pow(LEGACY_WALL, n); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
+export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 60)) * threatK(n, n < 100 ? 1.1 : 1.5, n < 100 ? 1.3 : 1.6) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
 export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
@@ -861,12 +899,12 @@ export function boardingsFor(n, save = null) {
 // its level; the price grows with your own economy, the punch with the target's wave, so it is fair whoever sends it to whom.
 export const FRIGATE_WAVE = 40;
 export const CARGO = Object.freeze({
-  hull: { name: 'Blindaje', icon: '🛡️', max: 20, base: 0.8, text: 'Más vida para la fragata: aguanta más antes de soltar la carga.' },
-  bombs: { name: 'Bombas de racimo', icon: '💣', max: 20, base: 1.4, text: 'Al llegar bombardea las torretas del rival: más bombas y más fuertes por nivel.' },
-  raiders: { name: 'Saqueadores', icon: '🏴‍☠️', max: 20, base: 1.8, text: 'Suelta piratas dentro de su estación: más y más duros por nivel.' },
-  sentries: { name: 'Robots torreta', icon: '🤖', max: 15, base: 2.2, text: 'Despliega torretas que disparan a todo lo suyo desde dentro.' },
-  frenzy: { name: 'Emisor de furia', icon: '🔥', max: 15, base: 1.8, text: 'Los Vítreos cerca de la fragata corren y pegan más durante toda la oleada.' },
-  emp: { name: 'Pulso EMP', icon: '⚡', max: 10, base: 1.1, text: 'Apaga sus torretas en una zona durante unos segundos al llegar.' },
+  hull: { name: 'Blindaje', icon: '🛡️', max: 100, base: 0.8, text: 'Más vida para la fragata: aguanta más antes de soltar la carga.' },
+  bombs: { name: 'Bombas de racimo', icon: '💣', max: 100, base: 1.4, text: 'Al llegar bombardea las torretas del rival: más bombas y más fuertes por nivel.' },
+  raiders: { name: 'Saqueadores', icon: '🏴‍☠️', max: 100, base: 1.8, text: 'Suelta piratas dentro de su estación: más y más duros por nivel.' },
+  sentries: { name: 'Robots torreta', icon: '🤖', max: 100, base: 2.2, text: 'Despliega torretas que disparan a todo lo suyo desde dentro.' },
+  frenzy: { name: 'Emisor de furia', icon: '🔥', max: 100, base: 1.8, text: 'Los Vítreos cerca de la fragata corren y pegan más durante toda la oleada.' },
+  emp: { name: 'Pulso EMP', icon: '⚡', max: 100, base: 1.1, text: 'Apaga sus torretas en una zona durante unos segundos al llegar.' },
 });
 const sum16 = l => (Math.pow(1.6, l) - 1) / 0.6;
 export const cargoCost = (id, lvl, senderWave) => (lvl > 0 ? Math.round(CARGO[id].base * 150 * lootScale(Math.max(1, senderWave)) * sum16(lvl)) : 0);
