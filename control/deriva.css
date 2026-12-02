@@ -332,3 +332,5 @@
 .dv-rcard.done{border-color:#1d3a2a}
 .foe-hunter i{background:#ff4040}.foe-sapper i{background:#ffd040}.foe-lancer i{background:#55c8ff}
 .ic-portal{background:radial-gradient(circle at 11px 11px,transparent 0 4px,#c98bff 5px 7px,transparent 8px),linear-gradient(#3a3456 0 0) 2px 2px/4px 18px no-repeat,linear-gradient(#3a3456 0 0) 16px 2px/4px 18px no-repeat}
+/* Fullscreen fallback when the browser drops real fullscreen: the game keeps filling the window */
+.dv-stage.is-max{position:fixed;inset:0;z-index:2147483000;height:100vh!important;min-height:0;border:0}
