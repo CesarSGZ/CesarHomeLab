@@ -150,7 +150,9 @@ export const FROST_TIERS = Object.freeze([200, 300, 450, 600, 800, 1000]);
 export const frostTier = n => FROST_TIERS.filter(w => n >= w).length;
 
 export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.9, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0));
-export const HATCH_MAX = 80;
+// No absolute ceiling: how far hatches can be reinforced grows with the wave and with Ingeniería (like turrets and robots).
+export const hatchMax = save => 20 + Math.floor((save?.wave || 0) / 5) + 2 * (save?.research?.ingenieria || 0);
+export const hatchInvested = lvl => { let t = 0; for (let l = 1; l < lvl; l++) t += hatchUpgradeCost(l); return t; };
 export const hatchUpgradeCost = lvl => Math.round(120 * Math.pow(1.95, lvl - 1));
 export const HOLE_WELD = 40;
 
@@ -853,7 +855,7 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Growth of creature life per wave, by stretches of 100 waves. Fitted with tools/deriva-sim/sim.mjs so that every kind of player
 // sees its margin shrink at the same steady pace (no flat stretches where a small boost skips hundreds of waves).
-const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0855], [100, 1.1066], [150, 1.0938], [200, 1.1203], [250, 1.0795], [300, 1.1038], [350, 1.089], [400, 1.1015], [450, 1.092], [500, 1.144], [550, 1.0913], [600, 1.1007], [650, 1.1046], [700, 1.0948], [750, 1.0991], [800, 1.0974], [850, 1.0965], [900, 1.1057], [950, 1.0964], [1000, 1.1503], [1050, 1.1347], [1100, 1.1027], [1150, 1.0947], [1200, 1.1008], [1250, 1.1061], [1300, 1.0993], [1350, 1.103], [1400, 1.0964], [1450, 1.1098], [1500, 1.109], [1550, 1.084], [1600, 1.1077], [1650, 1.0927], [1700, 1.1099], [1750, 1.0996], [1800, 1.0992], [1850, 1.1005], [1900, 1.1135], [1950, 1.0777], [2000, 1.124], [2100, 1.0921]];
+const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0868], [100, 1.1088], [150, 1.0921], [200, 1.1219], [250, 1.0783], [300, 1.1019], [350, 1.0936], [400, 1.0988], [450, 1.0921], [500, 1.1467], [550, 1.0905], [600, 1.1006], [650, 1.1053], [700, 1.0938], [750, 1.1003], [800, 1.0973], [850, 1.0957], [900, 1.1053], [950, 1.0974], [1000, 1.1513], [1050, 1.1366], [1100, 1.0976], [1150, 1.0998], [1200, 1.1013], [1250, 1.105], [1300, 1.1014], [1350, 1.1016], [1400, 1.104], [1450, 1.1042], [1500, 1.1057], [1550, 1.095], [1600, 1.105], [1650, 1.0971], [1700, 1.1049], [1750, 1.1026], [1800, 1.1043], [1850, 1.1005], [1900, 1.108], [1950, 1.0809], [2000, 1.1231], [2100, 1.0921]];
 // Threat jumps: every 25 waves from wave 50 the Vítreos jump up at once. Between jumps the curve is flatter, so what you
 // feel is a wall every 25 waves that you have to prepare for.
 export const THREAT_STEP = 25;
@@ -1164,7 +1166,7 @@ export function normaliseSave(input) {
   for (const id of Object.keys(MODULES)) { const l = int(input.modules?.[id], 0, MODULE_MAX, 0); if (l) { save.modules[id] = l; save.machines[id] = frac(input.machines?.[id]); } }
   for (const id of Object.keys(RESEARCH)) { const l = int(input.research?.[id], 0, RESEARCH[id].max, 0); if (l) save.research[id] = l; }
   save.hatches = {};
-  for (const h of activeHatches(save)) { const s = input.hatches?.[h.id]; if (s) save.hatches[h.id] = { lvl: int(s.lvl, 1, HATCH_MAX, 1), hp: frac(s.hp) }; }
+  for (const h of activeHatches(save)) { const s = input.hatches?.[h.id]; if (s) save.hatches[h.id] = { lvl: int(s.lvl, 1, 1e6, 1), hp: frac(s.hp) }; }
   const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), taken = new Set(machineTiles(save).map(m => tileKey(m.x, m.z)));
   save.rubble = [...new Set((Array.isArray(input.rubble) ? input.rubble : []).filter(id => CORRIDORS[id] && areas.includes(id)))];
   const rubbleKeys = new Set(save.rubble.flatMap(id => rubbleTiles(id).map(([x, z]) => tileKey(x, z))));
