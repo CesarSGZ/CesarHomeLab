@@ -490,3 +490,13 @@
   .dv-stage.is-touch .dv-chipx{white-space:normal;font-size:9px}
   .dv-stage.is-touch .dv-next-card .dv-btn{padding:8px 6px;font-size:14px}
 }
+/* Lab cards: the text never runs under the price or the level bar; the description wraps to two lines at most */
+.dv-labgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.dv-rcard{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px}
+.dv-rcard .body{overflow:hidden}
+.dv-rcard .top{display:grid;gap:3px}
+.dv-rcard .top b{white-space:normal}
+.dv-rcard .pill{justify-self:start;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.dv-rcard .lv{margin-top:2px}
+.dv-rcard .act{justify-self:end}
+.dv-stage.is-touch .dv-labgrid{grid-template-columns:1fr}
