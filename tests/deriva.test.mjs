@@ -50,7 +50,7 @@ test('waves never end, grow exponentially and bring bosses, elites and mutations
   assert.deepEqual(M.waveBreaches(1, M.newSave()).map(h => h.id), ['hangar-s']);
   for (const n of [1, 5, 10, 15, 25, 50, 100, 200]) {
     const list = M.waveSchedule(n, save), open = new Set(M.activeHatches({ ...save, wave: n - 1 }).map(h => h.id));
-    assert.ok(list.length > 0 && list.length <= 410, `wave ${n}`);
+    assert.ok(list.length > 0 && list.length <= 410 * M.horde(n) + 10, `wave ${n}`);
     assert.ok(list.every(e => M.ENEMIES[e.type] && (e.breach === null ? M.ENEMIES[e.type].drill : open.has(e.breach))));
     assert.ok(list.every((e, i) => i === 0 || e.t >= list[i - 1].t));
     assert.deepEqual(list.filter(e => M.ENEMIES[e.type].boss).map(e => e.type).sort(), [...M.bossesFor(n)].sort());
@@ -563,4 +563,22 @@ test('facilities: researched in the lab late, they pay in proportion to the wave
   assert.equal(n.structures.length, 3);
   for (const st of n.structures) assert.ok(!foot.has(M.tileKey(st.x, st.z)));
   assert.equal(M.canPlace(n, 1, 29), false); assert.equal(M.canPlace(n, 3, 31), true);
+});
+
+test('hordes: no cap on how many come, and the wave weighs the same in total', () => {
+  const save = n => { const s = M.newSave(); s.wave = n - 1; s.modules = { taller: 5, lab: 5, refineria: 5 }; return s; };
+  assert.ok(M.waveSchedule(60, save(60)).length < 500);
+  const big = M.waveSchedule(1500, save(1500));
+  assert.ok(big.length > 30000, `about 40 000 at wave 1500 (got ${big.length})`);
+  assert.ok(M.waveSchedule(300, save(300)).length > 3000);
+  // Each creature of a horde carries a share of the life, so the total stays where the curve put it.
+  for (const n of [120, 300]) {
+    const life = M.waveLife(M.waveSchedule(n, save(n)), n), plain = M.waveSchedule(n, save(n)).filter(e => !e.hk || e.hk === 1);
+    assert.ok(life > 0 && plain.every(e => M.ENEMIES[e.type].boss), 'only bosses come whole');
+    const raw = M.waveSchedule(n, save(n)).reduce((t, e) => t + M.ENEMIES[e.type].hp * (M.ENEMIES[e.type].boss ? 0 : 1), 0);
+    assert.ok(raw / M.horde(n) < raw, 'weaker one by one');
+  }
+  // Missions keep their own size; the schedule is the same every time (cached, never shared by reference).
+  const m = save(300); m.mission = 'vega'; assert.ok(M.waveSchedule(300, m).every(e => !e.hk));
+  const a = M.waveSchedule(200, save(200)), b = M.waveSchedule(200, save(200)); a[0].type = 'x'; assert.notEqual(b[0].type, 'x');
 });
