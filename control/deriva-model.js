@@ -274,6 +274,8 @@ export const STRUCTURES = Object.freeze({
   rail: { name: 'Cañón de riel', key: '7', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
   carrier: { name: 'Hangar de drones', key: '8', cost: 700, power: 4, hp: 220, range: 6, dmg: 14, rate: 3, drones: 3, research: 'hangar', text: 'Lanza tres drones que vuelan alrededor y acribillan lo que se acerque. Desde la oleada 80.' },
   rocket: { name: 'Lanzacohetes', key: '', cost: 1500, power: 5, hp: 200, range: 10, dmg: 120, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
+  medbay: { name: 'Torre de reparación', key: '', cost: 900, power: 3, hp: 240, range: 3.5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 3 % de su vida por segundo, más con cada nivel). No levanta lo destruido.' },
+  beacon: { name: 'Baliza táctica', key: '', cost: 1400, power: 3, hp: 240, range: 3, research: 'balizas', text: 'Las torretas y los robots a su alrededor disparan un 20 % más rápido y llegan un poco más lejos (más con cada nivel).' },
   portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
   shield: { name: 'Escudo', key: '', cost: 600, power: 5, hp: 220, range: 3.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño. Desde la oleada 50.' },
   amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Desde la oleada 500.' },
@@ -287,7 +289,7 @@ export const UPGRADE_TIME = 3;
 
 export const ROBOTS = Object.freeze({
   soldier: { name: 'Soldado', cost: 160, power: 1, hp: 160, dmg: 10, rate: 3.5, range: 6.5, speed: 6.5, text: 'Corre a por lo que entra en su zona y lo acribilla.' },
-  mechanic: { name: 'Mecánico', cost: 140, power: 1, hp: 120, heal: 40, range: 1.4, speed: 7, text: 'Repara lo que esté más cerca de ti hasta dejarlo como nuevo. Desde el nivel 3 también levanta torretas destruidas, compuertas rotas y agujeros (pagando la reparación).' },
+  mechanic: { name: 'Mecánico', cost: 140, power: 1, hp: 120, heal: 40, range: 1.4, speed: 7, text: 'Repara lo de su zona (o lo que tengas cerca si te sigue), también a los demás robots. Desde el nivel 3 levanta torretas destruidas, compuertas rotas, agujeros y escombros (pagando).' },
   bastion: { name: 'Bastión', cost: 260, power: 2, hp: 600, dmg: 18, rate: 1.2, range: 1.7, speed: 5, taunt: 3.5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos y los aplasta.' },
   sniper: { name: 'Tirador', cost: 380, power: 2, hp: 120, dmg: 70, rate: 0.7, range: 12, speed: 6, research: 'tirador', text: 'Dispara desde muy lejos y prioriza a los más duros. Desde la oleada 25.' },
   swarm: { name: 'Enjambre', cost: 700, power: 3, hp: 200, dmg: 6, rate: 8, range: 4.5, speed: 8, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
@@ -360,6 +362,8 @@ export const RESEARCH = Object.freeze({
   cohetes: { name: 'Lanzacohetes', lab: 6, base: 80, max: 1, wave: 175, text: 'Desbloquea el lanzacohetes.' },
   resonancia: { name: 'Resonancia', lab: 7, base: 120, max: INF, wave: 200, text: '+8 % de daño de las torretas por nivel (se multiplica).' },
   guardian: { name: 'Robot guardián', lab: 7, base: 150, max: 1, wave: 250, text: 'El taller puede fabricar guardianes.' },
+  nanoreparacion: { name: 'Nanorreparación', lab: 4, base: 14, max: 1, wave: 45, text: 'Desbloquea la torre de reparación: cura en área a torretas, robots y compuertas.' },
+  balizas: { name: 'Balizas tácticas', lab: 5, base: 22, max: 1, wave: 70, text: 'Desbloquea la baliza táctica: más cadencia y alcance para lo que tiene cerca.' },
   portales: { name: 'Portales', lab: 3, base: 6, max: 1, wave: 30, text: 'Desbloquea los portales: cruzan la estación aunque un meteorito corte un pasillo.' },
   vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
@@ -669,7 +673,8 @@ export function structureStats(type, level = 1, research = {}, save = null) {
   return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp),
     dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
     range: (s.range || 0) * (type === 'lamp' ? 1 + 0.2 * (research.optica || 0) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
-    rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0 };
+    rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
+    heal: type === 'medbay' ? Math.min(0.12, 0.03 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
 export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
   // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
