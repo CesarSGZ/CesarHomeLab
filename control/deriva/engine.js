@@ -21,7 +21,7 @@ const ICON = {
   memory: '<svg class="ico" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#b7a6ff" stroke-width="1.4"/><circle cx="5" cy="5" r="1.6" fill="#b7a6ff"/></svg>',
 };
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
@@ -419,7 +419,7 @@ class Game {
     else if (id === 'win') { if (this.phase === 'wave') { this.spawnIdx = this.schedule.length; for (const e of [...this.enemies]) this.killEnemy(e, 'god'); } }
     else if (id === 'boss') { if (this.phase !== 'wave') { this.toast('Los jefes solo salen durante una oleada.'); return; } const type = M.BOSS_ORDER[Math.floor(Math.random() * M.BOSS_ORDER.length)]; this.spawn({ type, breach: [...this.hatches.keys()][0] }); }
     else if (id === 'research') { for (const [rid, r] of Object.entries(M.RESEARCH)) s.research[rid] = r.max === 1 ? 1 : Math.max(s.research[rid] || 0, Math.min(r.max, M.researchCap(rid, Math.max(1, M.moduleLevel(s, 'lab')), Infinity) || 6)); for (const l of this.lamps) l.range = M.structureStats('lamp', 1, s.research).range; this.toast('Todo investigado.'); }
-    else if (id === 'modules') { for (const mid of Object.keys(M.MODULES)) s.modules[mid] = M.MODULE_MAX; s.reactor = M.REACTOR_MAX; this.serialise(); this.applySave(); this.toast('Módulos y reactor al máximo.'); }
+    else if (id === 'modules') { for (const mid of Object.keys(M.MODULES)) s.modules[mid] = (s.modules[mid] || 0) + 10; s.reactor += 10; this.serialise(); this.applySave(); this.toast('Módulos y reactor al máximo.'); }
     else if (id === 'max') {
       const max = this.maxLvl(); for (const x of this.structures) if (x.type !== 'wall' && !x.dead && x.lvl < max) { x.lvl = max; const st = M.structureStats(x.type, x.lvl, s.research, s); x.maxHp = st.hp; x.hp = st.hp; V.setLevel(x.mesh, x.lvl); }
       const rmax = this.robotMax(); for (const r of this.robots) { r.lvl = Math.max(r.lvl, rmax); this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); }
@@ -468,7 +468,7 @@ class Game {
       <h4>Invocar</h4><div class="dv-rename"><select data-godtype>${Object.entries(M.ENEMIES).filter(([id]) => id !== 'frigate').map(([id, e]) => `<option value="${id}">${esc(e.name)}${e.boss ? ' (jefe)' : ''}</option>`).join('')}</select><input data-godcount type="number" min="1" max="50" value="5">${a('spawn', 'Invocar')}</div>
       <div class="dv-actions">${a('pirates', 'Abordaje pirata')}${a('church', 'Llega la Iglesia')}${a('meteor', 'Meteorito')}${a('frigate', 'Fragata de prueba')}</div>
       <h4>Partida</h4><div class="dv-actions">${a('rubble', 'Quitar escombros')}${a('memory', '+1M recuerdos')}${a('adapt', 'Quitar adaptación')}${a('tries', 'Restablecer intentos')}${a('record', 'Récord = oleada actual')}</div>
-      <h4>Acciones</h4><div class="dv-actions">${a('kill', 'Matar a todos')}${a('win', 'Ganar la oleada')}${a('boss', 'Invocar un jefe')}${a('repair', 'Reparar todo gratis')}${a('max', 'Todo al nivel máximo')}${a('research', 'Investigarlo todo')}${a('modules', 'Módulos y reactor al máximo')}</div>`;
+      <h4>Acciones</h4><div class="dv-actions">${a('kill', 'Matar a todos')}${a('win', 'Ganar la oleada')}${a('boss', 'Invocar un jefe')}${a('repair', 'Reparar todo gratis')}${a('max', 'Todo al nivel máximo')}${a('research', 'Investigarlo todo')}${a('modules', 'Módulos y reactor +10')}</div>`;
   }
   async rankingHtml() {
     if (!this.api.ranking) return '<p>El ranking solo está disponible en la web.</p>';
@@ -1613,6 +1613,7 @@ class Game {
     const e = { type, def, hp, maxHp: hp, dmg: def.dmg * M.dmgScale(n) * (elite ? 1.4 : 1), elite, mut, mesh, pos: new THREE.Vector3(), state: 'inside', cool: 0.5, slow: 0, seed: Math.random(),
       roll: 0, unfold: 0, flashT: 0, attacking: false, drilling: false, special: 3 + Math.random() * 2, dir: new THREE.Vector3(0, 0, 1), think: 0, target: null, summoned: false,
       vis: def.stalker ? 0 : 1, hitT: 0, scale: elite ? 1.25 : 1, eaten: 0, through: false, leapT: 0, leapCool: 2, jumpY: 0, speedK: (mut === 'fast' ? 1.4 : 1) * (1 + Math.min(1, 0.05 * M.corruption(n))), armor: (def.armor || 0) + (mut === 'armored' ? 0.3 : 0) };
+    if (def.boss) { const k = M.bossK(n); e.hp *= k; e.maxHp *= k; e.dmg *= k; }
     if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]);
     mesh.scale.setScalar(e.scale * (type === 'colossus' ? 1.3 : type === 'weaver' ? 1.25 : type === 'captain' ? 1.3 : type === 'inquisitor' ? 1.4 : type === 'raider' ? 1.15 : 1));
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
@@ -2339,7 +2340,7 @@ class Game {
     return false;
   }
   updateEnemies(dt) {
-    const list = this.enemies, p = this.player, optics = 1 + 0.2 * (this.save.research.optica || 0);
+    const list = this.enemies, p = this.player, optics = M.opticsK(this.save.research);
     const frozen = this.godFlag('freeze');
     for (const e of list) {
       if (frozen) { if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false); continue; }
@@ -2493,6 +2494,16 @@ class Game {
       this.burst(e.pos.x, 0.8, e.pos.z, ENEMY_COLOR[e.type], 20, 3);
     }
     if (e.type === 'herald' && !e.summoned && e.hp < e.maxHp / 2) { e.summoned = true; for (let i = 0; i < 8; i++) this.spawn({ type: 'roller' }, e.pos.clone().add(new THREE.Vector3(Math.cos(i * 0.8) * 1.5, 0, Math.sin(i * 0.8) * 1.5))); this.banner('EL HERALDO LLAMA AL ENJAMBRE', ''); }
+    // The new giants: pulling everything in, and summoning the other bosses.
+    if (def.pull && (e.t13 = (e.t13 || 0) + dt) >= 6) {
+      e.t13 = 0; this.ringFx(e.pos.x, 0.5, e.pos.z, 0x7a40ff, 12, 1); this.addShake(0.4);
+      const tug = o => { const d = Math.hypot(o.x - e.pos.x, o.z - e.pos.z); if (d < 14 && d > 2) { const k = 0.35; const nx = o.x + (e.pos.x - o.x) * k, nz = o.z + (e.pos.z - o.z) * k; if (!this.solid(nx, nz)) { o.x = nx; o.z = nz; } } };
+      if (!p.dead) tug(p.pos); for (const r of this.robots) tug(r.pos);
+    }
+    if (def.summonboss && (e.t14 = (e.t14 || 0) + dt) >= 20 && this.enemies.length < M.MAX_ALIVE) {
+      e.t14 = 0; const pool = M.BOSS_ORDER.filter(b => b !== e.type && M.ENEMIES[b].from < def.from), b = pool[Math.floor(Math.random() * pool.length)];
+      if (b) { const c = this.spawn({ type: b }, e.pos.clone().add(new THREE.Vector3(2, 0, 2))); c.state = 'inside'; }
+    }
     if (def.meteorcall && !this.mission && (e.t9 = (e.t9 || 0) + dt) >= 14) {
       e.t9 = 0; const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id));
       if (free.length) this.meteorStrike(free[Math.floor(Math.random() * free.length)]);
@@ -2505,7 +2516,7 @@ class Game {
     // The Church: sermons turn a robot against you for a while; the inquisitor scrambles your controls.
     if (def.converts && (e.t11 = (e.t11 || 0) + dt) >= 9) {
       const r = this.robots.filter(o => !(o.converted > 0) && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < 6).sort((a, b) => Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z) - Math.hypot(b.pos.x - e.pos.x, b.pos.z - e.pos.z))[0];
-      if (r) { e.t11 = 0; r.converted = 6 * Math.max(0, 1 - 0.2 * (this.save.research.fe || 0)); this.ringFx(r.pos.x, 0.8, r.pos.z, 0xffe066, 1.6, 0.6); this.toast(`${this.robotLabel(r)} ha escuchado el sermón: ¡ataca tus torretas!`); }
+      if (r) { e.t11 = 0; r.converted = 6 * Math.pow(0.8, this.save.research.fe || 0); this.ringFx(r.pos.x, 0.8, r.pos.z, 0xffe066, 1.6, 0.6); this.toast(`${this.robotLabel(r)} ha escuchado el sermón: ¡ataca tus torretas!`); }
     }
     if (def.excommunicates && (e.t12 = (e.t12 || 0) + dt) >= 11 && !p.dead && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 9) {
       e.t12 = 0; p.confused = 3; this.vignette('255,230,120', 0.5); this.ringFx(p.pos.x, 1, p.pos.z, 0xffe066, 1.4, 0.5); this.whisper('INQUISIDOR: …arrodíllate ante el cristal…');
@@ -2693,7 +2704,7 @@ class Game {
     const s = this.save, def = e.def, n = s.wave + 1, scrap = M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
     if (def.frigate && e.run) { e.run.shotDown = true; this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); }
-    if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio' }[e.type]; if (id) this.unlock(id); }
+    if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio', hydra: 'hidra', starmaw: 'fauces', crystalgod: 'diosdecristal' }[e.type]; if (id) this.unlock(id); }
     if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
     if (scrap && this.floaters.length < 14) this.floatText(`+${fmt(scrap)}`, e.pos.x, 1, e.pos.z, 'scrap');
@@ -3125,7 +3136,7 @@ class Game {
     const night = this.eclipse && wave ? 0.12 : 1;
     this.hemi.intensity = lerp(1.2, 0.28, this.dark) * flicker * night; this.sun.intensity = lerp(1.9, 0.4, this.dark) * night;
     this.redLights.forEach((l, i) => { l.intensity = this.dark * (12 + Math.sin(t * 2.6 + i * 2) * 8); });
-    const optics = 1 + 0.2 * (this.save.research.optica || 0);
+    const optics = M.opticsK(this.save.research);
     this.flashlight.intensity = p.dead ? 0 : lerp(4, 80, this.dark); this.flashlight.distance = 12 * optics;
     this.flashlight.position.set(p.pos.x, 1.2, p.pos.z); this.flashlight.target.position.set(p.pos.x + Math.sin(p.yaw) * 5, 0, p.pos.z + Math.cos(p.yaw) * 5);
     // Real lights for the lamps and flares nearest the camera; the rest show their floor glow only.
