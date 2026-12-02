@@ -316,6 +316,18 @@ function lancer() {
   for (const sx of [-1, 1]) { const l = pivot(b, sx * 0.1, -0.22, 0); box(l, 0.08, 0.42, 0.08, 0, -0.18, 0, 0x1a2a40); l.userData.ph = sx > 0 ? Math.PI : 0; p.legs.push(l); }
   g.userData.parts = p; return g;
 }
+const HUMAN_TYPES = new Set(['pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor']);
+// Pirates and Church members: armoured humans (the marine model) with their own colours and kit.
+function human(armor, accent, kit, k = 1) {
+  const g = marine(armor, accent), p = g.userData.parts, top = 1.05;
+  if (kit === 'bandana') box(g, 0.34, 0.06, 0.32, 0, top, 0, accent);
+  if (kit === 'hat') { box(g, 0.5, 0.04, 0.42, 0, top + 0.02, 0, 0x1a1010); box(g, 0.3, 0.16, 0.26, 0, top + 0.1, 0, 0x1a1010); box(g, 0.32, 0.04, 0.28, 0, top + 0.06, 0, accent, accent).userData.noFlash = true; }
+  if (kit === 'saw') box(g, 0.05, 0.5, 0.5, 0.32, 0.6, 0.25, 0x9aa6b4);
+  if (kit === 'vest') for (let i = 0; i < 3; i++) box(g, 0.08, 0.12, 0.06, -0.1 + i * 0.1, 0.62, 0.17, accent, accent).userData.noFlash = true;
+  if (kit === 'halo') { const h = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 4, 18), mat(accent, accent)); h.rotation.x = Math.PI / 2; h.position.y = top + 0.15; h.userData.noFlash = true; g.add(h); }
+  if (kit === 'crest') { for (let i = -1; i <= 1; i++) box(g, 0.06, 0.24 - Math.abs(i) * 0.08, 0.06, i * 0.1, top + 0.12, 0, accent, accent).userData.noFlash = true; box(g, 0.46, 0.12, 0.28, 0, 0.78, 0, 0x3a3028); }
+  g.scale.setScalar(k); g.userData.human = true; void p; return g;
+}
 // A generic crystal beast: body, legs, eyes and spikes from a few numbers. Used by the late monsters and bosses.
 function beast({ w, h, d, y, color, dark, glow, legs = 4, spikes = 0, eyes = 2, crown = 0, arms = 0, k = 1 }) {
   const g = new THREE.Group(), b = pivot(g, 0, y * k, 0), p = { b, legs: [], arms: [] };
@@ -465,6 +477,12 @@ export function enemy(type) {
     case 'brood': return moth(0.55, 0xff7ad6);
     case 'roller': return roller();
     case 'hunter': return hunter();
+    case 'pirate': return human(0x3a2a2a, 0xff3030, 'bandana');
+    case 'raider': return human(0x4a3a30, 0xff6a3a, 'saw', 1.2);
+    case 'captain': return human(0x2a1a1a, 0xff2a2a, 'hat', 1.35);
+    case 'zealot': return human(0xe8e0d0, 0xffd040, 'vest');
+    case 'acolyte': return human(0xf0ead8, 0xffe066, 'halo');
+    case 'inquisitor': return human(0x2a2420, 0xd0a040, 'crest', 1.4);
     case 'swarmer': return beast({ w: 0.16, h: 0.1, d: 0.2, y: 1, color: 0x6a3a8a, dark: 0x3a1a4a, glow: 0xff9aff, legs: 0, spikes: 2, eyes: 1 });
     case 'brute': return beast({ w: 0.8, h: 0.7, d: 0.7, y: 0.55, color: 0x4a4a5a, dark: 0x2a2a34, glow: 0xff5a5a, legs: 2, spikes: 3, arms: 2, eyes: 2 });
     case 'spitter': return beast({ w: 0.4, h: 0.4, d: 0.5, y: 0.45, color: 0x3a5a1a, dark: 0x1a2a0a, glow: 0xd0ff40, legs: 4, spikes: 2, eyes: 3 });
@@ -507,6 +525,7 @@ export function enemy(type) {
 }
 export function animateEnemy(g, type, t, e) {
   const p = g.userData.parts;
+  if (HUMAN_TYPES.has(type)) { if (p.legL) animateMarine(g, t + e.seed * 5, true, e.attacking); return; }
   if (type === 'moth' || type === 'brood') {
     const f = Math.sin(t * 34 + e.seed * 9);
     for (const w of p.wings) w.rotation.z = w.userData.side * (0.25 + f * 0.75);

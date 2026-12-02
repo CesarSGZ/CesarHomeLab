@@ -173,6 +173,18 @@ export const ENEMIES = Object.freeze({
     text: 'Corre hacia tus torretas con una carga de cristal y revienta pegado a ellas. Tumba torretas enteras.' },
   lancer: { name: 'Lancero', hp: 110, speed: 1.7, dmg: 20, rate: 0.55, range: 8.5, radius: 0.42, scrap: 16, shard: 0.3, lancer: true, cost: 8, from: 22, weight: 1.2,
     text: 'Dispara espinas desde más lejos de lo que alcanzan tus torretas básicas. Ve a por él o sube el alcance.' },
+  pirate: { name: 'Pirata', hp: 380, speed: 2.8, dmg: 26, rate: 1.1, range: 6, radius: 0.34, human: true, faction: 'pirates', gunner: true, scrap: 40, shard: 1, cost: 0, from: 150, weight: 0,
+    text: 'Saqueadores con rifles. Entran por un boquete y disparan a todo: a ti, a tus robots y a tus torretas.' },
+  raider: { name: 'Saqueador', hp: 1100, speed: 2.3, dmg: 70, rate: 0.8, range: 1.1, radius: 0.4, human: true, faction: 'pirates', breaker: true, armor: 0.3, scrap: 70, shard: 2, cost: 0, from: 150, weight: 0,
+    text: 'Un pirata con armadura y una sierra. Desmonta torretas a golpes.' },
+  captain: { name: 'Capitán pirata', hp: 6000, speed: 1.6, dmg: 45, rate: 1.4, range: 7, radius: 0.5, human: true, faction: 'pirates', gunner: true, volley: true, armor: 0.3, scrap: 600, shard: 15, cost: 0, from: 150, weight: 0,
+    text: 'Dirige el abordaje. Dispara ráfagas en abanico y no se rinde.' },
+  zealot: { name: 'Fanático', hp: 240, speed: 4, dmg: 220, rate: 1, range: 0.8, radius: 0.34, human: true, faction: 'church', sapper: true, bloat: true, scrap: 40, shard: 1, cost: 0, from: 300, weight: 0,
+    text: 'Un creyente de la Iglesia del Cristal cargado de explosivos. Corre a por tus torretas y se inmola.' },
+  acolyte: { name: 'Acólito', hp: 650, speed: 2, dmg: 22, rate: 0.8, range: 5.5, radius: 0.36, human: true, faction: 'church', gunner: true, singer: true, converts: true, scrap: 60, shard: 2, cost: 0, from: 300, weight: 0,
+    text: 'Canta al cristal: cura a los suyos y a los Vítreos cercanos, y con su sermón convierte a tus robots unos segundos para que ataquen tus torretas. Mátalo primero.' },
+  inquisitor: { name: 'Inquisidor', hp: 9000, speed: 1.4, dmg: 160, rate: 0.6, range: 1.4, radius: 0.55, human: true, faction: 'church', breaker: true, slam: true, armor: 0.45, noslow: true, excommunicates: true, scrap: 900, shard: 25, cost: 0, from: 300, weight: 0,
+    text: 'El brazo armado de la Iglesia. Blindado, golpea el suelo y te excomulga: durante unos segundos tus controles van al revés.' },
   swarmer: { name: 'Enjambrillo', hp: 22, speed: 4.6, dmg: 9, rate: 1.6, range: 0.6, radius: 0.22, air: true, scrap: 3, hunts: 7, cost: 1, from: 40, weight: 4,
     text: 'Diminutos y rapidísimos. Llegan a cientos y se te tiran encima.' },
   brute: { name: 'Bruto', hp: 700, speed: 1.0, dmg: 55, rate: 0.6, range: 1.1, radius: 0.6, scrap: 30, shard: 1, breaker: true, armor: 0.3, cost: 14, from: 55, weight: 1.1,
@@ -253,6 +265,8 @@ export const MUTATIONS = Object.freeze([
 export const EVENTS = Object.freeze({
   allies: { from: 20, name: 'La flota', text: 'Naves aliadas aterrizan a veces y sueltan marines que luchan contigo.' },
   missions: { from: 30, name: 'Llamadas de socorro', text: 'Otras estaciones piden ayuda por radio. Ve a defenderlas a cambio de recompensas.' },
+  pirates: { from: 150, name: 'Piratas', text: 'Naves piratas se pegan al casco, abren un boquete y mandan asaltantes armados que van a por todo.' },
+  church: { from: 300, name: 'La Iglesia del Cristal', text: 'Los fieles del cristal llegan en naves: fanáticos que se inmolan contra tus torretas, acólitos que curan a los Vítreos e inquisidores blindados.' },
   meteors: { from: 30, name: 'Meteoritos', text: 'Cada pocas oleadas cae un meteorito en un pasillo y lo corta: ni tú ni tus robots podéis pasar hasta que despejes los escombros (o pongas portales). Los Vítreos sí trepan por encima.' },
   nests: { from: 150, name: 'Nidos', text: 'Al empezar la oleada brotan nidos dentro de las zonas amplias.' },
   frost: { from: 200, name: 'La Escarcha', text: 'El cristal crece dentro de la estación y cambia los caminos.' },
@@ -364,6 +378,9 @@ export const RESEARCH = Object.freeze({
   guardian: { name: 'Robot guardián', lab: 7, base: 150, max: 1, wave: 250, text: 'El taller puede fabricar guardianes.' },
   nanoreparacion: { name: 'Nanorreparación', lab: 4, base: 14, max: 1, wave: 45, text: 'Desbloquea la torre de reparación: cura en área a torretas, robots y compuertas.' },
   balizas: { name: 'Balizas tácticas', lab: 5, base: 22, max: 1, wave: 70, text: 'Desbloquea la baliza táctica: más cadencia y alcance para lo que tiene cerca.' },
+  antiabordaje: { name: 'Protocolo antiabordaje', lab: 6, base: 40, max: 10, wave: 150, text: '+25 % de daño contra piratas y miembros de la Iglesia por nivel.' },
+  fe: { name: 'Firmware sin fe', lab: 7, base: 80, max: 5, wave: 300, text: 'Tus robots resisten los sermones de la Iglesia: cada nivel acorta un 20 % lo que dura una conversión.' },
+  mamparos: { name: 'Mamparos', lab: 6, base: 60, max: 5, wave: 150, text: 'Cada nivel deja entrar un asaltante menos por cada nave de abordaje (nunca menos de 2).' },
   portales: { name: 'Portales', lab: 3, base: 6, max: 1, wave: 30, text: 'Desbloquea los portales: cruzan la estación aunque un meteorito corte un pasillo.' },
   vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
@@ -822,10 +839,27 @@ export function rubbleTiles(id) {
   else { const z = Math.round((a.z0 + a.z1) / 2); for (let x = a.x0; x <= a.x1; x++) out.push([x, z]); }
   return out;
 }
+// ---------- Boardings ----------
+// Pirates (from 150) and the Church of the Crystal (from 300) dock against the hull, blow a hole and send a squad in.
+export function boardingsFor(n, save = null) {
+  const out = [], walls = Math.min(3, (save?.research?.mamparos || 0)), grow = Math.floor(n / 150);
+  if (n >= 150 && n % 10 === 3) for (let i = 0; i < 1 + Math.floor((n - 150) / 250); i++) out.push({ faction: 'pirates', squad: [...Array(Math.max(2, 4 + grow - walls)).fill('pirate'), 'raider', ...(n % 40 === 3 && i === 0 ? ['captain'] : [])] });
+  if (n >= 300 && n % 15 === 8) for (let i = 0; i < 1 + Math.floor((n - 300) / 300); i++) out.push({ faction: 'church', squad: [...Array(Math.max(2, 3 + grow - walls)).fill('zealot'), 'acolyte', 'acolyte', ...(n % 45 === 8 && i === 0 ? ['inquisitor'] : [])] });
+  return out;
+}
+// ---------- Adaptation ----------
+// From wave 30, if one kind of defence did more than 70 % of the damage in a wave, the next wave resists it (−40 %).
+export const ADAPT_WAVE = 30, ADAPT_SHARE = 0.7, ADAPT_K = 0.6;
+export function adaptation(n, turretDmg, robotDmg) {
+  const total = turretDmg + robotDmg; if (n < ADAPT_WAVE || total <= 0) return null;
+  if (turretDmg / total > ADAPT_SHARE) return { wave: n + 1, turret: ADAPT_K };
+  if (robotDmg / total > ADAPT_SHARE) return { wave: n + 1, robot: ADAPT_K };
+  return null;
+}
 export const meteorsFor = n => (n >= 30 && n % 5 === 0 ? 1 + Math.floor((n - 30) / 150) : 0);
 export const rubbleCost = save => Math.ceil(90 * lootScale(save.wave + 1));
 export function waveEvents(n) {
-  return { meteors: meteorsFor(n), nests: n >= 150 ? Math.min(8, 1 + Math.floor((n - 150) / 120)) : 0, storms: n >= 250, eclipse: n >= 400 && n % 4 === 0, rifts: n >= 500, allies: n >= 20 && n % 10 === 0, corruption: corruption(n) };
+  return { boardings: boardingsFor(n).length, meteors: meteorsFor(n), nests: n >= 150 ? Math.min(8, 1 + Math.floor((n - 150) / 120)) : 0, storms: n >= 250, eclipse: n >= 400 && n % 4 === 0, rifts: n >= 500, allies: n >= 20 && n % 10 === 0, corruption: corruption(n) };
 }
 export function waveBreaches(n, save) {
   const open = activeHatches({ ...save, wave: n - 1 }).slice().sort((a, b) => a.id.localeCompare(b.id));
@@ -908,6 +942,7 @@ export function normaliseSave(input) {
   const tries = input.tries && typeof input.tries === 'object' ? input.tries : null;
   if (tries && int(tries.wave, 1, 1e9, 0) === save.wave + 1) save.tries = { wave: save.wave + 1, count: int(tries.count, 0, MAX_TRIES, 0) };
   if (input.lost === true) save.lost = true;
+  const ad = input.adapt; if (ad && typeof ad === 'object' && int(ad.wave, 0, 1e9, -1) === save.wave + 1) { const k = v => Math.max(0.1, Math.min(1, Number(v) || 1)); save.adapt = { wave: save.wave + 1, ...(ad.turret ? { turret: k(ad.turret) } : {}), ...(ad.robot ? { robot: k(ad.robot) } : {}) }; }
   save.scrap = num(input.scrap, 0, BIG); save.shards = num(input.shards, 0, BIG); save.favor = num(input.favor, 0, 1e9, save.favor);
   save.radio = { done: int(input.radio?.done, 0, 1e9), last: int(input.radio?.last, 0, 1e7) };
   save.core = frac(input.core); save.reactor = int(input.reactor, 1, REACTOR_MAX, 1);
