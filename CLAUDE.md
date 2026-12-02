@@ -103,11 +103,26 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
   propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
-- **Equilibrio — regla de trabajo (lo pidió César):** cada cambio de DERIVA (contenido, números, eventos) se pasa por el
-  simulador y se reajusta para que la dificultad se sienta siempre igual. Antes de fusionar, mira en qué oleada va cada jugador
-  (`npx wrangler d1 execute cesar-mission-control --remote --command "SELECT username, wave FROM deriva_saves"`, solo lectura) y
-  compara su margen en esa oleada antes y después (comparar `main` en un worktree con la rama): nada de cambios bruscos en
-  partidas en curso. Que el óptimo llegue lejísimos es normal: casi nadie juega perfecto.
+- **Equilibrio — regla de trabajo (lo pidió César): en CADA cambio de DERIVA, antes de fusionar:**
+  1. `node tools/deriva-sim/balance.mjs --players <copia de deriva_saves>` (≈ 5 min): óptimo, escalera, legado, cada pieza (marca
+     ROTO si sola rinde ≥ 70 % de la mezcla, INÚTIL si nadie la usa y quitarla no cuesta), estrategias de una sola cosa y jugadores
+     reales. Informe en `Escritorio/Claude/Datos/deriva/equilibrio-*.md`. La copia de las partidas:
+     `npx wrangler d1 execute cesar-mission-control --remote --json --command "SELECT username, wave, updated_at, state_json FROM deriva_saves" > Datos/deriva/saves-AAAAMMDD.json` (solo lectura).
+  2. Si el cambio toca números del combate, recalibra contra el **motor real**: `tools/deriva-sim/engine-bench.js` (en el navegador,
+     página `Temporal/deriva-dev/index.html`): con el presupuesto e investigación de un perfil (`snap` del simulador) busca el
+     presupuesto mínimo con el que cada defensa aguanta una oleada y compáralo con el margen del simulador en ese mismo presupuesto
+     (debe salir ≈ 0,6, el umbral). Los `k`/`vs` de `TURRETS` y `EXPOSURE`/`REPAIR_EFF` salen de ahí.
+  3. **Partidas en curso:** `tools/deriva-sim/replay.js` en `Temporal/deriva-dev/play.html?save=NOMBRE&base=main|rama` (con un worktree
+     de `main` en `Temporal/deriva-main`) juega la siguiente oleada real de cada jugador con la versión publicada y con la nueva. Si la
+     nueva le rompe la partida, la regla nueva entra poco a poco en las partidas existentes (`gunGrace`, `graceK`: 30 oleadas).
+  4. Reajusta la curva (`HP_STEPS`) si hace falta y repasa escalera y legado. Que el óptimo llegue lejísimos es normal.
+- **Calibración con el motor (diciembre de 2026):** el simulador acierta en las oleadas 40–120 dentro de ×2 por tipo; lanzallamas,
+  arco y raíl rendían más de lo que creía, el láser menos contra enjambres, y los robots solos pierden el reactor por los que corren
+  hacia él (fuga, `leak`). Hallazgos que se arreglaron en el juego: las **torretas integradas** de módulos y reactor hacían el 99,9 %
+  del daño desde la ~100 (ahora medio nivel de pulso por nivel de módulo); los **mecánicos** curaban una cantidad fija enorme
+  (ahora un % de la vida, `mechanicRate`, tope `MECH_CAP` 5 %/s por objetivo compartido con las torres de reparación); compuertas
+  ×1,6 por nivel; hangar de drones (ve invisibles), singularidad, escudo, torre de reparación, mortero, enjambre y bastión
+  retocados porque nadie los usaba.
 - **Simulador** `tools/deriva-sim/sim.mjs` (v3): cada oleada (`waveInfo`) trae vida por clase (enjambre, normal, pesada),
   reflectantes (solo caen ante robots y rifle), antirrobot (ante torretas y rifle), invisibles (focos), espejos, rompetorretas,
   apagadores y presión de daño. El jugador tiene todas las torretas, robots con especialidad, apoyo, rifle, misiones,
@@ -161,10 +176,17 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Saltos de amenaza**: cada 25 oleadas desde la 50 (`THREAT_STEP`, `isThreatJump`) la vida enemiga sube de golpe (antes de la
   100 ×1,3 sobre una base ×1,1; después ×1,35 sobre ×1,25) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana.
 
-- **Legado**: Veterano da **veteranía en oleadas** (`veteranWaves`, `effWave`): los Vítreos (vida, daño, destrozos, jefes) y el
-  botín son los de N oleadas antes (24·ln(1 + nivel/4): 30 al nivel 10, 50 al 30, sin techo); vale unas N oleadas para cualquier
-  perfil. Los saltos de amenaza y la tarjeta usan la oleada efectiva. Casco y Chatarrero con rendimientos decrecientes (`legacyK`).
-  Recuerdos `memoryFor` = 1 + n/5 + n²/4000. Ímpetu del récord: botín como mucho ×1,3.
+- **Legado automático** (lo pidió César, nada que comprar): todo sale del récord de partidas anteriores (`save.legacy`, se fija al
+  empezar de nuevo): `legacyPerks(récord)` → veteranía (récord/10 niveles: 30 oleadas con récord 100, 87 con 1500), casco y
+  chatarrero (récord/20), herencia y archivista (récord/10), contactos, escolta (20) y arsenal (30). Lo comprado antes con recuerdos se
+  conserva (`mergePerks`, gana lo mayor). Al volver a empezar, el ímpetu del récord y empezar más adelante te suben rápido.
+- **Fragatas:** el precio va por la economía de la oleada del rival (`cargoCost(id, lvl, oleadaDelRival)`), así que quien va más
+  adelante manda cosas mucho más tochas; efectos ×1,45/×1,3/×1,35 por nivel. Una por oleada (`RAID_PER_WAVE`) y solo en el primer
+  intento (`frigateArrives`). Si el rival pierde: 1,5× y le roba hasta el 20 % de su chatarra (máx. 3× el precio) y el 15 % de sus
+  esquirlas (`raidLoot`, también de la copia para repetir). Si la derriba, se queda con lo que costó.
+- **Misiones = minijuegos** (`missionPlan`, `missionPay`): Vega y Orfeo «Guarnición» (defensa ya montada, presupuesto de la estación,
+  paga 60–130 % según el reactor), Kepler y Halcón «Aguantar» (60–120 s sin parar, paga por segundos, +30 % al final). Tu chatarra no
+  se toca y lo que construyas allí se queda allí; la radio enseña cuánto se gana y de qué depende.
 - **Mezclar es obligatorio**: los Vítreos **aprenden** (`learnK`, `learnUpdate`, `learnResist`, `save.learn`): desde la 60 (a fondo
   en la 150) recuerdan con una media móvil qué tipos de torreta y robot les hicieron más daño y resisten lo que pasa del 25 % (un
   solo tipo acaba en ~30 %; cambiar de arma cada oleada no cuela). La tarjeta lo enseña. **Oleadas temáticas** (`THEMES`,
