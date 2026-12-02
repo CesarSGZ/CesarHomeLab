@@ -172,7 +172,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   empezar y nulo entre el 80 y el 95 % del récord. Una partida nueva puede empezar más adelante (`startWaves`, hasta el 70 % del
   récord) con la chatarra y esquirlas de lo saltado (`startKit`, sin recuerdos).
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). El servidor lo dice en `GET /save` (`god: true`);
-  usarlo marca `stats.god` y la partida sale con ⚡ en el ranking. **Ranking**: `GET /control/api/deriva/ranking` (solo números de juego).
+  nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Todo es reversible: la primera vez que se toca algo se
+  guarda la «realidad» (`keepReality`, en el navegador) y «Volver a la realidad» (`backToReality`) la restaura y apaga los interruptores.
+  **Ranking**: `GET /control/api/deriva/ranking` (solo números de juego).
 - Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.

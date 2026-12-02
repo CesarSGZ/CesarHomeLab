@@ -72,7 +72,7 @@ test('early waves pay double so everything can be tried; upgrades are exponentia
 
 test('turrets cost power; selling gives back everything that is not broken; lamps and mines take no tile', () => {
   const save = M.newSave();
-  assert.equal(M.powerCap(save), 8);
+  assert.equal(M.powerCap(save), 10); assert.equal(M.powerCap({ ...save, reactor: 3 }), 20);
   save.structures = [{ type: 'pulse', x: -15, z: 0, lvl: 1, hp: 1 }, { type: 'mortar', x: -15, z: 2, lvl: 1, hp: 1 }];
   save.robots = [{ type: 'soldier' }];
   assert.equal(M.powerUsed(save), 1 + 3 + 1);
@@ -322,7 +322,8 @@ test('god mode is only offered to CesarVapor; everyone sees the ranking', async 
   const rank = (user) => ranking({ env, data: { session: user ? { user, csrfToken: 'csrf' } : null }, request: new Request('https://example.test/control/api/deriva/ranking') });
   assert.equal((await rank(null)).status, 401);
   const r = await (await rank(santi)).json();
-  assert.deepEqual(r.players.map(p => [p.name, p.best, p.you, p.god]), [['Supersanti86', 55, true, false], ['CesarVapor', 12, false, true]]);
+  assert.deepEqual(r.players.map(p => [p.name, p.best, p.you]), [['Supersanti86', 55, true], ['CesarVapor', 12, false]]);
+  assert.ok(r.players.every(p => !('god' in p)), 'nobody can tell who uses god mode');
   assert.ok(!('state_json' in r.players[0]) && !('research' in r.players[0]), 'only game numbers leave the server');
 });
 
