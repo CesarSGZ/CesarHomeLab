@@ -99,8 +99,8 @@ export const OXYGEN_SECS = 25, SUFFOCATE = 0.04;
 export const squadEvery = save => Math.max(25, 40 - (save?.modules?.radio || 0));
 // Favours count: every rescue mission you complete makes the fleet send bigger, stronger squads.
 export const fleetThanks = save => Math.min(50, save?.stats?.missions || 0);
-export const squadSize = save => 4 + Math.min(4, Math.floor(fleetThanks(save) / 10)) + Math.floor((save?.modules?.radio || 0) / 2) + Math.floor(facL(save, 'escuadrones') / 2);
-export const squadK = save => 2.2 * (1 + 0.04 * fleetThanks(save)) * Math.pow(1.15, facL(save, 'escuadrones')) * Math.pow(1.06, Math.max(0, (save?.modules?.radio || 0) - 1));
+export const squadSize = save => 4 + Math.min(4, Math.floor(fleetThanks(save) / 10)) + Math.min(4, Math.floor((save?.modules?.radio || 0) / 2)) + Math.min(6, Math.floor(facL(save, 'escuadrones') / 3));
+export const squadK = save => 2.2 * (1 + 0.04 * fleetThanks(save)) * (1 + 0.25 * Math.pow(facL(save, 'escuadrones'), 0.6)) * Math.pow(1.06, Math.min(20, Math.max(0, (save?.modules?.radio || 0) - 1)));
 // Docking the tower costs what three waves of your income are worth (it was a flat 150 000: nothing at wave 100+).
 export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'radio' ? Math.max(MODULES.radio.cost, Math.round(3 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : MODULES[id].cost);
 
@@ -491,7 +491,7 @@ export const RESEARCH = Object.freeze({
   hidroponia: { name: 'Hidroponía', lab: 9, base: 400, max: INF, wave: 110, text: 'Jardín de cristal en el invernadero: muchas esquirlas al acabar cada oleada (más por nivel). Trae el purificador de oxígeno: si lo rompen, os ahogáis.' },
   mineria: { name: 'Minería de asteroides', lab: 10, base: 500, max: INF, wave: 130, text: 'Láser minero en el muelle: chatarra extra al acabar cada oleada (más por nivel).' },
   prensa: { name: 'Prensa de desguace', lab: 11, base: 600, max: INF, wave: 150, text: 'En el desguace: recupera en chatarra parte de lo que te destruyan (20 % y +5 % por nivel, hasta un 70 %).' },
-  escuadrones: { name: 'Escuadrones de la flota', lab: 8, base: 300, max: INF, wave: 100, text: 'Con la torre de comunicaciones: escuadrones más grandes y más duros (+1 marine cada 2 niveles, +15 % por nivel).' },
+  escuadrones: { name: 'Escuadrones de la flota', lab: 8, base: 300, max: INF, wave: 100, text: 'Con la torre de comunicaciones: escuadrones más grandes y más duros (+1 marine cada 3 niveles, hasta +6; más daño y vida con cada nivel, cada vez menos).' },
   autorreparacion: { name: 'Autorreparación', lab: 3, base: 8, max: INF, wave: 30, text: 'Los robots se curan solos durante la oleada: cada nivel algo más, acercándose a un 4 % de su vida por segundo.' },
   reconstruccion: { name: 'Reconstrucción', lab: 4, base: 12, max: INF, wave: 30, text: 'Al acabar cada oleada el taller levanta solo a los robots caídos (mismo nivel y nombre) pagando una parte: 60 % con el nivel 1 y un 15 % menos con cada nivel. También vuelve a dejarte pagar sus reparaciones, más baratas.' },
   hangarrobots: { name: 'Hangar de robots', lab: 3, base: 10, max: INF, wave: 30, text: '+2 robots a la vez por nivel (además de los que da el taller).' },
@@ -894,6 +894,16 @@ export function robotStats(type, research = {}, save = null, lvl = 1, spec = nul
     rate: (r.rate || 0) * (1 + 0.04 * L) * (1 + 0.06 * (research.actuadores || 0)) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
+// The whole life of a wave (what bench and simulator call `life`).
+export const waveLife = (schedule, n) => schedule.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * hpScale(n) * (e.elite ? 2.5 : 1) * (ENEMIES[e.type]?.boss ? bossHpK(n, e.type) : 1), 0);
+// A squad marine is measured against the wave, not against a fixed curve: a whole squad chews a share of the wave's life every
+// 90 s (squadShare: 10 % at first, towards SQUAD_SHARE with Escuadrones and favours), so the tower stays useful at any wave and never wins on its own.
+export const SQUAD_SHARE = 0.3;
+export const squadShare = save => { const rel = squadK(save) / 2.2; return (SQUAD_SHARE * rel) / (rel + 2); };
+export function squadMarine(save, n, life) {
+  const st = allyStats(save, n), k = squadK(save), rel = k / 2.2;
+  return { dmg: Math.max(st.dmg * k, (squadShare(save) * life) / 90 / (squadSize(save) * st.rate)), hp: Math.max(st.hp * k, 500 * dmgScale(n) * rel) };
+}
 export function allyStats(save, wave) {
   const k = Math.pow(MULT.aliados, save.research.aliados || 0) * Math.pow(1.06, wave);
   const rk = relicK(save, 'ally'), mo = momentum(save);
@@ -942,7 +952,7 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Growth of creature life per wave, by stretches of 100 waves. Fitted with tools/deriva-sim/sim.mjs so that every kind of player
 // sees its margin shrink at the same steady pace (no flat stretches where a small boost skips hundreds of waves).
-const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0917], [100, 1.1109], [150, 1.094], [200, 1.1206], [250, 1.0817], [300, 1.102], [350, 1.0906], [400, 1.0979], [450, 1.0926], [500, 1.1432], [550, 1.0907], [600, 1.0969], [650, 1.1046], [700, 1.0959], [750, 1.0979], [800, 1.0954], [850, 1.0948], [900, 1.1036], [950, 1.0965], [1000, 1.1491], [1050, 1.1344], [1100, 1.0998], [1150, 1.1002], [1200, 1.0987], [1250, 1.1026], [1300, 1.1009], [1350, 1.1005], [1400, 1.1028], [1450, 1.1028], [1500, 1.1071], [1550, 1.091], [1600, 1.1079], [1650, 1.0881], [1700, 1.1023], [1750, 1.105], [1800, 1.1011], [1850, 1.1016], [1900, 1.102], [1950, 1.0896], [2000, 1.1168], [2100, 1.0891]];
+const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0917], [100, 1.1109], [150, 1.094], [200, 1.1206], [250, 1.0817], [300, 1.102], [350, 1.0906], [400, 1.0979], [450, 1.0895], [500, 1.1415], [550, 1.0957], [600, 1.0969], [650, 1.1046], [700, 1.0959], [750, 1.0979], [800, 1.0954], [850, 1.0948], [900, 1.1036], [950, 1.0965], [1000, 1.1491], [1050, 1.1344], [1100, 1.0998], [1150, 1.1002], [1200, 1.0987], [1250, 1.1026], [1300, 1.1009], [1350, 1.1005], [1400, 1.1028], [1450, 1.1028], [1500, 1.1071], [1550, 1.091], [1600, 1.1079], [1650, 1.0881], [1700, 1.1023], [1750, 1.105], [1800, 1.1011], [1850, 1.1016], [1900, 1.102], [1950, 1.0896], [2000, 1.1168], [2100, 1.0891]];
 // Threat jumps: every 25 waves from wave 50 the Vítreos jump up at once. Between jumps the curve is flatter, so what you
 // feel is a wall every 25 waves that you have to prepare for.
 export const THREAT_STEP = 25;

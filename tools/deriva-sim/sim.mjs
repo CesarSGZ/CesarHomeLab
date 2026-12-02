@@ -170,7 +170,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   const adapt = save.adapt?.wave === n ? save.adapt : null;
   const tK = beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
   // Fleet squads from the comms tower (M.squadSize/squadK): marines that land every ~30 s and fight until they fall (≈ half the wave).
-  const ally = save.modules.radio ? M.allyStats(save, n) : null, squad = ally ? ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save) * 0.5 * (0.5 + 0.5 * p.place) : 0;
+  const ally = save.modules.radio && !process.env.NOSQUAD ? M.allyStats(save, n) : null, squad = ally ? Math.max(ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save), (M.squadShare(save) * w.hp) / 90) * 0.5 * (0.5 + 0.5 * p.place) : 0;
   const pdps = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
   // Everything shoots at everything: the fight lasts until the class you are worst at is dead (harmonic mean over the
   // life split). A defence of only lasers chews bosses and lets the swarms through; you need a mix.
@@ -248,8 +248,8 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
     const killK = M.lootScale(ne) * (1 + 0.1 * (research.reciclaje || 0)) * M.legacyK('chatarrero', perks.chatarrero) * M.relicK(save, 'scrap') * mo.loot;
     let income = (M.waveReward(n, save).scrap + w.scrap * killK * (M.waveTheme(n)?.id === 'chatarra' ? 2 : 1)) * p.eff, shardIn = (M.waveReward(n, save).shards + w.shards) * p.eff;
     // Facilities: the hydroponic garden (shards) and the mining laser (scrap), once researched.
-    if (M.facilityOn(save, 'minero')) income += M.miningScrap(n, save) * p.eff;
-    if (M.facilityOn(save, 'oxigeno')) shardIn += M.gardenShards(n, save) * p.eff;
+    if (!process.env.NOFAC && M.facilityOn(save, 'minero')) income += M.miningScrap(n, save) * p.eff;
+    if (!process.env.NOFAC && M.facilityOn(save, 'oxigeno')) shardIn += M.gardenShards(n, save) * p.eff;
     if (p.missions && M.missionFor(n)) { (save.stats ||= {}).missions = (save.stats.missions || 0) + p.missions; const r = M.missionReward(n, save); income += r.scrap * p.missions; shardIn += r.shards * p.missions; memory += Math.round(r.memory * p.missions); }
     shardIn *= p.shardUse;
     pool += income * (1 - p.split.reactor - p.split.modules); reactor += income * p.split.reactor; modules += income * p.split.modules; shards += shardIn;
@@ -261,7 +261,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
     }
     // Research: whatever pays most for its price (unlocks first, they are cheap); the clueless player only buys damage.
     if (p.research !== 'none') {
-      const lines = p.research === 'all' ? [...ALL, ...UNLOCKS] : ['balistica'];
+      const lines = (p.research === 'all' ? [...ALL, ...UNLOCKS] : ['balistica']).filter(id => !process.env.NORES || !['escuadrones', 'hidroponia', 'mineria', 'prensa'].includes(id));
       for (;;) {
         let pick = null, value = 0;
         for (const id of lines) {
