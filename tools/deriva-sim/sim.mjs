@@ -22,7 +22,7 @@ const TURRETS = {
   flame: { r: 'lanzallamas', vs: [2.6, 1.3, 0.45], k: 0.53 },          // k values calibrated against the real engine (engine-bench.js)
   arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 2.0 },
   cryo: { r: 'crio', vs: [1, 1, 1], k: 1, slow: true },
-  mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.43 },
+  mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.22 },
   laser: { r: 'laser', vs: [0.04, 0.25, 3.5], k: 1.5 },
   rail: { r: 'riel', vs: [1.5, 1.6, 1.5], k: 1.2 },
   carrier: { r: 'hangar', vs: [1.2, 1, 0.8], k: 3, sees: true },
