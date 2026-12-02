@@ -340,3 +340,17 @@
 .dv-rcard .act .cost{font-size:13px}
 .foe-parasite i{background:#b0ff40}.foe-disruptor i{background:#7a40ff}.foe-devourer i{background:#ff2060}.foe-mirror i{background:#e8f1ff}.foe-shredder i{background:#ff7a2a}.foe-tyrant i{background:#d0a040}.foe-architect i{background:#9fe8ff}.foe-void i{background:#7a40ff}
 .foe-swarmer i{background:#ff9aff}.foe-brute i{background:#ff5a5a}.foe-spitter i{background:#d0ff40}.foe-shade i{background:#ff3b3b}.foe-bomber i{background:#ffe066}.foe-warden i{background:#6dff9c}.foe-colossling i{background:#b07aff}.foe-phantom i{background:#9fe8ff}
+
+/* Lab cards, tidy: name and tag on one line, the effect below, the button centred */
+.dv-labgrid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.dv-rcard{align-items:center;min-height:74px}
+.dv-rcard .top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.dv-rcard .top b{white-space:nowrap}
+.dv-rcard .pill{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dv-rcard .val{white-space:nowrap;font:700 15px var(--dv-head);color:#fff}
+.dv-rcard .act{align-self:center}
+.dv-rcard .act .dv-btn{min-width:64px;white-space:nowrap}
+.dv-rcard .lv span{white-space:nowrap}
+.dv-panel .dv-tabs.wrap .dv-zone{font-size:11px;padding:4px 7px}
+.ic-medbay{background:linear-gradient(#6dff9c 0 0) 9px 3px/4px 14px no-repeat,linear-gradient(#6dff9c 0 0) 4px 8px/14px 4px no-repeat,linear-gradient(#3a5a48 0 0) 3px 18px/16px 4px no-repeat}
+.ic-beacon{background:radial-gradient(circle at 11px 5px,#f2c14e 0 3px,transparent 4px),linear-gradient(#5d6b80 0 0) 10px 7px/2px 12px no-repeat,linear-gradient(#34302a 0 0) 3px 18px/16px 4px no-repeat}

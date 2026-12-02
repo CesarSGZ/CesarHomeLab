@@ -149,6 +149,8 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Dificultad actual**: rampa ×3 de vida hasta la 45 más saltos de amenaza; sin legado un buen jugador se atasca hacia la 55
   y la 100 es casi imposible. Con legado (Veterano ×1,10, Casco ×1,08, Chatarrero ×1,05; recuerdos ×1,04 por oleada) cada
   partida llega más lejos. El test «balance» lo comprueba.
+- **Torres de apoyo**: Torre de reparación (`medbay`, oleada 45: cura en área un 3 %/s, hasta 12 %) y Baliza táctica (`beacon`,
+  oleada 70: +20 % de cadencia y alcance a torretas y robots cercanos, hasta +60 %). Se aplican en `updateSupport` y `boostMap`.
 - **Meteoritos y portales**: desde la 30, cada 5 oleadas cae un meteorito en un pasillo (`CORRIDORS`, `meteorsFor`): escombros
   (`save.rubble`) que bloquean al jugador, robots y marines pero no a los Vítreos, hasta despejarlos (`rubbleCost`). Los portales
   (`portal`, por parejas en orden de construcción) los usan el jugador, los robots y los marines (BFS con aristas de portal).

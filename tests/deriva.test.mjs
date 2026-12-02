@@ -410,3 +410,12 @@ test('robots: a low cap (the strongest stay, the rest come back as scrap) and no
   const early = M.robotStats('soldier', {}, { ...s, wave: 0 }, 5), late = M.robotStats('soldier', {}, { ...s, wave: 300 }, 5);
   assert.equal(late.dmg, early.dmg); assert.equal(late.hp, early.hp);
 });
+
+test('support towers: repair in an area and a tactical beacon, unlocked along the way', () => {
+  assert.equal(M.RESEARCH.nanoreparacion.wave, 45); assert.equal(M.RESEARCH.balizas.wave, 70);
+  const m1 = M.structureStats('medbay', 1), m20 = M.structureStats('medbay', 20);
+  assert.ok(m1.heal === 0.03 && m20.heal > m1.heal && m20.heal <= 0.12, 'healing grows with levels, with a ceiling');
+  const b1 = M.structureStats('beacon', 1), b50 = M.structureStats('beacon', 50);
+  assert.ok(b1.rateBoost === 0.2 && b50.rateBoost <= 0.6 && b50.rangeBoost <= 2, 'the beacon helps, never doubles everything');
+  assert.equal(M.structureStats('pulse', 5).heal, 0);
+});
