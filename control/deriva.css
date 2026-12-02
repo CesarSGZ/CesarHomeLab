@@ -415,3 +415,27 @@
 .dv-upsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:4px}
 .dv-upsteps:empty{display:none}
 .foe-stormcaller i{background:#9fe8ff}.foe-leech i{background:#ff2060}.foe-carapace i{background:#9aa6b4}.foe-swarmqueen i{background:#ff9aff}.foe-voidling i{background:#7a40ff}.foe-siren i{background:#d070ff}.foe-ram i{background:#ff7a2a}.foe-necro i{background:#6dff9c}.foe-prism i{background:#e8f1ff}.foe-abyssal i{background:#3a6aff}.foe-hydrahead i,.foe-hydra i{background:#6dffb0}.foe-starmaw i{background:#7a40ff}.foe-crystalgod i{background:#fff}
+
+/* Off-screen pings: a hatch falling or a turret destroyed shows here instead of yanking the camera. Click to look. */
+.dv-pings{position:absolute;inset:0;pointer-events:none;z-index:6}
+.dv-ping{position:absolute;left:0;top:0;margin:-14px 0 0 -14px;width:28px;height:28px;border:0;padding:0;background:none;pointer-events:auto;cursor:pointer;color:var(--c,#ffb060)}
+.dv-ping i{position:absolute;inset:4px;border:2px solid var(--c,#ffb060);border-radius:50%;box-shadow:0 0 12px var(--c,#ffb060);animation:dvPing 1s ease-out infinite}
+.dv-ping.edge i{border-radius:3px;transform:rotate(var(--a,0rad));clip-path:polygon(0 0,100% 50%,0 100%,25% 50%);background:var(--c,#ffb060);border:0}
+.dv-ping span{position:absolute;left:30px;top:4px;white-space:nowrap;font:700 11px var(--dv-font);color:var(--c,#ffb060);text-shadow:0 1px 2px #000;background:rgba(5,8,14,.7);padding:2px 6px;border-radius:4px}
+.dv-ping.edge span{display:none}
+@keyframes dvPing{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:.2}}
+
+/* Mando → Análisis */
+.dv-analysis{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
+@media (max-width:760px){.dv-analysis{grid-template-columns:1fr}}
+.dv-tmap{width:100%;max-height:340px;background:#070b14;border:2px solid #000;border-radius:6px}
+.dv-tmap .lbl{font:700 1.15px var(--dv-font);fill:rgba(220,235,255,.85);paint-order:stroke;stroke:#000;stroke-width:.25px}
+.dv-tmap .pt{cursor:pointer}.dv-tmap .pt:hover>*{stroke:#fff;stroke-width:.2}
+.dv-advice{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 8px;margin:0 0 6px;border-left:3px solid #6dff9c;background:rgba(109,255,156,.07);border-radius:4px}
+.dv-advice.bad{border-color:#ff5a5a;background:rgba(255,90,90,.08)}.dv-advice.warn{border-color:#f2c14e;background:rgba(242,193,78,.08)}
+.dv-advice p{margin:0;font-size:12px;line-height:1.35}
+.dv-vrow{display:grid;grid-template-columns:minmax(90px,1.2fr) 3fr 64px;gap:8px;align-items:center;margin:3px 0;font-size:12px}
+.dv-vrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-vrow .bars{display:grid;gap:2px}.dv-vrow .bars i{display:block;height:7px;border-radius:2px;min-width:2px}
+.dv-vrow .bars i.cost{background:#5a6478}.dv-vrow .bars i.cost.hurt{background:#ff5a5a}
+.dv-vrow span{text-align:right;font-weight:700}.dv-vrow em.bad{color:#ff5a5a;font-style:normal}
