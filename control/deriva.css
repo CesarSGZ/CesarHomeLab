@@ -412,3 +412,5 @@
 .dv-reality{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px;margin:6px 0 10px;background:#0b1120;border:2px solid #2a3550}
 .dv-reality.on{border-color:var(--dv-amber)}
 .dv-reality div{display:grid;gap:2px;grid-row:span 2}.dv-reality small{font-size:11px;color:var(--dv-dim)}
+.dv-upsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:4px}
+.dv-upsteps:empty{display:none}
