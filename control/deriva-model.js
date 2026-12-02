@@ -7,6 +7,8 @@ export const GRID = 50; // the map goes from -GRID to +GRID on both axes
 export const START = Object.freeze({ scrap: 500, shards: 4 });
 export const CORE_HP = 900;
 export const MACHINE_HP = 400;
+// Module machines and area facilities grow tougher with the wave (they used to fall to a single late hit): ~30 average hits.
+export const machineHp = n => Math.round(Math.max(MACHINE_HP, 30 * 25 * (typeof dmgScale === 'function' ? dmgScale(n) : 1)));
 export const MAX_ALIVE = 320;
 
 // ---------- Eras: what the station and the creatures become as waves go by ----------
@@ -76,8 +78,32 @@ export const MODULES = Object.freeze({
   taller: { name: 'Taller', areas: ['ncor', 'taller', 'scrapyard'], machine: [0, -14], cost: 300, unlock: 1, text: 'Fabrica robots (2 más por nivel). Trae el Desguace, una zona amplia con sus propias compuertas.' },
   lab: { name: 'Laboratorio', areas: ['scor', 'lab', 'garden'], machine: [0, 14], cost: 350, unlock: 2, text: 'Investiga con esquirlas; cada nivel sube el tope. Trae el Invernadero, con sus propias compuertas.' },
   refineria: { name: 'Refinería', areas: ['ecor', 'refineria', 'dock'], machine: [14, 0], cost: 450, unlock: 4, text: 'Más chatarra al acabar cada oleada. Trae el Muelle minero, con sus propias compuertas.' },
-  radio: { name: 'Torre de comunicaciones', areas: ['rdcor', 'radio', 'pad'], machine: [-17, -18], cost: 150000, unlock: 100, text: 'Más favor por oleada, llamadas más baratas y una plataforma donde aterriza la flota. Su zona amplia trae compuertas propias.' },
+  radio: { name: 'Torre de comunicaciones', areas: ['rdcor', 'radio', 'pad'], machine: [-17, -18], cost: 150000, unlock: 100, text: 'Abre la pista de la flota: durante las oleadas aterrizan escuadrones de marines fuertes cada poco (más grandes y duros con niveles, con Escuadrones y con cada misión de socorro que cumplas). También más favor por oleada y llamadas más baratas. Su zona amplia trae compuertas propias.' },
 });
+// Facilities in the wide area of each module: researched in the lab, much later, and stronger with each level of research.
+export const FACILITIES = Object.freeze({
+  oxigeno: { name: 'Jardín hidropónico', module: 'lab', area: 'garden', at: [0, 28], research: 'hidroponia', text: 'Plantas de cristal: esquirlas al acabar cada oleada. Con el purificador de oxígeno: si lo rompen, el aire dura 25 s y luego tú y los marines os ahogáis hasta repararlo (caro, y no con Vítreos cerca).' },
+  minero: { name: 'Láser minero', module: 'refineria', area: 'dock', at: [31, 0], research: 'mineria', text: 'Mina los asteroides de alrededor: chatarra extra al acabar cada oleada.' },
+  prensa: { name: 'Prensa de desguace', module: 'taller', area: 'scrapyard', at: [0, -29], research: 'prensa', text: 'Al acabar cada oleada recupera en chatarra parte de lo que te han destruido.' },
+  pista: { name: 'Pista de la flota', module: 'radio', area: 'pad', at: [-22, -30], research: null, text: 'Aterrizan escuadrones de marines de la flota durante las oleadas.' },
+});
+export const machineName = id => (MODULES[id] || FACILITIES[id])?.name || id;
+export const facilityOn = (save, id) => { const f = FACILITIES[id]; return Boolean(f && (save?.modules?.[f.module] || 0) > 0 && (!f.research || (save?.research?.[f.research] || 0) > 0)); };
+const facL = (save, r) => save?.research?.[r] || 0;
+// Both pay in proportion to what the wave itself pays, so they stay worth it at any wave without breaking the economy.
+export const gardenShards = (n, save) => { const L = facL(save, 'hidroponia'); return L ? Math.round(0.4 * Math.sqrt(L) * waveReward(n, save).shards) : 0; };
+export const miningScrap = (n, save) => { const L = facL(save, 'mineria'); return L ? Math.round(0.25 * Math.sqrt(L) * waveReward(n, save).scrap) : 0; };
+export const salvageK = save => { const L = facL(save, 'prensa'); return L ? Math.min(0.7, 0.2 + 0.05 * (L - 1)) : 0; };
+export const OXYGEN_SECS = 25, SUFFOCATE = 0.04;
+// The fleet tower: squads land on the pad every so often during a wave. Bigger and tougher with the tower level and Escuadrones.
+export const squadEvery = save => Math.max(25, 40 - (save?.modules?.radio || 0));
+// Favours count: every rescue mission you complete makes the fleet send bigger, stronger squads.
+export const fleetThanks = save => Math.min(50, save?.stats?.missions || 0);
+export const squadSize = save => 4 + Math.min(4, Math.floor(fleetThanks(save) / 10)) + Math.floor((save?.modules?.radio || 0) / 2) + Math.floor(facL(save, 'escuadrones') / 2);
+export const squadK = save => 2.2 * (1 + 0.04 * fleetThanks(save)) * Math.pow(1.15, facL(save, 'escuadrones')) * Math.pow(1.06, Math.max(0, (save?.modules?.radio || 0) - 1));
+// Docking the tower costs what three waves of your income are worth (it was a flat 150 000: nothing at wave 100+).
+export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'radio' ? Math.max(MODULES.radio.cost, Math.round(3 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : MODULES[id].cost);
+
 // No absolute ceilings: prices grow exponentially, so the economy is what limits you. These are only overflow guards.
 export const MODULE_MAX = 1e6;
 export const REACTOR_MAX = 1e6;
@@ -262,6 +288,8 @@ export const ENEMIES = Object.freeze({
     text: 'No se para por nada: atraviesa compuertas y va directo al reactor, donde hace un daño brutal.' },
   mirror: { name: 'Espejo', hp: 420, speed: 1.5, dmg: 30, rate: 0.7, range: 1, radius: 0.5, scrap: 34, shard: 1, mirror: true, cost: 13, from: 150, weight: 0.9,
     text: 'Devuelve la mitad del daño de torretas y robots a quien le dispara. Mejor acabarlo con tu rifle o en área.' },
+  saboteur: { name: 'Saboteador', hp: 900, speed: 2.9, dmg: 160, rate: 1, range: 1, radius: 0.45, scrap: 50, shard: 2, saboteur: true, ghost: true, armor: 0.2, cost: 18, from: 115, weight: 0.6,
+    text: 'Se cuela por los conductos y va a por tus máquinas: el purificador de oxígeno, la mina, la prensa y la pista. Deja torretas cerca de ellas.' },
   shredder: { name: 'Desguazador', hp: 1400, speed: 1.3, dmg: 80, rate: 0.7, range: 1.2, radius: 0.6, scrap: 60, shard: 2, breaker: true, shredder: true, armor: 0.4, cost: 22, from: 250, weight: 0.7,
     text: 'Una trituradora blindada: hace el triple de daño a torretas y robots y casi nada la frena.' },
   webber: { name: 'Tejedor', hp: 75, speed: 1.8, dmg: 6, rate: 0.5, range: 4.5, radius: 0.4, scrap: 12, shard: 0.2, webber: true, cost: 7, from: 16, weight: 1.1,
@@ -460,6 +488,10 @@ export const RESEARCH = Object.freeze({
   mamparos: { name: 'Mamparos', lab: 6, base: 60, max: INF, wave: 150, text: 'Cada nivel deja entrar un asaltante menos por cada nave de abordaje (nunca menos de 2).' },
   actuadores: { name: 'Actuadores', lab: 5, base: 40, max: INF, wave: 100, text: '+6 % de cadencia de todos los robots por nivel (como Servos para las torretas).' },
   sincronia: { name: 'Sincronía', lab: 7, base: 120, max: INF, wave: 200, text: '+8 % de daño de todos los robots por nivel (se multiplica, como Resonancia para las torretas).' },
+  hidroponia: { name: 'Hidroponía', lab: 9, base: 400, max: INF, wave: 110, text: 'Jardín de cristal en el invernadero: muchas esquirlas al acabar cada oleada (más por nivel). Trae el purificador de oxígeno: si lo rompen, os ahogáis.' },
+  mineria: { name: 'Minería de asteroides', lab: 10, base: 500, max: INF, wave: 130, text: 'Láser minero en el muelle: chatarra extra al acabar cada oleada (más por nivel).' },
+  prensa: { name: 'Prensa de desguace', lab: 11, base: 600, max: INF, wave: 150, text: 'En el desguace: recupera en chatarra parte de lo que te destruyan (20 % y +5 % por nivel, hasta un 70 %).' },
+  escuadrones: { name: 'Escuadrones de la flota', lab: 8, base: 300, max: INF, wave: 100, text: 'Con la torre de comunicaciones: escuadrones más grandes y más duros (+1 marine cada 2 niveles, +15 % por nivel).' },
   autorreparacion: { name: 'Autorreparación', lab: 3, base: 8, max: INF, wave: 30, text: 'Los robots se curan solos durante la oleada: cada nivel algo más, acercándose a un 4 % de su vida por segundo.' },
   reconstruccion: { name: 'Reconstrucción', lab: 4, base: 12, max: INF, wave: 30, text: 'Al acabar cada oleada el taller levanta solo a los robots caídos (mismo nivel y nombre) pagando una parte: 60 % con el nivel 1 y un 15 % menos con cada nivel. También vuelve a dejarte pagar sus reparaciones, más baratas.' },
   hangarrobots: { name: 'Hangar de robots', lab: 3, base: 10, max: INF, wave: 30, text: '+2 robots a la vez por nivel (además de los que da el taller).' },
@@ -732,6 +764,21 @@ export function activeHatches(save) {
   return HATCHES.filter(h => areas.includes(h.area) && save.wave + 1 >= (h.from || 0) && !(h.blockedBy && moduleLevel(save, h.blockedBy) > 0));
 }
 export const isCoreTile = (x, z) => Math.abs(x) <= 1 && Math.abs(z) <= 1;
+// What the big machines cover on the floor (3×3 round each one, modules and facilities): nothing can be built there.
+export const machineFootprint = save => {
+  if (save.mission) return new Set();
+  const at = [...Object.entries(MODULES).filter(([id]) => moduleLevel(save, id) > 0).map(([, m]) => m.machine), ...Object.keys(FACILITIES).filter(id => facilityOn(save, id)).map(id => FACILITIES[id].at)], out = new Set();
+  for (const [x, z] of at) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) out.add(tileKey(x + dx, z + dz));
+  return out;
+};
+// Where a structure under a new machine goes: the nearest free tile (never lost; if there is none it is paid back).
+export function freeTileNear(save, x, z, taken = new Set(save.structures.map(s => tileKey(s.x, s.z)))) {
+  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), foot = machineFootprint(save), entry = entryTiles(save);
+  const rubble = new Set((save.rubble || []).flatMap(id => rubbleTiles(id).map(([a, b]) => tileKey(a, b))));
+  let best = null, bd = Infinity;
+  for (const [k, t] of floor) { const d = Math.hypot(t.x - x, t.z - z); if (d >= bd || d > 12) continue; if (isCoreTile(t.x, t.z) || deco.has(k) || foot.has(k) || entry.has(k) || rubble.has(k) || taken.has(k)) continue; best = { x: t.x, z: t.z }; bd = d; }
+  return best;
+}
 export const machineTiles = save => (save.mission ? [] : Object.entries(MODULES).filter(([id]) => moduleLevel(save, id) > 0).map(([id, m]) => ({ id, x: m.machine[0], z: m.machine[1] })));
 // Frost crystals: a fixed pseudo-random layout per zone and tier, kept only where they do not cut any entrance off.
 const frostCache = new Map();
@@ -802,7 +849,7 @@ export function costField(floor, extra = new Map()) {
 export function canPlace(save, x, z, type = 'pulse') {
   const areas = builtAreas(save), floor = floorTiles(areas), key = tileKey(x, z);
   if (!floor.has(key) || isCoreTile(x, z) || decorTiles(areas, save.wave).has(key)) return false;
-  if (machineTiles(save).some(m => m.x === x && m.z === z)) return false;
+  if (machineFootprint(save).has(key)) return false;
   if ((save.rubble || []).some(id => rubbleTiles(id).some(([rx, rz]) => rx === x && rz === z))) return false;
   if (type === 'lamp') return !(save.lamps || []).some(([lx, lz]) => lx === x && lz === z);
   if (type === 'mine') return !(save.mines || []).some(([lx, lz]) => lx === x && lz === z) && !save.structures.some(s => s.x === x && s.z === z);
@@ -1089,6 +1136,7 @@ export const THEMES = Object.freeze({
   asedio: { from: 80, name: 'Asedio', text: 'Zapadores y rompemuros a por tus torretas: escudos, reparación y robots delante.', types: ['sapper', 'brute', 'bomber', 'shredder'], share: 0.3 },
   relampago: { from: 100, name: 'Relámpago', text: 'Todo llega a la vez y corriendo: crio, barricadas y daño en área.', fast: 0.6, rush: true },
   tormenta: { from: 120, name: 'Tormenta magnética', text: 'Un tipo de torreta se queda sin energía toda la oleada (lo dice la tarjeta). Que no sea todo lo que tienes.', storm: true },
+  sabotaje: { from: 125, name: 'Sabotaje', text: 'Saboteadores por los conductos a por tus máquinas: el purificador, la mina, la prensa y la pista. Defiéndelas o te quedas sin aire.', types: ['saboteur', 'sapper'], share: 0.25 },
   espejos: { from: 150, name: 'Noche de espejos', text: 'Muchos espejos: devuelven el daño. Usa tu rifle y reparte el fuego.', types: ['mirror', 'prism', 'bulwark'], share: 0.15 },
 });
 export const STORM_TYPES = Object.freeze(['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'carrier', 'rocket']);
@@ -1212,10 +1260,11 @@ export function normaliseSave(input) {
   save.core = frac(input.core); save.reactor = int(input.reactor, 1, REACTOR_MAX, 1);
   save.modules = {}; save.machines = {}; save.research = {};
   for (const id of Object.keys(MODULES)) { const l = int(input.modules?.[id], 0, MODULE_MAX, 0); if (l) { save.modules[id] = l; save.machines[id] = frac(input.machines?.[id]); } }
+  for (const id of Object.keys(FACILITIES)) if (input.machines?.[id] != null) save.machines[id] = frac(input.machines[id]);
   for (const id of Object.keys(RESEARCH)) { const l = int(input.research?.[id], 0, RESEARCH[id].max, 0); if (l) save.research[id] = l; }
   save.hatches = {};
   for (const h of activeHatches(save)) { const s = input.hatches?.[h.id]; if (s) save.hatches[h.id] = { lvl: int(s.lvl, 1, 1e6, 1), hp: frac(s.hp) }; }
-  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), taken = new Set(machineTiles(save).map(m => tileKey(m.x, m.z)));
+  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), taken = new Set(machineTiles(save).map(m => tileKey(m.x, m.z))), foot = machineFootprint(save), moved = [];
   save.rubble = [...new Set((Array.isArray(input.rubble) ? input.rubble : []).filter(id => CORRIDORS[id] && areas.includes(id)))];
   const rubbleKeys = new Set(save.rubble.flatMap(id => rubbleTiles(id).map(([x, z]) => tileKey(x, z))));
   save.structures = [];
@@ -1224,12 +1273,16 @@ export function normaliseSave(input) {
     if (!s || !STRUCTURES[s.type] || STRUCTURES[s.type].free) continue;
     const x = int(s.x, -GRID, GRID), z = int(s.z, -GRID, GRID), key = tileKey(x, z), lvl = int(s.lvl, 1, 500, 1), hp = frac(s.hp);
     // A tile that frost has taken gives its turret back as scrap: nothing is ever lost.
-    if (!floor.has(key) || isCoreTile(x, z) || taken.has(key)) continue;
+    if (!floor.has(key) || isCoreTile(x, z)) continue;
     if (deco.has(key)) { refund += invested(s.type, lvl) * hp; continue; }
+    if (foot.has(key)) { moved.push({ type: s.type, lvl, hp, rec: record(s), x, z }); continue; }
+    if (taken.has(key)) continue;
     if (rubbleKeys.has(key)) { refund += invested(s.type, lvl) * hp * 0.5; continue; }
     taken.add(key);
     save.structures.push({ type: s.type, x, z, lvl, hp, ...record(s) });
   }
+  // Under a machine (a facility that came later): moved to the nearest free tile, or paid back in full.
+  for (const m of moved) { const t = freeTileNear(save, m.x, m.z, taken); if (t) { taken.add(tileKey(t.x, t.z)); save.structures.push({ type: m.type, x: t.x, z: t.z, lvl: m.lvl, hp: m.hp, ...m.rec }); } else refund += invested(m.type, m.lvl); }
   save.scrap += Math.floor(refund);
   const open = new Map([...floor].filter(([k, t]) => !deco.has(k) && !isCoreTile(t.x, t.z)));
   save.lamps = points(input.lamps, open, 200);
