@@ -113,10 +113,12 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
      presupuesto mínimo con el que cada defensa aguanta una oleada y compáralo con el margen del simulador en ese mismo presupuesto
      (debe salir ≈ 0,6, el umbral). Los `k`/`vs` de `TURRETS` y `EXPOSURE`/`REPAIR_EFF` salen de ahí.
   3. **Partidas en curso:** `tools/deriva-sim/replay.js` en `Temporal/deriva-dev/play.html?save=NOMBRE&base=main|rama` (con un worktree
-     de `main` en `Temporal/deriva-main`) juega la siguiente oleada real de cada jugador con la versión publicada y con la nueva. Si la
-     nueva le rompe la partida, la regla nueva entra poco a poco en las partidas existentes (`gunGrace`, `graceK`: 30 oleadas).
+     de `main` en `Temporal/deriva-main`) juega la siguiente oleada real de cada jugador con la versión publicada y con la nueva.
+     César aclaró: los cambios de dificultad pueden entrar de golpe en las partidas en curso; lo que nunca se pierde es el progreso
+     (oleada, récord, lo construido y sus niveles, robots, investigación, logros). Comprueba que `normaliseSave` lo conserva todo.
   4. Reajusta la curva (`HP_STEPS`) si hace falta y repasa escalera y legado. Que el óptimo llegue lejísimos es normal.
-- **Calibración con el motor (diciembre de 2026):** el simulador acierta en las oleadas 40–120 dentro de ×2 por tipo; lanzallamas,
+- **Calibración con el motor (diciembre de 2026):** `CAL` en `evalWave` (≈ 1/3,8 en la 40, ≈ 1/2,2 desde la 80) y los `k`/`vs` de
+  `TURRETS` salen de `engine-bench.js` con las integradas ya corregidas. Además: el simulador acierta en las oleadas 40–120 dentro de ×2 por tipo; lanzallamas,
   arco y raíl rendían más de lo que creía, el láser menos contra enjambres, y los robots solos pierden el reactor por los que corren
   hacia él (fuga, `leak`). Hallazgos que se arreglaron en el juego: las **torretas integradas** de módulos y reactor hacían el 99,9 %
   del daño desde la ~100 (ahora medio nivel de pulso por nivel de módulo); los **mecánicos** curaban una cantidad fija enorme
@@ -177,7 +179,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   100 ×1,3 sobre una base ×1,1; después ×1,35 sobre ×1,25) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana.
 
 - **Legado automático** (lo pidió César, nada que comprar): todo sale del récord de partidas anteriores (`save.legacy`, se fija al
-  empezar de nuevo): `legacyPerks(récord)` → veteranía (récord/10 niveles: 30 oleadas con récord 100, 87 con 1500), casco y
+  empezar de nuevo): `legacyPerks(récord)` → veteranía (récord/6 niveles: 38 oleadas con récord 100, 99 con 1500), casco y
   chatarrero (récord/20), herencia y archivista (récord/10), contactos, escolta (20) y arsenal (30). Lo comprado antes con recuerdos se
   conserva (`mergePerks`, gana lo mayor). Al volver a empezar, el ímpetu del récord y empezar más adelante te suben rápido.
 - **Fragatas:** el precio va por la economía de la oleada del rival (`cargoCost(id, lvl, oleadaDelRival)`), así que quien va más
