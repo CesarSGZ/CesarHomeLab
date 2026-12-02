@@ -186,6 +186,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   adelante manda cosas mucho más tochas; efectos ×1,45/×1,3/×1,35 por nivel. Una por oleada (`RAID_PER_WAVE`) y solo en el primer
   intento (`frigateArrives`). Si el rival pierde: 1,5× y le roba hasta el 20 % de su chatarra (máx. 3× el precio) y el 15 % de sus
   esquirlas (`raidLoot`, también de la copia para repetir). Si la derriba, se queda con lo que costó.
+- **Hordas sin tope** (`horde(n)`, `HORDE_FROM` 60, `HORDE_EXP` 1,43): desde la 60 cada criatura de la lista se convierte en
+  `horde(n)` copias más débiles (`hk` = 1/horde de vida, daño y botín; los jefes vienen enteros), así que la oleada pesa lo mismo
+  en total: ≈ 1100 en la 120, 4000 en la 300, 40 000 en la 1500. Vivos a la vez, como mucho `MAX_ALIVE`; el resto espera.
+  Medido en el motor (oleada 150): mismo presupuesto mínimo que sin hordas; el área y el tirador ganan algo, láser y
+  lanzallamas pierden algo. `waveSchedule` se cachea (devuelve copias) y `waveLife` cuenta `hk`.
+- **Móvil**: la tarjeta de la próxima oleada sale plegada, los paneles llevan símbolos (`RAIL_GLYPH`) en vez de letras del
+  teclado y la cabecera es compacta (CSS bajo `.dv-stage.is-touch`, `max-width:760px`).
 - **Instalaciones** (`FACILITIES`, `facilityOn`, se investigan en el laboratorio y llegan tarde): en la zona amplia de cada
   módulo. Invernadero (`hidroponia`, 110): jardín de cristal que da esquirlas al acabar la oleada (`gardenShards`) y purificador
   de oxígeno: si lo rompen, el aire dura `OXYGEN_SECS` (25 s) y después tú y los marines perdéis `SUFFOCATE` (4 %/s); no se

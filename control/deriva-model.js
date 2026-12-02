@@ -288,7 +288,7 @@ export const ENEMIES = Object.freeze({
     text: 'No se para por nada: atraviesa compuertas y va directo al reactor, donde hace un daño brutal.' },
   mirror: { name: 'Espejo', hp: 420, speed: 1.5, dmg: 30, rate: 0.7, range: 1, radius: 0.5, scrap: 34, shard: 1, mirror: true, cost: 13, from: 150, weight: 0.9,
     text: 'Devuelve la mitad del daño de torretas y robots a quien le dispara. Mejor acabarlo con tu rifle o en área.' },
-  saboteur: { name: 'Saboteador', hp: 900, speed: 2.9, dmg: 160, rate: 1, range: 1, radius: 0.45, scrap: 50, shard: 2, saboteur: true, ghost: true, armor: 0.2, cost: 18, from: 115, weight: 0.6,
+  saboteur: { name: 'Saboteador', hp: 900, speed: 2.9, dmg: 160, rate: 1, range: 1, radius: 0.45, scrap: 50, shard: 2, saboteur: true, ghost: true, armor: 0.2, cost: 24, from: 115, weight: 0.6,
     text: 'Se cuela por los conductos y va a por tus máquinas: el purificador de oxígeno, la mina, la prensa y la pista. Deja torretas cerca de ellas.' },
   shredder: { name: 'Desguazador', hp: 1400, speed: 1.3, dmg: 80, rate: 0.7, range: 1.2, radius: 0.6, scrap: 60, shard: 2, breaker: true, shredder: true, armor: 0.4, cost: 22, from: 250, weight: 0.7,
     text: 'Una trituradora blindada: hace el triple de daño a torretas y robots y casi nada la frena.' },
@@ -895,7 +895,7 @@ export function robotStats(type, research = {}, save = null, lvl = 1, spec = nul
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
 // The whole life of a wave (what bench and simulator call `life`).
-export const waveLife = (schedule, n) => schedule.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * hpScale(n) * (e.elite ? 2.5 : 1) * (ENEMIES[e.type]?.boss ? bossHpK(n, e.type) : 1), 0);
+export const waveLife = (schedule, n) => schedule.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * hpScale(n) * (e.hk || 1) * (e.elite ? 2.5 : 1) * (ENEMIES[e.type]?.boss ? bossHpK(n, e.type) : 1), 0);
 // A squad marine is measured against the wave, not against a fixed curve: a whole squad chews a share of the wave's life every
 // 90 s (squadShare: 10 % at first, towards SQUAD_SHARE with Escuadrones and favours), so the tower stays useful at any wave and never wins on its own.
 export const SQUAD_SHARE = 0.3;
@@ -1146,7 +1146,7 @@ export const THEMES = Object.freeze({
   asedio: { from: 80, name: 'Asedio', text: 'Zapadores y rompemuros a por tus torretas: escudos, reparación y robots delante.', types: ['sapper', 'brute', 'bomber', 'shredder'], share: 0.3 },
   relampago: { from: 100, name: 'Relámpago', text: 'Todo llega a la vez y corriendo: crio, barricadas y daño en área.', fast: 0.6, rush: true },
   tormenta: { from: 120, name: 'Tormenta magnética', text: 'Un tipo de torreta se queda sin energía toda la oleada (lo dice la tarjeta). Que no sea todo lo que tienes.', storm: true },
-  sabotaje: { from: 125, name: 'Sabotaje', text: 'Saboteadores por los conductos a por tus máquinas: el purificador, la mina, la prensa y la pista. Defiéndelas o te quedas sin aire.', types: ['saboteur', 'sapper'], share: 0.25 },
+  sabotaje: { from: 125, name: 'Sabotaje', text: 'Saboteadores por los conductos a por tus máquinas: el purificador, la mina, la prensa y la pista. Defiéndelas o te quedas sin aire.', types: ['saboteur', 'sapper'], share: 0.15 },
   espejos: { from: 150, name: 'Noche de espejos', text: 'Muchos espejos: devuelven el daño. Usa tu rifle y reparte el fuego.', types: ['mirror', 'prism', 'bulwark'], share: 0.15 },
 });
 export const STORM_TYPES = Object.freeze(['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'carrier', 'rocket']);
@@ -1177,7 +1177,20 @@ export function waveBreaches(n, save) {
   return open.slice(0, Math.min(open.length, save.mission ? open.length : 1 + Math.floor((n - 1) / 3)));
 }
 // [{type, t, breach, elite, mutation}] sorted by time. Drills get no breach (they make their own); rift ones come from inside.
+// Hordes: there is no cap on how many come. From wave 60 every wave brings HORDE(n) times the ~400 it used to (≈ 1000 at
+// 120, ≈ 4000 at 300, ≈ 40 000 at 1500). Each creature of a horde carries `hk` = 1/HORDE of the life, damage and loot, so
+// the wave weighs the same in total, but it takes many more shots: area damage and piercing matter more and more.
+export const HORDE_FROM = 60, HORDE_EXP = 1.43;
+export const horde = n => (n <= HORDE_FROM ? 1 : Math.pow(n / HORDE_FROM, HORDE_EXP));
+const schedCache = new Map();
 export function waveSchedule(n, save) {
+  const key = `${n}|${save.mission || ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
+  if (schedCache.has(key)) return schedCache.get(key).map(e => ({ ...e }));
+  const out = buildSchedule(n, save);
+  if (schedCache.size > 40) schedCache.delete(schedCache.keys().next().value);
+  schedCache.set(key, out); return out.map(e => ({ ...e }));
+}
+function buildSchedule(n, save) {
   const breaches = waveBreaches(n, save), random = rng(n * 7919 + 17 + (save.mission ? 3 : 0)), list = [];
   if (!breaches.length) return [];
   const bosses = bossesFor(n), ev = waveEvents(n);
@@ -1214,6 +1227,13 @@ export function waveSchedule(n, save) {
   }
   if (th?.armored || th?.fast) { const tr = rng(n * 577 + 3); for (const e of list) { if (th.armored && tr() < th.armored) e.mutation = 'armored'; if (th.fast && tr() < th.fast) e.mutation = 'fast'; } }
   if (th?.rush) for (const e of list) e.t = Math.round((2 + (e.t - 2) * 0.4) * 100) / 100;
+  // The horde: each creature becomes H weaker copies spread round it (bosses stay whole).
+  const H = save.mission ? 1 : horde(n);
+  if (H > 1) {
+    const hr = rng(n * 911 + 5), big = [];
+    for (const e of list) { const c = Math.floor(H) + (hr() < H - Math.floor(H) ? 1 : 0); for (let k = 0; k < c; k++) big.push({ ...e, hk: 1 / H, t: Math.round((e.t + hr() * 6) * 100) / 100 }); }
+    list.length = 0; list.push(...big);
+  }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null }));
   return list.sort((a, b) => a.t - b.t);
 }

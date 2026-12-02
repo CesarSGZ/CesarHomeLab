@@ -14,6 +14,8 @@ const fmt = n => {
   const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi']; let i = 0; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
   return `${n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0).replace('.', ',')}${u[i]}`;
 };
+// On a phone the panel buttons show a symbol instead of the keyboard letter.
+const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', ranking: '♛', legado: '∞', logros: '✦' };
 const ICON = {
   scrap: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .6 9 2.9v4.2L5 9.4 1 7.1V2.9z" fill="#f2c14e"/><circle cx="5" cy="5" r="1.5" fill="#4a3300"/></svg>',
   shard: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .4 8.6 5 5 9.6 1.4 5z" fill="#ff6fd8"/><path d="M5 .4 6.4 5 5 9.6z" fill="#c03aa0"/></svg>',
@@ -1739,8 +1741,8 @@ class Game {
   }
   spawn(item, at) {
     const type = item.type, def = M.ENEMIES[type], n = this.save.wave + 1, ne = M.effWave(this.save, n), elite = Boolean(item.elite), mut = item.mutation || null;
-    const mesh = OWN_MATS.has(type) ? V.enemy(type) : this.template(type), hp = def.hp * M.hpScale(ne) * (elite ? 2.5 : 1) * (mut === 'shielded' ? 1.6 : 1) * (item.split ? 0.4 : 1) * (1 + 0.1 * M.corruption(n));
-    const e = { type, def, hp, maxHp: hp, dmg: def.dmg * M.dmgScale(ne) * (elite ? 1.4 : 1), elite, mut, mesh, pos: new THREE.Vector3(), state: 'inside', cool: 0.5, slow: 0, seed: Math.random(),
+    const mesh = OWN_MATS.has(type) ? V.enemy(type) : this.template(type), hp = def.hp * M.hpScale(ne) * (elite ? 2.5 : 1) * (mut === 'shielded' ? 1.6 : 1) * (item.split ? 0.4 : 1) * (item.hk || 1) * (1 + 0.1 * M.corruption(n));
+    const e = { type, def, hp, maxHp: hp, dmg: def.dmg * M.dmgScale(ne) * (elite ? 1.4 : 1) * (item.hk || 1), hk: item.hk || 1, elite, mut, mesh, pos: new THREE.Vector3(), state: 'inside', cool: 0.5, slow: 0, seed: Math.random(),
       roll: 0, unfold: 0, flashT: 0, attacking: false, drilling: false, special: 3 + Math.random() * 2, dir: new THREE.Vector3(0, 0, 1), think: 0, target: null, summoned: false,
       vis: def.stalker ? 0 : 1, hitT: 0, scale: elite ? 1.25 : 1, eaten: 0, through: false, leapT: 0, leapCool: 2, jumpY: 0, speedK: (mut === 'fast' ? 1.4 : mut === 'unstoppable' ? 1.2 : 1) * (1 + Math.min(1, 0.05 * M.corruption(n))), armor: (def.armor || 0) + (mut === 'armored' ? 0.3 : 0) };
     if (def.boss) { const k = M.bossK(ne), kh = M.bossHpK(ne, type); e.hp *= kh; e.maxHp *= kh; e.dmg *= k; }
@@ -1930,7 +1932,7 @@ class Game {
     }).join('');
     // Panels live in their own column on the left, so the bottom bar is only for building.
     this.el.rail.innerHTML = panels.map(([p, k, name]) =>
-      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name} (${k})"><kbd>${k}</kbd><span>${name}</span></button>`).join('');
+      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name} (${k})"><kbd>${k}</kbd><i class="dv-glyph">${RAIL_GLYPH[p] || '•'}</i><span>${name}</span></button>`).join('');
   }
   // A stats table that shows every number that changes with the next level, and by how much.
   deltaHtml(cur, nxt, rows) {
@@ -2101,7 +2103,7 @@ class Game {
     const sched = M.waveSchedule(n, s), counts = {}; sched.forEach(e => { counts[e.type] = (counts[e.type] || 0) + 1; });
     const fresh = M.newEnemiesIn(n, s), breaches = M.waveBreaches(n, s), repair = this.allRepairs().reduce((t, x) => t + x.cost, 0), elites = sched.filter(e => e.elite).length, muts = sched.filter(e => e.mutation).length;
     this.lastRepairSig = Math.round(repair);
-    const min = this.nextMin ??= (() => { try { return localStorage.getItem('deriva:nextmin') === '1'; } catch { return false; } })();
+    const min = this.nextMin ??= (() => { try { const v = localStorage.getItem('deriva:nextmin'); if (v != null) return v === '1'; } catch {} return this.stage.classList.contains('is-touch'); })();
     // Short alert chips (the full explanation is in the tooltip and in «Más detalles»).
     const ne = M.effWave(s, n), th = this.mission ? null : M.waveTheme(n), tp = sched.filter(e => e.mutation === 'turretproof').length, bp = sched.filter(e => e.mutation === 'botproof').length;
     const learned = Object.keys(s.learn || {}).filter(t => M.learnResist(s, t, n) < 0.85);
@@ -2956,14 +2958,14 @@ class Game {
   killEnemy(e, source) {
     if (!this.enemies.includes(e)) return;
     this.enemies = this.enemies.filter(x => x !== e); this.scene.remove(e.mesh);
-    const s = this.save, def = e.def, n = s.wave + 1, scrap = M.killScrap(e.type, n, s, e.elite);
+    const s = this.save, def = e.def, n = s.wave + 1, scrap = e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
     if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); }
     if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio', hydra: 'hidra', starmaw: 'fauces', crystalgod: 'diosdecristal', tide: 'marea', judge: 'juez', origin: 'origen' }[e.type]; if (id) this.unlock(id); }
     if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
     if (scrap && this.floaters.length < 14) this.floatText(`+${fmt(scrap)}`, e.pos.x, 1, e.pos.z, 'scrap');
-    const shards = Math.round(((def.shard >= 1 ? def.shard : (Math.random() < (def.shard || 0) ? 1 : 0)) + (e.elite ? 1 : 0)) * M.shardScale(M.effWave(s, n)));
+    const shardRaw = ((def.shard >= 1 ? def.shard : (Math.random() < (def.shard || 0) ? 1 : 0)) + (e.elite ? 1 : 0)) * M.shardScale(M.effWave(s, n)) * (e.hk || 1), shards = Math.floor(shardRaw) + (Math.random() < shardRaw % 1 ? 1 : 0);
     if (shards) { s.shards += shards; this.floatText(`+${shards}`, e.pos.x + 0.3, 1.4, e.pos.z, 'shard'); }
     const big = def.boss ? 4 : def.radius > 0.5 ? 2 : 1;
     this.burst(e.pos.x, def.air ? 0.9 : 0.4, e.pos.z, ENEMY_COLOR[e.type] || 0xffffff, 10 * big, 2.5 * big);
