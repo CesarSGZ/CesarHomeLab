@@ -368,7 +368,7 @@ class Game {
       frwave: () => { const t = this.frTarget(); if (!t) return; const w = this.fr.wave ?? t.window.min; this.fr.wave = clamp(arg === 'min' ? t.window.min : arg === 'max' ? t.window.max : w + Number(arg), t.window.min, t.window.max); this.openPanel('fragatas'); },
       frcargo: () => { const [id, d] = arg.split(':'); this.fr.cargo[id] = clamp((this.fr.cargo[id] || 0) + Number(d), 0, M.CARGO[id].max); this.openPanel('fragatas'); },
       frsend: () => this.sendFrigate(), frclaim: () => this.claimRaid(Number(arg)), frrefresh: () => this.loadRaids(),
-      mtab: () => { this.mandoTab = arg; this.openPanel('mando'); },
+      mtab: () => { this.mandoTab = arg; this.openPanel('mando'); }, mhatch: () => this.massHatch(arg), mhrep: () => this.repairHatches(), mwall: () => this.massWall(arg),
       mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
       mzone: () => { const a = M.AREAS[arg]; if (a) this.focusOn((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, 2); }, mfocus: () => this.focusUnit(arg),
       rupto: () => { if (this.selected?.kind === 'robot') this.robotUpgradeTo(this.selected.ref, Number(arg)); },
@@ -684,7 +684,7 @@ class Game {
     for (const h of M.activeHatches(s)) {
       const [x0, z0] = h.tiles[0], [x1, z1] = h.tiles[h.tiles.length - 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       const mesh = V.hatch(h.tiles.length, h.nx); mesh.position.set(cx - h.nx * 0.42, 0, cz - h.nz * 0.42); this.areaGroups[h.area].add(mesh);
-      const kept = keepHatch.get(h.id), saved = s.hatches[h.id] || { lvl: this.mission ? Math.min(M.HATCH_MAX, 1 + Math.floor(this.mission.n / 12)) : 1, hp: 1 }, lvl = kept?.lvl || saved.lvl || 1, maxHp = M.hatchHp(lvl, s.research, s.perks);
+      const kept = keepHatch.get(h.id), saved = s.hatches[h.id] || { lvl: this.mission ? Math.min(M.hatchMax(this.save), 1 + Math.floor(this.mission.n / 12)) : 1, hp: 1 }, lvl = kept?.lvl || saved.lvl || 1, maxHp = M.hatchHp(lvl, s.research, s.perks);
       const hp = kept ? kept.hp : maxHp * (saved.hp ?? 1);
       this.hatches.set(h.id, { def: h, mesh, lvl, maxHp, hp, broken: kept ? kept.broken : hp <= 0, cx, cz, flashT: 0, warn: false });
       const hazard = V.lightPool(0xff4a4a, 1.4 + h.tiles.length * 0.3, 0.18); hazard.position.set(cx - h.nx * 1.3, 0.016, cz - h.nz * 1.3); this.areaGroups[h.area].add(hazard);
@@ -914,7 +914,7 @@ class Game {
   maxLvl() { return this.godFlag('nocap') ? 9999 : M.maxLevel(this.save); }
   robotMax() { return this.godFlag('nocap') ? 9999 : M.robotMaxLevel(M.moduleLevel(this.save, 'taller'), this.save.research); }
   locked(type) { const r = M.STRUCTURES[type].research; return Boolean(r && !this.save.research[r]); }
-  levelable(type) { const d = M.STRUCTURES[type]; return Boolean(d) && !d.free && type !== 'wall'; }
+  levelable(type) { const d = M.STRUCTURES[type]; return Boolean(d) && !d.free; }
   toolLevel() { return this.tool && this.levelable(this.tool) ? clamp(this.buildLvl || 1, 1, this.maxLvl()) : 1; }
   toolCost() { return this.tool ? M.buyCost(this.tool, this.toolLevel()) : 0; }
   setBuildLevel(v) {
@@ -999,7 +999,7 @@ class Game {
   }
   affordableLevel(s) { let l = s.lvl; const max = this.maxLvl(); while (l < max && M.invested(s.type, l + 1) - M.invested(s.type, s.lvl) <= this.save.scrap) l++; return l; }
   jumpButtons(ref, btn) {
-    if (ref.type === 'wall' || ref.dead || !this.canUpgrade(ref)) return '';
+    if (ref.dead || !this.canUpgrade(ref)) return '';
     const step = k => { const l = Math.min(this.maxLvl(), ref.lvl + k), c = M.invested(ref.type, l) - M.invested(ref.type, ref.lvl); return l > ref.lvl + 1 ? btn('upto', `+${l - ref.lvl} niveles`, cost(c), c <= this.save.scrap, '', String(l)) : ''; };
     const steps = `<div class="dv-upsteps">${[...new Set([5, 10, 25].map(k => Math.min(this.maxLvl(), ref.lvl + k)))].map(l => step(l - ref.lvl)).join('')}</div>`;
     const best = Math.min(this.maxLvl(), Math.max(0, ...this.structures.filter(x => x.type === ref.type && !x.dead).map(x => x.lvl))), afford = this.affordableLevel(ref), price = l => cost(M.invested(ref.type, l) - M.invested(ref.type, ref.lvl));
@@ -1019,7 +1019,7 @@ class Game {
     this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); this.upgradeNote(this.robotLabel(r), r.lvl, before, st, this.robotRows()); this.sound.build();
     this.openPanel('select'); this.updateHud(true); this.persist();
   }
-  canUpgrade(s) { return s && !s.dead && s.type !== 'wall' && s.lvl < this.maxLvl(); }
+  canUpgrade(s) { return s && !s.dead && s.lvl < this.maxLvl(); }
   upgradeStructure(s, quiet = false) {
     if (!this.canUpgrade(s)) return false;
     const c = M.upgradeCost(s.type, s.lvl); if (this.save.scrap < c) return false;
@@ -1166,8 +1166,67 @@ class Game {
     this.burst(s.x, 0.3, s.z, 0x8796a8, 12, 2); if (value) this.floatText(`+${fmt(value)}`, s.x, 1, s.z, 'scrap');
     this.selected = null; this.openPanel(null); this.fieldsDirty = true; this.updateHud(true); this.persist();
   }
+  // Hatches and barricades in bulk (Mando → Muros): +1 to all, or all up to the best one, lowest first, as far as the scrap goes.
+  massHatch(mode) {
+    const max = M.hatchMax(this.save), list = [...this.hatches.values()]; if (!list.length) return;
+    const target = Math.min(max, Math.max(...list.map(h => h.lvl)));
+    let n = 0, spent = 0;
+    for (const h of list.slice().sort((a, b) => a.lvl - b.lvl)) {
+      let to = mode === 'top' ? target : Math.min(max, h.lvl + 1);
+      while (to > h.lvl && M.hatchInvested(to) - M.hatchInvested(h.lvl) > this.save.scrap) to--;
+      if (to <= h.lvl) continue;
+      const c = M.hatchInvested(to) - M.hatchInvested(h.lvl), f = h.broken ? 1 : h.hp / h.maxHp; this.save.scrap -= c; spent += c; n++;
+      h.lvl = to; h.maxHp = M.hatchHp(h.lvl, this.save.research, this.save.perks); h.hp = h.maxHp * f; h.broken = false; this.burst(h.cx, 0.8, h.cz, 0xf2c14e, 12, 2);
+    }
+    if (n) { this.save.stats.mass++; this.sound.build(); this.toast(`${n} compuerta${n > 1 ? 's' : ''} reforzada${n > 1 ? 's' : ''} · ${fmt(spent)} de chatarra.`); this.renderNext(); this.updateHud(true); this.persist(); }
+    else this.toast(list.every(h => h.lvl >= max) ? `Todas al máximo de ahora (nivel ${max}): sube con las oleadas e Ingeniería.` : 'Te falta chatarra.');
+    this.openPanel('mando');
+  }
+  repairHatches() {
+    let n = 0, spent = 0;
+    for (const h of [...this.hatches.values()].filter(h => h.broken || h.hp < h.maxHp).sort((a, b) => (b.broken ? 1 : 0) - (a.broken ? 1 : 0))) {
+      const c = this.repairCostOf({ kind: 'hatch', ref: h }); if (!c || this.save.scrap < c) continue;
+      this.save.scrap -= c; spent += c; this.fix({ kind: 'hatch', ref: h }); n++;
+    }
+    this.toast(n ? `${n} compuerta${n > 1 ? 's' : ''} reparada${n > 1 ? 's' : ''} · ${fmt(spent)} de chatarra.` : 'Nada que reparar (o te falta chatarra).'); if (n) { this.updateHud(true); this.persist(); }
+    this.openPanel('mando');
+  }
+  massWall(mode) {
+    const max = this.maxLvl(), list = this.structures.filter(x => x.type === 'wall' && !x.dead); if (!list.length) return;
+    const target = Math.min(max, Math.max(...list.map(x => x.lvl)));
+    let n = 0, spent = 0;
+    for (const x of list.slice().sort((a, b) => a.lvl - b.lvl)) {
+      let to = mode === 'top' ? target : Math.min(max, x.lvl + 1);
+      while (to > x.lvl && M.invested('wall', to) - M.invested('wall', x.lvl) > this.save.scrap) to--;
+      if (to <= x.lvl) continue;
+      const c = M.invested('wall', to) - M.invested('wall', x.lvl); this.save.scrap -= c; spent += c; n++;
+      const st = M.structureStats('wall', to, this.save.research, this.save), f = x.hp / x.maxHp; x.lvl = to; x.maxHp = st.hp; x.hp = st.hp * f; V.setLevel(x.mesh, x.lvl);
+    }
+    if (n) { this.save.stats.mass++; this.sound.build(); this.toast(`${n} barricada${n > 1 ? 's' : ''} reforzada${n > 1 ? 's' : ''} · ${fmt(spent)} de chatarra.`); this.updateHud(true); this.persist(); }
+    else this.toast(list.every(x => x.lvl >= max) ? 'Todas al máximo de ahora.' : 'Te falta chatarra.');
+    this.openPanel('mando');
+  }
+  wallsHtml(btn) {
+    const s = this.save, hs = [...this.hatches.values()], hmax = M.hatchMax(s), walls = this.structures.filter(x => x.type === 'wall');
+    const hTop = hs.length ? Math.min(hmax, Math.max(...hs.map(h => h.lvl))) : 0, hMin = hs.length ? Math.min(...hs.map(h => h.lvl)) : 0;
+    const hUp = hs.filter(h => h.lvl < hmax).reduce((t, h) => t + M.hatchUpgradeCost(h.lvl), 0), hTo = hs.reduce((t, h) => t + Math.max(0, M.hatchInvested(hTop) - M.hatchInvested(h.lvl)), 0);
+    const hRep = hs.reduce((t, h) => t + (h.broken || h.hp < h.maxHp ? this.repairCostOf({ kind: 'hatch', ref: h }) : 0), 0), broken = hs.filter(h => h.broken).length;
+    const wmax = this.maxLvl(), live = walls.filter(x => !x.dead), wTop = live.length ? Math.min(wmax, Math.max(...live.map(x => x.lvl))) : 0, wMin = live.length ? Math.min(...live.map(x => x.lvl)) : 0;
+    const wUp = live.filter(x => x.lvl < wmax).reduce((t, x) => t + M.upgradeCost('wall', x.lvl), 0), wTo = live.reduce((t, x) => t + Math.max(0, M.invested('wall', wTop) - M.invested('wall', x.lvl)), 0);
+    const hRows = hs.slice().sort((a, b) => a.lvl - b.lvl).map(h => `<div class="dv-unit ${h.broken ? 'dead' : h.hp < h.maxHp * 0.5 ? 'hurt' : ''}"><span class="dot" style="background:#f2c14e"></span><div class="who"><b>${esc(h.def.name)}</b><small>niv. ${h.lvl} / ${hmax}${h.broken ? ' · <em>rota</em>' : ` · ${Math.round((h.hp / h.maxHp) * 100)} %`}</small></div>
+      <span class="val">${fmt(h.maxHp)}<small>de vida</small></span></div>`).join('');
+    return `<p class="dv-meta">Los Vítreos que entran andando tienen que romper compuertas y barricadas: mientras lo hacen están quietos delante de tus torretas y no les pegan a ellas. Las compuertas no sufren el desgaste de los Vítreos tardíos; las barricadas sí (son estructuras).</p>
+      <h4>Compuertas · ${hs.length} · niveles ${hMin === hTop ? hTop : `${hMin}–${hTop}`}${broken ? ` · ${broken} rotas` : ''}</h4>
+      <div class="dv-bigacts">${btn('mhatch', 'Todas +1', hUp ? cost(hUp) : '', hUp > 0 && s.scrap >= Math.min(...hs.filter(h => h.lvl < hmax).map(h => M.hatchUpgradeCost(h.lvl)), Infinity), 'primary', 'up')}
+        ${hMin < hTop ? btn('mhatch', `Todas al nivel ${hTop}`, cost(hTo), s.scrap >= Math.min(...hs.filter(h => h.lvl < hTop).map(h => M.hatchUpgradeCost(h.lvl))), '', 'top') : ''}
+        ${hRep ? btn('mhrep', 'Reparar compuertas', cost(hRep), s.scrap > 0) : ''}</div>
+      <p class="dv-meta">Tope ahora: nivel ${hmax} (sube cada 5 oleadas y con Ingeniería).</p>${hRows}
+      <h4>Barricadas · ${live.length}${live.length ? ` · niveles ${wMin === wTop ? wTop : `${wMin}–${wTop}`}` : ''}</h4>
+      ${live.length ? `<div class="dv-bigacts">${btn('mwall', 'Todas +1', wUp ? cost(wUp) : '', wUp > 0 && s.scrap >= Math.min(...live.filter(x => x.lvl < wmax).map(x => M.upgradeCost('wall', x.lvl)), Infinity), 'primary', 'up')}
+        ${wMin < wTop ? btn('mwall', `Todas al nivel ${wTop}`, cost(wTo), s.scrap >= Math.min(...live.filter(x => x.lvl < wTop).map(x => M.upgradeCost('wall', x.lvl))), '', 'top') : ''}</div>` : '<p class="dv-meta">No tienes barricadas. Se ponen con la tecla 9 (arrastra para hacer una línea).</p>'}`;
+  }
   hatchUpgrade(h) {
-    if (!h || h.lvl >= M.HATCH_MAX) return;
+    if (!h || h.lvl >= M.hatchMax(this.save)) return;
     const c = M.hatchUpgradeCost(h.lvl);
     if (this.save.scrap < c) { this.toast('Te falta chatarra.'); return; }
     this.save.scrap -= c; const f = h.broken ? 1 : h.hp / h.maxHp; h.lvl++; h.maxHp = M.hatchHp(h.lvl, this.save.research, this.save.perks); h.hp = h.maxHp * f; h.broken = false;
@@ -1835,7 +1894,7 @@ class Game {
       ...this.robots.map(r => ({ kind: 'robot', ref: r, group: `robot:${r.type}`, name: this.robotLabel(r), lvl: r.lvl, d: r[key] || 0, kills: r.kills || 0, zone: this.zoneOf(r.pos.x, r.pos.z), color: TYPE_COLOR.robot, state: r.hp < r.maxHp * 0.5 ? 'hurt' : '', rep: r.repaired || 0 })),
     ];
     this.mandoUnits = units;
-    if (!units.length) return '<p>Aún no tienes torretas ni robots. Cuando los tengas, aquí verás quién hace el trabajo y quién se ha quedado atrás.</p>';
+    if (!units.length) return `<p>Aún no tienes torretas ni robots. Cuando los tengas, aquí verás quién hace el trabajo y quién se ha quedado atrás.</p>${this.wallsHtml(btn)}`;
     const total = units.reduce((t, u) => t + u.d, 0), groups = new Map();
     for (const u of units) {
       const g = groups.get(u.group) || { id: u.group, name: u.kind === 'robot' ? `Robot ${M.ROBOTS[u.ref.type].name.toLowerCase()}` : u.name, color: u.color, n: 0, d: 0, min: Infinity, max: 0, robot: u.kind === 'robot', up: 0, upCost: 0 };
@@ -1860,6 +1919,7 @@ class Game {
         ${btn('mtop', `Torretas al nivel ${turretTop}`, this.topCost(null) ? cost(this.topCost(null)) : '', this.topCost(null) > 0, 'primary')}
         ${this.robots.length > 1 ? btn('mrtop', `Robots al nivel ${this.robotTarget(null).target}`, this.robotTopCost(null) ? cost(this.robotTopCost(null)) : '', this.robotTopCost(null) > 0, 'primary') : ''}
         ${btn('mall', '+1 a todo lo que pueda', allCost ? cost(allCost) : '', allCost > 0)}
+        ${this.hatches.size ? btn('mhatch', 'Compuertas +1', '', [...this.hatches.values()].some(h => h.lvl < M.hatchMax(s)), '', 'up') : ''}
         ${this.fallen?.length ? btn('rebuy', `Reponer ${this.fallen.length} robot${this.fallen.length > 1 ? 's' : ''} caído${this.fallen.length > 1 ? 's' : ''}`, cost(this.fallenCost()), s.scrap >= this.fallenCost(), 'primary') : ''}</div>`;
     const hurt = this.phase === 'wave' ? this.zoneHurt || {} : this.lastZoneHurt || {}, worstZone = Object.entries(hurt).sort((x, y) => y[1] - x[1])[0];
     const mvp = units.filter(u => u.d > 0).sort((x, y) => y.d - x.d)[0], dead = this.structures.filter(x => x.dead).length, ad = s.adapt && s.adapt.wave === s.wave + 1 ? s.adapt : null;
@@ -1875,7 +1935,7 @@ class Game {
     const robotRows = this.robots.map((r, i) => { const rmax = this.robotMax(), c = M.robotUpgradeCost(r.type, r.lvl);
         return `<div class="dv-unit ${r.hp < r.maxHp * 0.5 ? 'hurt' : ''}"><span class="dot" style="background:${TYPE_COLOR.robot}"></span><div class="who"><b>${esc(this.robotLabel(r))}</b><small>${esc(M.ROBOTS[r.type].name)} niv. ${r.lvl}/${rmax}${r.spec ? ` · ${esc(M.ROBOT_SPECS[r.type][r.spec].name)}` : r.lvl >= M.ROBOT_SPEC_LEVEL && M.ROBOT_SPECS[r.type] ? ' · <em>puede especializarse</em>' : ''} · ${r.mode === 'follow' ? 'te sigue' : r.mode === 'patrol' ? esc(this.zoneName(r.zone)) : 'quieto'}</small><div class="hp"><i style="width:${Math.round((r.hp / r.maxHp) * 100)}%"></i></div></div>
           <span class="val">${fmt(r.type === 'mechanic' ? r.repaired || 0 : r.dmg || 0)}<small>${r.type === 'mechanic' ? 'reparado' : 'de daño'}</small></span>${btn('mrup', '+1', r.lvl < rmax ? cost(c) : '', r.lvl < rmax && s.scrap >= c, '', String(i))}<button type="button" class="dv-btn small" data-act="pickrobot" data-arg="${i}">Abrir</button></div>`; }).join('');
-    const tabs = `<div class="dv-mtabs">${[['resumen', 'Resumen'], ['torretas', 'Torretas'], ['robots', 'Robots'], ['zonas', 'Zonas']].map(([id, label]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="mtab" data-arg="${id}">${label}</button>`).join('')}</div>
+    const tabs = `<div class="dv-mtabs">${[['resumen', 'Resumen'], ['torretas', 'Torretas'], ['robots', 'Robots'], ['muros', 'Muros'], ['zonas', 'Zonas']].map(([id, label]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="mtab" data-arg="${id}">${label}</button>`).join('')}</div>
       <div class="dv-tabs">${[['wave', 'Última oleada'], ['all', 'Desde siempre']].map(([id, label]) => `<button type="button" class="dv-zone ${view === id ? 'on' : ''}" data-act="mview" data-arg="${id}">${label}</button>`).join('')}</div>`;
     if (tab === 'torretas') return `${tabs}${bigActions}<div class="dv-groups">${turretGroups.map(groupCard).join('') || '<p class="dv-meta">Sin torretas.</p>'}</div>
       <h4>Lo que menos rinde</h4><p class="dv-meta">Destruidas primero, luego lo que menos daño hace. Quizá esté mal colocado o necesite subir.</p>${worst.map(u => row(u, idx.get(u))).join('')}
@@ -1883,6 +1943,7 @@ class Game {
     if (tab === 'robots') return `${tabs}${bigActions}<div class="dv-groups">${robotGroups.map(groupCard).join('')}</div>${robotRows ? `<h4>En servicio</h4>${robotRows}` : '<p class="dv-meta">No tienes robots.</p>'}
       <div class="dv-actions">${btn('panel', 'Comprar robots en el taller', '', true, '', 'taller')}</div>`;
     if (tab === 'zonas') return `${tabs}${this.zonesHtml()}`;
+    if (tab === 'muros') return `${tabs}${this.wallsHtml(btn)}`;
     return `${tabs}${kpis}<h4>Quién hace el daño</h4>${share}${legend}${bigActions}
       ${best.length ? `<h4>Lo que más rinde</h4>${best.slice(0, 4).map(u => row(u, idx.get(u))).join('')}` : ''}`;
   }
@@ -1950,8 +2011,8 @@ class Game {
       if (kind === 'structure') {
         const d = M.STRUCTURES[ref.type], st = M.structureStats(ref.type, ref.lvl, s.research, s), max = this.maxLvl(), uc = M.upgradeCost(ref.type, ref.lvl), nx = M.structureStats(ref.type, ref.lvl + 1, s.research, s);
         const value = M.sellValue({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp }), inv = M.invested(ref.type, ref.lvl);
-        const up = ref.type === 'wall' || ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
-        el.innerHTML = head(d.name, ref.type === 'wall' ? 'BARRICADA' : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
+        const up = ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
+        el.innerHTML = head(d.name, ref.type === 'wall' ? `BARRICADA · NIVEL ${ref.lvl} DE ${max}` : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
           ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
           <p class="dv-meta">Energía ${d.power} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
           <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl)), s.scrap >= M.moveCost(ref.type, ref.lvl)) : ''}
@@ -1990,7 +2051,7 @@ class Game {
         const uc = M.hatchUpgradeCost(ref.lvl);
         el.innerHTML = head(ref.def.name, `COMPUERTA · NIVEL ${ref.lvl}`) + `<p>Los Vítreos tienen que romperla para entrar (menos las medusas, los acechadores y el Heraldo, que la atraviesan). Mientras aguanta, se amontonan fuera al alcance de tus torretas.</p>
           ${ref.broken ? '<p class="warn">Rota: entran sin parar hasta que la arregles.</p>' : hpRow(ref.hp, ref.maxHp)}
-          <div class="dv-actions col">${ref.lvl < M.HATCH_MAX ? btn('hatchup', `Reforzar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : ''}${repairBtn}</div>`;
+          <div class="dv-actions col">${ref.lvl < M.hatchMax(s) ? btn('hatchup', `Reforzar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : ''}${repairBtn}</div>`;
       } else if (kind === 'rubble') {
         el.innerHTML = head('Escombros', `METEORITO · ${esc(this.zoneName(ref.id).toUpperCase())}`) + `<p>Un meteorito ha cortado este pasillo. Ni tú ni tus robots podéis pasar hasta que lo despejes; los Vítreos sí trepan por encima, despacio.</p><p class="dv-meta">Mientras tanto, unos portales (desde la oleada 30) os dejan cruzar. Los mecánicos de nivel 3 también lo despejan.</p><div class="dv-actions col">${repairBtn}</div>`;
       } else if (kind === 'hole') {
