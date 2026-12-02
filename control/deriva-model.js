@@ -692,7 +692,7 @@ export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) 
 export const robotCap = save => (moduleLevel(save, 'taller') ? Math.min(10, 2 + Math.floor(moduleLevel(save, 'taller') / 2)) : 0);
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
-// From this wave on robots cannot be repaired: what they lose stays lost, and a destroyed robot is gone for good.
+// From this wave on you cannot pay to repair robots: only mechanics fix them (soldiers and each other). A destroyed robot is gone for good.
 export const ROBOT_NO_REPAIR_WAVE = 30;
 export const MAX_TRIES = 2; // first attempt + one retry
 // The marine: faster and tougher with research.
