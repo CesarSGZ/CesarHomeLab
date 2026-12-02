@@ -19,6 +19,11 @@ export const ERAS = Object.freeze([
   { from: 500, name: 'El Abismo', text: 'Se abren grietas dentro de la base: ya no todo entra por las compuertas.' },
   { from: 700, name: 'El Coro', text: 'Los Vítreos cantan, y lo que canta se cura.' },
   { from: 1000, name: 'Más allá', text: 'Cada cien oleadas, la corrupción sube un nivel. Para siempre.' },
+  { from: 1250, name: 'La Marea', text: 'El cristal tira de todo: llamamareas, gigantes de escarcha y Vítreos que entran en fase.' },
+  { from: 1500, name: 'El Vacío', text: 'Lo que se apaga no vuelve a encenderse solo. Devoraluces, imparables y el Vacío.' },
+  { from: 1750, name: 'El Juicio', text: 'El cristal juzga la estación: herejes, baluartes y Vítreos que revientan al morir.' },
+  { from: 2000, name: 'El Cristal eterno', text: 'El Dios de Cristal despierta. Desde aquí, todo lo anterior a la vez.' },
+  { from: 2500, name: 'El Origen', text: 'El principio de todo el cristal. Y después, nada más que oleadas.' },
 ]);
 export const eraOf = n => ERAS.reduce((e, x) => (n >= x.from ? x : e), ERAS[0]);
 export const corruption = n => (n < 1000 ? 0 : 1 + Math.floor((n - 1000) / 100));
@@ -144,7 +149,7 @@ export const DECOR = Object.freeze({
 export const FROST_TIERS = Object.freeze([200, 300, 450, 600, 800, 1000]);
 export const frostTier = n => FROST_TIERS.filter(w => n >= w).length;
 
-export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.9, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * Math.pow(1.08, perks.casco || 0));
+export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.9, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0));
 export const HATCH_MAX = 80;
 export const hatchUpgradeCost = lvl => Math.round(120 * Math.pow(1.95, lvl - 1));
 export const HOLE_WELD = 40;
@@ -210,6 +215,23 @@ export const ENEMIES = Object.freeze({
     text: 'Un espejo volador: devuelve la mitad del daño de torretas y robots.' },
   abyssal: { name: 'Abisal', hp: 9000, speed: 1.1, dmg: 220, rate: 0.6, range: 1.6, radius: 0.85, breaker: true, shredder: true, slam: true, armor: 0.45, noslow: true, scrap: 300, shard: 8, cost: 150, from: 1000, weight: 0.4,
     text: 'Lo que sube del fondo del cristal. Tritura todo lo que es tuyo.' },
+  // After 1000: one new creature every hundred waves, each one asking for a different answer.
+  tidecaller: { name: 'Llamamareas', hp: 7000, speed: 1, dmg: 90, rate: 0.6, range: 1.4, radius: 0.7, air: true, ghost: true, pull: true, spawns: 'wraith', scrap: 260, shard: 7, cost: 120, from: 1100, weight: 0.35,
+    text: 'Tira de ti y de tus robots hacia la marea de cristal, y suelta espectros.' },
+  frostgiant: { name: 'Gigante de escarcha', hp: 16000, speed: 0.8, dmg: 260, rate: 0.5, range: 1.8, radius: 1, breaker: true, freezer: true, slam: true, armor: 0.5, noslow: true, scrap: 420, shard: 10, cost: 210, from: 1200, weight: 0.3,
+    text: 'Congela las torretas que tiene cerca y revienta el suelo a su paso.' },
+  shardstorm: { name: 'Tormenta de esquirlas', hp: 6000, speed: 1.6, dmg: 80, rate: 0.8, range: 6, radius: 0.6, air: true, ghost: true, volley: true, emp: true, scrap: 240, shard: 7, cost: 110, from: 1300, weight: 0.4,
+    text: 'Una nube de cristal que dispara ráfagas y apaga las torretas con pulsos.' },
+  lightmaw: { name: 'Devoraluz', hp: 8000, speed: 1.5, dmg: 300, rate: 0.6, range: 1.2, radius: 0.7, stalker: true, lighteater: true, corerunner: true, scrap: 300, shard: 8, cost: 130, from: 1400, weight: 0.35,
+    text: 'Invisible hasta que está cerca. Se come los focos y va derecho al reactor.' },
+  voidsinger: { name: 'Cantor del vacío', hp: 9000, speed: 1.2, dmg: 70, rate: 0.6, range: 1.2, radius: 0.65, air: true, ghost: true, singer: true, blink: true, scrap: 320, shard: 8, cost: 140, from: 1600, weight: 0.35,
+    text: 'Salta de sombra en sombra y cura a todo lo que tiene alrededor. Hay que cazarlo.' },
+  bulwark: { name: 'Baluarte', hp: 30000, speed: 0.9, dmg: 280, rate: 0.5, range: 1.6, radius: 1.1, breaker: true, charge: true, mirror: true, armor: 0.55, noslow: true, scrap: 700, shard: 14, cost: 300, from: 1700, weight: 0.25,
+    text: 'Un muro que embiste y devuelve la mitad del daño de torretas y robots. Mejor con tu rifle o con habilidades.' },
+  hivelord: { name: 'Señor de la colmena', hp: 14000, speed: 0.9, dmg: 90, rate: 0.6, range: 1.4, radius: 0.9, air: true, spawns: ['swarmer', 'devourer'], grows: true, scrap: 480, shard: 11, cost: 220, from: 1800, weight: 0.3,
+    text: 'Suelta enjambres y devoradores de núcleos, y crece con lo que come.' },
+  heretic: { name: 'Hereje', hp: 11000, speed: 1.4, dmg: 120, rate: 0.7, range: 1.2, radius: 0.6, air: true, ghost: true, blink: true, converts: true, scrap: 420, shard: 10, cost: 190, from: 1900, weight: 0.3,
+    text: 'Un Vítreo que aprendió los sermones de la Iglesia: pone tus robots en tu contra.' },
   hydrahead: { name: 'Cabeza de la Hidra', hp: 20000, speed: 1.2, dmg: 120, rate: 1, range: 7, radius: 0.7, gunner: true, scrap: 400, shard: 8, cost: 0, from: 600, weight: 0,
     text: 'Le sale a la Hidra cada pocos segundos. Escupe cristal desde lejos.' },
   swarmer: { name: 'Enjambrillo', hp: 22, speed: 4.6, dmg: 9, rate: 1.6, range: 0.6, radius: 0.22, air: true, scrap: 3, hunts: 7, cost: 1, from: 40, weight: 4,
@@ -257,9 +279,9 @@ export const ENEMIES = Object.freeze({
   brood: { name: 'Cría', hp: 8, speed: 3.9, dmg: 3, rate: 1.2, range: 0.6, radius: 0.2, air: true, scrap: 1, hunts: 10, text: 'Salen de los huevos de la Tejedora y de los nidos.' },
   weaver: { name: 'La Tejedora', hp: 1400, speed: 0.95, dmg: 30, rate: 0.7, range: 1.6, radius: 0.9, scrap: 120, shard: 6, breaker: true, boss: true, from: 5, spawns: 'brood',
     text: 'Una reina de patas de cristal. Pone huevos mientras avanza.' },
-  herald: { name: 'El Heraldo', hp: 3200, speed: 0.65, dmg: 40, rate: 0.6, range: 1.8, radius: 1.1, air: true, ghost: true, scrap: 250, shard: 10, boss: true, from: 10, volley: true,
+  herald: { name: 'El Heraldo', hp: 2200, speed: 0.65, dmg: 40, rate: 0.6, range: 1.8, radius: 1.1, air: true, ghost: true, scrap: 250, shard: 10, boss: true, from: 10, volley: true,
     text: 'Lo que canta en el cristal. Dispara orbes y llama a los rodadores.' },
-  colossus: { name: 'El Coloso', hp: 6000, speed: 0.55, dmg: 70, rate: 0.5, range: 2, radius: 1.3, scrap: 400, shard: 15, breaker: true, boss: true, armor: 0.4, noslow: true, from: 15, slam: true,
+  colossus: { name: 'El Coloso', hp: 2600, speed: 0.55, dmg: 70, rate: 0.5, range: 2, radius: 1.3, scrap: 400, shard: 15, breaker: true, boss: true, armor: 0.4, noslow: true, from: 15, slam: true,
     text: 'Un cangrejo de cristal del tamaño de un módulo. Aplasta todo a su alrededor y aguanta muchísimo.' },
   mother: { name: 'La Madre del Enjambre', hp: 9000, speed: 0.5, dmg: 40, rate: 0.5, range: 1.8, radius: 1.3, air: true, ghost: true, scrap: 700, shard: 25, boss: true, from: 100, spawns: 'wasp',
     text: 'Una colmena viva que vuela. Escupe aguijones sin parar.' },
@@ -281,10 +303,20 @@ export const ENEMIES = Object.freeze({
     text: 'Lo que adoran los de la Iglesia. Llama a los demás jefes, a los meteoritos y a la oscuridad.' },
   echo: { name: 'El Eco', hp: 90000, speed: 0.7, dmg: 120, rate: 0.6, range: 2, radius: 1.4, air: true, ghost: true, scrap: 6000, shard: 150, boss: true, from: 1000, volley: true, slam: true, spawns: 'wraith', blink: true,
     text: 'Todo lo que has matado, devuelto a la vez. Usa las armas de todos los jefes.' },
+  tide: { name: 'La Marea', hp: 150000, speed: 0.55, dmg: 220, rate: 0.5, range: 2.4, radius: 1.8, air: true, ghost: true, boss: true, armor: 0.3, pull: true, slam: true, volley: true, spawns: 'tidecaller', scrap: 20000, shard: 400, from: 1250,
+    text: 'Un océano de cristal con forma. Te arrastra, golpea el suelo y trae llamamareas.' },
+  judge: { name: 'El Juez', hp: 300000, speed: 0.5, dmg: 260, rate: 0.5, range: 2.6, radius: 1.7, air: true, ghost: true, boss: true, armor: 0.4, noslow: true, converts: true, excommunicates: true, blackout: true, volley: true, spawns: 'heretic', scrap: 45000, shard: 700, from: 1750,
+    text: 'Dicta sentencia: tus robots cambian de bando, tus controles se invierten y la luz se va.' },
+  origin: { name: 'El Origen', hp: 8000000, speed: 0.35, dmg: 600, rate: 0.5, range: 3.2, radius: 2.6, air: true, ghost: true, boss: true, armor: 0.45, noslow: true, summonboss: true, pull: true, meteorcall: true, blackout: true, slam: true, scrap: 600000, shard: 6000, from: 2500,
+    text: 'De donde salió todo el cristal. Arrastra, apaga, llama a los jefes y a los meteoritos a la vez.' },
 });
-export const BOSS_ORDER = Object.freeze(['weaver', 'herald', 'colossus', 'mother', 'tyrant', 'leviathan', 'architect', 'hydra', 'choir', 'starmaw', 'echo', 'void', 'crystalgod']);
+export const BOSS_ORDER = Object.freeze(['weaver', 'herald', 'colossus', 'mother', 'tyrant', 'leviathan', 'architect', 'hydra', 'choir', 'starmaw', 'echo', 'tide', 'void', 'judge', 'crystalgod', 'origin']);
 // Bosses grow with the wave on top of the normal scaling: the later, the more they hurt.
 export const bossK = n => 1 + n / 200;
+// Life of a boss: the giants (Hidra, Fauces, Dios de Cristal…) are compressed towards a common budget, so a big boss coming
+// back in the rotation is a hard fight but not a wall ten times taller than its neighbours. Damage still uses bossK.
+export const BOSS_REF = 20000;
+export const bossHpK = (n, type) => bossK(n) * Math.min(1, Math.sqrt(BOSS_REF / (ENEMIES[type]?.hp || BOSS_REF)));
 // Mutations make creatures tougher from certain waves on.
 export const MUTATIONS = Object.freeze([
   { id: 'turretproof', from: 35, name: 'Reflectante', color: 0xe8f1ff, forced: true, text: 'Algunos Vítreos reflejan los disparos de las torretas (solo les hacen un 20 %). Hacen falta robots, marines o tu rifle.' },
@@ -295,6 +327,9 @@ export const MUTATIONS = Object.freeze([
   { id: 'shielded', from: 200, name: 'Escudo de cristal', color: 0x55c8ff, text: 'Algunos Vítreos llegan con un 60 % más de vida.' },
   { id: 'splitter', from: 400, name: 'Escisión', color: 0xff6fd8, text: 'Algunos Vítreos se parten en dos al morir.' },
   { id: 'vampire', from: 600, name: 'Vampirismo', color: 0xff3a3a, text: 'Algunos Vítreos se curan con el daño que hacen.' },
+  { id: 'phasing', from: 1150, name: 'Fase', color: 0xb0a0ff, text: 'Algunos Vítreos se vuelven intangibles un rato cada pocos segundos: nada les hace daño mientras parpadean.' },
+  { id: 'unstoppable', from: 1350, name: 'Imparable', color: 0xffa040, text: 'Algunos Vítreos no se dejan frenar ni aturdir, y corren un 20 % más.' },
+  { id: 'volatile', from: 1650, name: 'Volátil', color: 0xff5030, text: 'Algunos Vítreos revientan al morir y dañan lo que tienen cerca: no los mates encima de tus torretas.' },
 ]);
 // Events that change how a wave plays (shown in the next-wave card).
 export const EVENTS = Object.freeze({
@@ -438,15 +473,22 @@ export const researchCap = (id, labLevel, wave = Infinity) => {
   if (r.wave && wave < r.wave) return 0;
   if (!labLevel || labLevel < (r.lab || 1)) return 0;
   // The lab sets how far you can go, but never far ahead of the wave you are in: no absolute ceiling, and no snowball either.
-  return r.max === 1 ? 1 : Math.min(r.max, Math.min(labLevel * 6, 12 + Math.floor(wave * 0.5)) + Math.floor((Number.isFinite(wave) ? wave : 0) / 4));
+  // Lines that unlock late count from their unlock wave, so a pile of saved shards cannot buy fifty levels at once.
+  const since = Number.isFinite(wave) ? wave - (r.wave || 0) : Infinity;
+  return r.max === 1 ? 1 : Math.min(r.max, Math.min(labLevel * 6, 12 + Math.floor(since * 0.5)) + (Number.isFinite(since) ? Math.floor(since / 4) : 0));
 };
 
 // Legacy: memories you keep when you start over. Earned by clearing waves.
+// What each level of the main legacy perks multiplies. Small on purpose: the legacy carries each run a bit further, not to infinity.
+// Diminishing returns: the first levels are felt at once (that is what lifts weaker players), later ones keep adding without a
+// ceiling, but slowly (that is what stops the best ones from flying off to infinity).
+export const LEGACY_K = Object.freeze({ veterano: 0.3, casco: 0.3, chatarrero: 0.2 });
+export const legacyK = (id, level) => 1 + (LEGACY_K[id] || 0) * Math.log1p(Math.max(0, level || 0) / 4);
 export const PERKS = Object.freeze({
   herencia: { name: 'Herencia', max: INF, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veterano', max: INF, text: '×1,10 de todo tu daño (torretas, robots, marines y rifle) por nivel. Se multiplica.' },
-  casco: { name: 'Casco reforzado', max: INF, text: '×1,08 de vida de todo lo tuyo (torretas, robots, reactor y compuertas) por nivel. Se multiplica.' },
-  chatarrero: { name: 'Chatarrero', max: INF, text: '×1,05 de chatarra por nivel. Se multiplica.' },
+  veterano: { name: 'Veterano', max: INF, text: 'Más daño para todo lo tuyo (torretas, robots, marines y rifle): mucho con los primeros niveles, y siempre un poco más (+20 % al nivel 4, +60 % al 25).' },
+  casco: { name: 'Casco reforzado', max: INF, text: 'Más vida para todo lo tuyo (torretas, robots, reactor y compuertas): +20 % al nivel 4, +60 % al 25, y sin techo.' },
+  chatarrero: { name: 'Chatarrero', max: INF, text: 'Más chatarra: +14 % al nivel 4, +40 % al 25, y sin techo.' },
   archivista: { name: 'Archivista', max: INF, text: '+3 esquirlas al empezar, por nivel.' },
   escolta: { name: 'Escolta', max: 1, text: 'Empiezas con un soldado robot.' },
   arsenal: { name: 'Arsenal', max: 1, text: 'Empiezas con lanzallamas, arco y crio investigados.' },
@@ -462,8 +504,9 @@ export function momentum(save) {
   if (!save || save.mission || best < 10 || n >= best) return NO_MOMENTUM;
   const key = `${best}:${n}`; if (momentumMemo.key === key) return momentumMemo.value;
   const f = Math.max(0, Math.min(1, (best * 0.95 - n) / (best * 0.15)));
-  const ratio = hpScale(best) / hpScale(n), loot = lootScale(best) / lootScale(n);
-  const value = f ? { dmg: Math.pow(ratio, 0.7 * f), hp: Math.pow(ratio, 0.5 * f), loot: Math.pow(loot, 0.45 * f), f } : NO_MOMENTUM;
+  // Damage and life follow how much tougher the record was; loot is a bounded boost (up to ×3), so a run can never snowball.
+  const ratio = hpScale(best) / hpScale(n);
+  const value = f ? { dmg: Math.pow(ratio, 0.5 * f), hp: Math.pow(ratio, 0.4 * f), loot: 1 + 0.3 * f, f } : NO_MOMENTUM;
   momentumMemo = { key, value }; return value;
 }
 // Where a new run can start: from scratch, or further ahead the higher your record (never past 70 % of it).
@@ -474,9 +517,9 @@ export function startKit(wave, perks = {}) {
   for (let i = 1; i <= wave; i++) { probe.wave = i - 1; const r = waveReward(i, probe); scrap += r.scrap * 4; shards += r.shards * 2; }
   return { scrap: Math.round(scrap), shards: Math.round(shards) };
 }
-export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.3, level));
+export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.45, level));
 // Memories grow exponentially with the wave: a deeper run buys much more legacy, and the legacy is what gets you further next time.
-export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor(Math.pow(1.06, n) / 3);
+export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor((n * n) / 4000);
 
 // ---------- Radio: favour, calls and rescue missions ----------
 export const CALLS = Object.freeze({
@@ -550,6 +593,9 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'hidra', name: 'Sin cabezas', text: 'Derrota a la Hidra.' },
   { id: 'fauces', name: 'Contra la corriente', text: 'Derrota a las Fauces Estelares.' },
   { id: 'diosdecristal', name: 'Deicida', text: 'Derrota al Dios de Cristal.' },
+  { id: 'marea', name: 'Rompeolas', text: 'Derrota a la Marea.' },
+  { id: 'juez', name: 'Sin sentencia', text: 'Derrota al Juez.' },
+  { id: 'origen', name: 'Antes del principio', text: 'Derrota al Origen.' },
   { id: 'antiaerea', name: 'Antiaérea', text: 'Derriba la fragata de otro jugador antes de que suelte la carga.' },
   { id: 'corsario', name: 'Corsario', text: 'Manda tu primera fragata contra otro jugador.' },
   { id: 'saqueo', name: 'Saqueo', text: 'Haz que otro jugador pierda una oleada con tu fragata.' },
@@ -602,6 +648,10 @@ export const WHISPERS = Object.freeze({
     shredder: 'VERA: Una trituradora con patas. Va a por el metal.', tyrant: 'VERA: Un rey. Y trae su ejército.', architect: 'VERA: Ella mueve las rocas del cielo.', void: 'VERA: Todo se apaga. No queda nada.',
     hydra: 'VERA: Le crecen cabezas. Hay que darle a la grande.', starmaw: 'VERA: Nos arrastra. ¡Agárrate a algo!', crystalgod: 'VERA: Es el cristal entero. Es… un dios.',
     stormcaller: 'VERA: Tormenta dentro de la estación.', siren: 'VERA: Ese canto… los robots lo oyen.', abyssal: 'VERA: Algo sube desde muy abajo.',
+    tidecaller: 'VERA: Nos arrastra hacia la marea. Agárrate.', frostgiant: 'VERA: Hielo. Las torretas a su lado se congelan.', shardstorm: 'VERA: Una tormenta con forma. Pulsos y cristal.',
+    lightmaw: 'VERA: Los focos se apagan solos… algo se los come.', voidsinger: 'VERA: Canta y salta. Mientras cante, todo se cura.', bulwark: 'VERA: Un muro que devuelve los golpes. Usa el rifle.',
+    hivelord: 'VERA: Una colmena entera andando.', heretic: 'VERA: Habla como la Iglesia… y los robots le escuchan.',
+    tide: 'VERA: El mar de cristal se levanta.', judge: 'VERA: Nos están juzgando.', origin: 'VERA: De ahí salió todo. Todo.',
     sapper: 'VERA: Llevan cargas. Si llegan a una torreta, adiós torreta.', lancer: 'VERA: Disparan desde muy lejos. Más alcance o sal a por ellos.', webber: 'VERA: Telarañas en los sensores. Busca al que las escupe.',
     wasp: 'VERA: Algo muy rápido viene directo a las torretas.', wraith: 'VERA: Lo he visto… y ya no está. Ahora está más cerca.',
     juggernaut: 'VERA: Blindaje pesado. Necesitarás más que balas.', nest: 'VERA: Algo está creciendo DENTRO de la estación.',
@@ -727,8 +777,8 @@ export const buyCost = (type, level) => invested(type, level);
 export const sellValue = s => Math.floor(invested(s.type, s.lvl) * Math.max(0, Math.min(1, s.hp)));
 export const repairCost = s => Math.ceil(invested(s.type, s.lvl) * 0.4 * (1 - Math.max(0, Math.min(1, s.hp))));
 const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
-export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * Math.pow(1.1, P(save, 'veterano'));
-export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * Math.pow(1.08, P(save, 'casco'));
+export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * legacyK('veterano', P(save, 'veterano'));
+export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * legacyK('casco', P(save, 'casco'));
 export const opticsK = research => 1 + 2 * (1 - Math.pow(0.88, research.optica || 0)); // ever closer to ×3
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
@@ -783,26 +833,27 @@ export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * M
 export const coreRepairCost = (save, hpFrac) => Math.ceil(80 * lootScale(save.wave + 1) * (1 - hpFrac));
 export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale(wave) * (1 - hpFrac));
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
-// Each era makes creatures grow faster per wave (the player has more tools by then).
-const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.082], [300, 1.084], [500, 1.0935], [1000, 1.106]];
-// Threat jumps: every 25 waves the Vítreos jump up at once (×2.3 on the wave of the jump). Between jumps the curve is
-// flatter, so what you feel is a wall every 25 waves that you have to prepare for, on top of an overall harder game.
+// Growth of creature life per wave, by stretches of 100 waves. Fitted with tools/deriva-sim/sim.mjs so that every kind of player
+// sees its margin shrink at the same steady pace (no flat stretches where a small boost skips hundreds of waves).
+const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.0918], [200, 1.0981], [300, 1.09], [400, 1.0891], [500, 1.1131], [600, 1.0939], [700, 1.0947], [800, 1.094], [900, 1.0948], [1000, 1.1409], [1100, 1.1003], [1200, 1.099], [1300, 1.1022], [1400, 1.0956], [1500, 1.1036], [1600, 1.0993]];
+// Threat jumps: every 25 waves from wave 50 the Vítreos jump up at once. Between jumps the curve is flatter, so what you
+// feel is a wall every 25 waves that you have to prepare for.
 export const THREAT_STEP = 25;
-// A steady extra climb so that, without legacy, a good run stalls around wave 100: the legacy is what carries the next one further.
-// Up to wave LEGACY_FROM the game is about learning and building; from there a steady extra climb means the legacy is what carries you further.
-const LEGACY_WALL = 1.035, LEGACY_FROM = 100;
+// Optional extra climb per wave from LEGACY_FROM (kept at 1: the fitted HP_STEPS already do that job).
+const LEGACY_WALL = 1.0, LEGACY_FROM = 100;
 export const threatLevel = n => Math.floor(n / THREAT_STEP);
-export const isThreatJump = n => n >= THREAT_STEP && n % THREAT_STEP === 0;
-const threatK = (n, base, jump) => (n < THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
-export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 60)) * threatK(n, n < 100 ? 1.1 : 1.5, n < 100 ? 1.3 : 1.6) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
+export const isThreatJump = n => n >= 2 * THREAT_STEP && n % THREAT_STEP === 0;
+// The first jump comes at wave 50: the first fifty waves are for learning.
+const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
+export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 80)) * threatK(n, n < 100 ? 1.1 : 1.25, n < 100 ? 1.3 : 1.35) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
 export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
-export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * Math.pow(1.05, P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
+export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * legacyK('chatarrero', P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
 export const killShards = (type, wave, elite = false) => { const d = ENEMIES[type]; const base = (d.shard || 0) + (elite ? 1 : 0); return base ? base * shardScale(wave) : 0; };
 export const waveReward = (n, save) => ({
-  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * Math.pow(1.05, P(save, 'chatarrero')) * momentum(save).loot),
+  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * legacyK('chatarrero', P(save, 'chatarrero')) * momentum(save).loot),
   shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4) * relicK(save, 'shards') * momentum(save).loot),
   memory: memoryFor(n),
 });

@@ -486,6 +486,17 @@ export function enemy(type) {
     case 'ram': return beast({ w: 0.9, h: 0.7, d: 1.4, y: 0.6, color: 0x5a3a2a, dark: 0x2a1a10, glow: 0xff7a2a, legs: 4, spikes: 2, arms: 2, eyes: 2, k: 1.1 });
     case 'necro': return beast({ w: 0.55, h: 1.1, d: 0.45, y: 1.2, color: 0x1a2a1a, dark: 0x0a140a, glow: 0x6dff9c, legs: 0, spikes: 4, crown: 4, arms: 2, eyes: 2 });
     case 'prism': return beast({ w: 0.7, h: 0.9, d: 0.2, y: 1.3, color: 0xd8e8f8, dark: 0x8a9aaa, glow: 0xffffff, legs: 0, spikes: 4, eyes: 1 });
+    case 'tidecaller': return beast({ w: 0.7, h: 0.8, d: 0.9, y: 1.3, color: 0x0a3a5a, dark: 0x05202e, glow: 0x40c8ff, legs: 0, spikes: 6, crown: 3, arms: 2, eyes: 3 });
+    case 'frostgiant': return beast({ w: 1.3, h: 1.2, d: 1.1, y: 0.9, color: 0xa8c8e0, dark: 0x5a7a90, glow: 0xd0faff, legs: 2, spikes: 9, crown: 4, arms: 2, eyes: 2, k: 1.35 });
+    case 'shardstorm': return beast({ w: 0.7, h: 0.6, d: 0.7, y: 1.5, color: 0x6aa8c8, dark: 0x2a5068, glow: 0x9ff6ff, legs: 0, spikes: 14, eyes: 1 });
+    case 'lightmaw': return beast({ w: 0.8, h: 0.6, d: 1.1, y: 0.6, color: 0x14100a, dark: 0x080604, glow: 0xffb060, legs: 4, spikes: 5, eyes: 6, k: 1.1 });
+    case 'voidsinger': return beast({ w: 0.6, h: 1.1, d: 0.5, y: 1.2, color: 0x140a24, dark: 0x0a0514, glow: 0xb07aff, legs: 0, spikes: 4, crown: 6, arms: 2, eyes: 2 });
+    case 'bulwark': return beast({ w: 1.5, h: 1.1, d: 1, y: 0.8, color: 0xa8b8c8, dark: 0x5a6a7a, glow: 0xe8f1ff, legs: 4, spikes: 3, arms: 2, eyes: 2, k: 1.35 });
+    case 'hivelord': return beast({ w: 1.1, h: 0.9, d: 1.2, y: 1.4, color: 0x6a3a8a, dark: 0x3a1a4a, glow: 0xff9aff, legs: 0, spikes: 10, crown: 6, eyes: 6, k: 1.2 });
+    case 'heretic': return beast({ w: 0.5, h: 1.1, d: 0.4, y: 1.1, color: 0xd8c890, dark: 0x8a7a50, glow: 0xfff0c0, legs: 0, spikes: 3, crown: 5, arms: 2, eyes: 2 });
+    case 'tide': return beast({ w: 1.8, h: 1.2, d: 2, y: 1.8, color: 0x0a3a5a, dark: 0x05202e, glow: 0x40c8ff, legs: 0, spikes: 14, crown: 8, arms: 2, eyes: 6, k: 1.8 });
+    case 'judge': return beast({ w: 1.2, h: 1.8, d: 1, y: 1.9, color: 0xd8c890, dark: 0x6a5a30, glow: 0xffe066, legs: 0, spikes: 8, crown: 12, arms: 2, eyes: 3, k: 1.6 });
+    case 'origin': return beast({ w: 2.2, h: 2.2, d: 2.2, y: 2.8, color: 0xf8fbff, dark: 0x9aaabb, glow: 0xffffff, legs: 0, spikes: 26, crown: 16, arms: 2, eyes: 9, k: 2.4 });
     case 'abyssal': return beast({ w: 1.3, h: 0.9, d: 1.4, y: 0.75, color: 0x0a1a3a, dark: 0x050a1a, glow: 0x3a6aff, legs: 6, spikes: 10, arms: 2, eyes: 4, k: 1.3 });
     case 'hydrahead': return beast({ w: 0.6, h: 0.5, d: 0.8, y: 1.2, color: 0x1a4a3a, dark: 0x0a2a1a, glow: 0x6dffb0, legs: 0, spikes: 4, eyes: 2 });
     case 'hydra': return beast({ w: 1.6, h: 1.2, d: 1.6, y: 1, color: 0x1a4a3a, dark: 0x0a2a1a, glow: 0x6dffb0, legs: 6, spikes: 12, crown: 7, arms: 2, eyes: 6, k: 1.8 });
