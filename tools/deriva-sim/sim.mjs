@@ -44,7 +44,8 @@ const PASSIVE = { hatch: 'hatch', wall: 'wall' };
 export const WALL_CAP = 80;
 const OPTIONS = [...Object.keys(TURRETS).map(id => ({ id, kind: 'turret' })), ...Object.keys(ROBOT_TYPES).map(id => ({ id, kind: 'robot' })), ...Object.keys(SUPPORT).map(id => ({ id, kind: 'support' })), ...Object.keys(PASSIVE).map(id => ({ id, kind: 'passive' }))];
 const DAMAGE = ['balistica', 'calibre', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco', 'explosivos'];
-const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia', 'escuadrones', 'hidroponia', 'mineria', 'prensa'];
+const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia', 'escuadrones', 'hidroponia', 'mineria', 'prensa', 'gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado'];
+const RIFLE = new Set(['gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado']);
 const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
 const CLS = ['swarm', 'normal', 'heavy'];
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
@@ -171,7 +172,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   const tK = beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
   // Fleet squads from the comms tower (M.squadSize/squadK): marines that land every ~30 s and fight until they fall (≈ half the wave).
   const ally = save.modules.radio && !process.env.NOSQUAD ? M.allyStats(save, n) : null, squad = ally ? Math.max(ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save), (M.squadShare(save) * w.hp) / 90) * 0.5 * (0.5 + 0.5 * p.place) : 0;
-  const pdps = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
+  const pdps = M.playerDamage(save) * M.rifleK(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
   // Everything shoots at everything: the fight lasts until the class you are worst at is dead (harmonic mean over the
   // life split). A defence of only lasers chews bosses and lets the swarms through; you need a mix.
   // Turret-proof Vítreos only fall to robots and the rifle (turrets do 20 %), robot-proof ones to turrets and the rifle.
@@ -268,7 +269,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
           const r = M.RESEARCH[id]; if (!r || (r.wave && n < r.wave)) continue;
           const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue;
           const c = M.researchCost(id, l); if (c > shards) continue;
-          const gain = r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'escuadrones' ? (save.modules.radio ? 0.12 : 0) : id === 'hidroponia' || id === 'mineria' ? 0.15 / (1 + l) : id === 'prensa' ? 0.08 / (1 + l) : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
+          const gain = RIFLE.has(id) ? 0.2 * Math.log(M.rifleK({ research: { ...research, [id]: l + 1 } }) / M.rifleK({ research })) : r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'escuadrones' ? (save.modules.radio ? 0.12 : 0) : id === 'hidroponia' || id === 'mineria' ? 0.15 / (1 + l) : id === 'prensa' ? 0.08 / (1 + l) : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
           if (gain / c > value) { value = gain / c; pick = id; }
         }
         if (!pick) break; shards -= M.researchCost(pick, research[pick] || 0); research[pick] = (research[pick] || 0) + 1;

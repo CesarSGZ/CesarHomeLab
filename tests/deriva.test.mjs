@@ -543,7 +543,9 @@ test('frigate API: send within the window, the target resolves it, the sender cl
 
 test('facilities: researched in the lab late, they pay in proportion to the wave and never take anything away', () => {
   const s = M.newSave(); s.wave = 129; s.best = 129; s.modules = { taller: 6, lab: 11, refineria: 6 };
-  for (const id of Object.keys(M.FACILITIES).filter(id => id !== 'pista')) assert.equal(M.facilityOn(s, id), false, `${id} needs its research`);
+  for (const id of ['minero', 'prensa']) assert.equal(M.facilityOn(s, id), false, `${id} needs its research`);
+  assert.ok(M.facilityOn(s, 'oxigeno'), 'the air purifier comes with the lab'); assert.equal(M.gardenShards(130, s), 0, 'its garden needs Hidroponía');
+  assert.ok(M.OXYGEN_SECS >= 60 && M.SUFFOCATE <= 0.02, 'losing the air hurts, slowly');
   for (const id of ['hidroponia', 'mineria', 'prensa', 'escuadrones']) assert.ok(M.RESEARCH[id].wave >= 100 && M.RESEARCH[id].lab >= 8, `${id} comes late`);
   s.research = { hidroponia: 4, mineria: 4, prensa: 3 };
   assert.ok(M.facilityOn(s, 'oxigeno') && M.facilityOn(s, 'minero') && M.facilityOn(s, 'prensa') && !M.facilityOn(s, 'pista'));
@@ -581,4 +583,12 @@ test('hordes: no cap on how many come, and the wave weighs the same in total', (
   // Missions keep their own size; the schedule is the same every time (cached, never shared by reference).
   const m = save(300); m.mission = 'vega'; assert.ok(M.waveSchedule(300, m).every(e => !e.hk));
   const a = M.waveSchedule(200, save(200)), b = M.waveSchedule(200, save(200)); a[0].type = 'x'; assert.notEqual(b[0].type, 'x');
+});
+
+test('rifle: fan, explosive, piercing, bouncing and charged shots, strong but bounded', () => {
+  assert.deepEqual(M.rifle({ research: {} }), { rate: 1, spread: 0, sideK: 0.25, splash: 0, splashK: 0, pierce: 0, bounce: 0, chargeEvery: 0, chargeK: 1 });
+  for (const id of ['gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado']) assert.ok(M.RESEARCH[id].wave >= 12, `${id} comes along the run`);
+  const max = M.rifleK({ research: { gatillo: 500, abanico: 99, explosiva: 500, perforante: 99, rebote: 99, cargado: 99 } });
+  assert.ok(max > 8 && max < 30, `bounded (${max})`);
+  assert.equal(M.rifle({ research: { abanico: 1 } }).spread, 1);
 });

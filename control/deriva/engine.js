@@ -43,11 +43,21 @@ const LAB_UI = {
   calibre: ['marine', '🎯', 'Daño de tu rifle', mult('calibre')], zancada: ['marine', '👟', 'Velocidad del marine', l => `+${8 * Math.min(15, l)} %`],
   exoesqueleto: ['marine', '🦾', 'Vida del marine', l => pctUp(Math.pow(1.15, l))], reflejos: ['marine', '⏱️', 'Recarga de habilidades', l => `−${Math.round((1 - Math.pow(0.93, l)) * 100)} %`],
   optica: ['marine', '🔦', 'Alcance de focos y linterna', l => `+${20 * l} %`],
+  gatillo: ['marine', '🔫', 'Cadencia del rifle', l => `+${Math.round(40 * (1 - Math.pow(0.9, l)))} %`],
+  abanico: ['marine', '🔱', 'Balas por disparo', l => `${1 + 2 * Math.min(3, l)}`],
+  explosiva: ['marine', '💥', 'Explosión de cada bala', l => { const r = M.rifle({ research: { explosiva: l } }); return `${r.splash.toFixed(1)} casillas · ${Math.round(r.splashK * 100)} %`; }],
+  perforante: ['marine', '💎', 'Vítreos que atraviesa', l => `+${Math.min(3, l)}`],
+  rebote: ['marine', '↪️', 'Rebotes al matar', l => `${Math.min(2, l)}`],
+  cargado: ['marine', '🌟', 'Disparo cargado (cada 8)', l => `×${M.rifle({ research: { cargado: l } }).chargeK.toFixed(1)}`],
   robotica: ['robot', '🤖', 'Daño y vida de robots', mult('robotica')], aliados: ['robot', '🚀', 'Marines aliados', mult('aliados')], diplomacia: ['robot', '📡', 'Favor por oleada', l => `+${l}`],
   reciclaje: ['eco', '♻️', 'Chatarra por baja', l => `+${10 * l} %`],
   hangarrobots: ['robot', '🏭', 'Robots a la vez', l => `+${2 * l}`],
   actuadores: ['robot', '⚙️', 'Cadencia de robots', l => `+${6 * l} %`], sincronia: ['robot', '🔗', 'Daño de robots', mult('sincronia')],
   autorreparacion: ['robot', '🩹', 'Los robots se curan solos', l => `${(M.robotRegen({ autorreparacion: l }) * 100).toFixed(1)} %/s`],
+  hidroponia: ['eco', '🌱', 'Esquirlas del jardín', l => `${(0.4 * Math.sqrt(l)).toFixed(1)}× la oleada`],
+  mineria: ['eco', '⛏️', 'Chatarra minada', l => `${(0.25 * Math.sqrt(l)).toFixed(2)}× la oleada`],
+  prensa: ['eco', '🗜️', 'Recupera lo destruido', l => `${Math.round(M.salvageK({ research: { prensa: l } }) * 100)} %`],
+  escuadrones: ['robot', '🪖', 'Escuadrones de la flota', l => `${M.squadSize({ modules: { radio: 1 }, research: { escuadrones: l } })} marines`],
   reconstruccion: ['robot', '🔁', 'Reponer robots caídos', l => `paga el ${Math.round(M.rebuildK({ reconstruccion: l }) * 100)} %`],
 };
 const UNLOCK_ICON = { nanoreparacion: '💚', balizas: '📡', portales: '🌀', lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
@@ -828,7 +838,7 @@ class Game {
     const mesh = V.machine(id); mesh.position.set(x, 0, z); this.scene.add(mesh);
     const max = M.machineHp(this.save.wave + 1), m = { id, x, z, hp: max * hpFrac, maxHp: max, mesh, dead: hpFrac <= 0, flashT: 0, facility: Boolean(M.FACILITIES[id]) };
     if (m.dead) mesh.rotation.z = 0.2;
-    this.machines.push(m);
+    this.machines.push(m); this.showGarden();
   }
   addStructure(type, x, z, lvl = 1, hpFrac = 1, instant = false) {
     const st = M.structureStats(type, lvl, this.save.research, this.save), mesh = V.bake(V.structure(type, lvl)); V.setLevel(mesh, lvl); mesh.position.set(x, 0, z); this.scene.add(mesh);
@@ -1111,7 +1121,7 @@ class Game {
   }
   repairCostOf({ kind, ref }) {
     if (kind === 'structure') return M.repairCost({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp });
-    if (kind === 'machine') { if (ref.id === 'oxigeno' && this.enemies.some(e => Math.hypot(e.pos.x - ref.x, e.pos.z - ref.z) < 8)) return 0; return M.machineRepairCost(ref.hp / ref.maxHp, this.save.wave + 1) * (ref.id === 'oxigeno' ? 4 : 1); }
+    if (kind === 'machine') { return M.machineRepairCost(ref.dead ? 0 : ref.hp / ref.maxHp, this.save.wave + 1) * (ref.id === 'oxigeno' ? 1.5 : 1); }
     if (kind === 'reactor') return M.coreRepairCost(this.save, this.coreHp / this.coreMax);
     if (kind === 'hatch') return M.hatchRepairCost(ref.lvl, ref.broken ? 0 : ref.hp / ref.maxHp);
     if (kind === 'hole') return M.HOLE_WELD;
@@ -1414,7 +1424,7 @@ class Game {
         const k = M.SUFFOCATE * dt, p = this.player;
         if (!p.dead) this.hurtPlayer(this.playerMax() * k);
         for (const a of [...this.allies]) this.damageAlly(a, a.maxHp * k);
-        if ((this.oxyWarnT = (this.oxyWarnT || 0) - dt) <= 0) { this.oxyWarnT = 4; this.vignette('120,200,255', 0.45); this.toast('Sin oxígeno: os estáis ahogando. Repara el purificador del invernadero.'); }
+        if ((this.oxyWarnT = (this.oxyWarnT || 0) - dt) <= 0) { this.oxyWarnT = 4; this.vignette('120,200,255', 0.45); this.toast('Sin oxígeno: os estáis ahogando. Repara el purificador del invernadero (o deja que lo hagan tus mecánicos).'); }
       }
     } else this.oxygen = 1;
     const tower = this.machines.find(m => m.id === 'radio');
@@ -1424,7 +1434,10 @@ class Game {
     }
   }
   // Facilities appear in their area as soon as their module is docked and their research done.
+  // The crystal garden round the purifier only grows once Hidroponía is researched.
+  showGarden() { const m = this.machines.find(x => x.id === 'oxigeno'); for (const pl of m?.mesh.userData.parts?.plants || []) pl.visible = (this.save.research.hidroponia || 0) > 0; }
   syncFacilities() {
+    this.showGarden();
     if (this.mission) return;
     for (const [id, f] of Object.entries(M.FACILITIES)) if (M.facilityOn(this.save, id) && !this.machines.some(m => m.id === id)) {
       this.addMachine(id, f.at, 1); this.explosionFx(f.at[0], f.at[1], 1.5, 0x6dff9c, 0.6); this.banner(f.name.toUpperCase(), f.text, 'ok'); this.focusOn(f.at[0], f.at[1], 1.6);
@@ -1710,7 +1723,7 @@ class Game {
     if (!this.mission && M.frigateArrives(this.save, n)) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
-    this.zoneHurt = {}; this.zoneKills = {}; this.squadT = 12 + Math.random() * 8; this.waveLostValue = 0;
+    this.zoneHurt = {}; this.zoneKills = {}; this.squadT = 12 + Math.random() * 8; this.waveLostValue = 0; this.oxygen = 1;
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
     if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
     this.waveStats = { coreHit: false, hatchLost: false, n, minCore: 1 };
@@ -2472,10 +2485,13 @@ class Game {
     p.mesh.rotation.y = p.yaw; p.mesh.position.copy(p.pos);
     p.fireCool -= dt; p.firing = Boolean(target) && Math.abs(diff) < 0.5;
     if (p.firing && p.fireCool <= 0) {
-      p.fireCool = 1 / PLAYER.rate;
+      const rf = M.rifle(this.save); p.fireCool = 1 / (PLAYER.rate * rf.rate); p.shots = (p.shots || 0) + 1;
       const a = p.yaw + (Math.random() - 0.5) * 0.05, dmg = M.playerDamage(this.save) * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1);
       const from = new THREE.Vector3(p.pos.x + Math.sin(p.yaw) * 0.6 + Math.cos(p.yaw) * 0.06, 0.66, p.pos.z + Math.cos(p.yaw) * 0.6 - Math.sin(p.yaw) * 0.06);
-      this.shoot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(26), dmg, 'player', 0x9ff6ff, 0.45);
+      // Charged shot every few: pierces a whole row and blows up at the end. Otherwise a fan of bullets with the rifle's mods.
+      const charged = rf.chargeEvery && p.shots % rf.chargeEvery === 0, mods = { pierceLeft: rf.pierce, boom: rf.splash ? { r: rf.splash, k: rf.splashK } : null, bounce: rf.bounce };
+      if (charged) { this.shoot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(30), dmg * rf.chargeK, 'player', 0xffe066, 0.6, { pierceLeft: 999, nova: true, boom: { r: 2.5, k: 1 } }); this.flashLight.intensity = 14; }
+      else for (let i = -rf.spread; i <= rf.spread; i++) this.shoot(from.clone(), new THREE.Vector3(Math.sin(a + i * 0.11), 0, Math.cos(a + i * 0.11)).multiplyScalar(26), dmg * (i ? rf.sideK : 1), 'player', rf.splash ? 0xffb06a : 0x9ff6ff, 0.45, { ...mods });
       p.mesh.userData.parts.muzzle.visible = true; p.muzzleT = 0.04; this.sound.shot();
       this.flashLight.position.copy(from); this.flashLight.intensity = 6; this.flashLight.color.set(0x9ff6ff);
     }
@@ -2928,7 +2944,7 @@ class Game {
   damageMachine(m, dmg) {
     this.noteHurt(m.x, m.z, dmg, m.maxHp); m.hp -= dmg * this.shielded(m.x, m.z); m.flashT = 0.07; V.flash(m.mesh, true);
     if (m.hp <= 0 && !m.dead) { m.dead = true; m.hp = 0; m.mesh.rotation.z = 0.2; this.explosionFx(m.x, m.z, 2.4, 0xff9a3c, 0.8); this.vignette('255,120,40', 0.5); this.sound.boom(); this.ping(m.x, m.z, M.machineName(m.id), '#ff5a5a');
-      this.toast(m.id === 'oxigeno' ? '¡El purificador de oxígeno ha caído! Te quedan 25 s de aire.' : `¡${M.machineName(m.id)} averiado! No funcionará hasta que lo repares.`); if (m.id === 'oxigeno') this.whisper('VERA: Purificador caído. El aire se acaba. Repáralo en cuanto no haya Vítreos cerca.'); return true; }
+      this.toast(m.id === 'oxigeno' ? `¡El purificador de oxígeno ha caído! Te quedan ${M.OXYGEN_SECS} s de aire: repáralo (tus mecánicos van ya).` : `¡${M.machineName(m.id)} averiado! No funcionará hasta que lo repares.`); if (m.id === 'oxigeno') this.whisper('VERA: Purificador caído. El aire se acaba. Repáralo en cuanto no haya Vítreos cerca.'); return true; }
     return false;
   }
   damageRobot(r, dmg, raw = false) {
@@ -3026,7 +3042,7 @@ class Game {
           if (!hit && M.isCoreTile(Math.round(b.pos.x), Math.round(b.pos.z))) { this.hurtCore(b.dmg); hit = true; }
           if (!hit && wall && b.life < b.max - 0.4) hit = true;
         } else {
-          for (const e of this.enemies) { if (e.state === 'approach' || e.leapT > 0) continue; if (Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) < e.def.radius * e.scale + 0.15 + (b.homing ? 0.2 : 0)) { if (b.slows) e.slow = Math.max(e.slow, 1.5); if (b.pierce) { if (!(b.hitSet ||= new Set()).has(e)) { b.hitSet.add(e); this.hitEnemy(e, b.dmg, b.source); } continue; } if (b.splash) { for (const o of [...this.enemies]) if (o.state !== 'approach' && Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) < b.splash) this.hitEnemy(o, b.dmg, b.source); this.ringFx(b.pos.x, 0.3, b.pos.z, 0xffb060, b.splash, 0.25); } else this.hitEnemy(e, b.dmg, b.source); hit = true; break; } }
+          for (const e of this.enemies) { if (e.state === 'approach' || e.leapT > 0) continue; if (Math.hypot(e.pos.x - b.pos.x, e.pos.z - b.pos.z) < e.def.radius * e.scale + 0.15 + (b.homing ? 0.2 : 0)) { if (b.slows) e.slow = Math.max(e.slow, 1.5); if (b.source === 'player' && (b.pierceLeft || b.boom || b.bounce)) { if ((b.hitSet ||= new Set()).has(e)) continue; b.hitSet.add(e); if (this.rifleHit(b, e)) continue; hit = true; break; } if (b.pierce) { if (!(b.hitSet ||= new Set()).has(e)) { b.hitSet.add(e); this.hitEnemy(e, b.dmg, b.source); } continue; } if (b.splash) { for (const o of [...this.enemies]) if (o.state !== 'approach' && Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) < b.splash) this.hitEnemy(o, b.dmg, b.source); this.ringFx(b.pos.x, 0.3, b.pos.z, 0xffb060, b.splash, 0.25); } else this.hitEnemy(e, b.dmg, b.source); hit = true; break; } }
           // Your shots carry a little past the hull, so whoever is breaking a hatch or drilling the wall can be hit from inside.
           if (!hit && wall && (b.out = (b.out || 0) + b.vel.length() * dt) > 1.6) hit = true;
         }
@@ -3035,6 +3051,17 @@ class Game {
       else keep.push(b);
     }
     this.bullets = keep;
+  }
+  // A rifle bullet with mods hits: explodes, bounces off a kill, and keeps flying while it can pierce. True = it flies on.
+  rifleHit(b, e) {
+    const wasAlive = this.enemies.includes(e); this.hitEnemy(e, b.dmg, 'player');
+    if (b.boom) { for (const o of [...this.enemies]) if (o !== e && o.state !== 'approach' && Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) < b.boom.r) this.hitEnemy(o, b.dmg * b.boom.k, 'player'); if (Math.random() < 0.5 || b.nova) this.ringFx(b.pos.x, 0.3, b.pos.z, b.nova ? 0xffe066 : 0xffb06a, b.boom.r, 0.2); }
+    if (b.bounce > 0 && wasAlive && !this.enemies.includes(e)) {
+      let next = null, bd = 4.5; for (const o of this.enemies) { if (o === e || o.state === 'approach' || b.hitSet.has(o)) continue; const d = Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z); if (d < bd) { bd = d; next = o; } }
+      if (next) { const v = new THREE.Vector3(next.pos.x - b.pos.x, 0, next.pos.z - b.pos.z).normalize().multiplyScalar(26); this.shoot(b.pos.clone(), v, b.dmg * 0.7, 'player', 0xff6fd8, 0.3, { bounce: b.bounce - 1, boom: b.boom, hitSet: new Set(b.hitSet) }); }
+    }
+    if (b.pierceLeft > 0) { b.pierceLeft--; return true; }
+    return false;
   }
   updateTraps(dt) {
     // Mines go off under anything that walks over them.
@@ -3164,7 +3191,9 @@ class Game {
   repairTargets() {
     const out = [];
     for (const s of this.structures) if (!s.dead && !s.build && s.hp < s.maxHp) out.push({ x: s.x, z: s.z, ref: s, heal: a => { s.hp = Math.min(s.maxHp, s.hp + a); } });
-    for (const m of this.machines) if (!m.dead && m.hp < m.maxHp) out.push({ x: m.x, z: m.z, ref: m, heal: a => { m.hp = Math.min(m.maxHp, m.hp + a); } });
+    // The air purifier comes first for every mechanic nearby, damaged or destroyed (any level can raise it).
+    for (const m of this.machines) if (!m.dead && m.hp < m.maxHp) out.push({ x: m.x, z: m.z, ref: m, urgent: m.id === 'oxigeno', heal: a => { m.hp = Math.min(m.maxHp, m.hp + a); } });
+    for (const m of this.machines) if (m.dead && m.id === 'oxigeno') out.push({ x: m.x, z: m.z, ref: m, urgent: true, wreck: { kind: 'machine', ref: m } });
     for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp) out.push({ x: h.cx - h.def.nx, z: h.cz - h.def.nz, ref: h, heal: a => { h.hp = Math.min(h.maxHp, h.hp + a); } });
     for (const r of this.robots) if (r.hp < r.maxHp) out.push({ x: r.pos.x, z: r.pos.z, ref: r, heal: a => { r.hp = Math.min(r.maxHp, r.hp + a); } });
     if (this.coreHp < this.coreMax) out.push({ x: 0, z: 2.3, ref: this.reactor, heal: a => { this.coreHp = Math.min(this.coreMax, this.coreHp + a); } });
@@ -3251,8 +3280,9 @@ class Game {
     const inScope = t => r.mode === 'patrol' ? (zoneBusy ? inZone(t) : true) : r.mode === 'guard' ? Math.hypot(t.x - r.post.x, t.z - r.post.z) <= 7 : dist(t) <= 10;
     if (r.skip && (r.skip.t -= dt) <= 0) r.skip = null;
     const canWreck = r.lvl >= 3, pick = t => (!t.wreck || canWreck) && t.ref !== r.skip?.ref && inScope(t);
-    let best = r.repair && repairs.find(t => t.ref === r.repair.ref && pick(t));
-    if (!best || (r.lvl < 3 && best.wreck)) {
+    const urgent = repairs.find(t => t.urgent && t.ref !== r.skip?.ref && Math.hypot(t.x - r.pos.x, t.z - r.pos.z) < 30);
+    let best = urgent || (r.repair && repairs.find(t => t.ref === r.repair.ref && pick(t)));
+    if (!urgent && (!best || (r.lvl < 3 && best.wreck))) {
       best = null;
       for (const t of repairs) { if (t.ref === r || !pick(t) || (claimed.has(t.ref) && r.repair?.ref !== t.ref)) continue; if (!best || dist(t) < dist(best)) best = t; }
     }
