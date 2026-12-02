@@ -310,13 +310,16 @@ export const ENEMIES = Object.freeze({
   origin: { name: 'El Origen', hp: 8000000, speed: 0.35, dmg: 600, rate: 0.5, range: 3.2, radius: 2.6, air: true, ghost: true, boss: true, armor: 0.45, noslow: true, summonboss: true, pull: true, meteorcall: true, blackout: true, slam: true, scrap: 600000, shard: 6000, from: 2500,
     text: 'De donde salió todo el cristal. Arrastra, apaga, llama a los jefes y a los meteoritos a la vez.' },
 });
+// Mirrors hand back half of each hit, but never more than this share of the shooter's life per hit: a turret that keeps
+// shooting a mirror breaks in a few seconds (unless it is repaired or shielded), it is not erased by a single shot.
+export const MIRROR_BACK = 0.02;
 export const BOSS_ORDER = Object.freeze(['weaver', 'herald', 'colossus', 'mother', 'tyrant', 'leviathan', 'architect', 'hydra', 'choir', 'starmaw', 'echo', 'tide', 'void', 'judge', 'crystalgod', 'origin']);
 // Bosses grow with the wave on top of the normal scaling: the later, the more they hurt.
-export const bossK = n => 1 + n / 200;
+export const bossK = n => 1 + n / 500;
 // Life of a boss: the giants (Hidra, Fauces, Dios de Cristal…) are compressed towards a common budget, so a big boss coming
 // back in the rotation is a hard fight but not a wall ten times taller than its neighbours. Damage still uses bossK.
 export const BOSS_REF = 20000;
-export const bossHpK = (n, type) => bossK(n) * Math.min(1, Math.sqrt(BOSS_REF / (ENEMIES[type]?.hp || BOSS_REF)));
+export const bossHpK = (n, type) => bossK(n) * Math.min(1, Math.pow(BOSS_REF / (ENEMIES[type]?.hp || BOSS_REF), 0.85));
 // Mutations make creatures tougher from certain waves on.
 export const MUTATIONS = Object.freeze([
   { id: 'turretproof', from: 35, name: 'Reflectante', color: 0xe8f1ff, forced: true, text: 'Algunos Vítreos reflejan los disparos de las torretas (solo les hacen un 20 %). Hacen falta robots, marines o tu rifle.' },
@@ -417,7 +420,7 @@ export const RESEARCH = Object.freeze({
   nucleo: { name: 'Escudo del reactor', base: 2, max: INF, text: '+15 % de vida del reactor por nivel (se multiplica).' },
   reciclaje: { name: 'Reciclaje', lab: 2, base: 2, max: INF, text: '+10 % de chatarra por baja por nivel.' },
   robotica: { name: 'Robótica', lab: 2, base: 3, max: INF, text: '+12 % de vida y daño de tus robots por nivel (se multiplica).' },
-  explosivos: { name: 'Explosivos', lab: 3, base: 2, max: INF, text: '+20 % de daño de granadas, minas, morteros y cohetes por nivel (se multiplica).' },
+  explosivos: { name: 'Explosivos', lab: 3, base: 2, max: INF, text: '+10 % de daño de granadas, minas, morteros y cohetes por nivel (se multiplica). En morteros, minas y cohetes ocupa el lugar de Balística.' },
   reflejos: { name: 'Reflejos', lab: 3, base: 3, max: INF, text: '−7 % de recarga de tus habilidades por nivel.' },
   zancada: { name: 'Zancada', lab: 1, base: 2, max: INF, text: 'Más velocidad para tu marine: +9 % el primer nivel y un poco menos cada uno, sin límite.' },
   exoesqueleto: { name: 'Exoesqueleto', lab: 2, base: 3, max: INF, text: '+15 % de vida de tu marine por nivel (se multiplica) y se cura más rápido.' },
@@ -462,7 +465,7 @@ export const RESEARCH = Object.freeze({
 });
 // How much each leveled line multiplies per level, and how fast its cost grows. Tuned with a simulation so an efficient
 // player stays ahead early, feels each era bite, and sits right at the edge around wave 1000.
-export const MULT = Object.freeze({ calibre: 1.12, balistica: 1.1, resonancia: 1.08, sobrecarga: 1.06, trascendencia: 1.1, omega: 1.05, eco: 1.05, robotica: 1.12, explosivos: 1.2, blindaje: 1.1, nucleo: 1.15, aliados: 1.15 });
+export const MULT = Object.freeze({ calibre: 1.12, balistica: 1.1, resonancia: 1.08, sobrecarga: 1.06, trascendencia: 1.1, omega: 1.05, eco: 1.05, robotica: 1.12, explosivos: 1.1, blindaje: 1.1, nucleo: 1.15, aliados: 1.15 });
 const GLOBAL_LINES = new Set(['resonancia', 'sobrecarga', 'trascendencia', 'omega', 'eco']);
 export const researchCost = (id, level) => Math.ceil(RESEARCH[id].base * Math.pow(GLOBAL_LINES.has(id) ? 1.7 : 1.45, level));
 // Each lab level opens new lines (`lab`) and lets every leveled line go 6 levels higher.
@@ -482,12 +485,18 @@ export const researchCap = (id, labLevel, wave = Infinity) => {
 // What each level of the main legacy perks multiplies. Small on purpose: the legacy carries each run a bit further, not to infinity.
 // Diminishing returns: the first levels are felt at once (that is what lifts weaker players), later ones keep adding without a
 // ceiling, but slowly (that is what stops the best ones from flying off to infinity).
-export const LEGACY_K = Object.freeze({ veterano: 0.3, casco: 0.3, chatarrero: 0.2 });
+export const LEGACY_K = Object.freeze({ casco: 0.1, chatarrero: 0.2 });
 export const legacyK = (id, level) => 1 + (LEGACY_K[id] || 0) * Math.log1p(Math.max(0, level || 0) / 4);
+// Veterano is counted in waves: with N waves of veterancy the Vítreos (life, damage, what they break) and the loot are those
+// of N waves earlier. Whatever your level of play, that is about N waves further. No ceiling: it keeps growing, slowly
+// (30 waves at level 10, 50 at level 30, 67 at level 60…). Not in missions (other stations do not know you).
+export const VET_WAVES = 24;
+export const veteranWaves = save => (save && !save.mission ? Math.floor(VET_WAVES * Math.log1p(P(save, 'veterano') / 4)) : 0);
+export const effWave = (save, n = (save?.wave || 0) + 1) => Math.max(1, n - veteranWaves(save));
 export const PERKS = Object.freeze({
   herencia: { name: 'Herencia', max: INF, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veterano', max: INF, text: 'Más daño para todo lo tuyo (torretas, robots, marines y rifle): mucho con los primeros niveles, y siempre un poco más (+20 % al nivel 4, +60 % al 25).' },
-  casco: { name: 'Casco reforzado', max: INF, text: 'Más vida para todo lo tuyo (torretas, robots, reactor y compuertas): +20 % al nivel 4, +60 % al 25, y sin techo.' },
+  veterano: { name: 'Veterano', max: INF, text: 'Veteranía: los Vítreos (vida, daño y destrozos) y el botín van como si fueran varias oleadas antes. 30 oleadas al nivel 10, 50 al 30, 67 al 60, y sin techo. Lo que más lejos te lleva.' },
+  casco: { name: 'Casco reforzado', max: INF, text: 'Más vida para todo lo tuyo (torretas, robots, reactor y compuertas): +7 % al nivel 4, +20 % al 25, y sin techo.' },
   chatarrero: { name: 'Chatarrero', max: INF, text: 'Más chatarra: +14 % al nivel 4, +40 % al 25, y sin techo.' },
   archivista: { name: 'Archivista', max: INF, text: '+3 esquirlas al empezar, por nivel.' },
   escolta: { name: 'Escolta', max: 1, text: 'Empiezas con un soldado robot.' },
@@ -777,14 +786,14 @@ export const buyCost = (type, level) => invested(type, level);
 export const sellValue = s => Math.floor(invested(s.type, s.lvl) * Math.max(0, Math.min(1, s.hp)));
 export const repairCost = s => Math.ceil(invested(s.type, s.lvl) * 0.4 * (1 - Math.max(0, Math.min(1, s.hp))));
 const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
-export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * legacyK('veterano', P(save, 'veterano'));
+export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco');
 export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * legacyK('casco', P(save, 'casco'));
 export const opticsK = research => 1 + 2 * (1 - Math.pow(0.88, research.optica || 0)); // ever closer to ×3
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
   return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp),
-    dmg: (s.dmg || 0) * Math.pow(1.45, l) * Math.pow(MULT.balistica, research.balistica || 0) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
+    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
     range: (s.range || 0) * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
     heal: type === 'medbay' ? Math.min(0.12, 0.03 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
@@ -835,7 +844,7 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Growth of creature life per wave, by stretches of 100 waves. Fitted with tools/deriva-sim/sim.mjs so that every kind of player
 // sees its margin shrink at the same steady pace (no flat stretches where a small boost skips hundreds of waves).
-const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.0918], [200, 1.0981], [300, 1.09], [400, 1.0891], [500, 1.1131], [600, 1.0939], [700, 1.0947], [800, 1.094], [900, 1.0948], [1000, 1.1409], [1100, 1.1003], [1200, 1.099], [1300, 1.1022], [1400, 1.0956], [1500, 1.1036], [1600, 1.0993]];
+const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0905], [100, 1.1022], [150, 1.0901], [200, 1.1158], [250, 1.0886], [300, 1.0927], [350, 1.0911], [400, 1.0948], [450, 1.0954], [500, 1.1491], [550, 1.0909], [600, 1.101], [650, 1.1015], [700, 1.0939], [750, 1.098], [800, 1.0964], [850, 1.095], [900, 1.1014], [950, 1.0998], [1000, 1.1476], [1050, 1.1357], [1100, 1.103], [1150, 1.0978], [1200, 1.1006], [1250, 1.1003], [1300, 1.0999], [1350, 1.1084], [1400, 1.0962], [1450, 1.1037], [1500, 1.1042], [1550, 1.0977], [1600, 1.1008], [1650, 1.0878], [1700, 1.1069], [1750, 1.101], [1800, 1.1], [1850, 1.0973], [1900, 1.1137], [1950, 1.0903], [2000, 1.1074], [2100, 1.1015]];
 // Threat jumps: every 25 waves from wave 50 the Vítreos jump up at once. Between jumps the curve is flatter, so what you
 // feel is a wall every 25 waves that you have to prepare for.
 export const THREAT_STEP = 25;
@@ -846,15 +855,27 @@ export const isThreatJump = n => n >= 2 * THREAT_STEP && n % THREAT_STEP === 0;
 // The first jump comes at wave 50: the first fifty waves are for learning.
 const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
 export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 80)) * threatK(n, n < 100 ? 1.1 : 1.25, n < 100 ? 1.3 : 1.35) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
+// How much harder the Vítreos hit your turrets and robots (not you, the reactor or the hatches). Research, levels and
+// legacy make a good player's turrets grow much faster than the Vítreos' damage; without this, from wave ~300 nothing
+// ever broke. Fitted with tools/deriva-sim/sim.mjs so that a well-kept turret of a top player takes ~40 average hits.
+const BREAK_STEPS = [[60, 1.014], [300, 1.0152], [400, 1.0199], [500, 1.0337], [600, 1.0191], [700, 1.0223], [800, 1.0212], [900, 1.0141], [1000, 1.0551], [1100, 1.0279], [1200, 1.0167], [1300, 1.0097], [1400, 1.0391], [1500, 1.0642], [1600, 1.0208]];
+const breakMemo = new Map();
+export const breakK = n => {
+  if (n <= BREAK_STEPS[0][0]) return 1;
+  if (breakMemo.has(n)) return breakMemo.get(n);
+  let log = 0;
+  for (let i = 0; i < BREAK_STEPS.length; i++) { const [from, g] = BREAK_STEPS[i], to = BREAK_STEPS[i + 1]?.[0] ?? Infinity; if (n <= from) break; log += (Math.min(n, to) - from) * Math.log(g); }
+  const v = Math.exp(log); if (breakMemo.size > 5000) breakMemo.clear(); breakMemo.set(n, v); return v;
+};
 export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
-export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * legacyK('chatarrero', P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
+export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(effWave(save, wave)) * (1 + 0.1 * (save.research.reciclaje || 0)) * legacyK('chatarrero', P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
 export const killShards = (type, wave, elite = false) => { const d = ENEMIES[type]; const base = (d.shard || 0) + (elite ? 1 : 0); return base ? base * shardScale(wave) : 0; };
 export const waveReward = (n, save) => ({
-  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * legacyK('chatarrero', P(save, 'chatarrero')) * momentum(save).loot),
-  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4) * relicK(save, 'shards') * momentum(save).loot),
+  scrap: Math.round((70 * lootScale(effWave(save, n)) + 60 * moduleLevel(save, 'refineria') * lootScale(effWave(save, n))) * legacyK('chatarrero', P(save, 'chatarrero')) * momentum(save).loot),
+  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(effWave(save, n)) + effWave(save, n) / 4) * relicK(save, 'shards') * momentum(save).loot),
   memory: memoryFor(n),
 });
 // How far ahead the game shows what is coming: a little at first, more as you go (wave 25 sees the radio at 100).
