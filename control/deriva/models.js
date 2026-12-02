@@ -316,6 +316,17 @@ function lancer() {
   for (const sx of [-1, 1]) { const l = pivot(b, sx * 0.1, -0.22, 0); box(l, 0.08, 0.42, 0.08, 0, -0.18, 0, 0x1a2a40); l.userData.ph = sx > 0 ? Math.PI : 0; p.legs.push(l); }
   g.userData.parts = p; return g;
 }
+// A generic crystal beast: body, legs, eyes and spikes from a few numbers. Used by the late monsters and bosses.
+function beast({ w, h, d, y, color, dark, glow, legs = 4, spikes = 0, eyes = 2, crown = 0, arms = 0, k = 1 }) {
+  const g = new THREE.Group(), b = pivot(g, 0, y * k, 0), p = { b, legs: [], arms: [] };
+  box(b, w * k, h * k, d * k, 0, 0, 0, color); box(b, w * 0.8 * k, 0.06 * k, d * 0.8 * k, 0, h * 0.52 * k, 0, dark);
+  for (let i = 0; i < eyes; i++) box(b, 0.06 * k, 0.06 * k, 0.03, (i - (eyes - 1) / 2) * 0.12 * k, h * 0.18 * k, d * 0.51 * k, glow, glow).userData.noFlash = true;
+  for (let i = 0; i < spikes; i++) { const a = (i / spikes) * Math.PI * 2; const sp = box(b, 0.07 * k, 0.32 * k, 0.07 * k, Math.cos(a) * w * 0.35 * k, h * 0.6 * k, Math.sin(a) * d * 0.35 * k, glow, glow); sp.rotation.z = Math.cos(a) * 0.4; sp.rotation.x = Math.sin(a) * 0.4; sp.userData.noFlash = true; }
+  for (let i = 0; i < crown; i++) { const a = (i / crown) * Math.PI * 2; box(b, 0.12 * k, 0.5 * k, 0.12 * k, Math.cos(a) * 0.35 * k, h * 0.75 * k, Math.sin(a) * 0.35 * k, glow, glow).userData.noFlash = true; }
+  for (let i = 0; i < legs; i++) { const sx = i % 2 ? 1 : -1, z = (Math.floor(i / 2) / Math.max(1, Math.ceil(legs / 2) - 1) - 0.5) * d * 0.8 * k; const l = pivot(b, sx * w * 0.5 * k, -h * 0.3 * k, legs > 2 ? z : 0); box(l, 0.08 * k, y * 1.1 * k, 0.08 * k, sx * 0.05 * k, -y * 0.45 * k, 0, dark).rotation.z = sx * 0.3; l.userData.ph = i * 1.3; p.legs.push(l); }
+  for (let i = 0; i < arms; i++) { const sx = i % 2 ? 1 : -1, a = pivot(b, sx * (w * 0.5 + 0.08) * k, 0, d * 0.3 * k); box(a, 0.12 * k, 0.12 * k, 0.6 * k, 0, 0, 0.28 * k, color); box(a, 0.18 * k, 0.18 * k, 0.12 * k, 0, 0, 0.6 * k, glow, glow).userData.noFlash = true; p.arms.push(a); }
+  g.userData.parts = p; return g;
+}
 function webber() {
   const g = new THREE.Group(), b = pivot(g, 0, 0.4, 0), p = { b, legs: [] };
   shape(b, new THREE.IcosahedronGeometry(1, 0), [0.34, 0.28, 0.42], 0, 0.06, -0.2, 0x3a3348);
@@ -454,6 +465,22 @@ export function enemy(type) {
     case 'brood': return moth(0.55, 0xff7ad6);
     case 'roller': return roller();
     case 'hunter': return hunter();
+    case 'swarmer': return beast({ w: 0.16, h: 0.1, d: 0.2, y: 1, color: 0x6a3a8a, dark: 0x3a1a4a, glow: 0xff9aff, legs: 0, spikes: 2, eyes: 1 });
+    case 'brute': return beast({ w: 0.8, h: 0.7, d: 0.7, y: 0.55, color: 0x4a4a5a, dark: 0x2a2a34, glow: 0xff5a5a, legs: 2, spikes: 3, arms: 2, eyes: 2 });
+    case 'spitter': return beast({ w: 0.4, h: 0.4, d: 0.5, y: 0.45, color: 0x3a5a1a, dark: 0x1a2a0a, glow: 0xd0ff40, legs: 4, spikes: 2, eyes: 3 });
+    case 'shade': return beast({ w: 0.36, h: 0.6, d: 0.3, y: 0.8, color: 0x101018, dark: 0x05050a, glow: 0xff3b3b, legs: 0, spikes: 4, eyes: 2 });
+    case 'bomber': return beast({ w: 0.5, h: 0.4, d: 0.5, y: 1.3, color: 0x6a5a1a, dark: 0x3a300a, glow: 0xffe066, legs: 0, spikes: 6, eyes: 2 });
+    case 'warden': return beast({ w: 0.8, h: 1, d: 0.7, y: 0.7, color: 0x3a5a6a, dark: 0x1a2a34, glow: 0x6dff9c, legs: 4, spikes: 4, crown: 4, eyes: 2 });
+    case 'colossling': return beast({ w: 1, h: 0.9, d: 1, y: 0.7, color: 0x5a4a3a, dark: 0x2a2018, glow: 0xb07aff, legs: 4, spikes: 5, arms: 2, eyes: 2, k: 1.1 });
+    case 'phantom': return beast({ w: 0.5, h: 0.8, d: 0.4, y: 1.1, color: 0xb0c0e0, dark: 0x6a7a9a, glow: 0x9fe8ff, legs: 0, spikes: 3, eyes: 2 });
+    case 'parasite': return beast({ w: 0.3, h: 0.16, d: 0.36, y: 0.2, color: 0x4a6a1a, dark: 0x2a3a10, glow: 0xb0ff40, legs: 6, spikes: 3 });
+    case 'disruptor': return beast({ w: 0.42, h: 0.5, d: 0.42, y: 0.6, color: 0x2a1a4a, dark: 0x1a1030, glow: 0x9a6aff, legs: 3, spikes: 6, eyes: 1 });
+    case 'devourer': return beast({ w: 0.36, h: 0.3, d: 0.7, y: 0.9, color: 0x5a1020, dark: 0x300810, glow: 0xff2060, legs: 0, spikes: 4, eyes: 4 });
+    case 'mirror': return beast({ w: 0.6, h: 0.7, d: 0.25, y: 0.55, color: 0xc8d8e8, dark: 0x6a7a8a, glow: 0xffffff, legs: 2, spikes: 0, eyes: 2 });
+    case 'shredder': return beast({ w: 0.8, h: 0.5, d: 0.9, y: 0.45, color: 0x5a3a2a, dark: 0x2a1a10, glow: 0xff7a2a, legs: 6, spikes: 5, arms: 2 });
+    case 'tyrant': return beast({ w: 1.3, h: 1.1, d: 1.2, y: 0.9, color: 0x5a4a2a, dark: 0x2a2010, glow: 0xffc040, legs: 4, spikes: 6, crown: 7, arms: 2, eyes: 3, k: 1.3 });
+    case 'architect': return beast({ w: 1, h: 1.4, d: 0.8, y: 1.6, color: 0x1a3a5a, dark: 0x0a1a2a, glow: 0x9fe8ff, legs: 0, spikes: 8, crown: 5, arms: 2, eyes: 5, k: 1.2 });
+    case 'void': return beast({ w: 1.4, h: 1.4, d: 1.4, y: 1.8, color: 0x0a0414, dark: 0x050208, glow: 0x7a40ff, legs: 0, spikes: 12, crown: 9, arms: 2, eyes: 6, k: 1.4 });
     case 'sapper': return sapper();
     case 'lancer': return lancer();
     case 'jelly': return jelly();
@@ -517,6 +544,13 @@ export function animateEnemy(g, type, t, e) {
   } else if (type === 'bloater') {
     const k = 1 + Math.sin(t * 4 + e.seed * 5) * 0.06 + (e.attacking ? Math.sin(t * 18) * 0.08 : 0);
     p.sac.scale.set(k, 1 / k, k); p.legs.forEach(l => { l.rotation.x = Math.sin(t * 7 + l.userData.ph) * 0.5; });
+  } else if (['swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void'].includes(type)) {
+    const fast = type === 'parasite' ? 24 : type === 'devourer' ? 0 : type === 'shredder' ? 10 : 6;
+    p.legs.forEach(l => { l.rotation.x = Math.sin(t * fast + l.userData.ph + e.seed * 4) * 0.6; });
+    p.arms.forEach((a, i) => { a.rotation.x = e.attacking ? -0.8 + Math.sin(t * 12 + i * 2) * 0.6 : Math.sin(t * 2 + i) * 0.2; });
+    if (['devourer', 'architect', 'void', 'swarmer', 'shade', 'bomber', 'phantom'].includes(type)) { p.b.position.y = p.b.userData.y0 ??= p.b.position.y; p.b.position.y = p.b.userData.y0 + Math.sin(t * 3 + e.seed) * 0.15; p.b.rotation.y = type === 'void' ? t * 0.6 : 0; }
+    if (type === 'mirror') p.b.rotation.y = Math.sin(t * 1.5 + e.seed) * 0.4;
+    if (type === 'disruptor') p.b.rotation.y = t * 2;
   } else if (type === 'hunter' || type === 'sapper' || type === 'lancer') {
     const speed = type === 'hunter' ? 18 : type === 'sapper' ? 14 : 7;
     p.legs.forEach(l => { l.rotation.x = Math.sin(t * speed + l.userData.ph + e.seed * 4) * (type === 'lancer' ? 0.5 : 0.7); });

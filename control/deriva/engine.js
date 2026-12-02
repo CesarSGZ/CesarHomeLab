@@ -21,7 +21,7 @@ const ICON = {
   memory: '<svg class="ico" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#b7a6ff" stroke-width="1.4"/><circle cx="5" cy="5" r="1.6" fill="#b7a6ff"/></svg>',
 };
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
@@ -268,9 +268,9 @@ class Game {
     const release = e => { if (e.pointerId !== this.stick.id) return; this.stick = { x: 0, z: 0, id: null }; knob.style.transform = ''; };
     stick.addEventListener('pointerup', release); stick.addEventListener('pointercancel', release);
     document.addEventListener('fullscreenchange', () => {
-      const full = Boolean(document.fullscreenElement);
+      const full = document.fullscreenElement === this.stage;
       this.stage.classList.toggle('is-full', full);
-      if (full) { this.stage.classList.add('is-max'); this.maxed = false; navigator.keyboard?.lock?.(['Escape']).catch(() => {}); }
+      if (full) { this.stage.classList.remove('is-max'); this.maxed = false; navigator.keyboard?.lock?.(['Escape']).catch(() => {}); }
       else {
         navigator.keyboard?.unlock?.();
         // The browser left fullscreen on its own (Escape where it cannot be captured): keep the game filling the window,
@@ -279,7 +279,8 @@ class Game {
         else this.stage.classList.remove('is-max');
       }
       this.wantWindow = false;
-      setTimeout(() => this.resize(), 50);
+      // The new size settles over a few frames: resize more than once so the picture is never stretched.
+      for (const ms of [30, 150, 400]) setTimeout(() => this.resize(), ms);
     });
     const refull = () => { if (this.maxed && !document.fullscreenElement && this.active) this.enterFullscreen(); };
     this.stage.addEventListener('pointerdown', refull);
@@ -374,10 +375,10 @@ class Game {
     if (document.fullscreenElement) { this.wantWindow = true; navigator.keyboard?.unlock?.(); document.exitFullscreen?.(); }
     else this.enterFullscreen(true);
   }
-  // Fullscreen on the whole page (the game covers it) with the keyboard lock asked for first: that is the combination in which
-  // Chrome and Edge leave Escape to the page. Elsewhere the fallback above keeps the game filling the window.
+  // Fullscreen on the game itself, with the keyboard lock asked for first so Chrome and Edge leave Escape to the page.
+  // Elsewhere the fallback above keeps the game filling the window.
   enterFullscreen(loud = false) {
-    const el = document.documentElement;
+    const el = this.stage;
     try { navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } catch {}
     (el.requestFullscreen?.({ navigationUI: 'hide' }) || Promise.reject())
       .then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {}))
@@ -1496,7 +1497,9 @@ class Game {
     if (s.tries?.wave === n && s.tries.count >= M.MAX_TRIES) this.unlock('ultimointento');
     if (n >= 50 && !this.robots.length) this.unlock('sinrobots');
     if (n >= 50 && !this.structures.some(x => x.type !== 'wall' && !x.dead)) this.unlock('sintorretas');
-    if (n >= 100) this.unlock('muro');
+    if (n >= 100) this.unlock('muro'); if (n >= 500) this.unlock('salto20'); if (n >= 1000) this.unlock('salto40'); if (n >= 2000) this.unlock('oleada2000'); if (n >= 5000) this.unlock('oleada5000');
+    if (n >= 200 && !this.waveStats.coreHit) this.unlock('intocable200');
+    if (n >= 150 && !Object.values(s.perks || {}).some(l => l > 0)) this.unlock('puro');
     delete s.tries; s.wave = n; s.best = Math.max(s.best, n); s.scrap += reward.scrap; s.shards += reward.shards; s.memory += reward.memory; s.favor += M.favorPerWave(n, s);
     const inf = M.infiniteAchievement(n); if (inf) this.unlock(inf.id);
     if (M.corruption(n) >= 5) this.unlock('corrupcion');
@@ -1916,7 +1919,8 @@ class Game {
     if (s.stats.lamps >= 20) this.unlock('iluminado'); if (s.stats.welded >= 10) this.unlock('soldador');
     const perks = Object.values(s.perks).reduce((t, l) => t + l, 0);
     if (perks >= 10) this.unlock('recuerdos'); if (perks >= 200) this.unlock('recuerdos2');
-    if (s.stats.kills >= 1e6) this.unlock('millon');
+    if (s.stats.kills >= 1e6) this.unlock('millon'); if (s.stats.kills >= 1e7) this.unlock('diezmillones');
+    if (s.stats.bosses >= 100) this.unlock('jefes100'); if (s.stats.bosses >= 1000) this.unlock('jefes1000'); if (s.stats.mirrors >= 100) this.unlock('espejos'); if (s.stats.devourers >= 100) this.unlock('devoradores');
     if (s.stats.elites >= 5000) this.unlock('elites2'); if (s.stats.nests >= 25) this.unlock('nidos');
     if (this.structures.some(x => x.lvl >= 50)) this.unlock('gran-maestro');
     if (research >= 1000) this.unlock('sabio');
@@ -2062,6 +2066,12 @@ class Game {
     const p = this.player, def = e.def, reach = def.range + def.radius * e.scale;
     if (!def.boss) for (const r of this.robots) { const taunt = M.ROBOTS[r.type].taunt && this.robotStatsOf(r).taunt; if (taunt && Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < taunt) return { kind: 'robot', ref: r, chase: true }; }
     const lure = this.lured(e); if (lure) return { kind: 'lure', at: lure };
+    if (def.corerunner) return this.coreDistance(e.pos) < reach ? { kind: 'core' } : null;
+    if (def.disruptor) {
+      let best = null, bd = def.range;
+      for (const st of this.structures) { if (st.dead || st.off > 0 || st.type === 'wall') continue; const d = Math.hypot(st.x - e.pos.x, st.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'structure', ref: st, ranged: true }; } }
+      if (best) return best;
+    }
     // Counter-enemies: some hunt your robots and marines, some go for your turrets.
     if (def.robothunter) {
       let best = null, bd = 16;
@@ -2158,11 +2168,11 @@ class Game {
         else if (t && t.ranged) {
           const pos = t.kind === 'player' ? p.pos : t.kind === 'robot' ? t.ref.pos : t.ref, alive = t.kind === 'player' ? !p.dead : t.kind === 'robot' ? this.robots.includes(t.ref) : !t.ref.dead;
           if (!alive) e.target = null;
-          else { e.attacking = true; e.dir.lerp(new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize(), 0.2); if ((e.cool -= dt) <= 0) { e.cool = 1 / def.rate; const v = new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize().multiplyScalar(def.lancer ? 13 : 9); this.shoot(new THREE.Vector3(e.pos.x, def.lancer ? 0.9 : 0.5, e.pos.z), v, e.dmg, def.lancer ? 'enemy' : 'web', def.lancer ? 0x9fe8ff : 0xf0eaff, def.lancer ? 0.9 : 1); } }
+          else { e.attacking = true; e.dir.lerp(new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize(), 0.2); if ((e.cool -= dt) <= 0) { e.cool = 1 / def.rate; const v = new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize().multiplyScalar(def.lancer ? 13 : 9); this.shoot(new THREE.Vector3(e.pos.x, def.lancer ? 0.9 : 0.5, e.pos.z), v, e.dmg, def.disruptor ? 'emp' : def.lancer ? 'enemy' : 'web', def.disruptor ? 0x7a40ff : def.lancer ? 0x9fe8ff : 0xf0eaff, def.lancer ? 0.9 : 1); } }
         } else if (t && (t.kind === 'hunt' || t.chase)) {
           const pos = t.kind === 'hunt' ? p.pos : t.ref.pos || t.ref, d = Math.hypot(pos.x - e.pos.x, pos.z - e.pos.z);
           if ((p.dead && t.kind === 'hunt') || (t.chase && (t.kind === 'robot' ? !this.robots.includes(t.ref) : t.ref.dead))) e.target = null;
-          else if (d < def.range + def.radius * e.scale + 0.3) this.enemyAttack(e, t.kind === 'hunt' ? { kind: 'player' } : t, dt);
+          else if (d < def.range + def.radius * e.scale + 0.3) { if (def.latch && (t.kind === 'robot' || t.kind === 'ally')) { e.pos.x = pos.x + Math.sin(e.seed * 9) * 0.25; e.pos.z = pos.z + Math.cos(e.seed * 9) * 0.25; e.jumpY = 0.5; } this.enemyAttack(e, t.kind === 'hunt' ? { kind: 'player' } : t, dt); }
           else {
             const step = new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize().multiplyScalar(0.6).add(e.pos);
             goal = this.floor.has(M.tileKey(Math.round(step.x), Math.round(step.z))) && !this.decor.has(M.tileKey(Math.round(step.x), Math.round(step.z))) ? pos : (this.stepAlong(e, this.airField) || pos);
@@ -2213,7 +2223,7 @@ class Game {
     if ((e.cool -= dt) > 0) return;
     e.cool = 1 / e.def.rate;
     if (e.def.bloat) { this.explode(e); return; }
-    const dmg = e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1);
+    const dmg = e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
     if (t.kind === 'player') this.hurtPlayer(dmg);
     else if (t.kind === 'core') this.hurtCore(dmg, e.pos);
     else if (t.kind === 'structure') { if (this.damageStructure(t.ref, dmg)) this.feed(e); }
@@ -2249,11 +2259,20 @@ class Game {
     if (def.slam && e.t2 % 4 < dt) this.slam(e);
     if (def.volley && (e.t3 = (e.t3 || 0) + dt) >= 3) { e.t3 = 0; this.heraldVolley(e); }
     if (def.spawns && (e.t4 = (e.t4 || 0) + dt) >= (def.boss ? 6 : 8)) {
-      e.t4 = 0; const n = def.spawns === 'wraith' ? 2 : 5;
-      for (let i = 0; i < n && this.enemies.length < M.MAX_ALIVE; i++) this.spawn({ type: def.spawns }, e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2)));
+      e.t4 = 0; const kind = Array.isArray(def.spawns) ? def.spawns[Math.floor(Math.random() * def.spawns.length)] : def.spawns, n = kind === 'wraith' || kind === 'devourer' ? 2 : kind === 'lancer' ? 3 : 5;
+      for (let i = 0; i < n && this.enemies.length < M.MAX_ALIVE; i++) this.spawn({ type: kind }, e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2)));
       this.burst(e.pos.x, 0.8, e.pos.z, ENEMY_COLOR[e.type], 20, 3);
     }
     if (e.type === 'herald' && !e.summoned && e.hp < e.maxHp / 2) { e.summoned = true; for (let i = 0; i < 8; i++) this.spawn({ type: 'roller' }, e.pos.clone().add(new THREE.Vector3(Math.cos(i * 0.8) * 1.5, 0, Math.sin(i * 0.8) * 1.5))); this.banner('EL HERALDO LLAMA AL ENJAMBRE', ''); }
+    if (def.meteorcall && !this.mission && (e.t9 = (e.t9 || 0) + dt) >= 14) {
+      e.t9 = 0; const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id));
+      if (free.length) this.meteorStrike(free[Math.floor(Math.random() * free.length)]);
+    }
+    if (def.blackout && (e.t10 = (e.t10 || 0) + dt) >= 8) {
+      e.t10 = 0; this.ringFx(e.pos.x, 0.6, e.pos.z, 0x7a40ff, 9, 0.8); this.flashScreen('#200040', 0.4); this.addShake(0.3);
+      for (const st of this.structures) if (!st.dead && Math.hypot(st.x - e.pos.x, st.z - e.pos.z) < 9) st.off = 3.5;
+      for (const r of this.robots) if (Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 9) r.off = 2.5;
+    }
     if (def.singer && (e.t5 = (e.t5 || 0) + dt) >= 1) {
       e.t5 = 0; const r = def.boss ? 30 : 5;
       for (const o of this.enemies) if (o !== e && !o.def.boss && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < r) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.04); o.sung = 1.5; }
@@ -2336,6 +2355,7 @@ class Game {
     if (e.hp <= 0) return;
     if ((e.mut === 'turretproof' && source === 'turret') || (e.mut === 'botproof' && source === 'robot')) { dmg *= 0.2; if (Math.random() < 0.08) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR[e.mut], 2, 1.5); }
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
+    if (by && e.def.mirror) { const back = dealt * 0.5; if (this.structures.includes(by) && !by.dead) this.damageStructure(by, back); else if (this.robots.includes(by)) this.damageRobot(by, back); if (Math.random() < 0.2) this.burst(e.pos.x, 0.8, e.pos.z, 0xe8f1ff, 3, 2); }
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) by.kills = (by.kills || 0) + 1; }
     e.hp -= dealt; e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true);
     if (e.def.boss && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
@@ -2345,6 +2365,8 @@ class Game {
     if (!this.enemies.includes(e)) return;
     this.enemies = this.enemies.filter(x => x !== e); this.scene.remove(e.mesh);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = M.killScrap(e.type, n, s, e.elite);
+    if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
+    if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio' }[e.type]; if (id) this.unlock(id); }
     if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
     if (scrap && this.floaters.length < 14) this.floatText(`+${fmt(scrap)}`, e.pos.x, 1, e.pos.z, 'scrap');
@@ -2394,8 +2416,13 @@ class Game {
         }
       } else {
         const k = M.tileKey(Math.round(b.pos.x), Math.round(b.pos.z)), wall = !this.floor.has(k) && !this.passKeys.has(k);
-        if (b.source === 'enemy' || b.source === 'web') {
+        if (b.source === 'enemy' || b.source === 'web' || b.source === 'emp') {
           const p = this.player, web = b.source === 'web';
+          if (b.source === 'emp' && (this.structures.some(s => !s.dead && Math.abs(s.x - b.pos.x) < 0.5 && Math.abs(s.z - b.pos.z) < 0.5) || b.life <= 0.05)) {
+            this.ringFx(b.pos.x, 0.4, b.pos.z, 0x7a40ff, 2.4, 0.5);
+            for (const s of this.structures) if (!s.dead && Math.hypot(s.x - b.pos.x, s.z - b.pos.z) < 2.4) { s.off = 3; this.damageStructure(s, b.dmg); }
+            hit = true;
+          }
           if (!p.dead && Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z) < 0.45) { if (web) { p.webbed = 2; this.hurtPlayer(b.dmg); } else this.hurtPlayer(b.dmg); hit = true; }
           for (const r of this.robots) if (!hit && Math.hypot(r.pos.x - b.pos.x, r.pos.z - b.pos.z) < 0.45) { if (web) r.off = 3; this.damageRobot(r, b.dmg); hit = true; }
           for (const a of this.allies) if (!hit && Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < 0.45) { this.damageAlly(a, b.dmg); hit = true; }
