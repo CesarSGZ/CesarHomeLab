@@ -26,7 +26,7 @@ const ENEMY_COLOR = { swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, sha
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
 const PLAYER = { hp: 140, speed: 6.5, rate: 6.5, range: 7.5, dashSpeed: 14, dashTime: 0.18, dashCool: 1.8, respawn: 5 };
-const TYPE_COLOR = { portal: '#c98bff', pulse: '#55f0ff', flame: '#ff8a2a', arc: '#b7a6ff', cryo: '#aee9ff', mortar: '#d0a060', laser: '#ff6a9a', rail: '#8fdfff', carrier: '#6dff9c', rocket: '#ff5a5a', shield: '#7fa8ff', amplifier: '#f2c14e', singularity: '#c98bff', robot: '#ff9a3c' };
+const TYPE_COLOR = { medbay: '#6dff9c', beacon: '#f2c14e', portal: '#c98bff', pulse: '#55f0ff', flame: '#ff8a2a', arc: '#b7a6ff', cryo: '#aee9ff', mortar: '#d0a060', laser: '#ff6a9a', rail: '#8fdfff', carrier: '#6dff9c', rocket: '#ff5a5a', shield: '#7fa8ff', amplifier: '#f2c14e', singularity: '#c98bff', robot: '#ff9a3c' };
 // How each research line shows in the lab: category, icon, what it improves and its total effect at a level.
 const LAB_CATS = [['turret', 'Torretas', '🔫', '#55f0ff'], ['global', 'Global', '✨', '#c98bff'], ['defense', 'Defensa', '🛡️', '#6dff9c'], ['marine', 'Marine', '🧑‍🚀', '#f2c14e'], ['robot', 'Robots y flota', '🤖', '#ff9a3c'], ['eco', 'Economía', '⚙️', '#d0a060'], ['unlock', 'Desbloqueos', '🔓', '#ff6fd8']];
 const pctUp = k => `+${fmt(Math.round((k - 1) * 100))} %`;
@@ -44,7 +44,7 @@ const LAB_UI = {
   robotica: ['robot', '🤖', 'Daño y vida de robots', mult('robotica')], aliados: ['robot', '🚀', 'Marines aliados', mult('aliados')], diplomacia: ['robot', '📡', 'Favor por oleada', l => `+${l}`],
   reciclaje: ['eco', '♻️', 'Chatarra por baja', l => `+${10 * l} %`],
 };
-const UNLOCK_ICON = { portales: '🌀', lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
+const UNLOCK_ICON = { nanoreparacion: '💚', balizas: '📡', portales: '🌀', lanzallamas: '🔥', arco: '⚡', crio: '❄️', mortero: '💣', laser: '🔴', riel: '➖', hangar: '🛸', cohetes: '🚀', escudo: '🛡️', singularidad: '🕳️', amplificador: '📶', minas: '💥', bastion: '🦏', tirador: '🎯', enjambre: '🐝', titan: '🗿', guardian: '🛡️', halcon: '🦅', orbital: '☄️', escudopersonal: '🔰', vacio: '🌀', supernova: '🌟' };
 function labUi(id) {
   const r = M.RESEARCH[id], x = LAB_UI[id];
   if (x) return { cat: x[0], icon: x[1], what: x[2], fx: x[3] };
@@ -55,8 +55,8 @@ const PANEL_KEYS = { y: 'ranking', u: 'mando', t: 'taller', l: 'lab', m: 'statio
 const TOOL_KEYS = Object.fromEntries(Object.entries(M.STRUCTURES).map(([t, d]) => [d.key, t]));
 const LIGHT_POOL = 6;
 const CONTROLS = [['WASD', 'moverte (disparas solo)'], ['Espacio', 'esquivar'], ['Q · E · R', 'granada · bengala · ataque orbital'], ['1-9 · 0 · -', 'construir (0 foco, - mina)'],
-  ['Clic', 'construir / seleccionar'], ['Clic dcho.', 'cancelar · enviar robot'], ['G · H', 'robots: seguidme · quietos'], ['T · L · M · K · O', 'robots, laboratorio, estación, legado, logros'],
-  ['C · V · P', 'radio · pedir refuerzos · hitos'], ['Z · B · N', 'escudo · vacío · supernova (cuando se desbloquean)'],
+  ['Clic', 'construir / seleccionar (arrastra para barricadas)'], ['Clic dcho.', 'cancelar · mandar robot a un sitio'], ['G · H', 'robots: seguidme · repartir en las brechas'], ['U · T · L · M', 'mando, robots, laboratorio, estación'],
+  ['C · V · P', 'radio · pedir refuerzos · hitos'], ['K · O · Y', 'legado · logros · ranking'], ['[ ]', 'nivel al construir'], ['Z · B · N', 'escudo · vacío · supernova (cuando se desbloquean)'],
   ['Enter', 'siguiente oleada'], ['X', 'velocidad'], ['F', 'pantalla completa'], ['Esc', 'cerrar todos los menús']];
 
 export function mount(root, options) { return new Game(root, options); }
@@ -827,10 +827,26 @@ class Game {
   // ---------------- Building ----------------
   // Amplifiers boost the turrets around them.
   boostMap() {
-    const amps = this.structures.filter(s => s.type === 'amplifier' && !s.dead && !s.build && s.off <= 0);
+    const live = t => this.structures.filter(s => s.type === t && !s.dead && !s.build && s.off <= 0), amps = live('amplifier'), beacons = live('beacon').map(b => ({ b, st: M.structureStats('beacon', b.lvl) }));
+    const beaconAt = (x, z, self) => { let rate = 1, range = 0; for (const { b, st } of beacons) if (b !== self && Math.hypot(b.x - x, b.z - z) <= st.range) { rate = Math.max(rate, 1 + st.rateBoost); range = Math.max(range, st.rangeBoost); } return [rate, range]; };
     for (const s of this.structures) {
       s.boostK = 1;
       for (const a of amps) if (a !== s && Math.hypot(a.x - s.x, a.z - s.z) <= M.STRUCTURES.amplifier.range) s.boostK += M.structureStats('amplifier', a.lvl).boost;
+      [s.rateK, s.rangeAdd] = beacons.length ? beaconAt(s.x, s.z, s) : [1, 0];
+    }
+    for (const r of this.robots) [r.rateK, r.rangeAdd] = beacons.length ? beaconAt(r.pos.x, r.pos.z, null) : [1, 0];
+  }
+  // Repair towers heal everything around them a little every second (they never bring back what is destroyed).
+  updateSupport(dt) {
+    for (const m of this.structures) {
+      if (m.type !== 'medbay' || m.dead || m.build || m.off > 0) continue;
+      const st = M.structureStats('medbay', m.lvl), r = st.range, k = st.heal * dt, near = (x, z) => Math.hypot(x - m.x, z - m.z) <= r;
+      let healed = false;
+      for (const s of this.structures) if (s !== m && !s.dead && s.hp < s.maxHp && near(s.x, s.z)) { s.hp = Math.min(s.maxHp, s.hp + s.maxHp * k); healed = true; }
+      for (const o of this.robots) if (o.hp < o.maxHp && near(o.pos.x, o.pos.z)) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * k); healed = true; }
+      for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp && near(h.cx - h.def.nx, h.cz - h.def.nz)) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * k * 0.5); healed = true; }
+      for (const mc of this.machines) if (!mc.dead && mc.hp < mc.maxHp && near(mc.x, mc.z)) { mc.hp = Math.min(mc.maxHp, mc.hp + mc.maxHp * k); healed = true; }
+      if (healed && Math.random() < dt * 6) this.burst(m.x + (Math.random() - 0.5) * r, 0.6, m.z + (Math.random() - 0.5) * r, 0x6dff9c, 2, 1);
     }
   }
   powerUsed() { return this.structures.reduce((t, s) => t + M.STRUCTURES[s.type].power, 0) + this.robots.reduce((t, r) => t + M.ROBOTS[r.type].power, 0); }
@@ -1706,7 +1722,7 @@ class Game {
   openPanel(name) {
     const keepScroll = name && name === this.panel ? this.el.panel.scrollTop : 0;
     this.panel = name; const el = this.el.panel, s = this.save; this.panelAt = performance.now();
-    this.stage.classList.toggle('has-panel', Boolean(name)); this.el.panel.classList.toggle('wide', name === 'mando');
+    this.stage.classList.toggle('has-panel', Boolean(name)); this.el.panel.classList.toggle('wide', name === 'mando' || name === 'lab');
     if (name !== 'select') for (const r of this.robots) r.selected = false;
     if (!name) { el.hidden = true; el.innerHTML = ''; this.renderTools(); return; }
     el.hidden = false;
@@ -1781,7 +1797,7 @@ class Game {
         <p class="dv-meta">Comprarla a un nivel alto cuesta lo mismo que construirla y mejorarla, pero te ahorras las esperas. Tope ahora: nivel ${max}. ${this.touch ? 'Toca el suelo para colocarla.' : 'Clic en el suelo para colocarla; con Mayús pones varias. Rueda + Ctrl o [ ] cambian el nivel.'}</p>`;
     } else if (name === 'taller') {
       const ok = this.machineOk('taller'), cap = M.robotCap(s);
-      el.innerHTML = head('Robots', `${this.robots.length}/${cap} · ENERGÍA LIBRE ${this.powerFree()}`) + (M.moduleLevel(s, 'taller') ? `<p>${this.touch ? 'Toca' : 'Haz clic en'} un robot para mejorarlo, especializarlo o mandarlo a patrullar una zona.</p>` : `<p>Acopla el taller (tras la oleada ${M.MODULES.taller.unlock}) para fabricar robots.</p>`) +
+      el.innerHTML = head('Robots', `${this.robots.length}/${cap} · ENERGÍA LIBRE ${this.powerFree()}`) + (M.moduleLevel(s, 'taller') ? `<p>${this.touch ? 'Toca' : 'Haz clic en'} un robot para mejorarlo, especializarlo o mandarlo a defender una zona.</p>` : `<p>Acopla el taller (tras la oleada ${M.MODULES.taller.unlock}) para fabricar robots.</p>`) +
         `<p class="dv-meta">${esc(this.moduleLine('taller', M.moduleLevel(s, 'taller')))}</p>` +
         Object.entries(M.ROBOTS).filter(([, d]) => { const r = d.research && M.RESEARCH[d.research]; return !r || s.research[d.research] || (r.wave || 0) <= M.horizon(s.wave + 1); }).map(([t, d]) => { const r = d.research && M.RESEARCH[d.research], lock = r && !s.research[d.research], soon = lock && r.wave && s.wave + 1 < r.wave;
           return `<div class="dv-item ${lock ? 'locked' : ''}"><div><b>${esc(d.name)}</b><p>${esc(d.text)}</p><small>${this.robots.filter(x => x.type === t).length} en servicio · ${d.power} de energía${M.ROBOT_SPECS[t] ? ' · se especializa en el nivel 5' : ''}</small></div>
@@ -1804,8 +1820,8 @@ class Game {
           const state = done ? (unlock ? '<span class="dv-ok">Desbloqueado</span>' : '<span class="dv-ok">Máximo</span>') : soon ? `<span class="dv-lock">Oleada ${r.wave}</span>` : labLock ? `<span class="dv-lock">Lab. ${need(id)}</span>`
             : `<button type="button" class="dv-btn small ${ok && s.shards >= c && lvl < cap ? 'primary' : ''}" data-act="research" data-arg="${id}" ${!ok || s.shards < c || lvl >= cap ? 'disabled' : ''}>${cost(0, c)}</button>`;
           return `<div class="dv-rcard ${done ? 'done' : ''} ${soon || labLock ? 'locked' : ''}" style="--cat:${cat[3]}" title="${esc(r.text)}">
-            <div class="rico">${ui.icon}</div><div class="body"><b>${esc(r.name)}</b>
-            <div class="fx">${unlock ? `<span class="pill">${esc(ui.what)}</span>` : `<span class="pill">${esc(ui.what)}</span><span class="val">${now}${next ? ` <small>→ ${next}</small>` : ''}</span>`}</div>
+            <div class="rico">${ui.icon}</div><div class="body"><div class="top"><b>${esc(r.name)}</b><span class="pill">${esc(ui.what)}</span></div>
+            ${unlock ? '' : `<div class="val">${now}${next ? ` <small>→ ${next}</small>` : ''}</div>`}
             ${top !== null ? `<div class="lv"><i style="width:${top ? Math.min(100, (lvl / top) * 100) : 0}%"></i><span>Nivel ${lvl}${top ? ` / ${top}` : ''}</span></div>` : ''}
             ${soon ? `<small>Desde la oleada ${r.wave}${need(id) > lab ? ` · laboratorio ${need(id)}` : ''}</small>` : labLock ? `<small>Necesita el laboratorio a nivel ${need(id)}</small>` : !done && lvl >= cap && lab ? '<small>Tope: sube el laboratorio (+6) o espera (+1 cada 4 oleadas)</small>' : ''}</div>
             <div class="act">${state}</div></div>`;
@@ -1959,7 +1975,7 @@ class Game {
     }
     this.shields = this.structures.filter(s => s.type === 'shield' && !s.dead && !s.build && s.off <= 0);
     this.boostMap();
-    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
+    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
     this.barrier = Math.max(0, this.barrier - dt);
     if (this.phase === 'wave') this.waveStats.minCore = Math.min(this.waveStats.minCore, this.coreHp / this.coreMax);
     // A boss's death plays out before the wave ends.
@@ -2479,10 +2495,10 @@ class Game {
         continue;
       }
       s.fired = Math.max(0, s.fired - dt);
-      if (s.type === 'wall' || s.type === 'shield' || s.type === 'amplifier' || s.type === 'portal') continue;
+      if (s.type === 'wall' || s.type === 'shield' || s.type === 'amplifier' || s.type === 'portal' || s.type === 'medbay' || s.type === 'beacon') continue;
       if (s.off > 0) { s.off -= dt; if (Math.random() < dt * 8) this.burst(s.x, 0.9, s.z, 0xf0eaff, 1, 1); continue; }
       const st = M.structureStats(s.type, s.lvl, this.save.research, this.save), from = { x: s.x, z: s.z };
-      st.dmg *= s.boostK || 1;
+      st.dmg *= s.boostK || 1; st.rate *= s.rateK || 1; st.range += s.rangeAdd || 0;
       if (s.type === 'singularity') {
         for (const e of this.enemies) { if (e.def.boss || e.state !== 'inside') continue; const dx = s.x - e.pos.x, dz = s.z - e.pos.z, d = Math.hypot(dx, dz); if (d < st.range && d > 0.3) { e.pos.x += (dx / d) * 1.8 * dt; e.pos.z += (dz / d) * 1.8 * dt; } }
         if ((s.cool -= dt) <= 0) { s.cool = 1 / st.rate; for (const e of [...this.enemies]) if (this.targetable(e, from, st.range * 0.5)) this.hitEnemy(e, st.dmg, 'turret'); this.ringFx(s.x, 1, s.z, 0x9a4aff, st.range * 0.5, 0.25); }
@@ -2588,7 +2604,7 @@ class Game {
       if (!this.robots.includes(r)) continue;
       this.by = r;
       if (r.flashT > 0 && (r.flashT -= dt) <= 0) V.flash(r.mesh, false);
-      const def = M.ROBOTS[r.type], st = this.robotStatsOf(r), flying = r.type === 'swarm' || r.type === 'aegis';
+      const def = M.ROBOTS[r.type], st = this.robotStatsOf(r); st.rate *= r.rateK || 1; st.range += st.range ? r.rangeAdd || 0 : 0; const flying = r.type === 'swarm' || r.type === 'aegis';
       if (r.maxHp !== st.hp) { const f = r.hp / r.maxHp; r.maxHp = st.hp; r.hp = st.hp * f; }
       r.muzzleT -= dt; r.working = false; r.attacking = false;
       if (r.off > 0) { r.off -= dt; r.moving = false; if (Math.random() < dt * 8) this.burst(r.pos.x, 0.8, r.pos.z, 0xf0eaff, 1, 1); continue; }
