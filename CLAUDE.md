@@ -103,19 +103,21 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
   propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
-- **Equilibrio** (lo que pidió César: el óptimo, usándolo todo de la mejor forma, pasa de la 1500 sin legado; perfiles peores se
-  atascan antes, del peor a la ~25 al casi óptimo a la ~1500; con legado cada perfil llega unas 50 oleadas más):
-  `tools/deriva-sim/sim.mjs` (v3) simula partidas enteras oleada a oleada. Cada oleada (`waveInfo`) trae vida por clase (enjambre,
-  normal, pesada), invisibles (hacen falta focos), reflectantes, antirrobot, espejos, rompetorretas, apagadores y su presión de daño.
-  El jugador tiene todas las torretas, robots con especialidad, apoyo (balizas, amplificadores, escudos, torres de reparación),
-  rifle, misiones, investigación y legado. `evalWave` calcula el combate: la oleada dura lo que tardas en matar la clase en la que
-  peor vas (media armónica: solo láseres no limpian enjambres) y mientras dura te rompen cosas (`EXPOSURE`, `breakK`, espejos),
-  que se reparan con mecánicos, torres de reparación y escudos o se pagan en chatarra. Vender devuelve lo invertido, así que el
-  óptimo rehace su defensa cada oleada leyendo la tarjeta (`bestMix`, búsqueda local). Un perfil de habilidad s (`profile(s)`) busca
-  igual de bien pero pierde (1 − s) del dinero en torretas de pulso y recoge, coloca, ilumina, investiga y hace misiones peor.
-  `node tools/deriva-sim/sim.mjs` imprime la escalera (~30 s). Hoy, sin legado → con 5 partidas: óptimo 1983 (pasa de lanzallamas y
-  crio a soldados, raíles y láser, luego láser con cohetes, balizas, crio y amplificadores); habilidad 0 → 27 (61), 0,165 → 55,
-  0,24 → 160, 0,275 → 250, 0,32 → 302 (346), 0,46 → 550 (598), 0,665 → 1065 (1159), 0,87 → 1550 (1632). El test «balance» lo vigila.
+- **Equilibrio — regla de trabajo (lo pidió César):** cada cambio de DERIVA (contenido, números, eventos) se pasa por el
+  simulador y se reajusta para que la dificultad se sienta siempre igual. Antes de fusionar, mira en qué oleada va cada jugador
+  (`npx wrangler d1 execute cesar-mission-control --remote --command "SELECT username, wave FROM deriva_saves"`, solo lectura) y
+  compara su margen en esa oleada antes y después (comparar `main` en un worktree con la rama): nada de cambios bruscos en
+  partidas en curso. Que el óptimo llegue lejísimos es normal: casi nadie juega perfecto.
+- **Simulador** `tools/deriva-sim/sim.mjs` (v3): cada oleada (`waveInfo`) trae vida por clase (enjambre, normal, pesada),
+  reflectantes (solo caen ante robots y rifle), antirrobot (ante torretas y rifle), invisibles (focos), espejos, rompetorretas,
+  apagadores y presión de daño. El jugador tiene todas las torretas, robots con especialidad, apoyo, rifle, misiones,
+  investigación y legado. `evalWave`: la oleada dura lo que tardas en matar la clase en la que peor vas (media armónica) y mientras
+  dura te rompen cosas. El óptimo rehace la defensa cada oleada (`bestMix`, búsqueda local que mira una oleada adelante para que no
+  le aprendan). Un perfil de habilidad s (`profile(s)`) pierde (1 − s) del dinero en pulso y recoge, coloca, ilumina e investiga peor.
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Hoy, sin legado → con 5 partidas: óptimo 1731 (láser, soldados y
+  tiradores con balizas, crio y amplificadores); habilidad 0 → 27 (61), 0,153 → 51 (98), 0,198 → 143 (184), 0,294 → 250 (293),
+  0,365 → 539 (593), 0,688 → 1065 (1175), 0,902 → 1511 (~1580). Hay un muro grande hacia la 1170. Estrategias de una sola cosa
+  (`only` en el perfil): desde la 60 rinden menos de la mitad que la mezcla y desde la 150 menos de un tercio.
 - **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
   exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
   límite rompería el juego hay rendimientos decrecientes (`playerSpeedK`, `opticsK`, conversiones ×0,8 por nivel).
@@ -160,10 +162,18 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   100 ×1,3 sobre una base ×1,1; después ×1,35 sobre ×1,25) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana.
 
 - **Legado**: Veterano da **veteranía en oleadas** (`veteranWaves`, `effWave`): los Vítreos (vida, daño, destrozos, jefes) y el
-  botín son los de N oleadas antes (24·ln(1 + nivel/4): 30 al nivel 10, 50 al 30, sin techo). Así vale unas N oleadas para
-  cualquier perfil; un multiplicador no podía, porque los muros de jefe hacían que el mismo ×1,1 diera +0 o +600. Los saltos de
-  amenaza y la tarjeta usan la oleada efectiva. Casco (+20 % al nivel 25) y Chatarrero (+40 %) con rendimientos decrecientes
-  (`legacyK`). Recuerdos `memoryFor` = 1 + n/5 + n²/4000. Ímpetu del récord: botín como mucho ×1,3.
+  botín son los de N oleadas antes (24·ln(1 + nivel/4): 30 al nivel 10, 50 al 30, sin techo); vale unas N oleadas para cualquier
+  perfil. Los saltos de amenaza y la tarjeta usan la oleada efectiva. Casco y Chatarrero con rendimientos decrecientes (`legacyK`).
+  Recuerdos `memoryFor` = 1 + n/5 + n²/4000. Ímpetu del récord: botín como mucho ×1,3.
+- **Mezclar es obligatorio**: los Vítreos **aprenden** (`learnK`, `learnUpdate`, `learnResist`, `save.learn`): desde la 60 (a fondo
+  en la 150) recuerdan con una media móvil qué tipos de torreta y robot les hicieron más daño y resisten lo que pasa del 25 % (un
+  solo tipo acaba en ~30 %; cambiar de arma cada oleada no cuela). La tarjeta lo enseña. **Oleadas temáticas** (`THEMES`,
+  `waveTheme`, una de cada cuatro desde la 35): Lluvia de chatarra (buena, ×2 chatarra), Marea de enjambre, Columna acorazada,
+  Oleada fantasma, Cacería, Asedio, Relámpago, Tormenta magnética (un tipo de torreta sin energía, `stormed`) y Noche de espejos.
+- **Robots que aguantan**: Autorreparación (se curan solos, hacia un 4 %/s, `robotRegen`) y Reconstrucción (al acabar la oleada el
+  taller repone a los caídos pagando el 60 % × 0,85 por nivel, `rebuildK`, y vuelve a dejar pagar sus reparaciones). Para que no
+  se queden atrás al final: ×1,4 de daño y ×1,33 de vida por nivel, Ingeniería también sube su nivel máximo y tienen sus líneas
+  Actuadores (cadencia, oleada 100) y Sincronía (daño, oleada 200, precio como Resonancia).
 - **Robots**: tope (`robotCap`: 2 + 1 cada 2 niveles de taller + 2 por nivel de la investigación `hangarrobots`, máximo `ROBOT_CAP_MAX` = 30; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
 - **Pantalla completa**: se pide sobre el propio juego (`enterFullscreen`, no sobre toda la página: se descolocaba) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
