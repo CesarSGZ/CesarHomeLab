@@ -193,13 +193,17 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   lanzallamas pierden algo. `waveSchedule` se cachea (devuelve copias) y `waveLife` cuenta `hk`.
 - **Móvil**: la tarjeta de la próxima oleada sale plegada, los paneles llevan símbolos (`RAIL_GLYPH`) en vez de letras del
   teclado y la cabecera es compacta (CSS bajo `.dv-stage.is-touch`, `max-width:760px`).
-- **Instalaciones** (`FACILITIES`, `facilityOn`, se investigan en el laboratorio y llegan tarde): en la zona amplia de cada
-  módulo. Invernadero (`hidroponia`, 110): jardín de cristal que da esquirlas al acabar la oleada (`gardenShards`) y purificador
-  de oxígeno: si lo rompen, el aire dura `OXYGEN_SECS` (25 s) y después tú y los marines perdéis `SUFFOCATE` (4 %/s); no se
-  puede reparar con Vítreos a menos de 8 casillas y cuesta ×4. Muelle (`mineria`, 130): láser minero, chatarra extra
-  (`miningScrap`). Desguace (`prensa`, 150): recupera parte de lo destruido (`salvageK`, hasta 70 %). Jardín y mina pagan en
-  proporción a la recompensa de la oleada. Las máquinas ocupan 3×3 (`machineFootprint`); lo que había debajo se aparta a la
-  casilla libre más cercana (`freeTileNear`), nunca se pierde. Saboteador (115) y la oleada temática Sabotaje (125) van a por ellas.
+- **Instalaciones** (`FACILITIES`, `facilityOn`): en la zona amplia de cada módulo. **Purificador de oxígeno** desde que acoplas
+  el laboratorio (sin investigar): si lo rompen, el aire dura `OXYGEN_SECS` (75 s) y después tú y los marines perdéis `SUFFOCATE`
+  (1,5 %/s); los robots no respiran. Se repara siempre (×1,5), cualquier mecánico a menos de 30 casillas acude antes que a nada
+  (`urgent` en `repairTargets`, también si está destruido) y el aire se rellena al empezar cada oleada. Con `hidroponia` (110) su
+  jardín da esquirlas (`gardenShards`, las plantas solo se ven con la investigación). Muelle (`mineria`, 130): láser minero
+  (`miningScrap`). Desguace (`prensa`, 150): recupera lo destruido (`salvageK`, hasta 70 %). Las máquinas ocupan 3×3
+  (`machineFootprint`); lo que había debajo se aparta (`freeTileNear`). Saboteador (115) y Sabotaje (125) van a por ellas.
+- **Rifle del marine** (`rifle()`, investigaciones de la categoría Marine): Gatillo rápido (12, hasta +40 % de cadencia),
+  Disparo en abanico (20: 3, 5 o 7 balas, las laterales al 25 %), Cristal explosivo (35), Punta de diamante (50, atraviesa hasta 3),
+  Rebote de esquirla (70, hasta 2 rebotes al matar) y Disparo de supernova (90: cada 8 disparos uno cargado que atraviesa la fila y
+  explota). Todo con techo (máx. ≈ ×19 el rifle básico según `rifleK`): con más, el ímpetu del legado lo convertía en un atajo.
 - **Torre de comunicaciones**: precio según tu economía (`dockCost('radio')`, mínimo 150 000). Su pista recibe escuadrones de
   marines fuertes cada `squadEvery` s durante la oleada (`squadSize` 4+, `squadK`, investigación `escuadrones`; cada misión de socorro cumplida los refuerza, `fleetThanks`); el simulador
   los cuenta. Los favores siguen pagando las llamadas de la radio (tecla C).
