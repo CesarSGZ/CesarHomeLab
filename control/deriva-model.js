@@ -82,7 +82,7 @@ export const MODULES = Object.freeze({
 });
 // Facilities in the wide area of each module: researched in the lab, much later, and stronger with each level of research.
 export const FACILITIES = Object.freeze({
-  oxigeno: { name: 'Jardín hidropónico', module: 'lab', area: 'garden', at: [0, 28], research: 'hidroponia', text: 'Plantas de cristal: esquirlas al acabar cada oleada. Con el purificador de oxígeno: si lo rompen, el aire dura 25 s y luego tú y los marines os ahogáis hasta repararlo (caro, y no con Vítreos cerca).' },
+  oxigeno: { name: 'Purificador de oxígeno', module: 'lab', area: 'garden', at: [0, 28], research: null, text: 'Da aire a la estación desde que acoplas el laboratorio. Si lo rompen, el aire dura 75 s y luego tú y los marines os vais ahogando poco a poco; los mecánicos cercanos lo reparan antes que nada y entre oleadas el aire se rellena. Con Hidroponía, su jardín da esquirlas al acabar cada oleada.' },
   minero: { name: 'Láser minero', module: 'refineria', area: 'dock', at: [31, 0], research: 'mineria', text: 'Mina los asteroides de alrededor: chatarra extra al acabar cada oleada.' },
   prensa: { name: 'Prensa de desguace', module: 'taller', area: 'scrapyard', at: [0, -29], research: 'prensa', text: 'Al acabar cada oleada recupera en chatarra parte de lo que te han destruido.' },
   pista: { name: 'Pista de la flota', module: 'radio', area: 'pad', at: [-22, -30], research: null, text: 'Aterrizan escuadrones de marines de la flota durante las oleadas.' },
@@ -94,7 +94,7 @@ const facL = (save, r) => save?.research?.[r] || 0;
 export const gardenShards = (n, save) => { const L = facL(save, 'hidroponia'); return L ? Math.round(0.4 * Math.sqrt(L) * waveReward(n, save).shards) : 0; };
 export const miningScrap = (n, save) => { const L = facL(save, 'mineria'); return L ? Math.round(0.25 * Math.sqrt(L) * waveReward(n, save).scrap) : 0; };
 export const salvageK = save => { const L = facL(save, 'prensa'); return L ? Math.min(0.7, 0.2 + 0.05 * (L - 1)) : 0; };
-export const OXYGEN_SECS = 25, SUFFOCATE = 0.04;
+export const OXYGEN_SECS = 75, SUFFOCATE = 0.015;
 // The fleet tower: squads land on the pad every so often during a wave. Bigger and tougher with the tower level and Escuadrones.
 export const squadEvery = save => Math.max(25, 40 - (save?.modules?.radio || 0));
 // Favours count: every rescue mission you complete makes the fleet send bigger, stronger squads.
@@ -446,6 +446,13 @@ export const ABILITIES = Object.freeze({
 const INF = 1e9;
 export const RESEARCH = Object.freeze({
   calibre: { name: 'Calibre', base: 2, max: INF, text: '+12 % de daño de tu rifle por nivel (se multiplica).' },
+  // The marine's rifle: new ways to shoot, opened along the run (RIFLE / rifle()).
+  gatillo: { name: 'Gatillo rápido', lab: 2, base: 150, max: INF, wave: 12, text: 'Tu rifle dispara más deprisa (cada nivel un poco menos, hasta +40 %).' },
+  abanico: { name: 'Disparo en abanico', lab: 3, base: 1500, max: 3, wave: 20, text: 'Tu rifle dispara 3 balas en abanico; 5 y 7 con más niveles (las de los lados hacen el 25 %).' },
+  explosiva: { name: 'Balas de cristal explosivo', lab: 4, base: 3000, max: INF, wave: 35, text: 'Cada bala revienta y daña lo que hay alrededor (más radio y daño por nivel).' },
+  perforante: { name: 'Punta de diamante', lab: 5, base: 8000, max: 3, wave: 50, text: 'Tus balas atraviesan a un Vítreo más por nivel.' },
+  rebote: { name: 'Rebote de esquirla', lab: 6, base: 25000, max: 2, wave: 70, text: 'Cuando una bala mata, rebota hacia otro Vítreo cercano (un rebote más por nivel, 70 % del daño).' },
+  cargado: { name: 'Disparo de supernova', lab: 7, base: 80000, max: 4, wave: 90, text: 'Cada 8 disparos sale uno cargado que atraviesa una fila entera y explota al final (más fuerte por nivel).' },
   balistica: { name: 'Balística', base: 2, max: INF, text: '+10 % de daño de todas las torretas por nivel (se multiplica).' },
   servos: { name: 'Servomotores', lab: 2, base: 3, max: INF, text: '+6 % de cadencia de las torretas por nivel.' },
   blindaje: { name: 'Blindaje', base: 2, max: INF, text: '+10 % de vida de torretas, robots y compuertas por nivel (se multiplica).' },
@@ -488,7 +495,7 @@ export const RESEARCH = Object.freeze({
   mamparos: { name: 'Mamparos', lab: 6, base: 60, max: INF, wave: 150, text: 'Cada nivel deja entrar un asaltante menos por cada nave de abordaje (nunca menos de 2).' },
   actuadores: { name: 'Actuadores', lab: 5, base: 40, max: INF, wave: 100, text: '+6 % de cadencia de todos los robots por nivel (como Servos para las torretas).' },
   sincronia: { name: 'Sincronía', lab: 7, base: 120, max: INF, wave: 200, text: '+8 % de daño de todos los robots por nivel (se multiplica, como Resonancia para las torretas).' },
-  hidroponia: { name: 'Hidroponía', lab: 9, base: 400, max: INF, wave: 110, text: 'Jardín de cristal en el invernadero: muchas esquirlas al acabar cada oleada (más por nivel). Trae el purificador de oxígeno: si lo rompen, os ahogáis.' },
+  hidroponia: { name: 'Hidroponía', lab: 9, base: 400, max: INF, wave: 110, text: 'Jardín de cristal junto al purificador de oxígeno: muchas esquirlas al acabar cada oleada (más por nivel).' },
   mineria: { name: 'Minería de asteroides', lab: 10, base: 500, max: INF, wave: 130, text: 'Láser minero en el muelle: chatarra extra al acabar cada oleada (más por nivel).' },
   prensa: { name: 'Prensa de desguace', lab: 11, base: 600, max: INF, wave: 150, text: 'En el desguace: recupera en chatarra parte de lo que te destruyan (20 % y +5 % por nivel, hasta un 70 %).' },
   escuadrones: { name: 'Escuadrones de la flota', lab: 8, base: 300, max: INF, wave: 100, text: 'Con la torre de comunicaciones: escuadrones más grandes y más duros (+1 marine cada 3 niveles, hasta +6; más daño y vida con cada nivel, cada vez menos).' },
@@ -909,6 +916,17 @@ export function allyStats(save, wave) {
   const rk = relicK(save, 'ally'), mo = momentum(save);
   return { ...ALLY, hp: ALLY.hp * k * rk * mo.hp, dmg: ALLY.dmg * k * globalDamage(save) * rk * mo.dmg, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
+// What the rifle can do with its research (the engine fires it, the simulator values it with rifleK).
+export function rifle(save) {
+  const R = id => save?.research?.[id] || 0, ab = Math.min(3, R('abanico')), ex = R('explosiva'), cg = Math.min(4, R('cargado'));
+  return { rate: 1 + 0.4 * (1 - Math.pow(0.9, R('gatillo'))), spread: ab, sideK: 0.25, splash: ex ? Math.min(1.6, 0.8 + 0.08 * ex) : 0, splashK: ex ? Math.min(0.3, 0.15 + 0.015 * ex) : 0,
+    pierce: Math.min(3, R('perforante')), bounce: Math.min(2, R('rebote')), chargeEvery: cg ? 8 : 0, chargeK: cg ? 3 * (1 + 0.1 * (cg - 1)) : 1 };
+}
+// The rifle's damage against a crowd, against one shot of the plain rifle (for the simulator).
+export function rifleK(save) {
+  const r = rifle(save);
+  return r.rate * (1 + r.spread * 2 * r.sideK * 0.45) * (1 + r.splashK * 2) * (1 + 0.25 * r.pierce) * (1 + 0.3 * r.bounce) * (r.chargeEvery ? 1 + (r.chargeK * 2 - 1) / r.chargeEvery : 1);
+}
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg;
 // Robots: 2 with the workshop, one more every 2 workshop levels, and 2 more per level of the "Hangar de robots" research.
 export const robotCap = save => (moduleLevel(save, 'taller') ? 2 + Math.floor(moduleLevel(save, 'taller') / 2) + 2 * (save.research?.hangarrobots || 0) : 0);
@@ -1232,7 +1250,7 @@ function buildSchedule(n, save) {
   if (H > 1) {
     const hr = rng(n * 911 + 5), big = [];
     for (const e of list) { const c = Math.floor(H) + (hr() < H - Math.floor(H) ? 1 : 0); for (let k = 0; k < c; k++) big.push({ ...e, hk: 1 / H, t: Math.round((e.t + hr() * 6) * 100) / 100 }); }
-    list.length = 0; list.push(...big);
+    list.length = 0; for (const e of big) list.push(e);
   }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null }));
   return list.sort((a, b) => a.t - b.t);
