@@ -254,7 +254,7 @@ test('balance: a top player reaches 1500+ without legacy using everything, each 
   const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
   assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
   // The skill ladder (skills found with skillFor): worst → 25, then roughly 50, 100, 200, 300, 500, 1000 and 1500.
-  const ladder = [[0, 20, 40], [0.165, 40, 90], [0.24, 90, 260], [0.275, 160, 320], [0.32, 240, 420], [0.46, 400, 750], [0.665, 800, 1300], [0.87, 1300, 1800]];
+  const ladder = [[0, 20, 40], [0.16, 40, 90], [0.205, 100, 220], [0.3, 250, 420], [0.37, 400, 750], [0.695, 800, 1300], [0.91, 1300, 1800]];
   let last = 0;
   for (const [s, lo, hi] of ladder) {
     const w = simulateRun(profile(s)).wall;
@@ -263,12 +263,38 @@ test('balance: a top player reaches 1500+ without legacy using everything, each 
   }
   for (const j of [50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump, and the next waves are flatter`);
   // Legacy: about fifty waves more for everyone, never a free pass.
-  for (const s of [0, 0.46, 0.87]) {
+  for (const s of [0, 0.37, 0.91]) {
     const c = simulateCareer(profile(s), 3);
     for (let i = 1; i < c.walls.length; i++) assert.ok(c.walls[i] >= c.walls[i - 1] * 0.95, `the legacy never takes you far backwards (${c.walls.join(' → ')})`);
     const gain = Math.max(...c.walls) - c.walls[0];
     assert.ok(gain >= 20 && gain <= 300, `with legacy every profile gets roughly fifty waves further (${s}: ${c.walls.join(' → ')})`);
   }
+});
+
+test('one single kind of defence is not enough: the Vítreos learn, and themed waves ask for different answers', () => {
+  // Learning: nothing before 60, full by 150; a single kind ends up doing ~30 %, a spread defence loses nothing.
+  assert.equal(M.learnK(59), 0); assert.ok(M.learnK(150) >= 0.65);
+  let learn = {}; for (let i = 0; i < 12; i++) learn = M.learnUpdate(learn, { laser: 100 });
+  assert.ok(M.learnResist({ learn }, 'laser', 200) < 0.35, 'a laser-only defence is learned');
+  let spread = {}; for (let i = 0; i < 12; i++) spread = M.learnUpdate(spread, { laser: 25, rocket: 25, soldier: 25, sniper: 25 });
+  assert.ok(M.learnResist({ learn: spread }, 'laser', 200) > 0.97, 'a spread defence is not');
+  let swap = {}; for (let i = 0; i < 12; i++) swap = M.learnUpdate(swap, i % 2 ? { laser: 1 } : { rocket: 1 });
+  assert.ok(M.learnResist({ learn: swap }, 'laser', 200) < 0.8, 'swapping weapons every wave does not fool them');
+  assert.equal(M.learnResist({ learn, mission: 'vega' }, 'laser', 200), 1, 'other stations have not learned anything');
+  const saved = M.normaliseSave({ ...M.newSave(), learn: { laser: 0.7, hack: 9 } }); assert.deepEqual(saved.learn, { laser: 0.7 });
+  // Themed waves: one in four from 35, every theme shows up, and they really change the wave.
+  const seen = new Set(); for (let n = 1; n <= 600; n++) { const t = M.waveTheme(n); if (t) { assert.ok(n >= 35 && n % 4 === 3 && t.from <= n); seen.add(t.id); if (t.storm) assert.ok(M.STRUCTURES[t.family]); } }
+  for (const id of Object.keys(M.THEMES)) assert.ok(seen.has(id), `theme ${id} shows up`);
+  const count = (n, pred) => M.waveSchedule(n, M.newSave()).filter(pred).length;
+  const swarmWave = [...Array(400).keys()].map(i => i + 40).find(n => M.waveTheme(n)?.id === 'enjambre');
+  assert.ok(count(swarmWave, e => ['moth', 'roller', 'swarmer'].includes(e.type)) > count(swarmWave - 4, e => ['moth', 'roller', 'swarmer'].includes(e.type)));
+  const loot = [...Array(400).keys()].map(i => i + 35).find(n => M.waveTheme(n)?.id === 'chatarra'), sv = M.newSave(); sv.wave = loot - 1;
+  assert.equal(M.killScrap('brute', loot, sv), 2 * M.killScrap('brute', loot, { ...sv, mission: 'vega' }) / 1, 'scrap rain doubles the loot');
+  // Robots: they can heal themselves and be rebuilt (cheaper with each level), and they level up with Ingeniería too.
+  assert.equal(M.robotRegen({}), 0); assert.ok(M.robotRegen({ autorreparacion: 5 }) > 0.015 && M.robotRegen({ autorreparacion: 500 }) <= 0.04);
+  assert.equal(M.rebuildK({}), 1); assert.ok(M.rebuildK({ reconstruccion: 1 }) === 0.6 && M.rebuildK({ reconstruccion: 10 }) < 0.15);
+  assert.equal(M.robotMaxLevel(5, { ingenieria: 10 }), M.robotMaxLevel(5) + 20);
+  assert.ok(M.robotStats('soldier', { actuadores: 10, sincronia: 10 }).dmg > M.robotStats('soldier', {}).dmg);
 });
 
 test('veterancy is counted in waves and the Vítreos hit turrets harder as they grow', () => {

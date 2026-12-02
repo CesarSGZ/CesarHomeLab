@@ -41,7 +41,7 @@ const ROBOT_TYPES = {
 const SUPPORT = { beacon: 'balizas', amplifier: 'amplificador', shield: 'escudo', medbay: 'nanoreparacion' };
 const OPTIONS = [...Object.keys(TURRETS).map(id => ({ id, kind: 'turret' })), ...Object.keys(ROBOT_TYPES).map(id => ({ id, kind: 'robot' })), ...Object.keys(SUPPORT).map(id => ({ id, kind: 'support' }))];
 const DAMAGE = ['balistica', 'calibre', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco', 'explosivos'];
-const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots'];
+const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia'];
 const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
 const CLS = ['swarm', 'normal', 'heavy'];
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
@@ -110,11 +110,12 @@ function baseStats(save, p) {
 }
 
 export function evalWave(save, p, w, pool, weights, base) {
-  const n = save.wave + 1, power = M.powerCap(save), tMax = M.maxLevel(save), rMax = M.robotMaxLevel(save.modules.taller), cap = M.robotCap(save);
+  const n = save.wave + 1, power = M.powerCap(save), tMax = M.maxLevel(save), rMax = M.robotMaxLevel(save.modules.taller, save.research), cap = M.robotCap(save);
   const wsum = Object.values(weights).reduce((t, v) => t + v, 0) || 1;
   let robotW = 0; for (const [id, v] of Object.entries(weights)) if (ROBOT_TYPES[id]) robotW += v;
   const place = 0.25 + 0.5 * p.place;                               // share of a turret's time with something in range
-  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0;
+  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0; const byId = {};
+  const th = M.waveTheme(n), learned = id => M.learnResist(save, id, n);
   for (const [id, v] of Object.entries(weights)) {
     if (v <= 0) continue;
     const share = v / wsum, budget = pool * share;
@@ -126,15 +127,18 @@ export function evalWave(save, p, w, pool, weights, base) {
       turretCount += K;
       const T = TURRETS[id], one = b.dmg * Math.pow(1.45, l) * b.rate * (1 + Math.min(1, 0.05 * l)) * T.k * K * place * (id === 'rail' || id === 'rocket' || id === 'mortar' ? 1.2 : id === 'flame' ? 0.8 : 1);
       if (T.slow) cryo += K;
-      for (let c = 0; c < 3; c++) dps[c] += one * T.vs[c];
+      const live = th?.storm && th.family === id ? 0 : learned(id);
+      for (let c = 0; c < 3; c++) dps[c] += one * live * T.vs[c];
+      byId[id] = one * live * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
     } else {
       const T = ROBOT_TYPES[id], spec = p.specs ? T.spec : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
       if (R < 1) continue;
       const L = robotLevel(id, budget / R, rMax, spec), b = base['r:' + id], l = L - 1, sk = L >= M.ROBOT_SPEC_LEVEL ? b.specK : {};
-      robotHp += b.hp * Math.pow(1.3, l) * (sk.hp || 1) * R;
+      robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R;
       if (T.heals) { heal += b.heal * Math.pow(1.35, l) * (sk.heal || 1) * R; continue; }
-      const one = b.dmg * Math.pow(1.35, l) * (sk.dmg || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
-      for (let c = 0; c < 3; c++) rdps[c] += one * T.vs[c];
+      const one = b.dmg * Math.pow(1.4, l) * (sk.dmg || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
+      for (let c = 0; c < 3; c++) rdps[c] += one * learned(id) * T.vs[c];
+      byId[id] = one * learned(id) * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
       if (T.taunt) taunt += T.taunt * R * (sk.taunt || 1);
     }
   }
@@ -146,12 +150,15 @@ export function evalWave(save, p, w, pool, weights, base) {
   // Against this wave: life split by class, turret/robot-proof Vítreos, invisibles without focos, things switched off.
   const vis = 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps));
   const adapt = save.adapt?.wave === n ? save.adapt : null;
-  const tK = beacon * amp * slow * vis * (1 - 0.8 * w.tp) * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (1 - 0.8 * w.bp) * (adapt?.robot || 1);
+  const tK = beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
   const pdps = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place);
   // Everything shoots at everything: the fight lasts until the class you are worst at is dead (harmonic mean over the
   // life split). A defence of only lasers chews bosses and lets the swarms through; you need a mix.
-  let inv = 0, tEff = 0, rEff = 0;
-  for (let c = 0; c < 3; c++) { const D = dps[c] * tK + rdps[c] * rK + pdps; tEff += dps[c] * tK * w.share[c]; rEff += rdps[c] * rK * w.share[c]; if (w.share[c] > 0) inv += w.share[c] / Math.max(D, 1e-9); }
+  // Turret-proof Vítreos only fall to robots and the rifle (turrets do 20 %), robot-proof ones to turrets and the rifle.
+  let inv = 0, tEff = 0, rEff = 0; const plain = Math.max(0, 1 - w.tp - w.bp);
+  for (let c = 0; c < 3; c++) { const D = dps[c] * tK + rdps[c] * rK + pdps; tEff += dps[c] * tK * w.share[c]; rEff += rdps[c] * rK * w.share[c]; if (w.share[c] > 0) inv += (plain * w.share[c]) / Math.max(D, 1e-9); }
+  if (w.tp > 0) inv += w.tp / Math.max(0.2 * tEff + rEff + pdps, 1e-9);
+  if (w.bp > 0) inv += w.bp / Math.max(tEff + 0.2 * rEff + pdps, 1e-9);
   const offence = (p.boost || 1) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
   // Attrition: what gets broken while the wave lasts (mirrors hit back), minus what is repaired on the spot.
   const T = Math.min(240, 90 / Math.max(ratio, 0.05)), hpAll = turretHp + robotHp + 1;
@@ -160,25 +167,30 @@ export function evalWave(save, p, w, pool, weights, base) {
   // (the rifle does not suffer it, so a good player hunts them himself).
   const onMirrors = Math.max(0, w.mirror - (pdps / Math.max(offence, 1)) * (0.2 + 0.8 * p.place));
   const hits = (w.press * M.breakK(M.effWave(save, n)) * EXPOSURE * T * (1 + 1.5 * w.breaks + 2 * w.hunts) * (1 - 0.5 * drawn) + onMirrors * T * M.MIRROR_BACK * 2.5 * hpAll) * shield;
-  const repair = (heal * 0.6 + (sup.medbay ? cover('medbay', 6) * Math.min(0.12, 0.03 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
+  const repair = (heal * 0.6 + robotHp * M.robotRegen(save.research) * 0.6 + (sup.medbay ? cover('medbay', 6) * Math.min(0.12, 0.03 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
   const loss = Math.max(0, hits - repair) / hpAll / (p.boost || 1);
   const eff = ratio * (1 - 0.5 * Math.min(1, loss));
-  return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T };
+  return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T, byId, robotShare: robotHp / hpAll };
 }
 
 // What a good player wants from a wave: kill it comfortably, and lose as little as possible (repairs cost scrap and a
 // wrecked defence loses the run).
-const score = r => Math.log(Math.max(r.ratio, 1e-9)) - 1.5 * Math.min(r.loss, 4);
+// It also thinks one wave ahead: piling everything on one kind of weapon gets it learned by the Vítreos next wave.
+const score = (r, save) => {
+  let s = Math.log(Math.max(r.ratio, 1e-9)) - 1.5 * Math.min(r.loss, 4), n = (save?.wave || 0) + 2;
+  if (save && M.learnK(n) > 0) { const next = { ...save, learn: M.learnUpdate(save.learn, r.byId) }, tot = Object.values(r.byId).reduce((t, v) => t + v, 0); if (tot > 0) s += Math.log(Math.max(1e-3, Object.entries(r.byId).reduce((t, [id, v]) => t + (v / tot) * M.learnResist(next, id, n), 0))); }
+  return s;
+};
 // The best split of the defence for this wave: coordinate search on the weights, warm-started from the last wave.
 function bestMix(save, p, w, pool, start, base, steps = 2) {
-  const opts = OPTIONS.filter(o => available(save, o)).map(o => o.id);
-  let cur = Object.fromEntries(opts.map(id => [id, Math.max(start[id] || 0, 0.02)])), best = score(evalWave(save, p, w, pool, cur, base));
+  const opts = OPTIONS.filter(o => available(save, o) && (!p.only || p.only.includes(o.id))).map(o => o.id);
+  let cur = Object.fromEntries(opts.map(id => [id, Math.max(start[id] || 0, 0.02)])), best = score(evalWave(save, p, w, pool, cur, base), save);
   for (let it = 0; it < steps; it++) {
     let improved = false;
     const total = Object.values(cur).reduce((t, v) => t + v, 0);
     for (const id of opts) for (const f of [2, 0.5, 0, 'big']) {
       // 'big': try it as a third of the defence at once (local steps alone never discover a new piece that only pays in bulk).
-      const next = { ...cur, [id]: f === 'big' ? total / 2 : f ? Math.max(0.02, cur[id] * f) : 0 }, r = score(evalWave(save, p, w, pool, next, base));
+      const next = { ...cur, [id]: f === 'big' ? total / 2 : f ? Math.max(0.02, cur[id] * f) : 0 }, r = score(evalWave(save, p, w, pool, next, base), save);
       if (r > best + 0.0005) { best = r; cur = next; improved = true; }
     }
     if (!improved) break;
@@ -190,13 +202,13 @@ function bestMix(save, p, w, pool, start, base, steps = 2) {
 export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = false } = {}) {
   const save = M.newSave(perks); save.best = best; save.modules = { taller: 1, lab: 1, refineria: 1 };
   const research = {}; save.research = research;
-  let pool = save.scrap, reactor = 0, modules = 0, shards = save.shards, memory = 0, mix = { ...WORST_MIX };
+  let pool = save.scrap, reactor = 0, modules = 0, shards = save.shards, memory = 0, mix = p.only ? { [p.only[0]]: 1 } : { ...WORST_MIX };
   const ratio = {}, losses = {}, mixes = {}, gross = {}, raws = {};
   for (let n = 1; n <= cap; n++) {
     save.wave = n - 1;
     const ne = M.effWave(save, n), w = waveInfo(ne), mo = M.momentum(save);
     const killK = M.lootScale(ne) * (1 + 0.1 * (research.reciclaje || 0)) * M.legacyK('chatarrero', perks.chatarrero) * M.relicK(save, 'scrap') * mo.loot;
-    let income = (M.waveReward(n, save).scrap + w.scrap * killK) * p.eff, shardIn = (M.waveReward(n, save).shards + w.shards) * p.eff;
+    let income = (M.waveReward(n, save).scrap + w.scrap * killK * (M.waveTheme(n)?.id === 'chatarra' ? 2 : 1)) * p.eff, shardIn = (M.waveReward(n, save).shards + w.shards) * p.eff;
     if (p.missions && M.missionFor(n)) { const r = M.missionReward(n, save); income += r.scrap * p.missions; shardIn += r.shards * p.missions; memory += Math.round(r.memory * p.missions); }
     shardIn *= p.shardUse;
     pool += income * (1 - p.split.reactor - p.split.modules); reactor += income * p.split.reactor; modules += income * p.split.modules; shards += shardIn;
@@ -214,7 +226,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
           const r = M.RESEARCH[id]; if (!r || (r.wave && n < r.wave)) continue;
           const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue;
           const c = M.researchCost(id, l); if (c > shards) continue;
-          const gain = r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'hangarrobots' ? 0.1 : 0.02;
+          const gain = r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
           if (gain / c > value) { value = gain / c; pick = id; }
         }
         if (!pick) break; shards -= M.researchCost(pick, research[pick] || 0); research[pick] = (research[pick] || 0) + 1;
@@ -227,13 +239,13 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
       mixes[n] = opt; mix = {};
       const s = p.search, ow = Object.values(opt).reduce((t, v) => t + v, 0) || 1;
       for (const [id, v] of Object.entries(opt)) mix[id] = s * v / ow;
-      mix.pulse = (mix.pulse || 0) + (1 - s);
+      if (s < 1) mix.pulse = (mix.pulse || 0) + (1 - s);
     }
     const r = evalWave(save, p, w, pool, mix, base);
     ratio[n] = r.ratio; losses[n] = r.loss; gross[n] = r.gross; raws[n] = r.raw;
     // Repairs are paid in scrap (mechanics and medbays already fixed what they could during the wave).
-    pool -= pool * 0.25 * Math.min(1, r.loss);
-    save.adapt = M.adaptation(n, r.tEff, r.rEff);
+    pool -= pool * 0.25 * Math.min(1, r.loss) * (1 - r.robotShare * (1 - M.rebuildK(research)));
+    save.adapt = M.adaptation(n, r.tEff, r.rEff); save.learn = M.learnUpdate(save.learn, r.byId);
     if ((r.ratio < 0.6 || r.loss > 2) && !noWall) return { wall: n, memory, ratio, losses, gross, raws, save, mixes };
     memory += M.memoryFor(n); save.best = Math.max(save.best, n);
   }
