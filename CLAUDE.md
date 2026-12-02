@@ -103,9 +103,16 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
   propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
-- **Equilibrio**: crecimiento exponencial en los dos lados (`hpScale` por eras, `lootScale`, `shardScale`, `MULT`). El test «balance»
-  simula a un jugador eficiente: cómodo al principio, más justo cada era, al límite hacia la 900 y un muro hacia la 1300-1500 (lo que
-  cuenta es el récord; el legado empuja más allá). Si cambias números, ese test dice si la curva sigue teniendo esa forma.
+- **Equilibrio** (lo que pidió César: muy disfrutable hasta la ~100, después cuesta pero es viable de varias formas, y el legado
+  es lo que te lleva más lejos): `tools/deriva-sim/sim.mjs` simula partidas enteras oleada a oleada para tres jugadores (experto,
+  normal y malo: reparto del dinero, eficiencia, investigación) y carreras de varias partidas gastando el legado. Ejecútalo con
+  `node tools/deriva-sim/sim.mjs`. Hoy: sin legado el experto llega a ~150, el normal a ~80 y el malo a ~65; la carrera del experto
+  avanza ~150 oleadas por partida. El test «balance» lo vigila: si cambias números, mira la salida del simulador.
+- **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
+  exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
+  límite rompería el juego hay rendimientos decrecientes (`playerSpeedK`, `opticsK`, conversiones ×0,8 por nivel).
+- **Curva**: hasta la oleada `LEGACY_FROM` (100) saltos de amenaza suaves; desde ahí `LEGACY_WALL` (+3,5 % por oleada). Los jefes
+  crecen además con `bossK`. Recuerdos ×1,06 por oleada (`memoryFor`).
 - **El avance de los jugadores nunca se borra.** Si cambias el formato del guardado, sube `SAVE_VERSION` y añade el paso en
   `migrate()` de `control/deriva-model.js` (lo que ya no encaje se devuelve como chatarra, como al pasar de v2 a v3). Los logros
   conservan su `id`: no renombres ni quites ids de `ACHIEVEMENTS`. El test «old saves are migrated, never wiped» lo vigila.
@@ -142,6 +149,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Robots**: tope (`robotCap`: 2 + 1 cada 2 niveles de taller + 2 por nivel de la investigación `hangarrobots`, máximo `ROBOT_CAP_MAX` = 30; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
 - **Pantalla completa**: se pide sobre el propio juego (`enterFullscreen`, no sobre toda la página: se descolocaba) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
+- **Hasta la 1000 y más**: Invocatormentas (450), Sanguijuela del núcleo (500), Caparazón errante (550), Reina del enjambre (600),
+  Ser del vacío (650), Sirena (700), Ariete (750), Nigromante (800), Prisma (900) y Abisal (1000). Jefes enormes: la Hidra (600, le
+  salen cabezas), las Fauces Estelares (900, `pull`) y el Dios de Cristal (2000, `summonboss`).
 - **Bestiario tardío**: Enjambrillo, Bruto, Escupidor, Sombra, Bombardero, Guardián de cristal, Coloso menor, Fantasma, Parásito
   (`latch`), Disruptor (balas `emp` que apagan torretas en área), Devorador de núcleos (`corerunner`, ×4 al reactor), Espejo
   (`mirror`, devuelve la mitad del daño) y Desguazador (`shredder`). Jefes nuevos: Tirano (200), Arquitecta (450, `meteorcall`) y

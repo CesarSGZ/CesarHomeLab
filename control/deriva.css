@@ -414,3 +414,4 @@
 .dv-reality div{display:grid;gap:2px;grid-row:span 2}.dv-reality small{font-size:11px;color:var(--dv-dim)}
 .dv-upsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:4px}
 .dv-upsteps:empty{display:none}
+.foe-stormcaller i{background:#9fe8ff}.foe-leech i{background:#ff2060}.foe-carapace i{background:#9aa6b4}.foe-swarmqueen i{background:#ff9aff}.foe-voidling i{background:#7a40ff}.foe-siren i{background:#d070ff}.foe-ram i{background:#ff7a2a}.foe-necro i{background:#6dff9c}.foe-prism i{background:#e8f1ff}.foe-abyssal i{background:#3a6aff}.foe-hydrahead i,.foe-hydra i{background:#6dffb0}.foe-starmaw i{background:#7a40ff}.foe-crystalgod i{background:#fff}
