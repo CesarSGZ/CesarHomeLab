@@ -407,3 +407,5 @@
 .dv-raid.in{border-left-color:var(--dv-amber)}
 .dv-raid div{display:grid;gap:2px}.dv-raid small{font-size:12px}.dv-raid p{margin:0;font-size:12px;color:var(--dv-dim)}
 .dv-raid em{font-style:normal}.dv-raid .warn{color:#ffe08a}.dv-raid .bad{color:#ffb0b0}.dv-raid .ok{color:var(--dv-green)}
+.dv-rename select{flex:2;min-width:0;font:600 13px var(--dv-font);padding:6px;background:#0b1120;border:2px solid #2a3550;color:var(--dv-ink)}
+.dv-rename input[type=number]{flex:0 0 70px}
