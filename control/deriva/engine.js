@@ -393,32 +393,14 @@ class Game {
   }
   // ---------------- God mode (only the owner's account; the server says who) ----------------
   godFlag(id) { return Boolean(this.god && this.godOn?.[id]); }
-  // "Reality": a copy of the real game taken the first time god mode touches anything; one button brings it all back.
-  realityKey() { return `deriva:reality:${this.user?.id}`; }
-  reality() { try { return JSON.parse(localStorage.getItem(this.realityKey()) || 'null'); } catch { return null; } }
-  keepReality(force = false) {
-    if (!force && this.reality()) return;
-    this.serialise(); const real = JSON.parse(JSON.stringify(this.phase === 'wave' && this.snapshot ? this.snapshot : this.save));
-    if (this.godOn?.bank) Object.assign(real, this.godOn.bank);
-    try { localStorage.setItem(this.realityKey(), JSON.stringify({ at: Date.now(), save: real })); } catch {}
-  }
-  backToReality() {
-    const r = this.reality(); if (!r) { this.toast('No hay ninguna realidad guardada.'); return; }
-    this.godOn = {}; try { localStorage.setItem(`deriva:god:${this.user?.id}`, '{}'); localStorage.removeItem(this.realityKey()); } catch {}
-    this.speed = 1; this.el.speed.textContent = 'x1';
-    this.save = M.normaliseSave(r.save); this.snapshot = null; this.applySave(); this.phase = 'build'; this.paused = false; this.overlay('');
-    this.persist(true); this.renderTools(); this.renderNext(); this.updateHud(true); this.openPanel('god');
-    this.toast(`De vuelta a la realidad: oleada ${this.save.wave + 1}, todo como estaba.`);
-  }
   godToggle(id) {
     if (!this.god) return;
-    this.keepReality();
     this.godOn[id] = !this.godOn[id];
     // Infinite money keeps what you had aside and gives it back when you switch it off.
     if (id === 'money') {
       const s = this.save;
-      if (this.godOn.money) this.godOn.bank = { scrap: s.scrap, shards: s.shards, favor: s.favor, memory: s.memory };
-      else if (this.godOn.bank) { Object.assign(s, this.godOn.bank); delete this.godOn.bank; this.toast('Dinero infinito apagado: vuelves a tener lo que tenías.'); this.persist(true); }
+      if (this.godOn.money) this.godOn.bank = { scrap: s.scrap, shards: s.shards, favor: s.favor, memory: s.memory }; // the real amounts
+      else if (this.godOn.bank) { Object.assign(s, this.godOn.bank); delete this.godOn.bank; this.toast('Dinero infinito apagado: tu dinero vuelve a ser el de antes.'); this.persist(true); }
     }
     try { localStorage.setItem(`deriva:god:${this.user?.id}`, JSON.stringify(this.godOn)); } catch {}
     if (id === 'turbo') { this.speed = this.godOn.turbo ? 6 : 1; this.el.speed.textContent = `x${this.speed}`; }
@@ -426,9 +408,7 @@ class Game {
   }
   godAction(id) {
     if (!this.god) return;
-    if (id === 'reality') { this.backToReality(); return; }
-    if (id === 'snap') { this.keepReality(true); this.toast('Realidad guardada tal como está ahora.'); this.openPanel('god'); return; }
-    this.keepReality();
+
     const s = this.save;
     if (id === 'wave') {
       if (this.phase !== 'build' || this.mission) { this.toast('Cambia de oleada entre oleadas (y fuera de una misión).'); return; }
@@ -470,14 +450,13 @@ class Game {
     const s = this.save, on = id => this.godOn?.[id], t = (id, label, text) => `<div class="dv-item"><div><b>${label}</b><p>${text}</p></div><button type="button" class="dv-btn small ${on(id) ? 'primary' : ''}" data-act="godt" data-arg="${id}">${on(id) ? 'Activado' : 'Desactivado'}</button></div>`;
     const a = (id, label) => `<button type="button" class="dv-btn small" data-act="goda" data-arg="${id}">${label}</button>`;
     return `<p class="dv-meta">Solo lo ves tú y nadie más sabe que existe.</p>
-      ${(r => `<div class="dv-reality ${r ? 'on' : ''}"><div><b>${r ? 'Realidad guardada' : 'Aún no has tocado nada'}</b><small>${r ? `Oleada ${r.save.wave + 1} · ${fmt(r.save.scrap)} de chatarra · ${new Date(r.at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'La primera vez que uses algo de aquí se guarda una copia de tu partida real.'}</small></div>${r ? `<button type="button" class="dv-btn small primary" data-act="goda" data-arg="reality">Volver a la realidad</button>` : ''}<button type="button" class="dv-btn small" data-act="goda" data-arg="snap">${r ? 'Guardar la actual como realidad' : 'Guardar realidad ahora'}</button></div>`)(this.reality())}
       <h4>Interruptores</h4>
       ${t('power', 'Energía infinita', 'Construye y fabrica robots sin mirar la energía.')}
       ${t('nocap', 'Sin topes de nivel', 'Torretas y robots pueden subir sin límite de nivel.')}
       ${t('flash', 'Marine relámpago', 'Corres dos veces y media más y el impulso casi no recarga.')}
       ${t('rifle', 'Rifle devastador', 'Tu rifle hace cincuenta veces más daño.')}
       ${t('daylight', 'Luz de día', 'Las oleadas no se oscurecen.')}
-      ${t('money', 'Dinero infinito', 'Chatarra, esquirlas, favor y recuerdos sin fin. Al quitarlo vuelves a tener lo que tenías antes.')}
+      ${t('money', 'Dinero infinito', 'Mientras está activado todo es gratis. Tu dinero de verdad no se toca: es el que se guarda y el que vuelves a tener al quitarlo.')}
       ${t('oneshot', 'Un golpe', 'Todo lo que pegas mata de un golpe: tú, torretas, robots y marines.')}
       ${t('freeze', 'Congelar Vítreos', 'Los monstruos se quedan quietos donde están.')}
       ${t('nospawn', 'Sin oleada', 'No sale nadie más en la oleada (los que ya están siguen).')}
@@ -539,6 +518,8 @@ class Game {
     this.serialise();
     this.save.stats.playMs += Math.max(0, Date.now() - this.lastSaved); this.lastSaved = Date.now();
     const copy = JSON.parse(JSON.stringify(this.save));
+    // While infinite money is on, the server (and so the ranking) only ever sees your real money.
+    if (this.godFlag('money') && this.godOn.bank) Object.assign(copy, this.godOn.bank);
     try { localStorage.setItem(`deriva:backup:${this.user?.id}`, JSON.stringify(copy)); } catch {}
     const attempt = async retry => {
       try { const r = await this.api.store(copy, this.version); this.version = r.version; }
@@ -1015,8 +996,10 @@ class Game {
   affordableLevel(s) { let l = s.lvl; const max = this.maxLvl(); while (l < max && M.invested(s.type, l + 1) - M.invested(s.type, s.lvl) <= this.save.scrap) l++; return l; }
   jumpButtons(ref, btn) {
     if (ref.type === 'wall' || ref.dead || !this.canUpgrade(ref)) return '';
+    const step = k => { const l = Math.min(this.maxLvl(), ref.lvl + k), c = M.invested(ref.type, l) - M.invested(ref.type, ref.lvl); return l > ref.lvl + 1 ? btn('upto', `+${l - ref.lvl} niveles`, cost(c), c <= this.save.scrap, '', String(l)) : ''; };
+    const steps = `<div class="dv-upsteps">${[...new Set([5, 10, 25].map(k => Math.min(this.maxLvl(), ref.lvl + k)))].map(l => step(l - ref.lvl)).join('')}</div>`;
     const best = Math.min(this.maxLvl(), Math.max(0, ...this.structures.filter(x => x.type === ref.type && !x.dead).map(x => x.lvl))), afford = this.affordableLevel(ref), price = l => cost(M.invested(ref.type, l) - M.invested(ref.type, ref.lvl));
-    return (best > ref.lvl + 1 ? btn('upto', `Subir a nivel ${best} (tu mejor)`, price(best), M.invested(ref.type, best) - M.invested(ref.type, ref.lvl) <= this.save.scrap, '', String(best)) : '')
+    return steps + (best > ref.lvl + 1 ? btn('upto', `Subir a nivel ${best} (tu mejor)`, price(best), M.invested(ref.type, best) - M.invested(ref.type, ref.lvl) <= this.save.scrap, '', String(best)) : '')
       + (afford > ref.lvl + 1 && afford !== best ? btn('upto', `Subir a nivel ${afford} (lo que puedes pagar)`, price(afford), true, '', String(afford)) : '');
   }
   robotPriceTo(r, l) { let t = 0; for (let x = r.lvl; x < l; x++) t += M.robotUpgradeCost(r.type, x); return t; }
@@ -1032,7 +1015,7 @@ class Game {
     this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); this.upgradeNote(this.robotLabel(r), r.lvl, before, st, this.robotRows()); this.sound.build();
     this.openPanel('select'); this.updateHud(true); this.persist();
   }
-  canUpgrade(s) { return s && !s.dead && s.type !== 'wall' && !s.build && s.lvl < this.maxLvl(); }
+  canUpgrade(s) { return s && !s.dead && s.type !== 'wall' && s.lvl < this.maxLvl(); }
   upgradeStructure(s, quiet = false) {
     if (!this.canUpgrade(s)) return false;
     const c = M.upgradeCost(s.type, s.lvl); if (this.save.scrap < c) return false;
@@ -1951,7 +1934,7 @@ class Game {
       if (kind === 'structure') {
         const d = M.STRUCTURES[ref.type], st = M.structureStats(ref.type, ref.lvl, s.research, s), max = this.maxLvl(), uc = M.upgradeCost(ref.type, ref.lvl), nx = M.structureStats(ref.type, ref.lvl + 1, s.research, s);
         const value = M.sellValue({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp }), inv = M.invested(ref.type, ref.lvl);
-        const up = ref.type === 'wall' || ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc && !ref.build, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
+        const up = ref.type === 'wall' || ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
         el.innerHTML = head(d.name, ref.type === 'wall' ? 'BARRICADA' : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
           ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
           <p class="dv-meta">Energía ${d.power} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
