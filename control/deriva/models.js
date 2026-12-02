@@ -477,6 +477,20 @@ export function enemy(type) {
     case 'brood': return moth(0.55, 0xff7ad6);
     case 'roller': return roller();
     case 'hunter': return hunter();
+    case 'stormcaller': return beast({ w: 0.5, h: 0.7, d: 0.5, y: 1.4, color: 0x1a3a5a, dark: 0x0a1a2a, glow: 0x9fe8ff, legs: 0, spikes: 8, eyes: 2, crown: 3 });
+    case 'leech': return beast({ w: 0.6, h: 0.35, d: 1.1, y: 0.4, color: 0x5a1020, dark: 0x300810, glow: 0xff2060, legs: 0, spikes: 6, eyes: 6, k: 1.1 });
+    case 'carapace': return beast({ w: 1.2, h: 0.8, d: 1.2, y: 0.55, color: 0x6a7480, dark: 0x3a4048, glow: 0x9aa6b4, legs: 6, spikes: 9, eyes: 2, k: 1.15 });
+    case 'swarmqueen': return beast({ w: 0.8, h: 0.6, d: 1, y: 1.4, color: 0x6a3a8a, dark: 0x3a1a4a, glow: 0xff9aff, legs: 0, spikes: 6, eyes: 4, crown: 5 });
+    case 'voidling': return beast({ w: 0.45, h: 0.6, d: 0.45, y: 1, color: 0x0a0414, dark: 0x050208, glow: 0x7a40ff, legs: 0, spikes: 5, eyes: 3 });
+    case 'siren': return beast({ w: 0.5, h: 1, d: 0.4, y: 0.9, color: 0x5a3a7a, dark: 0x2a1a3a, glow: 0xd070ff, legs: 2, spikes: 3, crown: 6, eyes: 2 });
+    case 'ram': return beast({ w: 0.9, h: 0.7, d: 1.4, y: 0.6, color: 0x5a3a2a, dark: 0x2a1a10, glow: 0xff7a2a, legs: 4, spikes: 2, arms: 2, eyes: 2, k: 1.1 });
+    case 'necro': return beast({ w: 0.55, h: 1.1, d: 0.45, y: 1.2, color: 0x1a2a1a, dark: 0x0a140a, glow: 0x6dff9c, legs: 0, spikes: 4, crown: 4, arms: 2, eyes: 2 });
+    case 'prism': return beast({ w: 0.7, h: 0.9, d: 0.2, y: 1.3, color: 0xd8e8f8, dark: 0x8a9aaa, glow: 0xffffff, legs: 0, spikes: 4, eyes: 1 });
+    case 'abyssal': return beast({ w: 1.3, h: 0.9, d: 1.4, y: 0.75, color: 0x0a1a3a, dark: 0x050a1a, glow: 0x3a6aff, legs: 6, spikes: 10, arms: 2, eyes: 4, k: 1.3 });
+    case 'hydrahead': return beast({ w: 0.6, h: 0.5, d: 0.8, y: 1.2, color: 0x1a4a3a, dark: 0x0a2a1a, glow: 0x6dffb0, legs: 0, spikes: 4, eyes: 2 });
+    case 'hydra': return beast({ w: 1.6, h: 1.2, d: 1.6, y: 1, color: 0x1a4a3a, dark: 0x0a2a1a, glow: 0x6dffb0, legs: 6, spikes: 12, crown: 7, arms: 2, eyes: 6, k: 1.8 });
+    case 'starmaw': return beast({ w: 1.8, h: 1.4, d: 1.8, y: 2.2, color: 0x0a0414, dark: 0x050208, glow: 0x7a40ff, legs: 0, spikes: 16, crown: 10, arms: 2, eyes: 8, k: 1.9 });
+    case 'crystalgod': return beast({ w: 2, h: 2, d: 1.6, y: 2.6, color: 0xe8f1ff, dark: 0x8a9aaa, glow: 0xffffff, legs: 0, spikes: 20, crown: 12, arms: 2, eyes: 5, k: 2.1 });
     case 'frigate': { const g = new THREE.Group(), b = pivot(g, 0, 2.6, 0), d = dropship(); d.scale.setScalar(1.3); b.add(d); box(b, 1.2, 0.08, 1.2, 0, -0.5, 0, 0xff4a4a, 0xff1010).userData.noFlash = true; g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'sentry': return beast({ w: 0.5, h: 0.45, d: 0.5, y: 0.35, color: 0x4a2a2a, dark: 0x2a1414, glow: 0xff4a4a, legs: 3, spikes: 0, arms: 1, eyes: 1 });
     case 'pirate': return human(0x3a2a2a, 0xff3030, 'bandana');
@@ -567,11 +581,11 @@ export function animateEnemy(g, type, t, e) {
     p.sac.scale.set(k, 1 / k, k); p.legs.forEach(l => { l.rotation.x = Math.sin(t * 7 + l.userData.ph) * 0.5; });
   } else if (type === 'frigate') {
     p.b.position.y = 2.6 + Math.sin(t * 2) * 0.15; p.b.rotation.y = Math.sin(t * 0.5) * 0.2;
-  } else if (['sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void'].includes(type)) {
+  } else if (['stormcaller', 'leech', 'carapace', 'swarmqueen', 'voidling', 'siren', 'ram', 'necro', 'prism', 'abyssal', 'hydrahead', 'hydra', 'starmaw', 'crystalgod', 'sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void'].includes(type)) {
     const fast = type === 'parasite' ? 24 : type === 'devourer' ? 0 : type === 'shredder' ? 10 : 6;
     p.legs.forEach(l => { l.rotation.x = Math.sin(t * fast + l.userData.ph + e.seed * 4) * 0.6; });
     p.arms.forEach((a, i) => { a.rotation.x = e.attacking ? -0.8 + Math.sin(t * 12 + i * 2) * 0.6 : Math.sin(t * 2 + i) * 0.2; });
-    if (['devourer', 'architect', 'void', 'swarmer', 'shade', 'bomber', 'phantom'].includes(type)) { p.b.position.y = p.b.userData.y0 ??= p.b.position.y; p.b.position.y = p.b.userData.y0 + Math.sin(t * 3 + e.seed) * 0.15; p.b.rotation.y = type === 'void' ? t * 0.6 : 0; }
+    if (['devourer', 'architect', 'void', 'swarmer', 'shade', 'bomber', 'phantom', 'stormcaller', 'swarmqueen', 'voidling', 'necro', 'prism', 'hydrahead', 'starmaw', 'crystalgod'].includes(type)) { p.b.position.y = p.b.userData.y0 ??= p.b.position.y; p.b.position.y = p.b.userData.y0 + Math.sin(t * 3 + e.seed) * 0.15; p.b.rotation.y = type === 'void' ? t * 0.6 : 0; }
     if (type === 'mirror') p.b.rotation.y = Math.sin(t * 1.5 + e.seed) * 0.4;
     if (type === 'disruptor') p.b.rotation.y = t * 2;
   } else if (type === 'hunter' || type === 'sapper' || type === 'lancer') {
