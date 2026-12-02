@@ -649,8 +649,14 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Each era makes creatures grow faster per wave (the player has more tools by then).
 const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.082], [300, 1.084], [500, 1.0935], [1000, 1.106]];
-export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + Math.min(1, (n - 1) / 30)); }; // the last factor: tougher from wave 1 to 30, then twice as tough for good
-export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25));
+// Threat jumps: every 25 waves the Vítreos jump up at once (×2.3 on the wave of the jump). Between jumps the curve is
+// flatter, so what you feel is a wall every 25 waves that you have to prepare for, on top of an overall harder game.
+export const THREAT_STEP = 25;
+export const threatLevel = n => Math.floor(n / THREAT_STEP);
+export const isThreatJump = n => n >= THREAT_STEP && n % THREAT_STEP === 0;
+const threatK = (n, base, jump) => (n < THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
+export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + Math.min(1, (n - 1) / 30)) * threatK(n, 1.2, 1.6); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
+export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));

@@ -256,9 +256,12 @@ test('balance: comfortable early, tighter every era, a wall eventually (infinite
     const K = Math.min(40, Math.floor(M.powerCap(save) / 1.5)); let L = 1; while (L < M.maxLevel(save) && M.invested('pulse', L + 1) * K <= turretBudget) L++;
     const st = M.structureStats('pulse', L, research, save); ratio[n] = K * st.dmg * st.rate * 0.35 / (hp / 90);
   }
-  assert.ok(ratio[10] > 4 && ratio[50] > 2 && ratio[100] > 1.5, 'the start gives room to learn, but it is never a walk');
+  assert.ok(ratio[10] > 4 && ratio[20] > 3, 'the start gives room to learn');
+  assert.ok(ratio[50] > 1.2 && ratio[50] < 4, 'by wave 50 it is a real fight');
+  for (const j of [25, 50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.6 && M.hpScale(j + 1) / M.hpScale(j) < 1.15, `wave ${j} is a threat jump, and the next waves are flatter`);
+  assert.ok(ratio[50] < ratio[49] * 0.7 && ratio[75] < ratio[74] * 0.7, 'the jumps are felt even with a good economy');
   assert.ok(ratio[400] < ratio[100] && ratio[800] < ratio[400], 'each era bites');
-  assert.ok(ratio[900] > 0.5 && ratio[900] < 5, 'around wave 900 it is right at the edge');
+  assert.ok(ratio[900] > 0.2 && ratio[900] < 5, 'around wave 900 it is right at the edge');
   assert.ok(ratio[1500] < 1, 'eventually the crystal wins: the record is what counts');
 });
 

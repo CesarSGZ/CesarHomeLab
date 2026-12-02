@@ -270,9 +270,19 @@ class Game {
     document.addEventListener('fullscreenchange', () => {
       const full = document.fullscreenElement === this.stage;
       this.stage.classList.toggle('is-full', full);
-      if (full) navigator.keyboard?.lock?.(['Escape']).catch(() => {}); else navigator.keyboard?.unlock?.();
+      if (full) { this.stage.classList.remove('is-max'); this.maxed = false; navigator.keyboard?.lock?.(['Escape']).catch(() => {}); }
+      else {
+        navigator.keyboard?.unlock?.();
+        // The browser left fullscreen on its own (Escape where it cannot be captured): keep the game filling the window,
+        // close the menus like Escape should, and go back to real fullscreen with your next click or key.
+        if (!this.wantWindow && this.active) { this.stage.classList.add('is-max'); this.maxed = true; this.escape(); }
+      }
+      this.wantWindow = false;
       setTimeout(() => this.resize(), 50);
     });
+    const refull = () => { if (this.maxed && !document.fullscreenElement && this.active) this.stage.requestFullscreen?.().catch(() => {}); };
+    this.stage.addEventListener('pointerdown', refull);
+    window.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key.toLowerCase() !== 'f') refull(); });
   }
   setZoom(z) { this.zoom = clamp(z, 9, 34); this.updateCamera(); }
   tap() {
@@ -348,7 +358,7 @@ class Game {
       hatchup: () => this.hatchUpgrade(sel), robot: () => this.buildRobot(arg), follow: () => this.order(sel, 'follow'), guard: () => this.order(sel, 'guard', sel?.pos),
       allfollow: () => this.orderAll('follow'), allguard: () => this.orderAll('guard'), spread: () => this.spreadRobots(), pickrobot: () => { const r = this.robots[Number(arg)]; if (r) this.select({ kind: 'robot', ref: r }); },
       godt: () => this.godToggle(arg), goda: () => this.godAction(arg),
-      mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
+      mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
       mzone: () => { const a = M.AREAS[arg]; if (a) this.focusOn((a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, 2); }, mfocus: () => this.focusUnit(arg),
       rup: () => this.upgradeRobot(), rname: () => this.renameRobot(), rspec: () => this.specRobot(arg), patrol: () => { if (sel) { this.order(sel, 'patrol', arg); this.toast(`${this.robotLabel(sel)}: defiende ${this.zoneName(arg)}.`); } }, dismantle: () => this.dismantleRobot(), retry: () => this.retry(), abandon: () => this.abandonMission(),
       labcat: () => { this.labCat = arg; this.openPanel('lab'); },
@@ -359,7 +369,8 @@ class Game {
     actions[act]?.();
   }
   toggleFullscreen() {
-    if (document.fullscreenElement) { navigator.keyboard?.unlock?.(); document.exitFullscreen?.(); }
+    if (this.maxed) { this.maxed = false; this.stage.classList.remove('is-max'); setTimeout(() => this.resize(), 50); return; }
+    if (document.fullscreenElement) { this.wantWindow = true; navigator.keyboard?.unlock?.(); document.exitFullscreen?.(); }
     else (this.stage.requestFullscreen?.() || Promise.reject())
       // Keyboard lock keeps Escape for the game (browsers would otherwise always leave fullscreen with it).
       .then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {}))
@@ -929,6 +940,26 @@ class Game {
     else this.toast(pool.some(x => x.lvl < target) ? 'Te falta chatarra.' : `Todas están ya en el nivel ${target}.`);
     this.openPanel('mando');
   }
+  // What the mass buttons would cost in full (so every button says its price).
+  topCost(type) {
+    const max = M.maxLevel(this.save), pool = this.structures.filter(x => !x.dead && x.type !== 'wall' && (!type || x.type === type)), target = Math.min(max, Math.max(0, ...pool.map(x => x.lvl)));
+    return pool.reduce((t, x) => t + (x.lvl < target ? M.invested(x.type, target) - M.invested(x.type, x.lvl) : 0), 0);
+  }
+  lowCost(type) { const x = this.structures.filter(s => this.canUpgrade(s) && s.type === type).sort((a, b) => a.lvl - b.lvl)[0]; return x ? M.upgradeCost(x.type, x.lvl) : 0; }
+  robotTarget(type) { const rmax = M.robotMaxLevel(M.moduleLevel(this.save, 'taller')), pool = this.robots.filter(r => !type || r.type === type); return { pool, target: Math.min(rmax, Math.max(0, ...pool.map(r => r.lvl))) }; }
+  robotTopCost(type) { const { pool, target } = this.robotTarget(type); let t = 0; for (const r of pool) for (let l = r.lvl; l < target; l++) t += M.robotUpgradeCost(r.type, l); return t; }
+  // Every robot (of one type, or all) up to the level of the best one, cheapest first.
+  levelRobotsToBest(type) {
+    const { pool, target } = this.robotTarget(type); let n = 0, spent = 0;
+    for (;;) {
+      const r = pool.filter(x => x.lvl < target).sort((a, b) => M.robotUpgradeCost(a.type, a.lvl) - M.robotUpgradeCost(b.type, b.lvl))[0]; if (!r) break;
+      const c = M.robotUpgradeCost(r.type, r.lvl); if (this.save.scrap < c) break;
+      this.save.scrap -= c; spent += c; n++; const f = r.hp / r.maxHp; r.lvl++; const st = this.robotStatsOf(r); r.maxHp = st.hp; r.hp = st.hp * f; this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec);
+    }
+    if (n) { this.sound.build(); this.toast(`${n} mejora${n > 1 ? 's' : ''} de robot · ${fmt(spent)} de chatarra.`); this.updateHud(true); this.persist(); }
+    else this.toast(pool.some(r => r.lvl < target) ? 'Te falta chatarra.' : `Todos están ya en el nivel ${target}.`);
+    this.openPanel('mando');
+  }
   massRobotUpgrade() {
     const max = M.robotMaxLevel(M.moduleLevel(this.save, 'taller')), r = this.robots.filter(r => r.lvl < max).sort((a, b) => a.lvl - b.lvl)[0];
     if (!r) { this.toast('Tus robots están al máximo que deja el taller.'); return; }
@@ -1404,6 +1435,7 @@ class Game {
     if (!this.mission) {
       for (let i = 0; i < ev.nests; i++) { const tiles = [...this.floor.values()].filter(t => M.AREAS[t.area]?.wide && !this.decor.has(M.tileKey(t.x, t.z)) && !this.structAt?.has(M.tileKey(t.x, t.z))); const t = tiles[Math.floor(Math.random() * tiles.length)]; if (t) { this.spawn({ type: 'nest' }, new THREE.Vector3(t.x, 0, t.z)); this.burst(t.x, 0.5, t.z, 0xff6fd8, 30, 3); } }
       if (ev.allies) setTimeout(() => { if (this.phase === 'wave') this.sendShip(false); }, 12000);
+      if (M.isThreatJump(n) && !this.mission) this.after(0.2, () => this.cinematic({ title: 'SALTO DE AMENAZA', sub: `Nivel ${M.threatLevel(n)}: desde ahora los Vítreos son mucho más duros`, kind: 'boss', secs: 3, slow: 0.3 }));
       const era = M.ERAS.find(e => e.from === n); if (era && n > 1) this.cinematic({ title: era.name.toUpperCase(), sub: era.text, kind: 'era', secs: 3.6, slow: 0.25 });
       if (this.eclipse) setTimeout(() => this.whisper('VERA: Eclipse. Solo verás lo que alumbres.'), 1200);
     }
@@ -1602,8 +1634,8 @@ class Game {
     return `<div class="dv-tabs">${[['wave', 'Última oleada'], ['all', 'Desde siempre']].map(([id, label]) => `<button type="button" class="dv-zone ${view === id ? 'on' : ''}" data-act="mview" data-arg="${id}">${label}</button>`).join('')}</div>
       <h4>Quién hace el daño</h4>${share}
       <div class="dv-groups">${gl.map(g => `<div class="dv-group"><span class="dot" style="background:${g.color}"></span><div class="who"><b>${esc(g.name)} ×${g.n}</b><small>niveles ${g.min === g.max ? g.min : `${g.min}–${g.max}`} · ${pct(g.d)} % del daño</small></div>
-        ${g.robot ? '' : `<div class="acts">${g.min < g.max ? btn('mtop', `Igualar a ${g.max}`, '', true, '', g.id) : ''}${btn('mlow', 'La más baja +1', '', g.up > 0, '', g.id)}${btn('mall', `Todas +1`, g.up ? cost(g.upCost) : '', g.up > 0 && s.scrap >= Math.min(...this.structures.filter(x => x.type === g.id && this.canUpgrade(x)).map(x => M.upgradeCost(x.type, x.lvl))), 'primary', g.id)}</div>`}</div>`).join('')}</div>
-      <div class="dv-actions">${btn('mtop', `Todas al nivel de la mejor (${Math.min(max, Math.max(0, ...this.structures.filter(x => x.type !== 'wall').map(x => x.lvl)))})`, '', units.some(u => u.kind === 'structure'), 'primary')}${btn('mall', 'Subir +1 todo lo que pueda (lo más barato primero)', allCost ? cost(allCost) : '', allCost > 0)}${this.robots.length ? btn('mrobot', 'Subir el robot más flojo', '', true) : ''}</div>
+        ${g.robot ? `<div class="acts">${g.min < g.max ? btn('mrtop', `Igualar a ${g.max}`, cost(this.robotTopCost(g.id.slice(6))), s.scrap >= Math.min(...this.robots.filter(r => r.type === g.id.slice(6) && r.lvl < g.max).map(r => M.robotUpgradeCost(r.type, r.lvl))), '', g.id.slice(6)) : ''}</div>` : `<div class="acts">${g.min < g.max ? btn('mtop', `Igualar a ${g.max}`, cost(this.topCost(g.id)), true, '', g.id) : ''}${btn('mlow', 'La más baja +1', g.up ? cost(this.lowCost(g.id)) : '', g.up > 0 && s.scrap >= this.lowCost(g.id), '', g.id)}${btn('mall', `Todas +1`, g.up ? cost(g.upCost) : '', g.up > 0 && s.scrap >= Math.min(...this.structures.filter(x => x.type === g.id && this.canUpgrade(x)).map(x => M.upgradeCost(x.type, x.lvl))), 'primary', g.id)}</div>`}</div>`).join('')}</div>
+      <div class="dv-actions">${btn('mtop', `Torretas al nivel de la mejor (${Math.min(max, Math.max(0, ...this.structures.filter(x => x.type !== 'wall').map(x => x.lvl)))})`, this.topCost(null) ? cost(this.topCost(null)) : '', this.topCost(null) > 0, 'primary')}${this.robots.length > 1 ? btn('mrtop', `Robots al nivel del mejor (${this.robotTarget(null).target})`, this.robotTopCost(null) ? cost(this.robotTopCost(null)) : '', this.robotTopCost(null) > 0, 'primary') : ''}${btn('mall', 'Subir +1 todo lo que pueda (lo más barato primero)', allCost ? cost(allCost) : '', allCost > 0)}${this.robots.length ? (r => btn('mrobot', 'Subir el robot más flojo', r ? cost(M.robotUpgradeCost(r.type, r.lvl)) : '', Boolean(r) && s.scrap >= M.robotUpgradeCost(r.type, r.lvl)))(this.robots.filter(r => r.lvl < M.robotMaxLevel(M.moduleLevel(s, 'taller'))).sort((a, b) => a.lvl - b.lvl)[0]) : ''}</div>
       ${this.zonesHtml()}
       ${this.robots.length ? `<h4>Robots</h4>${this.robots.map((r, i) => { const rmax = M.robotMaxLevel(M.moduleLevel(s, 'taller')), c = M.robotUpgradeCost(r.type, r.lvl);
         return `<div class="dv-unit ${r.hp < r.maxHp * 0.5 ? 'hurt' : ''}"><span class="dot" style="background:${TYPE_COLOR.robot}"></span><div class="who"><b>${esc(this.robotLabel(r))}</b><small>${esc(M.ROBOTS[r.type].name)} niv. ${r.lvl}/${rmax}${r.spec ? ` · ${esc(M.ROBOT_SPECS[r.type][r.spec].name)}` : r.lvl >= M.ROBOT_SPEC_LEVEL && M.ROBOT_SPECS[r.type] ? ' · <em>puede especializarse</em>' : ''} · ${r.mode === 'follow' ? 'te sigue' : r.mode === 'patrol' ? esc(this.zoneName(r.zone)) : 'quieto'}</small></div>
@@ -1646,6 +1678,7 @@ class Game {
       ${(tp => (tp.t || tp.b ? `<p class="warn">${tp.t ? `${tp.t} reflectantes (las torretas casi no les hacen nada)` : ''}${tp.t && tp.b ? ' · ' : ''}${tp.b ? `${tp.b} antirrobot (los robots casi no les hacen nada)` : ''}</p>` : ''))({ t: sched.filter(e => e.mutation === 'turretproof').length, b: sched.filter(e => e.mutation === 'botproof').length })}
       <p>Entran por: ${breaches.slice(0, 4).map(h => esc(h.name)).join(', ')}${breaches.length > 4 ? ` y ${breaches.length - 4} más` : ''}${counts.drill ? ' · y por donde taladren' : ''}${sched.some(e => e.breach === 'rift') ? ' · y por grietas' : ''}</p>
       ${(mo => (mo.f ? `<p class="dv-ok">Ímpetu del récord: daño ×${fmt(mo.dmg)} · botín ×${fmt(mo.loot)}</p>` : ''))(M.momentum({ ...s, wave: n - 1 }))}
+      ${!this.mission ? (M.isThreatJump(n) ? `<p class="warn">⚠ SALTO DE AMENAZA ${M.threatLevel(n)}: esta oleada los Vítreos son de golpe el doble de duros. Prepárate.</p>` : n >= 10 ? `<p class="dv-hito">Próximo salto de amenaza: oleada ${(M.threatLevel(n) + 1) * M.THREAT_STEP}</p>` : '') : ''}
       ${!this.mission && !this.missionOffer && n >= 22 && n < 30 ? '<p class="dv-hito">Desde la oleada 30: misiones de rescate en la radio (C)</p>' : ''}
       ${this.nextEventsLine(n)}
       ${this.mission ? `<p class="dv-ok">Misión: defiende ${esc(M.MISSIONS[this.mission.id].name)}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">📡 Llamada de socorro</button>` : ''}
