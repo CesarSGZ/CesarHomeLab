@@ -140,7 +140,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   Los recuerdos crecen exponencialmente con la oleada (`memoryFor`) y las ventajas se multiplican (Veterano ×1,08 de daño, Casco
   ×1,06 de vida de todo, Chatarrero ×1,04). El test «balance» simula varias partidas gastando el legado: cada una llega más lejos.
 - **Robots**: tope bajo (`robotCap`: 2 + 1 cada 2 niveles de taller, máximo 10; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
-- **Pantalla completa**: se pide sobre toda la página (`enterFullscreen`) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
+- **Pantalla completa**: se pide sobre el propio juego (`enterFullscreen`, no sobre toda la página: se descolocaba) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
 - **Bestiario tardío**: Enjambrillo, Bruto, Escupidor, Sombra, Bombardero, Guardián de cristal, Coloso menor, Fantasma, Parásito
   (`latch`), Disruptor (balas `emp` que apagan torretas en área), Devorador de núcleos (`corerunner`, ×4 al reactor), Espejo
@@ -149,6 +149,19 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Dificultad actual**: rampa ×3 de vida hasta la 45 más saltos de amenaza; sin legado un buen jugador se atasca hacia la 55
   y la 100 es casi imposible. Con legado (Veterano ×1,10, Casco ×1,08, Chatarrero ×1,05; recuerdos ×1,04 por oleada) cada
   partida llega más lejos. El test «balance» lo comprueba.
+- **Abordajes**: piratas (150) y la Iglesia del Cristal (300) llegan en naves, abren un boquete y entran (`boardingsFor`). Los humanos
+  (`human`) nunca salen en la oleada normal. La Iglesia convierte robots (`converts`) e invierte los controles (`excommunicates`).
+  Defensas: `antiabordaje`, `mamparos`, `fe`. **Adaptación** (`adaptation`): si un tipo de defensa hace más del 70 % del daño,
+  la siguiente oleada le resiste un 40 % (`save.adapt`).
+- **Taller y mando**: robots se compran ya a un nivel (`robotBuyLevels`) y los caídos se reponen (`fallen`). El mando va por
+  pestañas (`mandoTab`: resumen, torretas, robots, zonas).
+- **Fragatas entre jugadores** (récord ≥ `FRIGATE_WAVE`, tecla J): eliges rival, una de sus próximas oleadas (`raidWindow`) y la
+  carga (`CARGO`: blindaje, bombas, saqueadores, robots torreta, furia, EMP). Precio según tu economía (`cargoCost`), fuerza según
+  su oleada (`frigateEffects`). Llega como enemigo `frigate` que suelta la carga a los 8 s si no la derriban; el rival la ve venir.
+  API `GET/POST /control/api/deriva/raids` (tabla `deriva_raids`, se crea sola): `send`, `resolve` (lo manda el atacado al acabar
+  la oleada) y `claim` (botín `raidReward`, hasta 1,5×; las que caducan devuelven el 80 %).
+- **Caja negra de VERA**: cada oleada guarda `bb` (daño al reactor por enemigo, curva del reactor, pérdidas, cronología, reparto del
+  daño propio); al perder, `reportHtml()` lo cuenta con veredicto, gráfica y consejos.
 - **Torres de apoyo**: Torre de reparación (`medbay`, oleada 45: cura en área un 3 %/s, hasta 12 %) y Baliza táctica (`beacon`,
   oleada 70: +20 % de cadencia y alcance a torretas y robots cercanos, hasta +60 %). Se aplican en `updateSupport` y `boostMap`.
 - **Meteoritos y portales**: desde la 30, cada 5 oleadas cae un meteorito en un pasillo (`CORRIDORS`, `meteorsFor`): escombros
