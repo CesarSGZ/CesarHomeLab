@@ -863,10 +863,6 @@ export const ROBOT_NO_REPAIR_WAVE = 30;
 // anything they touched immortal): ~1.2 %/s at level 1 towards ~4 %/s, ×2 with Veloz. However many work on the same thing,
 // it never gets more than MECH_CAP per second.
 export const MECH_CAP = 0.05;
-// Games from before v5 move from the old rules (built-in guns, mechanics) to the new ones over GUN_GRACE waves.
-export const graceK = save => (save?.gunGrace != null ? Math.min(1, Math.max(0, ((save.wave || 0) - save.gunGrace) / GUN_GRACE)) : 1);
-// The old mechanic: a fixed amount per second that grew ×1.35 per level and with Robótica (only for that transition).
-export const mechanicOldHeal = (save, lvl = 1, spec = null) => 40 * Math.pow(MULT.robotica, save?.research?.robotica || 0) * Math.pow(1.35, Math.max(1, lvl) - 1) * (ROBOT_SPECS.mechanic?.[spec]?.heal || 1);
 export const mechanicRate = (lvl = 1, spec = null) => 0.012 * (1 + 2.3 * (1 - Math.pow(0.94, Math.max(0, lvl - 1)))) * (ROBOT_SPECS.mechanic?.[spec]?.heal || 1);
 // Robots that look after themselves: regeneration per second (share of their life) and the share paid to rebuild the fallen.
 export const robotRegen = research => 0.04 * (1 - Math.pow(0.9, research?.autorreparacion || 0));
@@ -876,18 +872,15 @@ export const MAX_TRIES = 2; // first attempt + one retry
 export const playerSpeedK = save => 1 + 1.5 * (1 - Math.pow(0.94, save.research.zancada || 0)); // ever closer to +150 %
 export const playerHpK = save => Math.pow(1.15, save.research.exoesqueleto || 0);
 // Built-in defences: every docked module from level 2, and the reactor from level 3, carry a gun that grows with them.
-export const MODULE_GUN_LEVEL = 2, REACTOR_GUN_LEVEL = 3, GUN_GRACE = 30;
+export const MODULE_GUN_LEVEL = 2, REACTOR_GUN_LEVEL = 3;
 export function moduleGun(save, id) {
   const lvl = id === 'reactor' ? save.reactor - REACTOR_GUN_LEVEL + 1 : moduleLevel(save, id) - MODULE_GUN_LEVEL + 1;
   if (lvl < 1 || (id !== 'reactor' && !MODULES[id])) return null;
   // Half a pulse level per module level (it was two, plus ×1.5–2 damage: a level-28 reactor gun was a level-54 pulse that did
   // 99.9 % of the damage from wave ~100 on, measured on the engine; and since the reactor levels up cheaper than turrets, one
   // concentrated gun ended up beating a whole spread-out defence). Now it is one decent turret more, not an army.
-  // Games from before the fix keep the old gun and move to the new one over GUN_GRACE waves (nothing changes at once).
-  const k = graceK(save);
-  const pl = Math.max(1, Math.round((2 + lvl * 2) * (1 - k) + Math.max(1, Math.floor(lvl / 2)) * k)), mult = (id === 'reactor' ? 2 : 1.5) * (1 - k) + (id === 'reactor' ? 1.2 : 1) * k;
-  const st = structureStats('pulse', Math.min(500, pl), save.research, save);
-  return { lvl, dmg: st.dmg * mult, rate: 2 + Math.min(4 - k, lvl * (0.25 - 0.1 * k)), range: 7 + Math.min(4, lvl * 0.2), grace: k < 1 ? Math.ceil((1 - k) * GUN_GRACE) : 0 };
+  const st = structureStats('pulse', Math.min(500, Math.max(1, Math.floor(lvl / 2))), save.research, save);
+  return { lvl, dmg: st.dmg * (id === 'reactor' ? 1.2 : 1), rate: 2 + Math.min(3, lvl * 0.15), range: 7 + Math.min(4, lvl * 0.2) };
 }
 // The workshop sets how far robots can level up, and Ingeniería adds to it as it does for turrets (otherwise late in the game
 // robots fall hopelessly behind turrets).
@@ -902,7 +895,7 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Growth of creature life per wave, by stretches of 100 waves. Fitted with tools/deriva-sim/sim.mjs so that every kind of player
 // sees its margin shrink at the same steady pace (no flat stretches where a small boost skips hundreds of waves).
-const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0868], [100, 1.113], [150, 1.0923], [200, 1.1223], [250, 1.0815], [300, 1.1012], [350, 1.0903], [400, 1.0977], [450, 1.0935], [500, 1.1441], [550, 1.0885], [600, 1.1008], [650, 1.1023], [700, 1.0957], [750, 1.0984], [800, 1.094], [850, 1.0974], [900, 1.104], [950, 1.0961], [1000, 1.1498], [1050, 1.1335], [1100, 1.1005], [1150, 1.0986], [1200, 1.0984], [1250, 1.1045], [1300, 1.0985], [1350, 1.101], [1400, 1.1046], [1450, 1.1017], [1500, 1.1062], [1550, 1.0917], [1600, 1.1084], [1650, 1.087], [1700, 1.1056], [1750, 1.1009], [1800, 1.1038], [1850, 1.0992], [1900, 1.1053], [1950, 1.092], [2000, 1.1122], [2100, 1.0884]];
+const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0917], [100, 1.1109], [150, 1.094], [200, 1.1206], [250, 1.0817], [300, 1.102], [350, 1.0906], [400, 1.0979], [450, 1.0926], [500, 1.1432], [550, 1.0907], [600, 1.0969], [650, 1.1046], [700, 1.0959], [750, 1.0979], [800, 1.0954], [850, 1.0948], [900, 1.1036], [950, 1.0965], [1000, 1.1491], [1050, 1.1344], [1100, 1.0998], [1150, 1.1002], [1200, 1.0987], [1250, 1.1026], [1300, 1.1009], [1350, 1.1005], [1400, 1.1028], [1450, 1.1028], [1500, 1.1071], [1550, 1.091], [1600, 1.1079], [1650, 1.0881], [1700, 1.1023], [1750, 1.105], [1800, 1.1011], [1850, 1.1016], [1900, 1.102], [1950, 1.0896], [2000, 1.1168], [2100, 1.0891]];
 // Threat jumps: every 25 waves from wave 50 the Vítreos jump up at once. Between jumps the curve is flatter, so what you
 // feel is a wall every 25 waves that you have to prepare for.
 export const THREAT_STEP = 25;
@@ -1202,8 +1195,7 @@ export function normaliseSave(input) {
   const stats = input.stats && typeof input.stats === 'object' ? input.stats : {};
   for (const k of Object.keys(save.stats)) save.stats[k] = num(stats[k], 0, BIG, save.stats[k]);
   save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
-  // v5 fixed the built-in guns; games that already existed move to the new ones over 30 waves from where they were.
-  if (v < 5) save.gunGrace = int(input.wave, 0, 1e7); else if (input.gunGrace != null) save.gunGrace = int(input.gunGrace, 0, 1e7);
+
   save.updatedAt = int(input.updatedAt, 0, 9e15);
   if (v < 3) return migrate(input, save);
   // v3 and v4 share the same shape; v4 only adds favour, radio and new content.

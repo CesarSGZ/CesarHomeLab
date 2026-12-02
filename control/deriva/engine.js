@@ -2015,7 +2015,7 @@ class Game {
   }
   // One line per module level: what it does now and what the next level adds.
   moduleLine(id, lvl) { const base = this.moduleBaseLine(id, lvl), g = M.moduleGun({ ...this.save, modules: { ...this.save.modules, [id]: lvl } }, id), ng = M.moduleGun({ ...this.save, modules: { ...this.save.modules, [id]: lvl + 1 } }, id);
-    return `${base} ${g ? `Defensa integrada: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s.${g.grace ? ` (Se está ajustando: dentro de ${g.grace} oleadas será como una buena torreta más, no un ejército.)` : ''}` : ng ? `Desde el nivel ${M.MODULE_GUN_LEVEL} lleva una torreta integrada.` : ''}`.trim(); }
+    return `${base} ${g ? `Defensa integrada: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s.` : ng ? `Desde el nivel ${M.MODULE_GUN_LEVEL} lleva una torreta integrada.` : ''}`.trim(); }
   moduleBaseLine(id, lvl) {
     const s = this.save, n = s.wave + 1, L = M.lootScale(n);
     if (id === 'taller') { const cap = l => M.robotCap({ modules: { taller: l }, research: s.research }); return lvl ? `Ahora: hasta ${cap(lvl)} robots, que suben hasta el nivel ${M.robotMaxLevel(lvl, s.research)}. Siguiente nivel: +2 niveles de robot${cap(lvl + 1) > cap(lvl) ? ' y un robot más' : ''}. Más robots: un nivel de taller cada 2, y la investigación Hangar de robots (+2 por nivel).` : 'Fabrica robots.'; }
@@ -3179,8 +3179,8 @@ class Game {
         }
       } else {
         // A share of the target's life, and never more than MECH_CAP per second on one target however many mechanics work on it.
-        const max = best.ref === this.reactor ? this.coreMax : best.ref.maxHp || 0, rate = M.mechanicRate(r.lvl, r.spec), used = this.healUsed.get(best.ref) || 0, gk = M.graceK(this.save);
-        const amount = gk * Math.max(0, Math.min(rate * dt, M.MECH_CAP * dt - used)) * max + (1 - gk) * M.mechanicOldHeal(this.save, r.lvl, r.spec) * dt;
+        const max = best.ref === this.reactor ? this.coreMax : best.ref.maxHp || 0, rate = M.mechanicRate(r.lvl, r.spec), used = this.healUsed.get(best.ref) || 0;
+        const amount = Math.max(0, Math.min(rate * dt, M.MECH_CAP * dt - used)) * max;
         if (amount > 0) { best.heal(amount); this.healUsed.set(best.ref, used + amount / Math.max(1e-9, max)); r.repaired = (r.repaired || 0) + amount; }
       }
       if (st.half) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * M.mechanicRate(r.lvl, r.spec) * 0.3 * dt);
