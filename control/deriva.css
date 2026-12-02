@@ -409,3 +409,6 @@
 .dv-raid em{font-style:normal}.dv-raid .warn{color:#ffe08a}.dv-raid .bad{color:#ffb0b0}.dv-raid .ok{color:var(--dv-green)}
 .dv-rename select{flex:2;min-width:0;font:600 13px var(--dv-font);padding:6px;background:#0b1120;border:2px solid #2a3550;color:var(--dv-ink)}
 .dv-rename input[type=number]{flex:0 0 70px}
+.dv-reality{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px;margin:6px 0 10px;background:#0b1120;border:2px solid #2a3550}
+.dv-reality.on{border-color:var(--dv-amber)}
+.dv-reality div{display:grid;gap:2px;grid-row:span 2}.dv-reality small{font-size:11px;color:var(--dv-dim)}
