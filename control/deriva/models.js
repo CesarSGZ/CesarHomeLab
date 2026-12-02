@@ -477,6 +477,8 @@ export function enemy(type) {
     case 'brood': return moth(0.55, 0xff7ad6);
     case 'roller': return roller();
     case 'hunter': return hunter();
+    case 'frigate': { const g = new THREE.Group(), b = pivot(g, 0, 2.6, 0), d = dropship(); d.scale.setScalar(1.3); b.add(d); box(b, 1.2, 0.08, 1.2, 0, -0.5, 0, 0xff4a4a, 0xff1010).userData.noFlash = true; g.userData.parts = { b, legs: [], arms: [] }; return g; }
+    case 'sentry': return beast({ w: 0.5, h: 0.45, d: 0.5, y: 0.35, color: 0x4a2a2a, dark: 0x2a1414, glow: 0xff4a4a, legs: 3, spikes: 0, arms: 1, eyes: 1 });
     case 'pirate': return human(0x3a2a2a, 0xff3030, 'bandana');
     case 'raider': return human(0x4a3a30, 0xff6a3a, 'saw', 1.2);
     case 'captain': return human(0x2a1a1a, 0xff2a2a, 'hat', 1.35);
@@ -563,7 +565,9 @@ export function animateEnemy(g, type, t, e) {
   } else if (type === 'bloater') {
     const k = 1 + Math.sin(t * 4 + e.seed * 5) * 0.06 + (e.attacking ? Math.sin(t * 18) * 0.08 : 0);
     p.sac.scale.set(k, 1 / k, k); p.legs.forEach(l => { l.rotation.x = Math.sin(t * 7 + l.userData.ph) * 0.5; });
-  } else if (['swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void'].includes(type)) {
+  } else if (type === 'frigate') {
+    p.b.position.y = 2.6 + Math.sin(t * 2) * 0.15; p.b.rotation.y = Math.sin(t * 0.5) * 0.2;
+  } else if (['sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void'].includes(type)) {
     const fast = type === 'parasite' ? 24 : type === 'devourer' ? 0 : type === 'shredder' ? 10 : 6;
     p.legs.forEach(l => { l.rotation.x = Math.sin(t * fast + l.userData.ph + e.seed * 4) * 0.6; });
     p.arms.forEach((a, i) => { a.rotation.x = e.attacking ? -0.8 + Math.sin(t * 12 + i * 2) * 0.6 : Math.sin(t * 2 + i) * 0.2; });

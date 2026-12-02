@@ -373,3 +373,37 @@
 .dv-bigacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin:8px 0}
 .dv-bigacts .dv-btn{white-space:normal;text-align:left;padding:8px 10px}
 .dv-unit .who .hp{height:4px;background:#2a1416;margin-top:3px}.dv-unit .who .hp i{display:block;height:100%;background:var(--dv-green)}
+/* VERA's black box (defeat report) */
+.dv-card.wide{width:min(860px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+.dv-bb{margin-top:14px;padding-top:12px;border-top:2px solid #2a3550;text-align:left}
+.dv-bb>small{font:700 11px var(--dv-head);letter-spacing:.16em;color:var(--dv-amber)}
+.dv-bb h3{margin:2px 0 8px;font:700 18px var(--dv-head);color:#fff}
+.dv-bb h4{margin:10px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dv-dim)}
+.dv-bbchart{width:100%;height:90px;background:#0b1120;border:1px solid #1c2640;display:block}
+.dv-bbchart polyline{fill:none;stroke:var(--dv-cyan);stroke-width:2;vector-effect:non-scaling-stroke}
+.dv-bbchart line{stroke:#3a4566;stroke-width:1;vector-effect:non-scaling-stroke}.dv-bbchart line.bad{stroke:#ff5a5a}.dv-bbchart line.warn{stroke:#f2c14e}
+.dv-bbaxis{display:flex;justify-content:space-between;font-size:10px;color:var(--dv-dim);margin-top:2px}
+.dv-bbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px}
+.dv-bbbar{display:grid;grid-template-columns:110px 1fr 40px;align-items:center;gap:6px;font-size:12px;margin:3px 0}
+.dv-bbbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-bbbar i{display:block;height:8px;background:var(--dv-red)}.dv-bbbar.mine i{background:var(--dv-cyan)}
+.dv-bbbar b{text-align:right}
+.dv-bb p{margin:2px 0;font-size:12px}
+.dv-bbtime{margin:0;padding-left:0;list-style:none;font-size:12px;display:grid;gap:2px}
+.dv-bbtime b{display:inline-block;width:38px;color:var(--dv-dim)}.dv-bbtime .bad{color:#ffb0b0}.dv-bbtime .warn{color:#ffe08a}
+.dv-bbtips{margin:0;padding-left:18px;font-size:13px;display:grid;gap:4px}
+/* Assault hangar (frigates) */
+.dv-mtabs.three{grid-template-columns:repeat(3,1fr)}
+.dv-cargo{display:grid;gap:5px}
+.dv-cargorow{display:grid;grid-template-columns:34px 1fr auto 96px;align-items:center;gap:8px;padding:6px 8px;background:#0b1120;border:1px solid #1c2640}
+.dv-cargorow.on{border-color:#5a2a2a;background:#160d14}
+.dv-cargorow .ic{font-size:22px;text-align:center}
+.dv-cargorow .who{display:grid;gap:1px;min-width:0}.dv-cargorow .who b{font-size:13px}.dv-cargorow .who small{font-size:11px;color:var(--dv-dim)}.dv-cargorow .who small.fx{color:#ffb0a0}
+.dv-cargorow .lv{display:flex;align-items:center;gap:6px}.dv-cargorow .lv b{min-width:18px;text-align:center}
+.dv-cargorow .val{text-align:right;font-weight:700;font-size:12px}
+.dv-launch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;background:#1a0d10;border:2px solid #7a2a2a}
+.dv-launch div{display:grid;gap:2px}.dv-launch small{font-size:10px;letter-spacing:.14em;color:var(--dv-dim)}.dv-launch b{font:700 20px var(--dv-head)}.dv-launch span{font-size:11px;color:var(--dv-dim)}
+.dv-raid{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:5px;background:#0b1120;border:1px solid #1c2640;border-left:3px solid #ff6a5a}
+.dv-raid.in{border-left-color:var(--dv-amber)}
+.dv-raid div{display:grid;gap:2px}.dv-raid small{font-size:12px}.dv-raid p{margin:0;font-size:12px;color:var(--dv-dim)}
+.dv-raid em{font-style:normal}.dv-raid .warn{color:#ffe08a}.dv-raid .bad{color:#ffb0b0}.dv-raid .ok{color:var(--dv-green)}

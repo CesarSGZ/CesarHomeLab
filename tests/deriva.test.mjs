@@ -5,6 +5,7 @@ import * as M from '../control/deriva-model.js';
 import { accessForUser } from '../functions/_lib/auth.js';
 import { onRequest } from '../functions/control/api/deriva/save.js';
 import { onRequest as ranking } from '../functions/control/api/deriva/ranking.js';
+import { onRequest as raidsApi } from '../functions/control/api/deriva/raids.js';
 import { onRequest as adminUsers } from '../functions/control/api/admin/users.js';
 import { onRequest as changePassword } from '../functions/control/api/auth/change-password.js';
 
@@ -433,4 +434,42 @@ test('boardings by pirates and the Church, defences against them, and adaptation
   assert.equal(M.adaptation(40, 500, 500), null, 'a mixed defence is never punished');
   const s = M.newSave(); s.wave = 40; assert.deepEqual(M.normaliseSave({ ...s, adapt: { wave: 41, turret: 0.6 } }).adapt, { wave: 41, turret: 0.6 });
   assert.equal(M.normaliseSave({ ...s, adapt: { wave: 12, turret: 0.6 } }).adapt, undefined);
+});
+
+test('frigates: cargo, price fair to both sides, reward from what they broke', () => {
+  assert.equal(M.normaliseFrigate({ hull: 3 }), null, 'a frigate needs some cargo');
+  assert.deepEqual(M.normaliseFrigate({ bombs: 99, nope: 4, emp: -2 }), { bombs: M.CARGO.bombs.max });
+  const f = { bombs: 3, raiders: 2 };
+  assert.ok(M.frigateCost(f, 100) > M.frigateCost(f, 50), 'the price follows the sender economy');
+  assert.ok(M.frigateEffects(f, 200).bombs.dmg > M.frigateEffects(f, 100).bombs.dmg, 'the punch follows the target wave');
+  assert.equal(M.raidReward(1000, { shotDown: true, lost: true }), 0);
+  assert.equal(M.raidReward(1000, { lost: true, destroyed: 20 }), 1500, 'capped at 1.5x');
+  assert.ok(M.raidReward(1000, { destroyed: 3 }) > 0 && M.raidReward(1000, { destroyed: 3 }) < 1000);
+});
+
+test('frigate API: send within the window, the target resolves it, the sender claims; expired ones pay back', async () => {
+  const { env } = database();
+  const santi = { id: 'u2', username: 'Supersanti86' }, cesar = { id: 'u1', username: 'CesarVapor' };
+  const a = M.newSave(); a.wave = 60; a.best = 60; const b = M.newSave(); b.wave = 30; b.best = 30;
+  await call(env, cesar, { version: 0, save: a }); await call(env, santi, { version: 0, save: b });
+  const raid = (user, body) => raidsApi({ env, data: { session: { user, csrfToken: 'csrf' } }, request: new Request('https://example.test/control/api/deriva/raids', body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'csrf' }, body: JSON.stringify(body) } : {}) });
+  let r = await (await raid(cesar)).json();
+  assert.deepEqual(r.targets.map(t => [t.name, t.window.min, t.window.max]), [['Supersanti86', 33, 61]]);
+  assert.equal((await raid(santi, { action: 'send', to: 'CesarVapor', wave: 70, frigate: { bombs: 1 } })).status, 400, 'a record under 40 cannot send');
+  assert.equal((await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 32, frigate: { bombs: 1 } })).status, 400, 'too soon');
+  assert.equal((await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 40, frigate: { hull: 2 } })).status, 400, 'empty frigate');
+  const sent = await (await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 40, frigate: { bombs: 2, raiders: 1 } })).json();
+  assert.ok(sent.ok && sent.cost === M.frigateCost({ bombs: 2, raiders: 1 }, 60));
+  r = await (await raid(santi)).json(); assert.equal(r.incoming.length, 1); assert.equal(r.incoming[0].from, 'CesarVapor');
+  const id = r.incoming[0].id;
+  assert.equal((await raid(cesar, { action: 'resolve', id, result: { lost: true } })).status, 404, 'only the target resolves');
+  assert.ok((await (await raid(santi, { action: 'resolve', id, result: { lost: true, destroyed: 4 } })).json()).ok);
+  const claim = await (await raid(cesar, { action: 'claim', id })).json();
+  assert.equal(claim.reward, M.raidReward(sent.cost, { lost: true, destroyed: 4 }));
+  assert.equal((await raid(cesar, { action: 'claim', id })).status, 404, 'claimed once');
+  // A frigate to a wave the target already passed comes back at 80 %.
+  await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 35, frigate: { emp: 1 } });
+  const later = M.normaliseSave(b); later.wave = 50; await call(env, santi, { version: 1, save: later });
+  r = await (await raid(cesar)).json();
+  const exp = r.outgoing.find(x => x.wave === 35); assert.equal(exp.status, 'expired'); assert.equal(exp.reward, Math.round(exp.cost * 0.8));
 });
