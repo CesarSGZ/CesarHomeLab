@@ -674,7 +674,7 @@ export function structureStats(type, level = 1, research = {}, save = null) {
 export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
   // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
   // A little armour per wave keeps an old robot from being one-shot, nothing more.
-  const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, wh = save ? Math.pow(1.02, save.wave) : 1;
+  const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, wh = 1;
   const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
   return { ...r, spec: sp, lvl: Math.max(1, lvl),
     hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.3, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp),
@@ -688,7 +688,8 @@ export function allyStats(save, wave) {
   return { ...ALLY, hp: ALLY.hp * k * rk * mo.hp, dmg: ALLY.dmg * k * globalDamage(save) * rk * mo.dmg, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg;
-export const robotCap = save => 2 * moduleLevel(save, 'taller');
+// Few robots, each one worth caring about: 2 with the workshop, one more every 2 workshop levels, never more than 10.
+export const robotCap = save => (moduleLevel(save, 'taller') ? Math.min(10, 2 + Math.floor(moduleLevel(save, 'taller') / 2)) : 0);
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
 // From this wave on robots cannot be repaired: what they lose stays lost, and a destroyed robot is gone for good.
@@ -852,7 +853,7 @@ export function waveSchedule(n, save) {
     e.elite = random() < eliteChance(n);
     e.mutation = muts.length && random() < Math.min(0.9, mutChance) ? muts[Math.floor(random() * muts.length)].id : null;
     // From some waves on a slice of every wave resists turrets or robots: one kind of defence alone is not enough.
-    if (!e.mutation && !save.mission) { const tp = n >= 35 ? Math.min(0.25, 0.08 + (n - 35) * 0.004) : 0, bp = n >= 45 ? Math.min(0.25, 0.08 + (n - 45) * 0.004) : 0, roll = random(); e.mutation = roll < tp ? 'turretproof' : roll < tp + bp ? 'botproof' : null; }
+    if (!e.mutation && !save.mission) { const tp = n >= 35 ? Math.min(0.25, 0.08 + (n - 35) * 0.004) : 0, bp = n >= 40 ? Math.min(0.35, 0.1 + (n - 40) * 0.006) : 0, roll = random(); e.mutation = roll < tp ? 'turretproof' : roll < tp + bp ? 'botproof' : null; }
   });
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null }));
   return list.sort((a, b) => a.t - b.t);
@@ -930,7 +931,13 @@ export function normaliseSave(input) {
   save.lamps = points(input.lamps, open, 200);
   save.mines = points(input.mines, open, 200).filter(([x, z]) => !save.structures.some(s => s.x === x && s.z === z));
   save.robots = [];
-  for (const r of (Array.isArray(input.robots) ? input.robots : []).filter(r => r && ROBOTS[r.type]).slice(0, Math.max(robotCap(save), perks.escolta ? 1 : 0))) {
+  // Robots over the cap (old saves had up to 2 per workshop level) go back as scrap: the strongest ones stay.
+  const allRobots = (Array.isArray(input.robots) ? input.robots : []).filter(r => r && ROBOTS[r.type]);
+  const worth = r => robotInvested(r.type, Math.max(1, Math.floor(Number(r.lvl) || 1)), ROBOT_SPECS[r.type]?.[r.spec] ? r.spec : null);
+  const keepN = Math.max(robotCap(save), perks.escolta ? 1 : 0), ranked = allRobots.map((r, i) => [r, i]).sort((a, b) => worth(b[0]) - worth(a[0]));
+  const kept = new Set(ranked.slice(0, keepN).map(([, i]) => i));
+  for (const [r, i] of ranked) if (!kept.has(i)) save.scrap += Math.floor(worth(r) * frac(r.hp));
+  for (const r of allRobots.filter((_, i) => kept.has(i))) {
     const x = Number(r.x), z = Number(r.z);
     const lvl = Math.max(1, Math.min(robotMaxLevel(moduleLevel(save, 'taller')), Math.floor(Number(r.lvl) || 1))), spec = lvl >= ROBOT_SPEC_LEVEL && ROBOT_SPECS[r.type]?.[r.spec] ? r.spec : null;
     const zone = typeof r.zone === 'string' && AREAS[r.zone] ? r.zone : null, mode = r.mode === 'guard' ? 'guard' : r.mode === 'patrol' && zone ? 'patrol' : 'follow';

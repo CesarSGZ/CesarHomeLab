@@ -139,7 +139,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Legado como motor**: sin legado, un buen jugador se atasca hacia la oleada 100 (`LEGACY_WALL` añade un 0,8 % de vida por oleada).
   Los recuerdos crecen exponencialmente con la oleada (`memoryFor`) y las ventajas se multiplican (Veterano ×1,08 de daño, Casco
   ×1,06 de vida de todo, Chatarrero ×1,04). El test «balance» simula varias partidas gastando el legado: cada una llega más lejos.
-- **Robots**: ya no crecen solos con la oleada (solo con niveles e investigación). Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se reparan.
+- **Robots**: tope bajo (`robotCap`: 2 + 1 cada 2 niveles de taller, máximo 10; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se reparan.
 - **Pantalla completa**: se pide sobre toda la página (`enterFullscreen`) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
 - **Bestiario tardío**: Enjambrillo, Bruto, Escupidor, Sombra, Bombardero, Guardián de cristal, Coloso menor, Fantasma, Parásito
