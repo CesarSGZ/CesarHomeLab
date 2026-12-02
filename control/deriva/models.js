@@ -667,6 +667,15 @@ export function structure(type, level = 1) {
     for (const x of [-0.09, 0.09]) box(p.head, 0.06, 0.1, 0.95, x, 0.02, 0.5, 0x262c36);
     for (let i = 0; i < 4; i++) box(p.head, 0.3, 0.16, 0.06, 0, 0.02, 0.2 + i * 0.2, 0x55c8ff, 0x1f6fb0);
     p.charge = box(p.head, 0.1, 0.1, 0.1, 0, 0.02, 1.0, 0xbfefff, 0x8fdfff); p.charge.userData.noFlash = true;
+  } else if (type === 'medbay') {
+    base(g, 0x24342c); box(g, 0.34, 0.5, 0.34, 0, 0.35, 0, 0x3a5a48);
+    p.head = pivot(g, 0, 0.72, 0); box(p.head, 0.46, 0.14, 0.14, 0, 0, 0, 0x6dff9c, 0x20a050); box(p.head, 0.14, 0.14, 0.46, 0, 0, 0, 0x6dff9c, 0x20a050);
+    p.head.children.forEach(c => { c.userData.noFlash = true; });
+    p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 4, 24), mat(0x6dff9c, 0x20a050)); p.ring.rotation.x = Math.PI / 2; p.ring.position.y = 0.2; p.ring.userData.noFlash = true; g.add(p.ring);
+  } else if (type === 'beacon') {
+    base(g, 0x34302a); box(g, 0.12, 0.9, 0.12, 0, 0.5, 0, 0x5d6b80);
+    p.head = pivot(g, 0, 1.0, 0); box(p.head, 0.22, 0.22, 0.22, 0, 0, 0, 0xf2c14e, 0xb08a20).userData.noFlash = true;
+    for (const a of [0, 2.1, 4.2]) box(g, 0.06, 0.4, 0.06, Math.cos(a) * 0.25, 0.3, Math.sin(a) * 0.25, 0xf2c14e, 0x6a4a00);
   } else if (type === 'portal') {
     box(g, 0.9, 0.06, 0.9, 0, 0.03, 0, 0x2a2440);
     for (const sx of [-1, 1]) box(g, 0.12, 1.1, 0.16, sx * 0.4, 0.55, 0, 0x3a3456);
@@ -737,6 +746,8 @@ export function animateStructure(g, type, t, s) {
   if (type === 'cryo') rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1);
   if (type === 'flame') rel(p.pilot, 1 + Math.sin(t * 20) * 0.3);
   if (type === 'rail') rel(p.charge, 0.6 + (1 - clamp01(s.cool * 2.5)) * 0.8);
+  if (type === 'medbay') { p.head.rotation.y = t * 1.5; p.ring.scale.setScalar(1 + (t * 0.8 % 1) * 1.5); p.ring.material.opacity = 1; }
+  if (type === 'beacon') { p.head.rotation.y = t * 3; p.head.position.y = 1.0 + Math.sin(t * 4) * 0.05; }
   if (type === 'portal') { p.ring.rotation.z = t * 2; p.disc.material.opacity = 0.25 + Math.sin(t * 4) * 0.12; }
   if (type === 'shield') { p.core.rotation.y = t * 2; p.dome.rotation.y = t * 0.2; }
   if (type === 'singularity') { p.ring.rotation.x = t * 3; p.ring.rotation.y = t * 2; p.core.scale.setScalar(0.28 + Math.sin(t * 6) * 0.04); }
