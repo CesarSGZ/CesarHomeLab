@@ -142,6 +142,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Robots**: ya no crecen solos con la oleada (solo con niveles e investigación). Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se reparan.
 - **Pantalla completa**: se pide sobre toda la página (`enterFullscreen`) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
+- **Bestiario tardío**: Enjambrillo, Bruto, Escupidor, Sombra, Bombardero, Guardián de cristal, Coloso menor, Fantasma, Parásito
+  (`latch`), Disruptor (balas `emp` que apagan torretas en área), Devorador de núcleos (`corerunner`, ×4 al reactor), Espejo
+  (`mirror`, devuelve la mitad del daño) y Desguazador (`shredder`). Jefes nuevos: Tirano (200), Arquitecta (450, `meteorcall`) y
+  Vacío (1500, `blackout`). Los modelos tardíos salen de `beast()` en `models.js`.
+- **Dificultad actual**: rampa ×3 de vida hasta la 45 más saltos de amenaza; sin legado un buen jugador se atasca hacia la 55
+  y la 100 es casi imposible. Con legado (Veterano ×1,10, Casco ×1,08, Chatarrero ×1,05; recuerdos ×1,04 por oleada) cada
+  partida llega más lejos. El test «balance» lo comprueba.
 - **Meteoritos y portales**: desde la 30, cada 5 oleadas cae un meteorito en un pasillo (`CORRIDORS`, `meteorsFor`): escombros
   (`save.rubble`) que bloquean al jugador, robots y marines pero no a los Vítreos, hasta despejarlos (`rubbleCost`). Los portales
   (`portal`, por parejas en orden de construcción) los usan el jugador, los robots y los marines (BFS con aristas de portal).

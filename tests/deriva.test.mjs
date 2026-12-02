@@ -263,10 +263,11 @@ function simulateRun(perks, cap = 2000) {
   return { wall: cap, memory, ratio };
 }
 
-test('balance: a good run stalls near wave 100 and the legacy carries each new run further', () => {
+test('balance: hard from wave 50, a wall before 100 without legacy, and the legacy carries each new run further', () => {
   const first = simulateRun({});
   assert.ok(first.ratio[10] > 4, 'the start gives room to learn');
-  assert.ok(first.wall >= 50 && first.wall <= 150, `without legacy a good player stalls near wave 100 (got ${first.wall})`);
+  assert.ok(first.wall >= 40 && first.wall <= 110, `without legacy a good player stalls before wave 100 (got ${first.wall})`);
+  assert.ok(first.ratio[50] === undefined || first.ratio[50] < 1.5, 'wave 50 is already a real fight');
   for (const j of [25, 50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.6 && M.hpScale(j + 1) / M.hpScale(j) < 1.15, `wave ${j} is a threat jump, and the next waves are flatter`);
   // Spend every memory on the cheapest perk between runs, like a player would.
   let perks = {}, bank = 0, last = first.wall; const walls = [first.wall];
@@ -275,7 +276,7 @@ test('balance: a good run stalls near wave 100 and the legacy carries each new r
     for (;;) { const id = ['veterano', 'casco', 'chatarrero'].sort((a, b) => M.perkCost(a, perks[a] || 0) - M.perkCost(b, perks[b] || 0))[0], c = M.perkCost(id, perks[id] || 0); if (c > bank) break; bank -= c; perks[id] = (perks[id] || 0) + 1; }
     const next = simulateRun(perks).wall; walls.push(next); assert.ok(next >= last, `run ${i + 2} gets at least as far (${walls.join(' → ')})`); last = next;
   }
-  assert.ok(walls.at(-1) >= walls[0] + 150, `the legacy pushes much further over a few runs (${walls.join(' → ')})`);
+  assert.ok(walls.at(-1) >= walls[0] + 100, `the legacy pushes much further over a few runs (${walls.join(' → ')})`);
   assert.ok(walls[1] - walls[0] <= 200, `but one run of legacy is not a free pass (${walls.join(' → ')})`);
 });
 
@@ -389,4 +390,11 @@ test('meteors cut corridors with rubble that blocks building and survives saving
   assert.equal(M.RESEARCH.portales.wave, 30); assert.equal(M.STRUCTURES.portal.research, 'portales');
   const mixed = M.waveSchedule(80, M.newSave());
   assert.ok(mixed.some(e => e.mutation === 'turretproof') && mixed.some(e => e.mutation === 'botproof'), 'from wave 80 every wave mixes turret-proof and robot-proof Vítreos');
+});
+
+test('late game: lethal specialists, three new bosses and achievements for deep waves', () => {
+  for (const [t, from] of [['parasite', 60], ['disruptor', 80], ['devourer', 120], ['mirror', 150], ['shredder', 250]]) assert.equal(M.ENEMIES[t].from, from, t);
+  for (const b of ['tyrant', 'architect', 'void']) { assert.ok(M.ENEMIES[b].boss && M.BOSS_ORDER.includes(b), b); assert.ok(M.bossesFor(M.ENEMIES[b].from).includes(b), `${b} debuts on its wave`); }
+  const ids = M.ACHIEVEMENTS.map(a => a.id); assert.equal(new Set(ids).size, ids.length, 'achievement ids are unique');
+  for (const id of ['tirano', 'arquitecta', 'vacio', 'jefes1000', 'intocable200', 'puro', 'salto40', 'oleada5000', 'diezmillones']) assert.ok(ids.includes(id), id);
 });
