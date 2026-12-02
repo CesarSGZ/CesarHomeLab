@@ -419,3 +419,18 @@ test('support towers: repair in an area and a tactical beacon, unlocked along th
   assert.ok(b1.rateBoost === 0.2 && b50.rateBoost <= 0.6 && b50.rangeBoost <= 2, 'the beacon helps, never doubles everything');
   assert.equal(M.structureStats('pulse', 5).heal, 0);
 });
+
+test('boardings by pirates and the Church, defences against them, and adaptation to one-sided defences', () => {
+  assert.equal(M.boardingsFor(149).length, 0); assert.equal(M.boardingsFor(153)[0].faction, 'pirates'); assert.equal(M.boardingsFor(308)[0].faction, 'church');
+  assert.ok(M.boardingsFor(163)[0].squad.includes('captain') && !M.boardingsFor(173)[0].squad.includes('captain'), 'a captain every fourth pirate boarding');
+  const walled = M.boardingsFor(153, { research: { mamparos: 5 } })[0].squad.filter(t => t === 'pirate').length;
+  assert.ok(walled < M.boardingsFor(153)[0].squad.filter(t => t === 'pirate').length && walled >= 2, 'bulkheads keep boarders out');
+  for (const t of ['pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor']) { assert.ok(M.ENEMIES[t].human && M.ENEMIES[t].weight === 0, t); }
+  for (let n = 1; n < 400; n += 7) for (const e of M.waveSchedule(n, M.newSave())) assert.ok(!M.ENEMIES[e.type].human, 'humans only come by boarding');
+  assert.equal(M.adaptation(20, 900, 100), null, 'no adaptation before wave 30');
+  assert.deepEqual(M.adaptation(40, 900, 100), { wave: 41, turret: M.ADAPT_K });
+  assert.deepEqual(M.adaptation(40, 100, 900), { wave: 41, robot: M.ADAPT_K });
+  assert.equal(M.adaptation(40, 500, 500), null, 'a mixed defence is never punished');
+  const s = M.newSave(); s.wave = 40; assert.deepEqual(M.normaliseSave({ ...s, adapt: { wave: 41, turret: 0.6 } }).adapt, { wave: 41, turret: 0.6 });
+  assert.equal(M.normaliseSave({ ...s, adapt: { wave: 12, turret: 0.6 } }).adapt, undefined);
+});
