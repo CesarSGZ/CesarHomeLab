@@ -6,7 +6,7 @@ import { accessForUser } from '../functions/_lib/auth.js';
 import { onRequest } from '../functions/control/api/deriva/save.js';
 import { onRequest as ranking } from '../functions/control/api/deriva/ranking.js';
 import { onRequest as raidsApi } from '../functions/control/api/deriva/raids.js';
-import { simulateRun, simulateCareer } from '../tools/deriva-sim/sim.mjs';
+import { simulateRun, simulateCareer, profile, OPTIMAL } from '../tools/deriva-sim/sim.mjs';
 import { onRequest as adminUsers } from '../functions/control/api/admin/users.js';
 import { onRequest as changePassword } from '../functions/control/api/auth/change-password.js';
 
@@ -196,7 +196,7 @@ test('eras, milestones and new content keep coming until wave 1000 and beyond', 
   assert.ok(marks.length >= 35, 'plenty of milestones');
   for (const [a, b] of [[1, 100], [100, 300], [300, 600], [600, 1000]]) assert.ok(marks.filter(w => w > a && w <= b).length >= 3, `new things between ${a} and ${b}`);
   for (const w of marks) assert.ok(M.unlocksAt(w).length > 0, `milestone ${w} unlocks something`);
-  assert.equal(M.eraOf(1).name, 'La Lázaro'); assert.equal(M.eraOf(450).name, 'El Eclipse'); assert.equal(M.eraOf(5000).name, 'Más allá');
+  assert.equal(M.eraOf(1).name, 'La Lázaro'); assert.equal(M.eraOf(450).name, 'El Eclipse'); assert.equal(M.eraOf(1100).name, 'Más allá'); assert.equal(M.eraOf(5000).name, 'El Origen');
   assert.equal(M.corruption(999), 0); assert.equal(M.corruption(1000), 1); assert.equal(M.corruption(1550), 6);
   assert.deepEqual(M.bossesFor(100)[0], 'mother'); assert.deepEqual(M.bossesFor(300)[0], 'leviathan'); assert.deepEqual(M.bossesFor(700)[0], 'choir'); assert.ok(M.bossesFor(1000).includes('echo'));
   assert.ok(M.waveSchedule(2000, fullStation(1999)).length > 300, 'waves never run out');
@@ -245,20 +245,29 @@ test('rescue missions: every allied station is playable and pays well', () => {
 });
 
 
-// Whole games, wave by wave, for three kinds of player (tools/deriva-sim/sim.mjs), with and without legacy.
-test('balance: enjoyable to ~100, hard after, viable in different ways, and the legacy always carries further', () => {
-  const expert = simulateRun('expert'), average = simulateRun('average'), bad = simulateRun('bad');
-  assert.ok(expert.wall >= 110 && expert.wall <= 220, `a good player without legacy gets past 100 and stalls after (got ${expert.wall})`);
-  assert.ok(average.wall >= 60 && average.wall <= 130, `an average player stalls somewhere before or around 100 (got ${average.wall})`);
-  assert.ok(bad.wall >= 35 && bad.wall <= 100, `even playing badly you get somewhere (got ${bad.wall})`);
-  const early = Array.from({ length: 99 }, (_, i) => expert.ratio[i + 1]).filter(Boolean);
+// Whole games, wave by wave (tools/deriva-sim/sim.mjs): the best known play, a ladder of players from the worst to the
+// best, and careers of several runs spending the legacy. `node tools/deriva-sim/sim.mjs` prints the full ladder.
+test('balance: the optimal player reaches ~1500 without legacy, each profile stalls further, and the legacy always helps', () => {
+  const opt = simulateRun(OPTIMAL);
+  assert.ok(opt.wall >= 1500 && opt.wall <= 2000, `playing as well as possible gets to wave 1500 without legacy (got ${opt.wall})`);
+  // The skill ladder (skills found with skillFor): worst → 25, then roughly 50, 100, 200, 300, 500, 1000 and 1500.
+  const ladder = [[0, 25, 45], [0.02, 45, 80], [0.179, 90, 220], [0.238, 180, 340], [0.386, 400, 800], [0.593, 800, 1300], [0.83, 1300, 1800]];
+  let last = 0;
+  for (const [s, lo, hi] of ladder) {
+    const w = simulateRun(profile(s)).wall;
+    assert.ok(w >= lo && w <= hi, `skill ${s} stalls between ${lo} and ${hi} (got ${w})`);
+    assert.ok(w >= last, `better play never stalls earlier (${s}: ${w} < ${last})`); last = w;
+  }
+  const early = Array.from({ length: 99 }, (_, i) => opt.ratio[i + 1]).filter(Boolean);
   assert.ok(early.reduce((t, v) => t + v, 0) / early.length > 2, 'the first hundred waves are comfortable for a good player');
-  for (const j of [25, 50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump, and the next waves are flatter`);
-  const ce = simulateCareer('expert', 6, 1500), ca = simulateCareer('average', 8, 600), cb = simulateCareer('bad', 8, 400);
-  for (const c of [ce, ca, cb]) for (let i = 1; i < c.walls.length; i++) assert.ok(c.walls[i] >= c.walls[i - 1], `the legacy never takes you backwards (${c.walls.join(' → ')})`);
-  assert.ok(ce.walls[1] - ce.walls[0] <= 300, `one run of legacy is not a free pass (${ce.walls.join(' → ')})`);
-  assert.ok(ce.walls.at(-1) >= ce.walls[0] + 400, `a good player climbs hundreds of waves over a few runs (${ce.walls.join(' → ')})`);
-  assert.ok(ca.walls.at(-1) >= ca.walls[0] + 50 && cb.walls.at(-1) >= cb.walls[0] + 30, `with legacy even weaker play goes further (${ca.walls.join(' → ')} | ${cb.walls.join(' → ')})`);
+  for (const j of [50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump, and the next waves are flatter`);
+  // Legacy: never backwards, always somewhat further, never a free pass to infinity.
+  for (const s of [0, 0.179, 0.593]) {
+    const c = simulateCareer(profile(s), 3);
+    for (let i = 1; i < c.walls.length; i++) assert.ok(c.walls[i] >= c.walls[i - 1], `the legacy never takes you backwards (${c.walls.join(' → ')})`);
+    assert.ok(c.walls.at(-1) >= c.walls[0] * 1.1, `with legacy every profile goes further (${s}: ${c.walls.join(' → ')})`);
+    assert.ok(c.walls.at(-1) <= c.walls[0] * 2.5, `the legacy helps, it does not win the game for you (${s}: ${c.walls.join(' → ')})`);
+  }
 });
 
 test('lab levels open research lines and the toolbar shows the future little by little', () => {
@@ -329,7 +338,7 @@ test('turret and robot records and robot names survive saving', () => {
 
 test('the record carries a new run: huge momentum early, gone near the record, and a head start', () => {
   const s = M.newSave(); s.best = 300;
-  s.wave = 0; const early = M.momentum(s); assert.ok(early.dmg > 1e6 && early.loot > 1e4, 'early waves are a walk');
+  s.wave = 0; const early = M.momentum(s); assert.ok(early.dmg > 1e6 && early.loot > 1 && early.loot <= 1.3, 'early waves are a walk, and the loot boost stays small so nothing snowballs');
   s.wave = 200; assert.ok(M.momentum(s).dmg > 10);
   s.wave = 290; assert.equal(M.momentum(s).dmg, 1, 'near the record it is a real fight again');
   s.wave = 400; assert.equal(M.momentum(s).dmg, 1);
@@ -356,7 +365,7 @@ test('counter-enemies: robot hunters, turret sappers and lancers that outrange b
   assert.ok(M.ENEMIES.lancer.range > M.structureStats('pulse', 1).range + 1, 'lancers shoot from beyond a basic pulse turret');
   const types = new Set(); for (let n = 22; n <= 40; n++) for (const e of M.waveSchedule(n, M.newSave())) types.add(e.type);
   for (const t of ['hunter', 'sapper', 'lancer']) assert.ok(types.has(t), `${t} shows up in waves 22-40`);
-  assert.ok(M.hpScale(40) / M.hpScale(1) > 2 * Math.pow(1.07, 14) * Math.pow(1.1, 25), 'enemies are twice as tough from wave 30');
+  assert.ok(M.hpScale(40) / M.hpScale(1) > 1.8 * Math.pow(1.07, 14) * Math.pow(1.1, 25), 'enemies get much tougher by wave 40, on top of the per-wave growth');
 });
 
 test('meteors cut corridors with rubble that blocks building and survives saving; portals unlock at 30', () => {

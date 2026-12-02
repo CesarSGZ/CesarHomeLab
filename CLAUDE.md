@@ -103,16 +103,26 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
   propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
-- **Equilibrio** (lo que pidió César: muy disfrutable hasta la ~100, después cuesta pero es viable de varias formas, y el legado
-  es lo que te lleva más lejos): `tools/deriva-sim/sim.mjs` simula partidas enteras oleada a oleada para tres jugadores (experto,
-  normal y malo: reparto del dinero, eficiencia, investigación) y carreras de varias partidas gastando el legado. Ejecútalo con
-  `node tools/deriva-sim/sim.mjs`. Hoy: sin legado el experto llega a ~150, el normal a ~80 y el malo a ~65; la carrera del experto
-  avanza ~150 oleadas por partida. El test «balance» lo vigila: si cambias números, mira la salida del simulador.
+- **Equilibrio** (lo que pidió César: el óptimo llega a la ~1500 sin legado; perfiles peores se atascan antes, del peor a la 25
+  al casi óptimo a la 1500; con legado cada perfil llega algo más lejos): `tools/deriva-sim/sim.mjs` (v2) simula partidas enteras
+  oleada a oleada. Un jugador es un perfil de hábitos (`profile(s)`, s de 0 a 1 entre `WORST` y `OPTIMAL`): chatarra recogida,
+  colocación (parte de la defensa a tiro), reparto entre reactor/módulos/torretas/robots, mezcla de familias de torretas (pulso,
+  arco contra enjambres, láser contra pesados), investigación, especialidades de robots y misiones. `optimise()` busca el mejor
+  reparto, `skillFor(oleada)` la habilidad que llega a cada objetivo y `simulateCareer` encadena partidas gastando el legado.
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (unos 30 s). Hoy, sin legado → con 5 partidas de legado: óptimo 1660;
+  habilidad 0 → 33 (53), 0,02 → 56 (75), 0,18 → 155 (315), 0,24 → 290 (480), 0,39 → 600 (880), 0,59 → 1080 (1405), 0,83 → 1600 (2000).
+  El test «balance» lo vigila con esas habilidades fijas: si cambias números, mira la salida del simulador.
+
 - **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
   exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
   límite rompería el juego hay rendimientos decrecientes (`playerSpeedK`, `opticsK`, conversiones ×0,8 por nivel).
-- **Curva**: hasta la oleada `LEGACY_FROM` (100) saltos de amenaza suaves; desde ahí `LEGACY_WALL` (+3,5 % por oleada). Los jefes
-  crecen además con `bossK`. Recuerdos ×1,06 por oleada (`memoryFor`).
+- **Curva** (`HP_STEPS`, ajustada con el simulador): la vida crece por tramos de 100 oleadas lo justo para que el margen de todos
+  los perfiles baje igual (×0,87 cada 100 oleadas en la peor oleada de cada tramo); así un empujón pequeño no salta cientos de
+  oleadas. Si añades contenido que cambie el poder del jugador o de las oleadas, reajusta los tramos y repasa la escalera.
+  Jefes: el daño crece con `bossK`; la vida con `bossHpK`, que comprime a los gigantes (raíz de `BOSS_REF`/vida) para que un jefe
+  enorme repetido en la rotación no sea un muro diez veces más alto. Las investigaciones que se abren tarde cuentan su tope desde
+  la oleada en que se abren (`researchCap`): sin eso, el Eco del cristal se compraba 87 niveles de golpe en la 1000.
+
 - **El avance de los jugadores nunca se borra.** Si cambias el formato del guardado, sube `SAVE_VERSION` y añade el paso en
   `migrate()` de `control/deriva-model.js` (lo que ya no encaje se devuelve como chatarra, como al pasar de v2 a v3). Los logros
   conservan su `id`: no renombres ni quites ids de `ACHIEVEMENTS`. El test «old saves are migrated, never wiped» lo vigila.
@@ -141,24 +151,32 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Contraataques**: Cazarrobots (`robothunter`, triple daño a robots y marines), Zapador (`sapper`, revienta torretas) y Lancero
   (`lancer`, dispara más lejos que una torreta básica). Desde la 35/45 parte de cada oleada es `turretproof`/`botproof` (20 % del
   daño de torretas/robots): no se gana con una sola cosa. Vida ×2 desde la 30 (`hpScale`), más daño y +25 % de enemigos.
-- **Saltos de amenaza**: cada 25 oleadas (`THREAT_STEP`, `isThreatJump`) la vida enemiga sube de golpe (×1,6 sobre una base
-  ×1,2) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana. Se anuncian en la tarjeta y con una cinemática.
-- **Legado como motor**: sin legado, un buen jugador se atasca hacia la oleada 100 (`LEGACY_WALL` añade un 0,8 % de vida por oleada).
-  Los recuerdos crecen exponencialmente con la oleada (`memoryFor`) y las ventajas se multiplican (Veterano ×1,08 de daño, Casco
-  ×1,06 de vida de todo, Chatarrero ×1,04). El test «balance» simula varias partidas gastando el legado: cada una llega más lejos.
+- **Saltos de amenaza**: cada 25 oleadas desde la 50 (`THREAT_STEP`, `isThreatJump`) la vida enemiga sube de golpe (antes de la
+  100 ×1,3 sobre una base ×1,1; después ×1,35 sobre ×1,25) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana.
+
+- **Legado**: recuerdos por oleada `memoryFor` = 1 + n/5 + n²/4000 (polinómico: con exponencial el óptimo se iba al infinito).
+  Ventajas con rendimientos decrecientes y sin techo (`legacyK`: 1 + k·ln(1 + nivel/4); Veterano y Casco k = 0,3, Chatarrero 0,2):
+  los primeros niveles se notan mucho (eso es lo que ayuda a los perfiles flojos) y luego siempre suman, pero poco. El ímpetu del
+  récord da daño y vida por debajo del récord, y como mucho ×1,3 de botín (más hacía bola de nieve).
+
 - **Robots**: tope (`robotCap`: 2 + 1 cada 2 niveles de taller + 2 por nivel de la investigación `hangarrobots`, máximo `ROBOT_CAP_MAX` = 30; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
 - **Pantalla completa**: se pide sobre el propio juego (`enterFullscreen`, no sobre toda la página: se descolocaba) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
 - **Hasta la 1000 y más**: Invocatormentas (450), Sanguijuela del núcleo (500), Caparazón errante (550), Reina del enjambre (600),
   Ser del vacío (650), Sirena (700), Ariete (750), Nigromante (800), Prisma (900) y Abisal (1000). Jefes enormes: la Hidra (600, le
   salen cabezas), las Fauces Estelares (900, `pull`) y el Dios de Cristal (2000, `summonboss`).
+- **Después de la 1000** (algo nuevo cada 50-100 oleadas, combinando habilidades que ya existen): Llamamareas (1100, arrastra),
+  Gigante de escarcha (1200, congela torretas), Tormenta de esquirlas (1300, ráfagas y EMP), Devoraluz (1400, invisible, se come
+  los focos y va al reactor), Cantor del vacío (1600), Baluarte (1700, embiste y devuelve daño), Señor de la colmena (1800) y Hereje
+  (1900, convierte robots). Mutaciones: Fase (1150, intangible a ratos), Imparable (1350, no se frena) y Volátil (1650, revienta al
+  morir). Jefes: la Marea (1250), el Juez (1750) y el Origen (2500). Eras nuevas: La Marea, El Vacío, El Juicio, El Cristal eterno
+  y El Origen. Logros `marea`, `juez` y `origen`.
+
 - **Bestiario tardío**: Enjambrillo, Bruto, Escupidor, Sombra, Bombardero, Guardián de cristal, Coloso menor, Fantasma, Parásito
   (`latch`), Disruptor (balas `emp` que apagan torretas en área), Devorador de núcleos (`corerunner`, ×4 al reactor), Espejo
   (`mirror`, devuelve la mitad del daño) y Desguazador (`shredder`). Jefes nuevos: Tirano (200), Arquitecta (450, `meteorcall`) y
   Vacío (1500, `blackout`). Los modelos tardíos salen de `beast()` en `models.js`.
-- **Dificultad actual**: rampa ×3 de vida hasta la 45 más saltos de amenaza; sin legado un buen jugador se atasca hacia la 55
-  y la 100 es casi imposible. Con legado (Veterano ×1,10, Casco ×1,08, Chatarrero ×1,05; recuerdos ×1,04 por oleada) cada
-  partida llega más lejos. El test «balance» lo comprueba.
+
 - **Abordajes**: piratas (150) y la Iglesia del Cristal (300) llegan en naves, abren un boquete y entran (`boardingsFor`). Los humanos
   (`human`) nunca salen en la oleada normal. La Iglesia convierte robots (`converts`) e invierte los controles (`excommunicates`).
   Defensas: `antiabordaje`, `mamparos`, `fe`. **Adaptación** (`adaptation`): si un tipo de defensa hace más del 70 % del daño,
