@@ -1787,7 +1787,7 @@ class Game {
           const state = done ? (unlock ? '<span class="dv-ok">Desbloqueado</span>' : '<span class="dv-ok">Máximo</span>') : soon ? `<span class="dv-lock">Oleada ${r.wave}</span>` : labLock ? `<span class="dv-lock">Lab. ${need(id)}</span>`
             : `<button type="button" class="dv-btn small ${ok && s.shards >= c && lvl < cap ? 'primary' : ''}" data-act="research" data-arg="${id}" ${!ok || s.shards < c || lvl >= cap ? 'disabled' : ''}>${cost(0, c)}</button>`;
           return `<div class="dv-rcard ${done ? 'done' : ''} ${soon || labLock ? 'locked' : ''}" style="--cat:${cat[3]}" title="${esc(r.text)}">
-            <div class="ico">${ui.icon}</div><div class="body"><b>${esc(r.name)}</b>
+            <div class="rico">${ui.icon}</div><div class="body"><b>${esc(r.name)}</b>
             <div class="fx">${unlock ? `<span class="pill">${esc(ui.what)}</span>` : `<span class="pill">${esc(ui.what)}</span><span class="val">${now}${next ? ` <small>→ ${next}</small>` : ''}</span>`}</div>
             ${top !== null ? `<div class="lv"><i style="width:${top ? Math.min(100, (lvl / top) * 100) : 0}%"></i><span>Nivel ${lvl}${top ? ` / ${top}` : ''}</span></div>` : ''}
             ${soon ? `<small>Desde la oleada ${r.wave}${need(id) > lab ? ` · laboratorio ${need(id)}` : ''}</small>` : labLock ? `<small>Necesita el laboratorio a nivel ${need(id)}</small>` : !done && lvl >= cap && lab ? '<small>Tope: sube el laboratorio (+6) o espera (+1 cada 4 oleadas)</small>' : ''}</div>
