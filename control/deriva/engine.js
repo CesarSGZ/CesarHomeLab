@@ -394,6 +394,12 @@ class Game {
   godToggle(id) {
     if (!this.god) return;
     this.godOn[id] = !this.godOn[id]; this.save.stats.god = 1;
+    // Infinite money keeps what you had aside and gives it back when you switch it off.
+    if (id === 'money') {
+      const s = this.save;
+      if (this.godOn.money) this.godOn.bank = { scrap: s.scrap, shards: s.shards, favor: s.favor, memory: s.memory };
+      else if (this.godOn.bank) { Object.assign(s, this.godOn.bank); delete this.godOn.bank; this.toast('Dinero infinito apagado: vuelves a tener lo que tenías.'); this.persist(true); }
+    }
     try { localStorage.setItem(`deriva:god:${this.user?.id}`, JSON.stringify(this.godOn)); } catch {}
     if (id === 'turbo') { this.speed = this.godOn.turbo ? 6 : 1; this.el.speed.textContent = `x${this.speed}`; }
     this.openPanel('god'); this.updateHud(true);
@@ -415,14 +421,44 @@ class Game {
       const rmax = M.robotMaxLevel(M.moduleLevel(s, 'taller')); for (const r of this.robots) { r.lvl = Math.max(r.lvl, rmax); this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec); }
       this.toast('Torretas y robots al nivel máximo.');
     } else if (id === 'repair') { for (const x of this.allRepairs()) this.fix(x); }
+    else if (id === 'spawn') {
+      if (this.phase !== 'wave') { this.toast('Los monstruos solo se invocan durante una oleada.'); return; }
+      const type = this.el.panel.querySelector('[data-godtype]')?.value, n = clamp(Number(this.el.panel.querySelector('[data-godcount]')?.value) || 1, 1, 50);
+      const hatch = [...this.hatches.values()][0], h = this.hull[0];
+      for (let i = 0; i < n && M.ENEMIES[type]; i++) { const at = M.ENEMIES[type].static ? new THREE.Vector3(this.player.pos.x + 3 + Math.random() * 2, 0, this.player.pos.z + (Math.random() - 0.5) * 3) : null; const e = this.spawn({ type, breach: hatch?.def.id }, at); if (at) e.state = 'inside'; }
+      void h; this.toast(`${n}× ${M.ENEMIES[type]?.name || type}.`);
+    } else if (id === 'pirates' || id === 'church') {
+      if (this.phase !== 'wave') { this.toast('Solo durante una oleada.'); return; }
+      this.boardingShip(id === 'pirates' ? { faction: 'pirates', squad: ['pirate', 'pirate', 'pirate', 'raider', 'captain'] } : { faction: 'church', squad: ['zealot', 'zealot', 'acolyte', 'acolyte', 'inquisitor'] });
+    } else if (id === 'meteor') {
+      if (this.phase !== 'wave') { this.toast('Solo durante una oleada.'); return; }
+      const free = Object.keys(M.CORRIDORS).filter(c => M.builtAreas(s).includes(c) && !this.rubble.has(c)); if (free.length) this.meteorStrike(free[Math.floor(Math.random() * free.length)]); else this.toast('No quedan pasillos sin escombros.');
+    } else if (id === 'frigate') {
+      if (this.phase !== 'wave') { this.toast('Solo durante una oleada.'); return; }
+      this.frigateArrive({ id: -1, from: 'God mode', frigate: { bombs: 3, raiders: 3, sentries: 2, emp: 2, frenzy: 2, hull: 2 } });
+    } else if (id === 'rubble') { for (const r of [...this.rubble.keys()]) this.clearRubble(r); }
+    else if (id === 'memory') { s.memory += 1e6; this.toast('+1.000.000 recuerdos.'); }
+    else if (id === 'adapt') { delete s.adapt; this.toast('Los Vítreos olvidan su adaptación.'); }
+    else if (id === 'tries') { delete s.tries; delete s.lost; this.toast('Intentos de esta oleada restablecidos.'); }
+    else if (id === 'record') { s.best = Math.max(s.best, s.wave); this.toast(`Récord igualado a la oleada ${s.best}.`); }
     this.renderTools(); this.renderNext(); this.updateHud(true); this.openPanel('god'); this.persist();
   }
   godHtml() {
     const s = this.save, on = id => this.godOn?.[id], t = (id, label, text) => `<div class="dv-item"><div><b>${label}</b><p>${text}</p></div><button type="button" class="dv-btn small ${on(id) ? 'primary' : ''}" data-act="godt" data-arg="${id}">${on(id) ? 'Activado' : 'Desactivado'}</button></div>`;
     const a = (id, label) => `<button type="button" class="dv-btn small" data-act="goda" data-arg="${id}">${label}</button>`;
     return `<p class="dv-meta">Solo lo ves tú. Si usas algo de aquí, tu partida sale con ⚡ en el ranking.</p>
-      ${t('money', 'Dinero infinito', 'Chatarra, esquirlas, favor y recuerdos sin fin.')}${t('invincible', 'Invencible', 'Ni tú ni el reactor recibís daño.')}${t('cool', 'Sin recargas', 'Las habilidades están siempre listas.')}${t('turbo', 'Turbo x6', 'El juego va seis veces más rápido.')}
+      <h4>Interruptores</h4>
+      ${t('money', 'Dinero infinito', 'Chatarra, esquirlas, favor y recuerdos sin fin. Al quitarlo vuelves a tener lo que tenías antes.')}
+      ${t('oneshot', 'Un golpe', 'Todo lo que pegas mata de un golpe: tú, torretas, robots y marines.')}
+      ${t('freeze', 'Congelar Vítreos', 'Los monstruos se quedan quietos donde están.')}
+      ${t('nospawn', 'Sin oleada', 'No sale nadie más en la oleada (los que ya están siguen).')}
+      ${t('instabuild', 'Obras al instante', 'Construir, mejorar y levantar lo destruido no tarda nada.')}
+      ${t('robotgod', 'Robots inmortales', 'Tus robots no reciben daño.')}
+      ${t('reveal', 'Ver lo invisible', 'Acechadores, sombras y devoradores de luz siempre visibles.')}${t('invincible', 'Invencible', 'Ni tú ni el reactor recibís daño.')}${t('cool', 'Sin recargas', 'Las habilidades están siempre listas.')}${t('turbo', 'Turbo x6', 'El juego va seis veces más rápido.')}
       <h4>Ir a una oleada</h4><div class="dv-rename"><input data-godwave type="number" min="1" max="100000" value="${s.wave + 1}">${a('wave', 'Ir')}</div>
+      <h4>Invocar</h4><div class="dv-rename"><select data-godtype>${Object.entries(M.ENEMIES).filter(([id]) => id !== 'frigate').map(([id, e]) => `<option value="${id}">${esc(e.name)}${e.boss ? ' (jefe)' : ''}</option>`).join('')}</select><input data-godcount type="number" min="1" max="50" value="5">${a('spawn', 'Invocar')}</div>
+      <div class="dv-actions">${a('pirates', 'Abordaje pirata')}${a('church', 'Llega la Iglesia')}${a('meteor', 'Meteorito')}${a('frigate', 'Fragata de prueba')}</div>
+      <h4>Partida</h4><div class="dv-actions">${a('rubble', 'Quitar escombros')}${a('memory', '+1M recuerdos')}${a('adapt', 'Quitar adaptación')}${a('tries', 'Restablecer intentos')}${a('record', 'Récord = oleada actual')}</div>
       <h4>Acciones</h4><div class="dv-actions">${a('kill', 'Matar a todos')}${a('win', 'Ganar la oleada')}${a('boss', 'Invocar un jefe')}${a('repair', 'Reparar todo gratis')}${a('max', 'Todo al nivel máximo')}${a('research', 'Investigarlo todo')}${a('modules', 'Módulos y reactor al máximo')}</div>`;
   }
   async rankingHtml() {
@@ -786,6 +822,7 @@ class Game {
   }
   addMine(x, z) { const mesh = V.structure('mine'); mesh.position.set(x, 0, z); this.scene.add(mesh); const m = { x, z, mesh }; this.mines.push(m); return m; }
   startBuild(s, secs) {
+    if (this.godFlag('instabuild')) secs = 0.05;
     s.build = secs; s.buildMax = secs;
     if (!s.scaf) { s.scaf = V.scaffold(); this.scene.add(s.scaf); }
     s.scaf.position.set(s.x, 0, s.z);
@@ -2090,7 +2127,7 @@ class Game {
     if (this.godFlag('money')) { const s = this.save, B = 1e15; if (s.scrap < B) s.scrap = B; if (s.shards < B) s.shards = B; if (s.favor < 1e6) s.favor = 1e6; if (s.memory < 1e6) s.memory = 1e6; }
     if (this.phase === 'wave') {
       this.waveT += dt;
-      while (this.spawnIdx < this.schedule.length && this.schedule[this.spawnIdx].t <= this.waveT && this.enemies.length < M.MAX_ALIVE) this.spawn(this.schedule[this.spawnIdx++]);
+      while (!this.godFlag('nospawn') && this.spawnIdx < this.schedule.length && this.schedule[this.spawnIdx].t <= this.waveT && this.enemies.length < M.MAX_ALIVE) this.spawn(this.schedule[this.spawnIdx++]);
       if ((this.nextWhisper -= dt) <= 0) { this.nextWhisper = 50 + Math.random() * 70; this.whisper(M.WHISPERS.radio[Math.floor(Math.random() * M.WHISPERS.radio.length)]); }
     }
     this.shields = this.structures.filter(s => s.type === 'shield' && !s.dead && !s.build && s.off <= 0);
@@ -2257,7 +2294,9 @@ class Game {
   }
   updateEnemies(dt) {
     const list = this.enemies, p = this.player, optics = 1 + 0.2 * (this.save.research.optica || 0);
+    const frozen = this.godFlag('freeze');
     for (const e of list) {
+      if (frozen) { if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false); continue; }
       const def = e.def; e.slow = Math.max(0, e.slow - dt); e.hitT = Math.max(0, e.hitT - dt);
       if (def.frigate) { this.updateFrigate(e, dt); continue; }
       if (def.sentry) { this.updateSentry(e, dt); continue; }
@@ -2267,7 +2306,7 @@ class Game {
       if (e.blinkT > 0) e.blinkT -= dt;
       if (e.mut === 'regen' && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.02 * dt);
       if (def.stalker) {
-        let seen = e.hitT > 0 || (!p.dead && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.6) || this.robots.some(r => Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 2.2) || this.seenByLight(e.pos.x, e.pos.z);
+        let seen = this.godFlag('reveal') || e.hitT > 0 || (!p.dead && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.6) || this.robots.some(r => Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 2.2) || this.seenByLight(e.pos.x, e.pos.z);
         if (!seen && !p.dead && this.dark > 0.3) { const dx = e.pos.x - p.pos.x, dz = e.pos.z - p.pos.z; if (Math.hypot(dx, dz) < 9 * optics) { const a = Math.atan2(dx, dz) - p.yaw; seen = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.45; } }
         e.vis = lerp(e.vis, seen ? 1 : 0.06, dt * 6);
       }
@@ -2583,12 +2622,14 @@ class Game {
     return false;
   }
   damageRobot(r, dmg) {
+    if (this.godFlag('robotgod')) return false;
     this.noteHurt(r.pos.x, r.pos.z, dmg, r.maxHp); r.hp -= dmg * this.shielded(r.pos.x, r.pos.z); r.flashT = 0.07; V.flash(r.mesh, true);
     if (r.hp <= 0 && this.robots.includes(r)) { if (this.bb) { this.bb.robots.push(this.robotLabel(r)); this.note(`Cae ${this.robotLabel(r)}`, 'bad'); } (this.fallen ||= []).push({ type: r.type, lvl: r.lvl, spec: r.spec, name: r.name, mode: r.mode, zone: r.zone, post: { ...r.post } }); if (this.fallen.length > 10) this.fallen.shift(); r.absorbing = false; this.scene.remove(r.mesh); this.robots = this.robots.filter(x => x !== r); this.explosionFx(r.pos.x, r.pos.z, 1.2, 0xd5dde6); this.debris(r.pos.x, 0.6, r.pos.z, 0x8796a8, 10, 4); this.sound.boom(); this.toast(`Has perdido un robot (${M.ROBOTS[r.type].name}).`); if (this.selected?.ref === r) { this.selected = null; this.openPanel(null); } return true; }
     return false;
   }
   hitEnemy(e, dmg, source) {
     if (e.hp <= 0) return;
+    if (this.godFlag('oneshot') && source !== 'self' && source !== 'god') dmg = e.hp * 10 / (1 - Math.min(0.8, e.armor));
     if (e.def.human || e.def.frigate) dmg *= 1 + 0.25 * (this.save.research.antiabordaje || 0);
     if (this.bb) { const k = source === 'turret' ? 'turret' : source === 'robot' ? 'robot' : source === 'ally' ? 'ally' : source === 'player' || source === 'grenade' ? 'player' : null; if (k) this.bb.dmg[k] += Math.min(dmg, e.hp); }
     const ad = this.save.adapt; if (ad && ad.wave === this.save.wave + 1 && !this.mission) { if (source === 'turret' && ad.turret) dmg *= ad.turret; if (source === 'robot' && ad.robot) dmg *= ad.robot; }
