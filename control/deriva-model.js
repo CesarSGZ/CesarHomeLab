@@ -2,7 +2,7 @@
 // map and its eras, hatches, scenery, enemies, bosses, structures, robots, allies, abilities, research, legacy,
 // radio and rescue missions, endless waves, achievements and the save format (with migrations: progress is never wiped).
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const GRID = 50; // the map goes from -GRID to +GRID on both axes
 export const START = Object.freeze({ scrap: 500, shards: 4 });
 export const CORE_HP = 900;
@@ -149,11 +149,13 @@ export const DECOR = Object.freeze({
 export const FROST_TIERS = Object.freeze([200, 300, 450, 600, 800, 1000]);
 export const frostTier = n => FROST_TIERS.filter(w => n >= w).length;
 
-export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.9, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0));
+// Each level ×1.6 life for ×1.75 price: kept up with the waves they hold well, but they are no longer a free wall (at ×1.9 a hatch
+// reinforced a dozen times plus a few mechanics never fell).
+export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.6, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0));
 // No absolute ceiling: how far hatches can be reinforced grows with the wave and with Ingeniería (like turrets and robots).
 export const hatchMax = save => 20 + Math.floor((save?.wave || 0) / 5) + 2 * (save?.research?.ingenieria || 0);
 export const hatchInvested = lvl => { let t = 0; for (let l = 1; l < lvl; l++) t += hatchUpgradeCost(l); return t; };
-export const hatchUpgradeCost = lvl => Math.round(120 * Math.pow(1.95, lvl - 1));
+export const hatchUpgradeCost = lvl => Math.round(120 * Math.pow(1.75, lvl - 1));
 export const HOLE_WELD = 40;
 
 // ---------- Los Vítreos ----------
@@ -358,17 +360,17 @@ export const STRUCTURES = Object.freeze({
   flame: { name: 'Lanzallamas', key: '2', cost: 80, power: 2, hp: 160, range: 2.7, dmg: 5, rate: 8, cone: 0.6, research: 'lanzallamas', text: 'Quema todo lo que tiene delante. Brutal en pasillos estrechos.' },
   arc: { name: 'Bobina de arco', key: '3', cost: 120, power: 2, hp: 110, range: 4.6, dmg: 18, rate: 0.9, chain: 4, research: 'arco', text: 'Un rayo que salta entre cuatro enemigos.' },
   cryo: { name: 'Proyector crio', key: '4', cost: 90, power: 2, hp: 110, range: 3.4, dmg: 3, rate: 1.5, slow: 0.45, research: 'crio', text: 'Congela la zona y frena a todo lo que pasa.' },
-  mortar: { name: 'Mortero', key: '5', cost: 150, power: 3, hp: 130, range: 9, minRange: 2.2, dmg: 40, splash: 1.6, rate: 0.35, research: 'mortero', text: 'Largo alcance y daño en área. No dispara a lo que tiene encima.' },
+  mortar: { name: 'Mortero', key: '5', cost: 120, power: 3, hp: 130, range: 9, minRange: 2.2, dmg: 220, splash: 2, rate: 0.45, research: 'mortero', text: 'Largo alcance y daño en área. No dispara a lo que tiene encima.' },
   laser: { name: 'Láser', key: '6', cost: 260, power: 3, hp: 140, range: 6, dmg: 22, rate: 5, ramp: 4, research: 'laser', text: 'Un rayo continuo que quema más cuanto más tiempo sigue al mismo objetivo. Desde la oleada 40.' },
   rail: { name: 'Cañón de riel', key: '7', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
-  carrier: { name: 'Hangar de drones', key: '8', cost: 700, power: 4, hp: 220, range: 6, dmg: 14, rate: 3, drones: 3, research: 'hangar', text: 'Lanza tres drones que vuelan alrededor y acribillan lo que se acerque. Desde la oleada 80.' },
+  carrier: { name: 'Hangar de drones', key: '8', cost: 400, power: 4, hp: 220, range: 6, dmg: 18, rate: 3, drones: 3, research: 'hangar', seesStealth: true, text: 'Lanza tres drones que vuelan alrededor y acribillan lo que se acerque. Ven a los invisibles sin necesidad de focos. Desde la oleada 80.' },
   rocket: { name: 'Lanzacohetes', key: '', cost: 1500, power: 5, hp: 200, range: 10, dmg: 120, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
-  medbay: { name: 'Torre de reparación', key: '', cost: 900, power: 3, hp: 240, range: 3.5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 3 % de su vida por segundo, más con cada nivel). No levanta lo destruido.' },
+  medbay: { name: 'Torre de reparación', key: '', cost: 900, power: 2, hp: 240, range: 3.5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 3,5 % de su vida por segundo, hasta un 6 % con niveles). Con mecánicos encima, nada se cura más de un 5 % por segundo. No levanta lo destruido.' },
   beacon: { name: 'Baliza táctica', key: '', cost: 1400, power: 3, hp: 240, range: 3, research: 'balizas', text: 'Las torretas y los robots a su alrededor disparan un 20 % más rápido y llegan un poco más lejos (más con cada nivel).' },
   portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
-  shield: { name: 'Escudo', key: '', cost: 600, power: 5, hp: 220, range: 3.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño. Desde la oleada 50.' },
+  shield: { name: 'Escudo', key: '', cost: 450, power: 3, hp: 220, range: 3.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño. Desde la oleada 50.' },
   amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Desde la oleada 500.' },
-  singularity: { name: 'Singularidad', key: '', cost: 2500, power: 10, hp: 300, range: 5.5, dmg: 30, rate: 4, research: 'singularidad', text: 'Un agujero negro que arrastra y tritura. Desde la oleada 100.' },
+  singularity: { name: 'Singularidad', key: '', cost: 2500, power: 6, hp: 300, range: 5.5, dmg: 45, rate: 4, research: 'singularidad', text: 'Un agujero negro que arrastra y tritura. Desde la oleada 100.' },
   wall: { name: 'Barricada', key: '9', cost: 15, power: 0, hp: 300, text: 'Cierra el paso a los Vítreos; tú y tus robots la atravesáis.' },
   lamp: { name: 'Foco', key: '0', cost: 8, power: 0, free: true, range: 4.2, text: 'Ilumina y deja ver a los acechadores. No ocupa sitio: puedes andar por encima.' },
   mine: { name: 'Mina', key: '-', cost: 12, power: 0, free: true, dmg: 90, splash: 1.8, research: 'minas', text: 'Explota cuando pasa algo por encima. Se gasta. Desde la oleada 10.' },
@@ -379,9 +381,9 @@ export const UPGRADE_TIME = 3;
 export const ROBOTS = Object.freeze({
   soldier: { name: 'Soldado', cost: 160, power: 1, hp: 160, dmg: 10, rate: 3.5, range: 6.5, speed: 6.5, text: 'Corre a por lo que entra en su zona y lo acribilla.' },
   mechanic: { name: 'Mecánico', cost: 140, power: 1, hp: 120, heal: 40, range: 1.4, speed: 7, text: 'Repara lo de su zona (o lo que tengas cerca si te sigue), también a los demás robots. Desde el nivel 3 levanta torretas destruidas, compuertas rotas, agujeros y escombros (pagando).' },
-  bastion: { name: 'Bastión', cost: 260, power: 2, hp: 600, dmg: 18, rate: 1.2, range: 1.7, speed: 5, taunt: 3.5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos y los aplasta.' },
+  bastion: { name: 'Bastión', cost: 260, power: 2, hp: 900, dmg: 24, rate: 1.2, range: 1.7, speed: 5, taunt: 3.5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos y los aplasta.' },
   sniper: { name: 'Tirador', cost: 380, power: 2, hp: 120, dmg: 70, rate: 0.7, range: 12, speed: 6, research: 'tirador', text: 'Dispara desde muy lejos y prioriza a los más duros. Desde la oleada 25.' },
-  swarm: { name: 'Enjambre', cost: 700, power: 3, hp: 200, dmg: 6, rate: 8, range: 4.5, speed: 8, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
+  swarm: { name: 'Enjambre', cost: 450, power: 3, hp: 200, dmg: 9, rate: 8, range: 4.5, speed: 8, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
   aegis: { name: 'Guardián', cost: 1800, power: 3, hp: 600, range: 0, speed: 8, guard: true, research: 'guardian', text: 'Un dron escudo que va pegado a ti y se come la mitad del daño que recibes. Desde la oleada 250.' },
   titan: { name: 'Titán', cost: 3000, power: 6, hp: 3000, dmg: 120, rate: 1, range: 2.2, speed: 4.2, taunt: 5, splash: 1.8, research: 'titan', text: 'Un mecha gigante. Aplasta grupos enteros. Desde la oleada 100.' },
   halcon: { name: 'Mecha Halcón', cost: 25000, power: 10, hp: 9000, dmg: 260, rate: 1.4, range: 8, speed: 5, missiles: 3, splash: 1.5, research: 'halcon', text: 'El mecha de la Escuadra Halcón, recuperado del astillero. Misiles y blindaje. Desde la oleada 750.' },
@@ -498,10 +500,18 @@ export const legacyK = (id, level) => 1 + (LEGACY_K[id] || 0) * Math.log1p(Math.
 // (30 waves at level 10, 50 at level 30, 67 at level 60…). Not in missions (other stations do not know you).
 export const VET_WAVES = 24;
 export const veteranWaves = save => (save && !save.mission ? Math.floor(VET_WAVES * Math.log1p(P(save, 'veterano') / 4)) : 0);
+// The legacy applies itself: everything comes from your record in previous runs (save.legacy), nothing to buy. The record of
+// the run you are playing does not count, so a first run is never made easier by itself. Anything bought before with
+// memories is kept: each perk is the higher of the two.
+export function legacyPerks(record = 0) {
+  const r = Math.max(0, Math.floor(record || 0));
+  return { veterano: Math.floor(r / 6), casco: Math.floor(r / 20), chatarrero: Math.floor(r / 20), herencia: Math.floor(r / 10), archivista: Math.floor(r / 10), contactos: Math.floor(r / 50), escolta: r >= 20 ? 1 : 0, arsenal: r >= 30 ? 1 : 0 };
+}
+export const mergePerks = (bought = {}, record = 0) => { const auto = legacyPerks(record), out = {}; for (const id of Object.keys(PERKS)) { const l = Math.max(bought?.[id] || 0, auto[id] || 0); if (l) out[id] = l; } return out; };
 export const effWave = (save, n = (save?.wave || 0) + 1) => Math.max(1, n - veteranWaves(save));
 export const PERKS = Object.freeze({
   herencia: { name: 'Herencia', max: INF, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veterano', max: INF, text: 'Veteranía: los Vítreos (vida, daño y destrozos) y el botín van como si fueran varias oleadas antes. 30 oleadas al nivel 10, 50 al 30, 67 al 60, y sin techo. Lo que más lejos te lleva.' },
+  veterano: { name: 'Veteranía', max: INF, text: 'Los Vítreos (vida, daño y destrozos) y el botín son los de varias oleadas antes: 38 con un récord de 100, 61 con 300, 99 con 1500. Sin techo.' },
   casco: { name: 'Casco reforzado', max: INF, text: 'Más vida para todo lo tuyo (torretas, robots, reactor y compuertas): +7 % al nivel 4, +20 % al 25, y sin techo.' },
   chatarrero: { name: 'Chatarrero', max: INF, text: 'Más chatarra: +14 % al nivel 4, +40 % al 25, y sin techo.' },
   archivista: { name: 'Archivista', max: INF, text: '+3 esquirlas al empezar, por nivel.' },
@@ -551,10 +561,32 @@ export const missionFor = n => {
   const [id] = open[Math.floor(n / 6) % open.length];
   return { id, wave: n };
 };
-export const missionReward = (n, save) => {
-  const w = waveReward(n, save), k = 1 + 0.2 * (save.research.diplomacia || 0);
-  return { scrap: Math.round(w.scrap * 3 * k), shards: Math.round(w.shards * 2 * k), favor: 5 + Math.floor(n / 50), memory: 2 + Math.floor(n / 50) };
+export const missionReward = (n, save, k = 1) => {
+  const w = waveReward(n, save), d = 1 + 0.2 * (save.research.diplomacia || 0);
+  return { scrap: Math.round(w.scrap * 3 * d * k), shards: Math.round(w.shards * 2 * d * k), favor: Math.round((5 + Math.floor(n / 50)) * Math.min(1, k)), memory: Math.round((2 + Math.floor(n / 50)) * Math.min(1, k)) };
 };
+// Each station is its own mini-game. It comes with its own defence already in place (the garrison) and a budget of the
+// station to reinforce it: your scrap stays safe on the Lázaro, and what you build there stays there. Your robots come along
+// and go back home intact.
+//   guarnicion: defend their reactor; you are paid more the less it gets hurt (60 % … 130 % of the base reward).
+//   aguante: hold the position against non-stop waves for a while; you are paid by the seconds you hold (+30 % if you make it to the end).
+export const MISSION_KINDS = Object.freeze({
+  guarnicion: { name: 'Guarnición', text: 'Su defensa ya está montada. Refuérzala con el presupuesto de la estación y que su reactor sufra lo mínimo.' },
+  aguante: { name: 'Aguantar', text: 'Oleadas sin parar durante un tiempo. Cobras por cada segundo que aguantes, y una prima si llegas al final.' },
+});
+const GARRISON = { vega: [['pulse', 6], ['arc', 2]], kepler: [['flame', 6], ['pulse', 2]], orfeo: [['rail', 4], ['laser', 4], ['cryo', 2]], halcon: [['rocket', 4], ['laser', 3], ['beacon', 1]] };
+const KIND_OF = { vega: 'guarnicion', kepler: 'aguante', orfeo: 'guarnicion', halcon: 'aguante' };
+export function missionPlan(id, n, save) {
+  const kind = KIND_OF[id] || 'guarnicion', lvl = Math.max(1, Math.min(maxLevel({ ...save, wave: n - 1 }), 1 + Math.floor(n / 5)));
+  const base = missionReward(n, save), secs = kind === 'aguante' ? Math.min(120, 60 + Math.floor(n / 10)) : 0;
+  const lo = kind === 'aguante' ? 0.3 : 0.6, hi = 1.3;
+  return { id, kind, n, secs, lvl, garrison: (GARRISON[id] || GARRISON.vega).map(([type, count]) => ({ type, count, lvl })), budget: Math.round(waveReward(n, save).scrap * 2.5),
+    base, min: missionReward(n, save, lo), max: missionReward(n, save, hi) };
+}
+// What you are paid: guarnicion by how much of their reactor is left; aguante by the share of the time held (nothing under 30 %).
+export const missionPay = (plan, { won, coreFrac = 0, held = 0 }) => (plan.kind === 'aguante'
+  ? (held >= 1 ? 1.3 : held >= 0.3 ? held : 0)
+  : (won ? 0.6 + 0.7 * Math.max(0, Math.min(1, coreFrac)) : 0));
 
 // ---------- Achievements ----------
 const WAVE_MARKS = [5, 10, 15, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
@@ -802,7 +834,7 @@ export function structureStats(type, level = 1, research = {}, save = null) {
     dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
     range: (s.range || 0) * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
-    heal: type === 'medbay' ? Math.min(0.12, 0.03 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
+    heal: type === 'medbay' ? Math.min(0.06, 0.035 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
 export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
   // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
@@ -811,7 +843,7 @@ export function robotStats(type, research = {}, save = null, lvl = 1, spec = nul
   const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
   return { ...r, spec: sp, lvl: Math.max(1, lvl),
     hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.33, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp),
-    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(1.4, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg, heal: (r.heal || 0) * k * wh * Math.pow(1.35, L) * (sp.heal || 1) * momentum(save).hp,
+    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(1.4, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg, heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
     rate: (r.rate || 0) * (1 + 0.04 * L) * (1 + 0.06 * (research.actuadores || 0)) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
@@ -827,6 +859,15 @@ export const robotCap = save => (moduleLevel(save, 'taller') ? 2 + Math.floor(mo
 export const MANDO_WAVE = 5;
 // From this wave on you cannot pay to repair robots: only mechanics fix them (soldiers and each other). A destroyed robot is gone for good.
 export const ROBOT_NO_REPAIR_WAVE = 30;
+// Mechanics repair a share of the life of what they fix per second (not a fixed amount that grew without control and made
+// anything they touched immortal): ~1.2 %/s at level 1 towards ~4 %/s, ×2 with Veloz. However many work on the same thing,
+// it never gets more than MECH_CAP per second.
+export const MECH_CAP = 0.05;
+// Games from before v5 move from the old rules (built-in guns, mechanics) to the new ones over GUN_GRACE waves.
+export const graceK = save => (save?.gunGrace != null ? Math.min(1, Math.max(0, ((save.wave || 0) - save.gunGrace) / GUN_GRACE)) : 1);
+// The old mechanic: a fixed amount per second that grew ×1.35 per level and with Robótica (only for that transition).
+export const mechanicOldHeal = (save, lvl = 1, spec = null) => 40 * Math.pow(MULT.robotica, save?.research?.robotica || 0) * Math.pow(1.35, Math.max(1, lvl) - 1) * (ROBOT_SPECS.mechanic?.[spec]?.heal || 1);
+export const mechanicRate = (lvl = 1, spec = null) => 0.012 * (1 + 2.3 * (1 - Math.pow(0.94, Math.max(0, lvl - 1)))) * (ROBOT_SPECS.mechanic?.[spec]?.heal || 1);
 // Robots that look after themselves: regeneration per second (share of their life) and the share paid to rebuild the fallen.
 export const robotRegen = research => 0.04 * (1 - Math.pow(0.9, research?.autorreparacion || 0));
 export const rebuildK = research => ((research?.reconstruccion || 0) ? 0.6 * Math.pow(0.85, research.reconstruccion - 1) : 1);
@@ -835,12 +876,18 @@ export const MAX_TRIES = 2; // first attempt + one retry
 export const playerSpeedK = save => 1 + 1.5 * (1 - Math.pow(0.94, save.research.zancada || 0)); // ever closer to +150 %
 export const playerHpK = save => Math.pow(1.15, save.research.exoesqueleto || 0);
 // Built-in defences: every docked module from level 2, and the reactor from level 3, carry a gun that grows with them.
-export const MODULE_GUN_LEVEL = 2, REACTOR_GUN_LEVEL = 3;
+export const MODULE_GUN_LEVEL = 2, REACTOR_GUN_LEVEL = 3, GUN_GRACE = 30;
 export function moduleGun(save, id) {
   const lvl = id === 'reactor' ? save.reactor - REACTOR_GUN_LEVEL + 1 : moduleLevel(save, id) - MODULE_GUN_LEVEL + 1;
   if (lvl < 1 || (id !== 'reactor' && !MODULES[id])) return null;
-  const st = structureStats('pulse', Math.min(500, 2 + lvl * 2), save.research, save);
-  return { lvl, dmg: st.dmg * (id === 'reactor' ? 2 : 1.5), rate: 2 + Math.min(4, lvl * 0.25), range: 7 + Math.min(4, lvl * 0.2) };
+  // Half a pulse level per module level (it was two, plus ×1.5–2 damage: a level-28 reactor gun was a level-54 pulse that did
+  // 99.9 % of the damage from wave ~100 on, measured on the engine; and since the reactor levels up cheaper than turrets, one
+  // concentrated gun ended up beating a whole spread-out defence). Now it is one decent turret more, not an army.
+  // Games from before the fix keep the old gun and move to the new one over GUN_GRACE waves (nothing changes at once).
+  const k = graceK(save);
+  const pl = Math.max(1, Math.round((2 + lvl * 2) * (1 - k) + Math.max(1, Math.floor(lvl / 2)) * k)), mult = (id === 'reactor' ? 2 : 1.5) * (1 - k) + (id === 'reactor' ? 1.2 : 1) * k;
+  const st = structureStats('pulse', Math.min(500, pl), save.research, save);
+  return { lvl, dmg: st.dmg * mult, rate: 2 + Math.min(4 - k, lvl * (0.25 - 0.1 * k)), range: 7 + Math.min(4, lvl * 0.2), grace: k < 1 ? Math.ceil((1 - k) * GUN_GRACE) : 0 };
 }
 // The workshop sets how far robots can level up, and Ingeniería adds to it as it does for turrets (otherwise late in the game
 // robots fall hopelessly behind turrets).
@@ -855,7 +902,7 @@ export const machineRepairCost = (hpFrac, wave = 1) => Math.ceil(100 * lootScale
 export const hatchRepairCost = (lvl, hpFrac) => Math.ceil(hatchUpgradeCost(lvl) * 0.5 * (1 - hpFrac));
 // Growth of creature life per wave, by stretches of 100 waves. Fitted with tools/deriva-sim/sim.mjs so that every kind of player
 // sees its margin shrink at the same steady pace (no flat stretches where a small boost skips hundreds of waves).
-const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0868], [100, 1.1088], [150, 1.0921], [200, 1.1219], [250, 1.0783], [300, 1.1019], [350, 1.0936], [400, 1.0988], [450, 1.0921], [500, 1.1467], [550, 1.0905], [600, 1.1006], [650, 1.1053], [700, 1.0938], [750, 1.1003], [800, 1.0973], [850, 1.0957], [900, 1.1053], [950, 1.0974], [1000, 1.1513], [1050, 1.1366], [1100, 1.0976], [1150, 1.0998], [1200, 1.1013], [1250, 1.105], [1300, 1.1014], [1350, 1.1016], [1400, 1.104], [1450, 1.1042], [1500, 1.1057], [1550, 1.095], [1600, 1.105], [1650, 1.0971], [1700, 1.1049], [1750, 1.1026], [1800, 1.1043], [1850, 1.1005], [1900, 1.108], [1950, 1.0809], [2000, 1.1231], [2100, 1.0921]];
+const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0868], [100, 1.113], [150, 1.0923], [200, 1.1223], [250, 1.0815], [300, 1.1012], [350, 1.0903], [400, 1.0977], [450, 1.0935], [500, 1.1441], [550, 1.0885], [600, 1.1008], [650, 1.1023], [700, 1.0957], [750, 1.0984], [800, 1.094], [850, 1.0974], [900, 1.104], [950, 1.0961], [1000, 1.1498], [1050, 1.1335], [1100, 1.1005], [1150, 1.0986], [1200, 1.0984], [1250, 1.1045], [1300, 1.0985], [1350, 1.101], [1400, 1.1046], [1450, 1.1017], [1500, 1.1062], [1550, 1.0917], [1600, 1.1084], [1650, 1.087], [1700, 1.1056], [1750, 1.1009], [1800, 1.1038], [1850, 1.0992], [1900, 1.1053], [1950, 1.092], [2000, 1.1122], [2100, 1.0884]];
 // Threat jumps: every 25 waves from wave 50 the Vítreos jump up at once. Between jumps the curve is flatter, so what you
 // feel is a wall every 25 waves that you have to prepare for.
 export const THREAT_STEP = 25;
@@ -990,21 +1037,23 @@ export const CARGO = Object.freeze({
   emp: { name: 'Pulso EMP', icon: '⚡', max: 100, base: 1.1, text: 'Apaga sus torretas en una zona durante unos segundos al llegar.' },
 });
 const sum16 = l => (Math.pow(1.6, l) - 1) / 0.6;
-export const cargoCost = (id, lvl, senderWave) => (lvl > 0 ? Math.round(CARGO[id].base * 150 * lootScale(Math.max(1, senderWave)) * sum16(lvl)) : 0);
+// The price follows the economy of the wave it hits (the target's), so a player further ahead (and richer) can send much heavier
+// frigates to players behind. What it does follows the target's wave too, scaled by the levels you pay for.
+export const cargoCost = (id, lvl, targetWave) => (lvl > 0 ? Math.round(CARGO[id].base * 150 * lootScale(Math.max(1, targetWave)) * sum16(lvl)) : 0);
 export function normaliseFrigate(input) {
   const f = {}; for (const [id, c] of Object.entries(CARGO)) { const l = int(input?.[id], 0, c.max, 0); if (l) f[id] = l; }
   return Object.keys(f).some(id => id !== 'hull') ? f : null;
 }
-export const frigateCost = (frigate, senderWave) => Object.entries(frigate || {}).reduce((t, [id, l]) => t + (CARGO[id] ? cargoCost(id, l, senderWave) : 0), 0);
+export const frigateCost = (frigate, targetWave) => Object.entries(frigate || {}).reduce((t, [id, l]) => t + (CARGO[id] ? cargoCost(id, l, targetWave) : 0), 0);
 export function frigateEffects(frigate, targetWave) {
   const L = id => frigate?.[id] || 0, hp = hpScale(targetWave), dm = dmgScale(targetWave);
   return {
     hp: Math.round(2500 * hp * Math.pow(1.25, L('hull'))),
-    bombs: L('bombs') ? { count: 3 + 2 * L('bombs'), dmg: 80 * dm * Math.pow(1.3, L('bombs')) } : null,
-    raiders: L('raiders') ? { count: 2 + L('raiders'), k: Math.pow(1.15, L('raiders')) } : null,
-    sentries: L('sentries') ? { count: 1 + Math.floor(L('sentries') / 2), k: Math.pow(1.2, L('sentries')) } : null,
-    frenzy: L('frenzy') ? { k: 1 + 0.1 * L('frenzy'), radius: 8 + 0.4 * L('frenzy') } : null,
-    emp: L('emp') ? { secs: 3 + L('emp'), radius: 5 + 0.3 * L('emp') } : null,
+    bombs: L('bombs') ? { count: 3 + 2 * L('bombs'), dmg: 80 * dm * Math.pow(1.45, L('bombs')) } : null,
+    raiders: L('raiders') ? { count: 2 + L('raiders'), k: Math.pow(1.3, L('raiders')) } : null,
+    sentries: L('sentries') ? { count: 1 + Math.floor(L('sentries') / 2), k: Math.pow(1.35, L('sentries')) } : null,
+    frenzy: L('frenzy') ? { k: 1 + 0.2 * L('frenzy'), radius: 8 + 0.5 * L('frenzy') } : null,
+    emp: L('emp') ? { secs: 3 + 1.5 * L('emp'), radius: 5 + 0.4 * L('emp') } : null,
   };
 }
 export const raidWindow = targetWave => ({ min: targetWave + 2, max: targetWave + 30 });
@@ -1012,8 +1061,13 @@ export const raidWindow = targetWave => ({ min: targetWave + 2, max: targetWave 
 export function raidReward(cost, result) {
   if (!result || result.shotDown) return 0;
   const score = Math.min(1.5, (result.lost ? 1 : 0) + 0.06 * (result.destroyed || 0) + 0.12 * (result.robots || 0) + 0.2 * (result.hatches || 0));
-  return Math.round(cost * score);
+  return Math.round(cost * score + (result.lost ? Math.max(0, Math.min(3 * cost, result.stolen || 0)) : 0));
 }
+// If the target loses the wave with the frigate on board, the sender also steals part of what they had (never more than 3× the price).
+export const raidLoot = (cost, scrap, shards) => ({ scrap: Math.max(0, Math.min(Math.floor(0.2 * scrap), Math.round(3 * cost))), shards: Math.max(0, Math.floor(0.15 * shards)) });
+// One frigate per wave of a player, and only on the first attempt: the retry is always frigate-free.
+export const RAID_PER_WAVE = 1;
+export const frigateArrives = (save, n) => !save.mission && (save.tries?.wave !== n || save.tries.count <= 1);
 // ---------- Adaptation ----------
 // From wave 30, if one kind of defence did more than 70 % of the damage in a wave, the next wave resists it (−40 %).
 export const ADAPT_WAVE = 30, ADAPT_SHARE = 0.7, ADAPT_K = 0.6;
@@ -1147,11 +1201,13 @@ export function normaliseSave(input) {
   for (const [id, at] of Object.entries(achievements)) if (isAchievementId(id) && at) save.achievements[id] = int(at, 1, 9e15, 1);
   const stats = input.stats && typeof input.stats === 'object' ? input.stats : {};
   for (const k of Object.keys(save.stats)) save.stats[k] = num(stats[k], 0, BIG, save.stats[k]);
-  save.best = int(input.best, 0, 1e7);
+  save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
+  // v5 fixed the built-in guns; games that already existed move to the new ones over 30 waves from where they were.
+  if (v < 5) save.gunGrace = int(input.wave, 0, 1e7); else if (input.gunGrace != null) save.gunGrace = int(input.gunGrace, 0, 1e7);
   save.updatedAt = int(input.updatedAt, 0, 9e15);
   if (v < 3) return migrate(input, save);
   // v3 and v4 share the same shape; v4 only adds favour, radio and new content.
-  save.perks = perks; save.memory = num(input.memory, 0, BIG);
+  save.perks = mergePerks(perks, save.legacy); save.memory = num(input.memory, 0, BIG);
   save.wave = int(input.wave, 0, 1e7); save.best = Math.max(save.best, save.wave);
   // Each wave can be tried twice (the first go and one retry); losing the second time ends the run.
   const tries = input.tries && typeof input.tries === 'object' ? input.tries : null;

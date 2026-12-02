@@ -1,6 +1,6 @@
 import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, readJson, methodNotAllowed } from '../../../_lib/http.js';
-import { normaliseSave, normaliseFrigate, frigateCost, raidWindow, raidReward, FRIGATE_WAVE } from '../../../../control/deriva-model.js';
+import { normaliseSave, normaliseFrigate, frigateCost, raidWindow, raidReward, FRIGATE_WAVE, RAID_PER_WAVE } from '../../../../control/deriva-model.js';
 import { ensureSchema as ensureSaves } from './save.js';
 
 // Frigates between players: who sends what to whom and in which of their waves it arrives. The table creates itself.
@@ -17,7 +17,7 @@ async function ensureSchema(db) {
   }
   await schemas.get(db);
 }
-const MAX_OUT = 5, MAX_PER_WAVE = 3;
+const MAX_OUT = 5, MAX_PER_WAVE = RAID_PER_WAVE;
 const view = r => ({ id: r.id, from: r.from_name, to: r.to_name, wave: r.wave, frigate: JSON.parse(r.frigate), cost: r.cost, status: r.status, result: r.result ? JSON.parse(r.result) : null, reward: r.reward, claimed: Boolean(r.claimed) });
 
 export async function onRequest({ request, env, data }) {
@@ -55,8 +55,8 @@ export async function onRequest({ request, env, data }) {
     const out = (await db.prepare("SELECT COUNT(*) AS n FROM deriva_raids WHERE from_id = ? AND status = 'pending'").bind(me).first()).n;
     if (out >= MAX_OUT) return json({ ok: false, error: `Ya tienes ${MAX_OUT} fragatas en camino.` }, { status: 400 });
     const same = (await db.prepare("SELECT COUNT(*) AS n FROM deriva_raids WHERE to_id = ? AND wave = ? AND status = 'pending'").bind(target.id, wave).first()).n;
-    if (same >= MAX_PER_WAVE) return json({ ok: false, error: 'Esa oleada ya tiene demasiadas fragatas encima.' }, { status: 400 });
-    const cost = frigateCost(frigate, mine.wave);
+    if (same >= MAX_PER_WAVE) return json({ ok: false, error: 'Esa oleada ya tiene una fragata encima: elige otra.' }, { status: 400 });
+    const cost = frigateCost(frigate, wave);
     await db.prepare('INSERT INTO deriva_raids (from_id, from_name, to_id, to_name, wave, frigate, cost, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(me, session.user.username, target.id, target.name, wave, JSON.stringify(frigate), cost, now).run();
     return json({ ok: true, cost });
@@ -65,7 +65,9 @@ export async function onRequest({ request, env, data }) {
     const r = await db.prepare("SELECT * FROM deriva_raids WHERE id = ? AND to_id = ? AND status = 'pending'").bind(Number(input.id), me).first();
     if (!r) return json({ ok: false, error: 'Esa fragata no está pendiente.' }, { status: 404 });
     const n = v => Math.max(0, Math.min(1e4, Math.floor(Number(v) || 0)));
+    const big = v => Math.max(0, Math.min(1e300, Math.floor(Number(v) || 0)));
     const result = { shotDown: input.result?.shotDown === true, lost: input.result?.lost === true, destroyed: n(input.result?.destroyed), robots: n(input.result?.robots), hatches: n(input.result?.hatches) };
+    if (result.lost && !result.shotDown) { result.stolen = Math.min(big(input.result?.stolen), Math.round(3 * r.cost)); result.stolenShards = big(input.result?.stolenShards); }
     await db.prepare("UPDATE deriva_raids SET status = 'done', result = ?, reward = ?, resolved_at = ? WHERE id = ?").bind(JSON.stringify(result), raidReward(r.cost, result), now, r.id).run();
     return json({ ok: true });
   }
@@ -73,7 +75,8 @@ export async function onRequest({ request, env, data }) {
     const r = await db.prepare("SELECT * FROM deriva_raids WHERE id = ? AND from_id = ? AND status IN ('done', 'expired') AND claimed = 0").bind(Number(input.id), me).first();
     if (!r) return json({ ok: false, error: 'No hay nada que cobrar ahí.' }, { status: 404 });
     await db.prepare('UPDATE deriva_raids SET claimed = 1 WHERE id = ?').bind(r.id).run();
-    return json({ ok: true, reward: r.reward });
+    let shards = 0; try { shards = JSON.parse(r.result || '{}').stolenShards || 0; } catch {}
+    return json({ ok: true, reward: r.reward, shards });
   }
   return json({ ok: false, error: 'Acción desconocida.' }, { status: 400 });
 }

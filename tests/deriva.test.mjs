@@ -92,6 +92,10 @@ test('research is gated by wave and capped by the lab', () => {
   const save = M.newSave();
   assert.equal(M.moduleState(save, 'taller'), 'locked'); save.wave = 1; assert.equal(M.moduleState(save, 'taller'), 'available');
   assert.ok(M.perkCost('veterano', 5) > M.perkCost('veterano', 0));
+  // The legacy applies itself from the record of previous runs; anything bought before is kept.
+  assert.deepEqual(M.legacyPerks(0), { veterano: 0, casco: 0, chatarrero: 0, herencia: 0, archivista: 0, contactos: 0, escolta: 0, arsenal: 0 });
+  assert.equal(M.legacyPerks(100).veterano, 16); assert.equal(M.mergePerks({ casco: 40 }, 100).casco, 40); assert.equal(M.mergePerks({}, 100).casco, 5);
+  const ls = M.normaliseSave({ ...M.newSave(), legacy: 300, perks: { herencia: 1 } }); assert.equal(ls.legacy, 300); assert.equal(ls.perks.veterano, 50); assert.equal(ls.perks.herencia, 30);
   const veteran = M.newSave({ herencia: 2, escolta: 1, arsenal: 1 });
   assert.equal(veteran.scrap, M.START.scrap + 500); assert.equal(veteran.robots.length, 1); assert.equal(veteran.research.arco, 1);
 });
@@ -254,7 +258,7 @@ test('balance: a top player reaches 1500+ without legacy using everything, each 
   const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
   assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
   // The skill ladder (skills found with skillFor): worst → 25, then roughly 50, 100, 200, 300, 500, 1000 and 1500.
-  const ladder = [[0, 20, 40], [0.16, 40, 90], [0.205, 100, 220], [0.3, 250, 420], [0.37, 330, 750], [0.695, 800, 1300], [0.91, 1300, 1800]];
+  const ladder = [[0, 20, 40], [0.25, 40, 70], [0.35, 65, 120], [0.4, 120, 260], [0.5, 400, 700], [0.7, 750, 1000], [0.9, 1300, 1700]];
   let last = 0;
   for (const [s, lo, hi] of ladder) {
     const w = simulateRun(profile(s)).wall;
@@ -263,11 +267,11 @@ test('balance: a top player reaches 1500+ without legacy using everything, each 
   }
   for (const j of [50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump, and the next waves are flatter`);
   // Legacy: about fifty waves more for everyone, never a free pass.
-  for (const s of [0, 0.37, 0.91]) {
+  for (const s of [0, 0.5, 0.9]) {
     const c = simulateCareer(profile(s), 3);
     for (let i = 1; i < c.walls.length; i++) assert.ok(c.walls[i] >= c.walls[i - 1] * 0.95, `the legacy never takes you far backwards (${c.walls.join(' → ')})`);
     const gain = Math.max(...c.walls) - c.walls[0];
-    assert.ok(gain >= 20 && gain <= 300, `with legacy every profile gets roughly fifty waves further (${s}: ${c.walls.join(' → ')})`);
+    assert.ok(gain >= 15 && gain <= 400, `with legacy every profile gets roughly fifty waves further (${s}: ${c.walls.join(' → ')})`);
   }
 });
 
@@ -307,6 +311,18 @@ test('hatches and barricades: no fixed ceiling, saves are never cut down, and th
   const all = simulateRun(OPTIMAL, {}, { cap: 600, noWall: true }), none = simulateRun({ ...OPTIMAL, only: ['pulse', 'flame', 'arc', 'cryo', 'mortar', 'laser', 'rail', 'carrier', 'rocket', 'singularity', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic'] }, {}, { cap: 600, noWall: true });
   let a = 0, b = 0; for (let n = 300; n < 600; n++) { a += Math.log(all.ratio[n]); b += Math.log(none.ratio[n]); }
   const k = Math.exp((b - a) / 300); assert.ok(k < 0.97 && k > 0.4, `passive defence helps (${k.toFixed(2)})`);
+});
+
+test('mechanics repair a share of the life (capped per target), hatches grow ×1.6, missions are mini-games with a clear reward', () => {
+  assert.ok(M.mechanicRate(1) > 0.01 && M.mechanicRate(100) < 0.045 && M.mechanicRate(10, 'veloz') > 1.9 * M.mechanicRate(10));
+  assert.ok(M.MECH_CAP <= 0.05);
+  assert.equal(M.hatchHp(2) / M.hatchHp(1), 1.6); assert.equal(M.hatchUpgradeCost(2) / M.hatchUpgradeCost(1), 1.75);
+  const s = M.newSave(); s.wave = 65;
+  const g = M.missionPlan('vega', 66, s), a = M.missionPlan('kepler', 66, s);
+  assert.equal(g.kind, 'guarnicion'); assert.equal(a.kind, 'aguante'); assert.ok(a.secs >= 60 && a.secs <= 120);
+  assert.ok(g.garrison.length && g.budget > 0 && g.min.scrap < g.base.scrap && g.max.scrap > g.base.scrap);
+  assert.equal(M.missionPay(g, { won: false, coreFrac: 1 }), 0); assert.ok(Math.abs(M.missionPay(g, { won: true, coreFrac: 1 }) - 1.3) < 1e-9); assert.ok(Math.abs(M.missionPay(g, { won: true, coreFrac: 0 }) - 0.6) < 1e-9);
+  assert.equal(M.missionPay(a, { held: 0.2 }), 0); assert.equal(M.missionPay(a, { held: 0.5 }), 0.5); assert.equal(M.missionPay(a, { held: 1 }), 1.3);
 });
 
 test('veterancy is counted in waves and the Vítreos hit turrets harder as they grow', () => {
@@ -459,7 +475,7 @@ test('robots: a low cap (the strongest stay, the rest come back as scrap) and no
 test('support towers: repair in an area and a tactical beacon, unlocked along the way', () => {
   assert.equal(M.RESEARCH.nanoreparacion.wave, 45); assert.equal(M.RESEARCH.balizas.wave, 70);
   const m1 = M.structureStats('medbay', 1), m20 = M.structureStats('medbay', 20);
-  assert.ok(m1.heal === 0.03 && m20.heal > m1.heal && m20.heal <= 0.12, 'healing grows with levels, with a ceiling');
+  assert.ok(m1.heal === 0.035 && m20.heal > m1.heal && m20.heal <= 0.06, 'healing grows with levels, with a ceiling');
   const b1 = M.structureStats('beacon', 1), b50 = M.structureStats('beacon', 50);
   assert.ok(b1.rateBoost === 0.2 && b50.rateBoost <= 0.6 && b50.rangeBoost <= 2, 'the beacon helps, never doubles everything');
   assert.equal(M.structureStats('pulse', 5).heal, 0);
@@ -484,11 +500,17 @@ test('frigates: cargo, price fair to both sides, reward from what they broke', (
   assert.equal(M.normaliseFrigate({ hull: 3 }), null, 'a frigate needs some cargo');
   assert.deepEqual(M.normaliseFrigate({ bombs: 999, nope: 4, emp: -2 }), { bombs: M.CARGO.bombs.max });
   const f = { bombs: 3, raiders: 2 };
-  assert.ok(M.frigateCost(f, 100) > M.frigateCost(f, 50), 'the price follows the sender economy');
+  assert.ok(M.frigateCost(f, 100) > M.frigateCost(f, 50), 'the price follows the economy of the wave it hits');
+  assert.ok(M.frigateEffects({ bombs: 12 }, 100).bombs.dmg > 50 * M.frigateEffects({ bombs: 1 }, 100).bombs.dmg, 'paying a lot makes it very heavy');
   assert.ok(M.frigateEffects(f, 200).bombs.dmg > M.frigateEffects(f, 100).bombs.dmg, 'the punch follows the target wave');
   assert.equal(M.raidReward(1000, { shotDown: true, lost: true }), 0);
   assert.equal(M.raidReward(1000, { lost: true, destroyed: 20 }), 1500, 'capped at 1.5x');
   assert.ok(M.raidReward(1000, { destroyed: 3 }) > 0 && M.raidReward(1000, { destroyed: 3 }) < 1000);
+  assert.equal(M.raidReward(1000, { lost: true, destroyed: 20, stolen: 900 }), 2400, 'a lost wave also pays what was looted');
+  assert.equal(M.raidReward(1000, { lost: true, stolen: 1e9 }), 4000, 'looting is capped at 3x the price');
+  assert.deepEqual(M.raidLoot(1000, 10000, 500), { scrap: 2000, shards: 75 }); assert.equal(M.raidLoot(100, 1e9, 0).scrap, 300);
+  assert.equal(M.RAID_PER_WAVE, 1);
+  assert.ok(M.frigateArrives({ tries: { wave: 50, count: 1 } }, 50) && !M.frigateArrives({ tries: { wave: 50, count: 2 } }, 50), 'the retry is frigate-free');
 });
 
 test('frigate API: send within the window, the target resolves it, the sender claims; expired ones pay back', async () => {
@@ -503,7 +525,8 @@ test('frigate API: send within the window, the target resolves it, the sender cl
   assert.equal((await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 32, frigate: { bombs: 1 } })).status, 400, 'too soon');
   assert.equal((await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 40, frigate: { hull: 2 } })).status, 400, 'empty frigate');
   const sent = await (await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 40, frigate: { bombs: 2, raiders: 1 } })).json();
-  assert.ok(sent.ok && sent.cost === M.frigateCost({ bombs: 2, raiders: 1 }, 60));
+  assert.ok(sent.ok && sent.cost === M.frigateCost({ bombs: 2, raiders: 1 }, 40));
+  assert.equal((await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 40, frigate: { emp: 1 } })).status, 400, 'one frigate per wave');
   r = await (await raid(santi)).json(); assert.equal(r.incoming.length, 1); assert.equal(r.incoming[0].from, 'CesarVapor');
   const id = r.incoming[0].id;
   assert.equal((await raid(cesar, { action: 'resolve', id, result: { lost: true } })).status, 404, 'only the target resolves');

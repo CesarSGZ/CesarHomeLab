@@ -19,18 +19,18 @@ import * as M from '../../control/deriva-model.js';
 // vs: damage efficiency against [swarm, normal, heavy] life. k: extra hits per shot (chains, cones, drones, missiles…).
 const TURRETS = {
   pulse: { vs: [1, 1, 0.8], k: 1 },
-  flame: { r: 'lanzallamas', vs: [2.6, 1.3, 0.45], k: 0.8 },
-  arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 1 },
+  flame: { r: 'lanzallamas', vs: [2.6, 1.3, 0.45], k: 0.53 },          // k values calibrated against the real engine (engine-bench.js)
+  arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 2.0 },
   cryo: { r: 'crio', vs: [1, 1, 1], k: 1, slow: true },
-  mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.85 },
-  laser: { r: 'laser', vs: [0.4, 1.2, 2.4], k: 1 },
-  rail: { r: 'riel', vs: [1.5, 1.6, 1.5], k: 1.25 },
-  carrier: { r: 'hangar', vs: [1.2, 1, 0.8], k: 3 },
+  mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.43 },
+  laser: { r: 'laser', vs: [0.04, 0.25, 3.5], k: 1.5 },
+  rail: { r: 'riel', vs: [1.5, 1.6, 1.5], k: 1.2 },
+  carrier: { r: 'hangar', vs: [1.2, 1, 0.8], k: 3, sees: true },
   rocket: { r: 'cohetes', vs: [2.4, 2, 1.3], k: 4 },
-  singularity: { r: 'singularidad', vs: [3, 2, 0.8], k: 1 },
+  singularity: { r: 'singularidad', vs: [3, 2, 0.8], k: 1.5, slow: true },
 };
 const ROBOT_TYPES = {
-  soldier: { vs: [1, 1, 0.8], spec: 'asalto' },
+  soldier: { vs: [0.6, 0.6, 0.5], spec: 'asalto' },
   sniper: { r: 'tirador', vs: [0.3, 1, 2.2], spec: 'perforante' },
   swarm: { r: 'enjambre', vs: [2.2, 1, 0.5], spec: 'avispero' },
   bastion: { r: 'bastion', vs: [1.5, 1, 0.6], spec: 'muralla', taunt: 1 },
@@ -49,6 +49,7 @@ const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.
 const CLS = ['swarm', 'normal', 'heavy'];
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
 export const EXPOSURE = 0.01;
+export const REPAIR_EFF = +(process.env.REPAIR_EFF || 0.3);
 
 // ---------- What a wave brings (independent of the player): cached ----------
 const waveCache = new Map();
@@ -120,13 +121,13 @@ export function evalWave(save, p, w, pool, weights, base) {
   const wsum = Object.values(weights).reduce((t, v) => t + v, 0) || 1;
   let robotW = 0; for (const [id, v] of Object.entries(weights)) if (ROBOT_TYPES[id]) robotW += v;
   const place = 0.25 + 0.5 * p.place;                               // share of a turret's time with something in range
-  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0; const hatches = M.waveBreaches(n, save).length;
+  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
   const th = M.waveTheme(n), learned = id => M.learnResist(save, id, n);
   for (const [id, v] of Object.entries(weights)) {
     if (v <= 0) continue;
     const share = v / wsum, budget = pool * share;
     if (id === 'hatch') {
-      const Hn = Math.max(1, hatches), per = budget / Hn, L = Math.max(1, Math.min(M.hatchMax(save), 1 + Math.floor(Math.log(1 + (per * 0.95) / 120) / Math.log(1.95))));
+      const Hn = Math.max(1, hatches), per = budget / Hn, L = Math.max(1, Math.min(M.hatchMax(save), 1 + Math.floor(Math.log(1 + (per * 0.75) / 120) / Math.log(1.75))));
       hatchHp = Hn * M.hatchHp(L, save.research, save.perks); continue;
     }
     if (id === 'wall') {
@@ -142,20 +143,23 @@ export function evalWave(save, p, w, pool, weights, base) {
       const T = TURRETS[id], one = b.dmg * Math.pow(1.45, l) * b.rate * (1 + Math.min(1, 0.05 * l)) * T.k * K * place * (id === 'rail' || id === 'rocket' || id === 'mortar' ? 1.2 : id === 'flame' ? 0.8 : 1);
       if (T.slow) cryo += K;
       const live = th?.storm && th.family === id ? 0 : learned(id);
-      for (let c = 0; c < 3; c++) dps[c] += one * live * T.vs[c];
+      const seeK = T.sees ? 1 / Math.max(0.05, 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps))) : 1;
+      for (let c = 0; c < 3; c++) dps[c] += one * live * seeK * T.vs[c];
       byId[id] = one * live * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
     } else {
       const T = ROBOT_TYPES[id], spec = p.specs ? T.spec : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
       if (R < 1) continue;
       const L = robotLevel(id, budget / R, rMax, spec), b = base['r:' + id], l = L - 1, sk = L >= M.ROBOT_SPEC_LEVEL ? b.specK : {};
-      robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R;
-      if (T.heals) { heal += b.heal * Math.pow(1.35, l) * (sk.heal || 1) * R; continue; }
+      robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R; robotCount += R;
+      if (T.heals) { mechs += R; mechRate = M.mechanicRate(L, L >= M.ROBOT_SPEC_LEVEL ? spec : null); continue; }
       const one = b.dmg * Math.pow(1.4, l) * (sk.dmg || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
       for (let c = 0; c < 3; c++) rdps[c] += one * learned(id) * T.vs[c];
       byId[id] = one * learned(id) * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
       if (T.taunt) taunt += T.taunt * R * (sk.taunt || 1);
     }
   }
+  // Built-in guns of the modules and the reactor (M.moduleGun): free, they come with the modules; count as pulse turrets.
+  for (const id of ['reactor', ...Object.keys(save.modules)]) { const gun = M.moduleGun(save, id); if (!gun) continue; const one = gun.dmg * gun.rate * place; for (let c = 0; c < 3; c++) dps[c] += one * TURRETS.pulse.vs[c]; }
   // Support towers cover a few turrets each, if placed well.
   const cover = (id, per) => (sup[id] ? Math.min(1, (sup[id].K * per) / Math.max(1, turretCount)) * (0.4 + 0.6 * p.place) : 0);
   const beacon = sup.beacon ? 1 + cover('beacon', 6) * Math.min(0.6, 0.2 + 0.02 * (sup.beacon.L - 1)) : 1;
@@ -175,18 +179,30 @@ export function evalWave(save, p, w, pool, weights, base) {
   if (w.bp > 0) inv += w.bp / Math.max(tEff + 0.2 * rEff + pdps, 1e-9);
   // Hold: ground Vítreos stop to break hatches (no breakK: hatches are not turrets) and barricades (breakK applies) while
   // your turrets shoot them. Without reinforced hatches or barricades late in the game they hold nothing.
-  const gPress = Math.max(1e-300, w.press * w.groundPress * 0.3), hold = hatchHp / gPress + wallHp / (gPress * M.breakK(M.effWave(save, n)));
+  const targets = Math.max(1, turretCount + robotCount + wallCount);
+  const gPress = Math.max(1e-300, w.press * w.groundPress * 0.3), hatchHeal = hatchHp * Math.min(M.MECH_CAP, (mechs / Math.max(1, hatches + targets)) * mechRate * 2);
+  const hold = hatchHp / Math.max(gPress * 0.1, gPress - hatchHeal) + wallHp / (gPress * M.breakK(M.effWave(save, n)));
   const held = Number.isFinite(hold) ? hold / (hold + 30) : 1;
-  const offence = (p.boost || 1) * (1 + 0.5 * held * w.ground * (0.4 + 0.6 * p.place)) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
+  // Leaks: Vítreos that run for the reactor slip past robots (they move with you or with their zone); only turrets round the
+  // reactor stop them. Measured on the engine: robots alone kill 99.9 % of a wave and still lose the reactor.
+  const coverT = (tEff + pdps * 0.3) / Math.max(1e-300, tEff + rEff + pdps), leakRamp = Math.min(1, Math.max(0, (n - 40) / 30)), leak = 1 - leakRamp * (1 - Math.min(1, 0.02 + (0.98 * coverT) / 0.3));
+  // CAL: the real engine against the simulator, measured with engine-bench.js (≈ 1/3.8 at wave 40, ≈ 1/2.2 from 80 on).
+  const CAL = n <= 40 ? 0.26 : n >= 80 ? 0.45 : 0.26 + (0.19 * (n - 40)) / 40;
+  const offence = CAL * (p.boost || 1) * leak * (1 + 0.5 * held * w.ground * (0.4 + 0.6 * p.place)) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
   // Attrition: what gets broken while the wave lasts (mirrors hit back), minus what is repaired on the spot.
   const T = Math.min(240, 90 / Math.max(ratio, 0.05)), hpAll = turretHp + robotHp + 1;
-  const shield = sup.shield ? 1 - 0.5 * cover('shield', 8) : 1, drawn = Math.min(0.6, taunt / Math.max(4, turretCount + taunt));
+  const shield = sup.shield ? 1 - 0.5 * cover('shield', 8) : 1, drawn = Math.min(0.7, (taunt * 5) / Math.max(4, turretCount + taunt * 5)); // a bastion draws the Vítreos around it off ~5 turrets
   // Mirrors hand back up to MIRROR_BACK of the shooter's life per hit, for the share of the fight spent shooting at them
   // (the rifle does not suffer it, so a good player hunts them himself).
   const onMirrors = Math.max(0, w.mirror - (pdps / Math.max(offence, 1)) * (0.2 + 0.8 * p.place));
-  const hits = (w.press * M.breakK(M.effWave(save, n)) * EXPOSURE * T * (1 + 1.5 * w.breaks + 2 * w.hunts) * (1 - 0.5 * drawn) * (1 - 0.5 * held * w.groundPress) + onMirrors * T * M.MIRROR_BACK * 2.5 * hpAll) * shield;
-  const repair = (heal * 0.6 + robotHp * M.robotRegen(save.research) * 0.6 + (sup.medbay ? cover('medbay', 6) * Math.min(0.12, 0.03 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
-  const loss = Math.max(0, hits - repair) / hpAll / (p.boost || 1);
+  // Early waves barely break anything on the engine; from ~80 they do (measured with engine-bench.js).
+  const hits = (w.press * M.breakK(M.effWave(save, n)) * EXPOSURE * Math.min(1, Math.max(0.05, (n - 35) / 45)) * T * (1 + 1.5 * w.breaks + 2 * w.hunts) * (1 - 0.5 * drawn) * (1 - 0.5 * held * w.groundPress) + onMirrors * T * M.MIRROR_BACK * 2.5 * hpAll) * shield;
+  // Mechanics fix a share of the life of one thing at a time (each target at most MECH_CAP/s), medbays a share of what is around them.
+  const mechShare = Math.min(1, mechs / targets) * Math.min(M.MECH_CAP, mechRate);
+  const repair = (mechShare * hpAll * 0.6 + robotHp * M.robotRegen(save.research) * 0.6 + (sup.medbay ? cover('medbay', 6) * Math.min(0.06, 0.035 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
+  // Damage lands focused on a few pieces (the front line, whoever the hunters pick) while repairs are spread: measured on the
+  // engine, only about a third of the healing keeps something alive.
+  const loss = Math.max(0, hits - repair * REPAIR_EFF) / hpAll / (p.boost || 1);
   const eff = ratio * (1 - 0.5 * Math.min(1, loss));
   return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T, byId, robotShare: robotHp / hpAll };
 }
@@ -262,6 +278,8 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
       if (s < 1) mix.pulse = (mix.pulse || 0) + (1 - s);
     }
     const r = evalWave(save, p, w, pool, mix, base);
+    if (p.probe?.[n]) p.probeOut = Object.fromEntries(Object.entries(p.probe[n]).map(([k, m]) => { const e = evalWave(save, p, w, pool * (p.probeK?.[k] ?? 1), m, base); return [k, { raw: e.raw, offence: (e.raw * w.hp) / 90, loss: e.loss }]; }));
+    if (p.snap && p.snap.includes(n)) (p.snaps ||= {})[n] = { pool, research: { ...research }, reactor: save.reactor, modules: { ...save.modules }, ratio: r.ratio, raw: r.raw, mix: { ...mix }, hp: w.hp, offence: r.raw * w.hp / 90 };
     ratio[n] = r.ratio; losses[n] = r.loss; gross[n] = r.gross; raws[n] = r.raw;
     // Repairs are paid in scrap (mechanics and medbays already fixed what they could during the wave).
     pool -= pool * 0.25 * Math.min(1, r.loss) * (1 - r.robotShare * (1 - M.rebuildK(research)));
@@ -273,10 +291,10 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
 }
 
 export function simulateCareer(p, runs = 4, cap = 3000) {
-  let perks = {}, bank = 0, best = 0; const walls = [];
+  // The legacy applies itself from the record of previous runs (M.legacyPerks): nothing to buy.
+  let perks = {}, best = 0; const walls = [];
   for (let i = 0; i < runs; i++) {
-    const r = simulateRun(p, perks, { best, cap }); walls.push(r.wall); best = Math.max(best, r.wall - 1); bank += r.memory;
-    for (;;) { const id = p.legacy.slice().sort((a, b) => M.perkCost(a, perks[a] || 0) - M.perkCost(b, perks[b] || 0))[0], c = M.perkCost(id, perks[id] || 0); if (c > bank) break; bank -= c; perks[id] = (perks[id] || 0) + 1; }
+    const r = simulateRun(p, perks, { best, cap }); walls.push(r.wall); best = Math.max(best, r.wall - 1); perks = M.legacyPerks(best);
   }
   return { walls, perks };
 }
