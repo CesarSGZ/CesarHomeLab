@@ -113,10 +113,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   apagadores y presión de daño. El jugador tiene todas las torretas, robots con especialidad, apoyo, rifle, misiones,
   investigación y legado. `evalWave`: la oleada dura lo que tardas en matar la clase en la que peor vas (media armónica) y mientras
   dura te rompen cosas. El óptimo rehace la defensa cada oleada (`bestMix`, búsqueda local que mira una oleada adelante para que no
-  le aprendan). Un perfil de habilidad s (`profile(s)`) pierde (1 − s) del dinero en pulso y recoge, coloca, ilumina e investiga peor.
-  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Hoy, sin legado → con 5 partidas: óptimo 1731 (láser, soldados y
-  tiradores con balizas, crio y amplificadores); habilidad 0 → 27 (61), 0,153 → 51 (98), 0,198 → 143 (184), 0,294 → 250 (293),
-  0,365 → 539 (593), 0,688 → 1065 (1175), 0,902 → 1511 (~1580). Hay un muro grande hacia la 1170. Estrategias de una sola cosa
+  le aprendan ni se adapten). Un perfil de habilidad s (`profile(s)`) pierde (1 − s) del dinero en pulso y recoge, coloca, ilumina e investiga peor.
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Hoy, sin legado → con 5 partidas: óptimo 1755 (al final Halcón, tiradores,
+  amplificadores, láser, cohetes, soldados, crio, balizas y compuertas); habilidad 0 → 27 (61), 0,142 → 50 (98), 0,197 → 143 (184),
+  0,281 → 250 (293), 0,329 → 402 (453), 0,367 → 550 (598), 0,641 → 1065 (1175), 0,875 → 1510 (1577). Hay un muro grande hacia la 1170. Estrategias de una sola cosa
   (`only` en el perfil): desde la 60 rinden menos de la mitad que la mezcla y desde la 150 menos de un tercio.
 - **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
   exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
@@ -170,6 +170,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   solo tipo acaba en ~30 %; cambiar de arma cada oleada no cuela). La tarjeta lo enseña. **Oleadas temáticas** (`THEMES`,
   `waveTheme`, una de cada cuatro desde la 35): Lluvia de chatarra (buena, ×2 chatarra), Marea de enjambre, Columna acorazada,
   Oleada fantasma, Cacería, Asedio, Relámpago, Tormenta magnética (un tipo de torreta sin energía, `stormed`) y Noche de espejos.
+- **Compuertas y barricadas** (cuentan en el simulador: opciones `hatch` y `wall` del reparto): los Vítreos de tierra se paran a
+  romperlas delante de tus torretas (más daño tuyo, menos destrozos). Las compuertas no sufren `breakK`; las barricadas sí. Sin
+  ellas el óptimo rinde un 70–95 %: ayudan, no son obligatorias. Las barricadas tienen niveles como cualquier estructura y las
+  compuertas no tienen tope fijo (`hatchMax` = 20 + oleada/5 + 2·Ingeniería; el guardado nunca baja un nivel). Mando → pestaña
+  **Muros**: todas +1, todas al nivel de la mejor y reparar compuertas (`massHatch`, `repairHatches`, `massWall`).
 - **Robots que aguantan**: Autorreparación (se curan solos, hacia un 4 %/s, `robotRegen`) y Reconstrucción (al acabar la oleada el
   taller repone a los caídos pagando el 60 % × 0,85 por nivel, `rebuildK`, y vuelve a dejar pagar sus reparaciones). Para que no
   se queden atrás al final: ×1,4 de daño y ×1,33 de vida por nivel, Ingeniería también sube su nivel máximo y tienen sus líneas

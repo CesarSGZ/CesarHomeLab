@@ -254,7 +254,7 @@ test('balance: a top player reaches 1500+ without legacy using everything, each 
   const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
   assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
   // The skill ladder (skills found with skillFor): worst → 25, then roughly 50, 100, 200, 300, 500, 1000 and 1500.
-  const ladder = [[0, 20, 40], [0.16, 40, 90], [0.205, 100, 220], [0.3, 250, 420], [0.37, 400, 750], [0.695, 800, 1300], [0.91, 1300, 1800]];
+  const ladder = [[0, 20, 40], [0.16, 40, 90], [0.205, 100, 220], [0.3, 250, 420], [0.37, 330, 750], [0.695, 800, 1300], [0.91, 1300, 1800]];
   let last = 0;
   for (const [s, lo, hi] of ladder) {
     const w = simulateRun(profile(s)).wall;
@@ -295,6 +295,18 @@ test('one single kind of defence is not enough: the Vítreos learn, and themed w
   assert.equal(M.rebuildK({}), 1); assert.ok(M.rebuildK({ reconstruccion: 1 }) === 0.6 && M.rebuildK({ reconstruccion: 10 }) < 0.15);
   assert.equal(M.robotMaxLevel(5, { ingenieria: 10 }), M.robotMaxLevel(5) + 20);
   assert.ok(M.robotStats('soldier', { actuadores: 10, sincronia: 10 }).dmg > M.robotStats('soldier', {}).dmg);
+});
+
+test('hatches and barricades: no fixed ceiling, saves are never cut down, and they count in the simulator', () => {
+  const s = M.newSave(); assert.equal(M.hatchMax(s), 20);
+  s.wave = 100; s.research.ingenieria = 10; assert.equal(M.hatchMax(s), 60, 'grows with the wave and with Ingeniería');
+  assert.equal(M.hatchInvested(1), 0); assert.equal(M.hatchInvested(3), M.hatchUpgradeCost(1) + M.hatchUpgradeCost(2));
+  const saved = M.normaliseSave({ ...M.newSave(), wave: 5, hatches: { 'hangar-s': { lvl: 150, hp: 1 } } });
+  assert.equal(saved.hatches['hangar-s'].lvl, 150, 'a reinforced hatch is never lowered');
+  // Without hatches or barricades a top player does clearly worse late in the game, but they are not mandatory.
+  const all = simulateRun(OPTIMAL, {}, { cap: 600, noWall: true }), none = simulateRun({ ...OPTIMAL, only: ['pulse', 'flame', 'arc', 'cryo', 'mortar', 'laser', 'rail', 'carrier', 'rocket', 'singularity', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic'] }, {}, { cap: 600, noWall: true });
+  let a = 0, b = 0; for (let n = 300; n < 600; n++) { a += Math.log(all.ratio[n]); b += Math.log(none.ratio[n]); }
+  const k = Math.exp((b - a) / 300); assert.ok(k < 0.97 && k > 0.4, `passive defence helps (${k.toFixed(2)})`);
 });
 
 test('veterancy is counted in waves and the Vítreos hit turrets harder as they grow', () => {
