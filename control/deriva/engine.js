@@ -268,19 +268,20 @@ class Game {
     const release = e => { if (e.pointerId !== this.stick.id) return; this.stick = { x: 0, z: 0, id: null }; knob.style.transform = ''; };
     stick.addEventListener('pointerup', release); stick.addEventListener('pointercancel', release);
     document.addEventListener('fullscreenchange', () => {
-      const full = document.fullscreenElement === this.stage;
+      const full = Boolean(document.fullscreenElement);
       this.stage.classList.toggle('is-full', full);
-      if (full) { this.stage.classList.remove('is-max'); this.maxed = false; navigator.keyboard?.lock?.(['Escape']).catch(() => {}); }
+      if (full) { this.stage.classList.add('is-max'); this.maxed = false; navigator.keyboard?.lock?.(['Escape']).catch(() => {}); }
       else {
         navigator.keyboard?.unlock?.();
         // The browser left fullscreen on its own (Escape where it cannot be captured): keep the game filling the window,
         // close the menus like Escape should, and go back to real fullscreen with your next click or key.
         if (!this.wantWindow && this.active) { this.stage.classList.add('is-max'); this.maxed = true; this.escape(); }
+        else this.stage.classList.remove('is-max');
       }
       this.wantWindow = false;
       setTimeout(() => this.resize(), 50);
     });
-    const refull = () => { if (this.maxed && !document.fullscreenElement && this.active) this.stage.requestFullscreen?.().catch(() => {}); };
+    const refull = () => { if (this.maxed && !document.fullscreenElement && this.active) this.enterFullscreen(); };
     this.stage.addEventListener('pointerdown', refull);
     window.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key.toLowerCase() !== 'f') refull(); });
   }
@@ -371,10 +372,16 @@ class Game {
   toggleFullscreen() {
     if (this.maxed) { this.maxed = false; this.stage.classList.remove('is-max'); setTimeout(() => this.resize(), 50); return; }
     if (document.fullscreenElement) { this.wantWindow = true; navigator.keyboard?.unlock?.(); document.exitFullscreen?.(); }
-    else (this.stage.requestFullscreen?.() || Promise.reject())
-      // Keyboard lock keeps Escape for the game (browsers would otherwise always leave fullscreen with it).
+    else this.enterFullscreen(true);
+  }
+  // Fullscreen on the whole page (the game covers it) with the keyboard lock asked for first: that is the combination in which
+  // Chrome and Edge leave Escape to the page. Elsewhere the fallback above keeps the game filling the window.
+  enterFullscreen(loud = false) {
+    const el = document.documentElement;
+    try { navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } catch {}
+    (el.requestFullscreen?.({ navigationUI: 'hide' }) || Promise.reject())
       .then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {}))
-      .catch(() => this.toast('Tu navegador no deja usar la pantalla completa aquí.'));
+      .catch(() => { if (loud) this.toast('Tu navegador no deja usar la pantalla completa aquí.'); });
   }
   // ---------------- God mode (only the owner's account; the server says who) ----------------
   godFlag(id) { return Boolean(this.god && this.godOn?.[id]); }
@@ -518,7 +525,7 @@ class Game {
     const s = this.save, keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, memory: s.memory };
     const wave = M.startWaves(s.best).includes(start) ? start : 0;
     this.save = Object.assign(M.newSave(s.perks), keep);
-    if (wave) { const kit = M.startKit(wave, s.perks); this.save.wave = wave; this.save.scrap += kit.scrap; this.save.shards += kit.shards; setTimeout(() => this.toast(`Empiezas en la oleada ${wave + 1} con ${fmt(kit.scrap)} de chatarra y ${fmt(kit.shards)} esquirlas.`), 1500); } this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
+    if (wave) { this.unlock('renacer'); const kit = M.startKit(wave, s.perks); this.save.wave = wave; this.save.scrap += kit.scrap; this.save.shards += kit.shards; setTimeout(() => this.toast(`Empiezas en la oleada ${wave + 1} con ${fmt(kit.scrap)} de chatarra y ${fmt(kit.shards)} esquirlas.`), 1500); } this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
   }
   enterGame() {
     this.overlay(''); this.phase = 'build'; this.paused = false; this.stage.focus({ preventScroll: true });
@@ -688,7 +695,7 @@ class Game {
   clearRubble(id) {
     const r = this.rubble.get(id); if (!r) return;
     this.station.remove(r.mesh); this.rubble.delete(id); for (const k of r.keys) this.rubbleKeys.delete(k);
-    this.save.rubble = this.save.rubble.filter(x => x !== id); this.burst(r.x, 0.5, r.z, 0x8796a8, 24, 3); this.fieldsDirty = true;
+    this.save.rubble = this.save.rubble.filter(x => x !== id); this.save.stats.rubble++; this.checkAchievements(); this.burst(r.x, 0.5, r.z, 0x8796a8, 24, 3); this.fieldsDirty = true;
     this.toast(`${this.zoneName(id)}: despejado.`);
   }
   // A meteor falls on a corridor: a warning ring, the rock coming down, a big impact and a line of rubble.
@@ -922,7 +929,7 @@ class Game {
     list.sort((a, b) => M.upgradeCost(a.type, a.lvl) - M.upgradeCost(b.type, b.lvl));
     let n = 0, spent = 0;
     for (const s of list) { const c = M.upgradeCost(s.type, s.lvl); if (this.save.scrap < c) break; if (this.upgradeStructure(s, n > 6)) { n++; spent += c; } }
-    if (n) { this.sound.build(); this.toast(`${n} mejora${n > 1 ? 's' : ''} en marcha · ${fmt(spent)} de chatarra.`); this.checkAchievements(); this.updateHud(true); this.persist(); }
+    if (n) { this.save.stats.mass++; this.sound.build(); this.toast(`${n} mejora${n > 1 ? 's' : ''} en marcha · ${fmt(spent)} de chatarra.`); this.checkAchievements(); this.updateHud(true); this.persist(); }
     else this.toast(list.length ? 'Te falta chatarra.' : 'No hay nada que se pueda mejorar ahora (en obras o al máximo).');
     this.openPanel('mando');
   }
@@ -936,7 +943,7 @@ class Game {
       const c = M.invested(x.type, to) - M.invested(x.type, x.lvl); this.save.scrap -= c; spent += c; n++;
       x.lvl = to; const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; V.setLevel(x.mesh, x.lvl); this.startBuild(x, M.UPGRADE_TIME);
     }
-    if (n) { this.sound.build(); this.toast(`${n} torreta${n > 1 ? 's' : ''} subida${n > 1 ? 's' : ''} hacia el nivel ${target} · ${fmt(spent)} de chatarra.`); this.checkAchievements(); this.updateHud(true); this.persist(); }
+    if (n) { this.save.stats.mass++; this.sound.build(); this.toast(`${n} torreta${n > 1 ? 's' : ''} subida${n > 1 ? 's' : ''} hacia el nivel ${target} · ${fmt(spent)} de chatarra.`); this.checkAchievements(); this.updateHud(true); this.persist(); }
     else this.toast(pool.some(x => x.lvl < target) ? 'Te falta chatarra.' : `Todas están ya en el nivel ${target}.`);
     this.openPanel('mando');
   }
@@ -956,7 +963,7 @@ class Game {
       const c = M.robotUpgradeCost(r.type, r.lvl); if (this.save.scrap < c) break;
       this.save.scrap -= c; spent += c; n++; const f = r.hp / r.maxHp; r.lvl++; const st = this.robotStatsOf(r); r.maxHp = st.hp; r.hp = st.hp * f; this.robotRing(r); V.robotLook(r.mesh, r.type, r.lvl, r.spec);
     }
-    if (n) { this.sound.build(); this.toast(`${n} mejora${n > 1 ? 's' : ''} de robot · ${fmt(spent)} de chatarra.`); this.updateHud(true); this.persist(); }
+    if (n) { this.save.stats.mass++; this.checkAchievements(); this.sound.build(); this.toast(`${n} mejora${n > 1 ? 's' : ''} de robot · ${fmt(spent)} de chatarra.`); this.updateHud(true); this.persist(); }
     else this.toast(pool.some(r => r.lvl < target) ? 'Te falta chatarra.' : `Todos están ya en el nivel ${target}.`);
     this.openPanel('mando');
   }
@@ -985,6 +992,7 @@ class Game {
     if (kind === 'hatch') return M.hatchRepairCost(ref.lvl, ref.broken ? 0 : ref.hp / ref.maxHp);
     if (kind === 'hole') return M.HOLE_WELD;
     if (kind === 'rubble') return M.rubbleCost(this.save);
+    if (kind === 'robot' && this.save.wave + 1 >= M.ROBOT_NO_REPAIR_WAVE) return 0;
     if (kind === 'robot') return Math.ceil(M.robotInvested(ref.type, ref.lvl, ref.spec) * 0.25 * (1 - ref.hp / ref.maxHp));
     return 0;
   }
@@ -1139,7 +1147,7 @@ class Game {
     const r = this.selected?.ref; if (!r || this.selected.kind !== 'robot' || r.spec || r.lvl < M.ROBOT_SPEC_LEVEL || !M.ROBOT_SPECS[r.type]?.[spec]) return;
     const c = M.robotSpecCost(r.type); if (this.save.scrap < c) { this.toast('Te falta chatarra.'); return; }
     this.save.scrap -= c; const f = r.hp / r.maxHp; r.spec = spec; const st = this.robotStatsOf(r); r.maxHp = st.hp; r.hp = st.hp * f; V.robotLook?.(r.mesh, r.type, r.lvl, r.spec);
-    this.robotRing(r); this.explosionFx(r.pos.x, r.pos.z, 0.6, 0xf2c14e, 0.8); this.sound.build();
+    this.robotRing(r); this.explosionFx(r.pos.x, r.pos.z, 0.6, 0xf2c14e, 0.8); this.sound.build(); this.unlock('especialista');
     this.toast(`${M.ROBOTS[r.type].name} ${M.ROBOT_SPECS[r.type][spec].name.toLowerCase()} listo.`);
     this.openPanel('select'); this.updateHud(true); this.persist();
   }
@@ -1485,6 +1493,10 @@ class Game {
   waveCleared() {
     if (this.lastKill) { this.slowmo(0.3, 0.9); this.punch(0.25); this.focusOn(this.lastKill.x, this.lastKill.z, 1); this.burst(this.lastKill.x, 1, this.lastKill.z, 0xf2c14e, 40, 4); this.flashScreen('#fff4d0', 0.35); }
     const n = this.save.wave + 1, reward = M.waveReward(n, this.save), s = this.save;
+    if (s.tries?.wave === n && s.tries.count >= M.MAX_TRIES) this.unlock('ultimointento');
+    if (n >= 50 && !this.robots.length) this.unlock('sinrobots');
+    if (n >= 50 && !this.structures.some(x => x.type !== 'wall' && !x.dead)) this.unlock('sintorretas');
+    if (n >= 100) this.unlock('muro');
     delete s.tries; s.wave = n; s.best = Math.max(s.best, n); s.scrap += reward.scrap; s.shards += reward.shards; s.memory += reward.memory; s.favor += M.favorPerWave(n, s);
     const inf = M.infiniteAchievement(n); if (inf) this.unlock(inf.id);
     if (M.corruption(n) >= 5) this.unlock('corrupcion');
@@ -1727,7 +1739,7 @@ class Game {
           <h4>Órdenes</h4><div class="dv-actions">${btn('follow', 'Seguirme', '', ref.mode !== 'follow')}${btn('guard', 'Quieto aquí', '', ref.mode !== 'guard')}</div>
           ${zones.length ? `<div class="dv-zones">${zones.map(z => `<button type="button" class="dv-zone ${ref.mode === 'patrol' && ref.zone === z ? 'on' : ''} ${hot.has(z) ? 'hot' : ''}" data-act="patrol" data-arg="${z}">${esc(this.zoneName(z))}</button>`).join('')}</div>` : ''}
           <div class="dv-actions col">${repairBtn}${btn('dismantle', 'Desmontar', `+${cost(Math.floor(M.robotInvested(ref.type, ref.lvl, ref.spec) * ref.hp / ref.maxHp))}`, true, 'danger')}</div>
-          <p class="dv-meta">${fighter ? `Elige una zona y se queda en ella: ataca primero a lo que entra ahí y, si está tranquila, ayuda en otras. Las zonas en rojo son por donde entra la próxima oleada. ${this.touch ? 'También puedes mantener pulsado el suelo donde quieras que se quede' : 'También vale el clic derecho en el suelo donde quieras que se quede'}.` : ref.type === 'mechanic' ? `Si te sigue, repara lo que hay a tu alrededor; si patrulla una zona o vigila un sitio, solo lo de allí, de lo más cercano a lo más lejano.${ref.lvl < 3 ? ' Desde el nivel 3 levanta también torretas destruidas, compuertas rotas y agujeros.' : ''}` : ''}</p>`;
+          ${s.wave + 1 >= M.ROBOT_NO_REPAIR_WAVE ? '<p class="warn">Desde la oleada 30 los robots no se reparan: lo que pierden, lo pierden, y si caen no vuelven.</p>' : `<p class="dv-meta">Desde la oleada ${M.ROBOT_NO_REPAIR_WAVE} los robots ya no se podrán reparar.</p>`}<p class="dv-meta">${fighter ? `Elige una zona y se queda en ella: ataca primero a lo que entra ahí y, si está tranquila, ayuda en otras. Las zonas en rojo son por donde entra la próxima oleada. ${this.touch ? 'También puedes mantener pulsado el suelo donde quieras que se quede' : 'También vale el clic derecho en el suelo donde quieras que se quede'}.` : ref.type === 'mechanic' ? `Si te sigue, repara lo que hay a tu alrededor; si patrulla una zona o vigila un sitio, solo lo de allí, de lo más cercano a lo más lejano.${ref.lvl < 3 ? ' Desde el nivel 3 levanta también torretas destruidas, compuertas rotas y agujeros.' : ''}` : ''}</p>`;
       } else if (kind === 'machine') {
         const mod = M.MODULES[ref.id], lvl = M.moduleLevel(s, ref.id), c = M.moduleCost(ref.id, lvl);
         el.innerHTML = head(mod.name, `MÓDULO · NIVEL ${lvl}`) + `<p>${esc(mod.text)}</p><p class="dv-meta">${esc(this.moduleLine(ref.id, lvl))}</p>${hpRow(ref.hp, ref.maxHp)}${ref.dead ? '<p class="warn">Averiado: no funciona hasta que lo repares.</p>' : ''}
@@ -1893,6 +1905,9 @@ class Game {
     const s = this.save, turrets = this.structures.filter(x => !x.dead && x.type !== 'wall').length, research = Object.values(s.research).reduce((t, l) => t + l, 0);
     for (const [n, id] of [[1, 'primer'], [100, 'cien'], [1000, 'mil'], [10000, 'diezmil'], [100000, 'cienmil']]) if (s.stats.kills >= n) this.unlock(id);
     if (s.stats.elites >= 100) this.unlock('elites');
+    if (this.structures.filter(x => x.type === 'portal' && !x.dead).length >= 2) this.unlock('portales');
+    if (s.stats.rubble >= 5) this.unlock('escombros'); if (s.stats.hunters >= 50) this.unlock('cazacazadores'); if (s.stats.sappers >= 50) this.unlock('desactivador'); if (s.stats.lancers >= 50) this.unlock('lanceros');
+    if (this.robots.length >= 6) this.unlock('escuadron'); if (Object.values(s.perks || {}).reduce((t, l) => t + l, 0) >= 25) this.unlock('herencia'); if (s.stats.mass >= 1) this.unlock('almando');
     if (turrets >= 15) this.unlock('ingeniero'); if (turrets >= 30) this.unlock('fortaleza');
     if (this.structures.some(x => x.lvl >= 8)) this.unlock('maestro');
     if (this.robots.length >= 6) this.unlock('ejercito'); if (this.robots.length >= 12) this.unlock('legion');
@@ -2330,6 +2345,7 @@ class Game {
     if (!this.enemies.includes(e)) return;
     this.enemies = this.enemies.filter(x => x !== e); this.scene.remove(e.mesh);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = M.killScrap(e.type, n, s, e.elite);
+    if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
     if (scrap && this.floaters.length < 14) this.floatText(`+${fmt(scrap)}`, e.pos.x, 1, e.pos.z, 'scrap');
     const shards = Math.round(((def.shard >= 1 ? def.shard : (Math.random() < (def.shard || 0) ? 1 : 0)) + (e.elite ? 1 : 0)) * M.shardScale(n));
@@ -2526,7 +2542,7 @@ class Game {
     for (const s of this.structures) if (!s.dead && !s.build && s.hp < s.maxHp) out.push({ x: s.x, z: s.z, ref: s, heal: a => { s.hp = Math.min(s.maxHp, s.hp + a); } });
     for (const m of this.machines) if (!m.dead && m.hp < m.maxHp) out.push({ x: m.x, z: m.z, ref: m, heal: a => { m.hp = Math.min(m.maxHp, m.hp + a); } });
     for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp) out.push({ x: h.cx - h.def.nx, z: h.cz - h.def.nz, ref: h, heal: a => { h.hp = Math.min(h.maxHp, h.hp + a); } });
-    for (const r of this.robots) if (r.hp < r.maxHp) out.push({ x: r.pos.x, z: r.pos.z, ref: r, heal: a => { r.hp = Math.min(r.maxHp, r.hp + a); } });
+    if (this.save.wave + 1 < M.ROBOT_NO_REPAIR_WAVE) for (const r of this.robots) if (r.hp < r.maxHp) out.push({ x: r.pos.x, z: r.pos.z, ref: r, heal: a => { r.hp = Math.min(r.maxHp, r.hp + a); } });
     if (this.coreHp < this.coreMax) out.push({ x: 0, z: 2.3, ref: this.reactor, heal: a => { this.coreHp = Math.min(this.coreMax, this.coreHp + a); } });
     // Wrecks: only mechanics from level 3 rebuild them, and they cost the normal repair (half with the welder speciality).
     for (const s of this.structures) if (s.dead) out.push({ x: s.x, z: s.z, ref: s, wreck: { kind: 'structure', ref: s } });
@@ -2622,7 +2638,7 @@ class Game {
           else { if (!r.skip) this.toast('Mecánico: no hay chatarra para levantar eso.'); r.skip = { ref: best.ref, t: 8 }; r.repair = null; }
         }
       } else { best.heal(st.heal * dt); r.repaired = (r.repaired || 0) + st.heal * dt; }
-      if (st.half) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + st.heal * 0.3 * dt);
+      if (st.half && this.save.wave + 1 < M.ROBOT_NO_REPAIR_WAVE) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + st.heal * 0.3 * dt);
       return null;
     }
     return { x: best.x, z: best.z };

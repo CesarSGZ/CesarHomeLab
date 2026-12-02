@@ -136,7 +136,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   daño de torretas/robots): no se gana con una sola cosa. Vida ×2 desde la 30 (`hpScale`), más daño y +25 % de enemigos.
 - **Saltos de amenaza**: cada 25 oleadas (`THREAT_STEP`, `isThreatJump`) la vida enemiga sube de golpe (×1,6 sobre una base
   ×1,2) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana. Se anuncian en la tarjeta y con una cinemática.
-- **Pantalla completa**: si el navegador la cierra con Esc (sin bloqueo de teclado), el juego pasa a `is-max` (llena la ventana)
+- **Legado como motor**: sin legado, un buen jugador se atasca hacia la oleada 100 (`LEGACY_WALL` añade un 0,8 % de vida por oleada).
+  Los recuerdos crecen exponencialmente con la oleada (`memoryFor`) y las ventajas se multiplican (Veterano ×1,08 de daño, Casco
+  ×1,06 de vida de todo, Chatarrero ×1,04). El test «balance» simula varias partidas gastando el legado: cada una llega más lejos.
+- **Robots**: ya no crecen solos con la oleada (solo con niveles e investigación). Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se reparan.
+- **Pantalla completa**: se pide sobre toda la página (`enterFullscreen`) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
 - **Meteoritos y portales**: desde la 30, cada 5 oleadas cae un meteorito en un pasillo (`CORRIDORS`, `meteorsFor`): escombros
   (`save.rubble`) que bloquean al jugador, robots y marines pero no a los Vítreos, hasta despejarlos (`rubbleCost`). Los portales
