@@ -1744,7 +1744,7 @@ class Game {
           <h4>Órdenes</h4><div class="dv-actions">${btn('follow', 'Seguirme', '', ref.mode !== 'follow')}${btn('guard', 'Quieto aquí', '', ref.mode !== 'guard')}</div>
           ${zones.length ? `<div class="dv-zones">${zones.map(z => `<button type="button" class="dv-zone ${ref.mode === 'patrol' && ref.zone === z ? 'on' : ''} ${hot.has(z) ? 'hot' : ''}" data-act="patrol" data-arg="${z}">${esc(this.zoneName(z))}</button>`).join('')}</div>` : ''}
           <div class="dv-actions col">${repairBtn}${btn('dismantle', 'Desmontar', `+${cost(Math.floor(M.robotInvested(ref.type, ref.lvl, ref.spec) * ref.hp / ref.maxHp))}`, true, 'danger')}</div>
-          ${s.wave + 1 >= M.ROBOT_NO_REPAIR_WAVE ? '<p class="warn">Desde la oleada 30 los robots no se reparan: lo que pierden, lo pierden, y si caen no vuelven.</p>' : `<p class="dv-meta">Desde la oleada ${M.ROBOT_NO_REPAIR_WAVE} los robots ya no se podrán reparar.</p>`}<p class="dv-meta">${fighter ? `Elige una zona y se queda en ella: ataca primero a lo que entra ahí y, si está tranquila, ayuda en otras. Las zonas en rojo son por donde entra la próxima oleada. ${this.touch ? 'También puedes mantener pulsado el suelo donde quieras que se quede' : 'También vale el clic derecho en el suelo donde quieras que se quede'}.` : ref.type === 'mechanic' ? `Si te sigue, repara lo que hay a tu alrededor; si patrulla una zona o vigila un sitio, solo lo de allí, de lo más cercano a lo más lejano.${ref.lvl < 3 ? ' Desde el nivel 3 levanta también torretas destruidas, compuertas rotas y agujeros.' : ''}` : ''}</p>`;
+          ${s.wave + 1 >= M.ROBOT_NO_REPAIR_WAVE ? '<p class="warn">Desde la oleada 30 solo los mecánicos reparan robots (también entre ellos); tú ya no puedes pagar su reparación. Si caen, no vuelven.</p>' : `<p class="dv-meta">Desde la oleada ${M.ROBOT_NO_REPAIR_WAVE} solo los mecánicos podrán reparar robots.</p>`}<p class="dv-meta">${fighter ? `Elige una zona y se queda en ella: ataca primero a lo que entra ahí y, si está tranquila, ayuda en otras. Las zonas en rojo son por donde entra la próxima oleada. ${this.touch ? 'También puedes mantener pulsado el suelo donde quieras que se quede' : 'También vale el clic derecho en el suelo donde quieras que se quede'}.` : ref.type === 'mechanic' ? `Si te sigue, repara lo que hay a tu alrededor; si patrulla una zona o vigila un sitio, solo lo de allí, de lo más cercano a lo más lejano.${ref.lvl < 3 ? ' Desde el nivel 3 levanta también torretas destruidas, compuertas rotas y agujeros.' : ''}` : ''}</p>`;
       } else if (kind === 'machine') {
         const mod = M.MODULES[ref.id], lvl = M.moduleLevel(s, ref.id), c = M.moduleCost(ref.id, lvl);
         el.innerHTML = head(mod.name, `MÓDULO · NIVEL ${lvl}`) + `<p>${esc(mod.text)}</p><p class="dv-meta">${esc(this.moduleLine(ref.id, lvl))}</p>${hpRow(ref.hp, ref.maxHp)}${ref.dead ? '<p class="warn">Averiado: no funciona hasta que lo repares.</p>' : ''}
@@ -2571,7 +2571,7 @@ class Game {
     for (const s of this.structures) if (!s.dead && !s.build && s.hp < s.maxHp) out.push({ x: s.x, z: s.z, ref: s, heal: a => { s.hp = Math.min(s.maxHp, s.hp + a); } });
     for (const m of this.machines) if (!m.dead && m.hp < m.maxHp) out.push({ x: m.x, z: m.z, ref: m, heal: a => { m.hp = Math.min(m.maxHp, m.hp + a); } });
     for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp) out.push({ x: h.cx - h.def.nx, z: h.cz - h.def.nz, ref: h, heal: a => { h.hp = Math.min(h.maxHp, h.hp + a); } });
-    if (this.save.wave + 1 < M.ROBOT_NO_REPAIR_WAVE) for (const r of this.robots) if (r.hp < r.maxHp) out.push({ x: r.pos.x, z: r.pos.z, ref: r, heal: a => { r.hp = Math.min(r.maxHp, r.hp + a); } });
+    for (const r of this.robots) if (r.hp < r.maxHp) out.push({ x: r.pos.x, z: r.pos.z, ref: r, heal: a => { r.hp = Math.min(r.maxHp, r.hp + a); } });
     if (this.coreHp < this.coreMax) out.push({ x: 0, z: 2.3, ref: this.reactor, heal: a => { this.coreHp = Math.min(this.coreMax, this.coreHp + a); } });
     // Wrecks: only mechanics from level 3 rebuild them, and they cost the normal repair (half with the welder speciality).
     for (const s of this.structures) if (s.dead) out.push({ x: s.x, z: s.z, ref: s, wreck: { kind: 'structure', ref: s } });
@@ -2667,7 +2667,7 @@ class Game {
           else { if (!r.skip) this.toast('Mecánico: no hay chatarra para levantar eso.'); r.skip = { ref: best.ref, t: 8 }; r.repair = null; }
         }
       } else { best.heal(st.heal * dt); r.repaired = (r.repaired || 0) + st.heal * dt; }
-      if (st.half && this.save.wave + 1 < M.ROBOT_NO_REPAIR_WAVE) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + st.heal * 0.3 * dt);
+      if (st.half) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + st.heal * 0.3 * dt);
       return null;
     }
     return { x: best.x, z: best.z };
