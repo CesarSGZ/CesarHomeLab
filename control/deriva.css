@@ -338,3 +338,5 @@
 /* Price icons always stay text-sized, wherever they are */
 .dv-stage .cost svg.ico{width:1.05em;height:1.05em;flex:0 0 auto;background:none;border:0}
 .dv-rcard .act .cost{font-size:13px}
+.foe-parasite i{background:#b0ff40}.foe-disruptor i{background:#7a40ff}.foe-devourer i{background:#ff2060}.foe-mirror i{background:#e8f1ff}.foe-shredder i{background:#ff7a2a}.foe-tyrant i{background:#d0a040}.foe-architect i{background:#9fe8ff}.foe-void i{background:#7a40ff}
+.foe-swarmer i{background:#ff9aff}.foe-brute i{background:#ff5a5a}.foe-spitter i{background:#d0ff40}.foe-shade i{background:#ff3b3b}.foe-bomber i{background:#ffe066}.foe-warden i{background:#6dff9c}.foe-colossling i{background:#b07aff}.foe-phantom i{background:#9fe8ff}
