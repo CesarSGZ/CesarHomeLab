@@ -78,6 +78,7 @@ class Game {
     this.allies = []; this.ships = []; this.pods = []; this.rifts = []; this.mission = null; this.missionOffer = null; this.barrier = 0; this.slowT = 0; this.slowScale = 1; this.timers = []; this.camFocus = null; this.kick = 0; this.vig = 0; this.vigColor = '255,40,40'; this.lastKill = null;
     this.eclipse = false; this.stormT = 20; this.storm = null;
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
+    this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
     this.buildDom(); this.setupThree(); this.bindInput();
     this.last = performance.now(); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
     this.load();
@@ -107,14 +108,14 @@ class Game {
         <div class="dv-down" data-down hidden></div>
         <div class="dv-stick" data-stick><i></i></div>
         <div class="dv-zoom"><button type="button" data-act="zoomin">+</button><button type="button" data-act="zoomout">−</button></div>
-        <div class="dv-fx"><div class="dv-vignette" data-vig></div><div class="dv-letterbox" data-bars><i></i><i></i></div><div class="dv-flash" data-flash></div><div class="dv-cine" data-cine></div><div class="dv-achpop" data-achpop></div></div>
+        <div class="dv-fx"><div class="dv-vignette" data-vig></div><div class="dv-letterbox" data-bars><i></i><i></i></div><div class="dv-flash" data-flash></div><div class="dv-cine" data-cine></div><div class="dv-pings" data-pings></div><div class="dv-achpop" data-achpop></div></div>
         <div class="dv-overlay" data-overlay></div>
       </div></div>`;
     const q = s => this.root.querySelector(s);
     this.stage = q('.dv-stage'); this.canvas = q('.dv-canvas'); this.worldLayer = q('.dv-world');
     this.el = { wave: q('[data-wave]'), best: q('[data-best]'), status: q('[data-status]'), scrap: q('[data-scrap]'), shards: q('[data-shards]'), power: q('[data-power]'),
       hp: q('[data-hp]'), core: q('[data-core]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
-      sub: q('[data-sub]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
+      sub: q('[data-sub]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
     this.stage.addEventListener('click', e => this.onClick(e));
     window.addEventListener('pagehide', () => this.persist(true));
     this.stage.addEventListener('pointerdown', () => { this.pointerDown = true; });
@@ -377,6 +378,7 @@ class Game {
       labcat: () => { this.labCat = arg; this.openPanel('lab'); },
       blvl: () => this.setBuildLevel(arg === 'best' ? 'best' : Number(arg)),
       ability: () => this.useAbility(arg), perk: () => this.buyPerk(arg), dash: () => this.dash(), call: () => this.call(arg), mission: () => this.acceptMission(),
+      cam: () => { this.camMode = arg; try { localStorage.setItem('deriva:cam', arg); } catch {} this.togglePause(true); },
       pixel: () => { this.px = Number(arg); try { localStorage.setItem('deriva:px3', String(this.px)); } catch {} this.resize(); this.togglePause(true); },
     };
     actions[act]?.();
@@ -604,6 +606,7 @@ class Game {
       this.overlay(`<div class="dv-card"><h2>Pausa</h2><div class="dv-actions"><button type="button" class="dv-btn primary" data-act="resume">Seguir</button>
         <button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button><button type="button" class="dv-btn" data-act="title">Menú principal</button></div>
         <div class="dv-settings"><label>Música ${vol('music', this.sound.music)}</label><label>Efectos ${vol('sfx', this.sound.sfx)}</label>
+        <label>Cámara automática ${[['siempre', 'Siempre'], ['importante', 'Solo lo importante'], ['nunca', 'Nunca']].map(([id, t]) => `<button type="button" class="dv-chip wide ${this.camMode === id ? 'on' : ''}" data-act="cam" data-arg="${id}">${t}</button>`).join('')}</label>
         <label>Imagen ${[[1, 'Nítida'], [2, 'Retro'], [3, 'Muy retro']].map(([n, t]) => `<button type="button" class="dv-chip wide ${this.px === n ? 'on' : ''}" data-act="pixel" data-arg="${n}">${t}</button>`).join('')}</label></div>
         ${this.touch ? '' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}
         <p class="dv-meta">${this.phase === 'wave' ? 'Si sales a mitad de oleada, la repetirás desde el principio.' : 'La partida se guarda sola en tu cuenta.'}</p></div>`);
@@ -1646,7 +1649,7 @@ class Game {
     if (!this.mission) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
-    this.zoneHurt = {};
+    this.zoneHurt = {}; this.zoneKills = {};
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
     if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
     this.waveStats = { coreHit: false, hatchLost: false, n, minCore: 1 };
@@ -1712,7 +1715,7 @@ class Game {
   }
   pickHole() { const holes = [...this.holes.values()]; return holes.length && Math.random() < 0.35 ? holes[Math.floor(Math.random() * holes.length)] : null; }
   waveCleared() {
-    if (this.lastKill) { this.slowmo(0.3, 0.9); this.punch(0.25); this.focusOn(this.lastKill.x, this.lastKill.z, 1); this.burst(this.lastKill.x, 1, this.lastKill.z, 0xf2c14e, 40, 4); this.flashScreen('#fff4d0', 0.35); }
+    if (this.lastKill) { this.slowmo(0.3, 0.9); this.punch(0.25); this.autoFocus(this.lastKill.x, this.lastKill.z, 1, true); this.burst(this.lastKill.x, 1, this.lastKill.z, 0xf2c14e, 40, 4); this.flashScreen('#fff4d0', 0.35); }
     const n = this.save.wave + 1, reward = M.waveReward(n, this.save), s = this.save;
     if (s.tries?.wave === n && s.tries.count >= M.MAX_TRIES) this.unlock('ultimointento');
     if (n >= 50 && !this.robots.length) this.unlock('sinrobots');
@@ -1739,7 +1742,7 @@ class Game {
     for (const b of this.bullets) this.scene.remove(b.mesh); this.bullets = [];
     for (const f of this.flares) { this.scene.remove(f.pool); this.scene.remove(f.obj); } this.flares = [];
     for (const k of Object.keys(this.cool)) this.cool[k] = 0;
-    this.phase = 'build'; this.sound.setTension(0); this.lastZoneHurt = this.zoneHurt || {}; this.persist(true);
+    this.phase = 'build'; this.sound.setTension(0); this.lastZoneHurt = this.zoneHurt || {}; this.lastZoneKills = this.zoneKills || {}; this.persist(true);
     this.banner(`OLEADA ${n} SUPERADA`, `+${fmt(reward.scrap)} chatarra · +${reward.shards} esquirlas · +${reward.memory} recuerdos`);
     const unlocked = Object.entries(M.MODULES).find(([, m]) => m.unlock === n);
     if (!this.mission && this.stationSignature() !== this.stationSig) { this.buildStation(); this.evictFromFrost(); }
@@ -1876,6 +1879,58 @@ class Game {
     const parts = rows.map(([label, get]) => { const x = get(a), y = get(b); return x && y > x * 1.0005 ? `${label.toLowerCase()} +${Math.round((y / x - 1) * 100)} %` : ''; }).filter(Boolean);
     if (parts.length) this.toast(`${name} nivel ${lvl}: ${parts.slice(0, 4).join(', ')}.`);
   }
+  // Mando → Análisis: a tactical map plus what each thing gives back for what it cost, where the fire is and where the damage
+  // lands, and concrete suggestions with a button each. Value = share of the damage ÷ share of the scrap invested (1 = fair).
+  analysisHtml(units, btn) {
+    const s = this.save, view = this.mandoView || 'wave', hurt = (this.phase === 'wave' ? this.zoneHurt : this.lastZoneHurt) || {}, kills = (this.phase === 'wave' ? this.zoneKills : this.lastZoneKills) || {};
+    const inv = u => (u.kind === 'robot' ? M.robotInvested(u.ref.type, u.ref.lvl, u.ref.spec) : M.invested(u.ref.type, u.ref.lvl));
+    const attackers = units.filter(u => u.kind === 'robot' ? u.ref.type !== 'mechanic' : M.STRUCTURES[u.ref.type]?.dmg);
+    const dTot = attackers.reduce((t, u) => t + u.d, 0), iTot = attackers.reduce((t, u) => t + inv(u), 0) || 1;
+    const value = u => (dTot > 0 ? (u.d / dTot) / (inv(u) / iTot) : 0);
+    const tone = v => (v >= 1.3 ? '#6dff9c' : v >= 0.8 ? '#f2c14e' : v > 0 ? '#ff5a5a' : '#5a6478');
+    const idx = new Map(units.map((u, i) => [u, i]));
+    // --- map
+    const areas = M.builtAreas(s).map(id => [id, M.AREAS[id]]).filter(([, a]) => a);
+    const X0 = Math.min(...areas.map(([, a]) => a.x0)) - 1, X1 = Math.max(...areas.map(([, a]) => a.x1)) + 1, Z0 = Math.min(...areas.map(([, a]) => a.z0)) - 1, Z1 = Math.max(...areas.map(([, a]) => a.z1)) + 1;
+    const hMax = Math.max(0.001, ...Object.values(hurt)), dMax = Math.max(1, ...units.map(u => u.d));
+    const fireBy = {}; for (const u of attackers) fireBy[u.zone] = (fireBy[u.zone] || 0) + u.d;
+    const rects = areas.map(([id, a]) => { const h = (hurt[id] || 0) / hMax; return `<g><rect x="${a.x0 - 0.5}" y="${a.z0 - 0.5}" width="${a.x1 - a.x0 + 1}" height="${a.z1 - a.z0 + 1}" fill="${h > 0.05 ? `rgba(255,70,60,${(0.12 + 0.55 * h).toFixed(2)})` : 'rgba(80,110,150,.14)'}" stroke="rgba(150,180,220,.35)" stroke-width=".12"/>${a.x1 - a.x0 >= 6 ? `<text x="${(a.x0 + a.x1) / 2}" y="${a.z0 + 0.9}" text-anchor="middle" class="lbl">${esc(a.name)}${kills[id] ? ` · ${kills[id]} bajas` : ''}</text>` : ''}<title>${esc(a.name)} · recibe ${Math.round(((hurt[id] || 0) / (Object.values(hurt).reduce((t, v) => t + v, 0) || 1)) * 100)} % del daño · ${kills[id] || 0} bajas</title></g>`; }).join('');
+    const hatches = [...this.hatches.values()].map(h => `<rect x="${h.cx - 0.7}" y="${h.cz - 0.7}" width="1.4" height="1.4" rx=".2" fill="${h.broken ? '#ff3b3b' : h.lvl >= 10 ? '#6dff9c' : h.lvl >= 4 ? '#f2c14e' : '#8a94a8'}" stroke="#000" stroke-width=".1"><title>${esc(h.def.name)} · nivel ${h.lvl}${h.broken ? ' · ROTA' : ''}</title></rect>`).join('');
+    const dots = units.map(u => { const p = u.kind === 'robot' ? u.ref.pos : u.ref, v = value(u), r = 0.45 + 0.85 * Math.sqrt(u.d / dMax), dead = u.state === 'dead';
+      const shape = u.kind === 'robot' ? `<rect x="${p.x - r}" y="${p.z - r}" width="${2 * r}" height="${2 * r}" rx=".1"` : `<circle cx="${p.x}" cy="${p.z}" r="${r}"`;
+      return `<g class="pt" data-act="mfocus" data-arg="${idx.get(u)}">${shape} fill="${dead ? '#1a1e28' : tone(v)}" stroke="${dead ? '#ff3b3b' : '#000'}" stroke-width=".12" opacity="${u.d || dead ? 1 : 0.55}"/><title>${esc(u.name)} · niv. ${u.lvl} · ${fmt(u.d)} de daño · rinde ${v.toFixed(1)}× lo que cuesta${dead ? ' · DESTRUIDA' : ''}</title></g>`; }).join('');
+    const map = `<svg class="dv-tmap" viewBox="${X0} ${Z0} ${X1 - X0} ${Z1 - Z0}" preserveAspectRatio="xMidYMid meet">${rects}${hatches}<circle cx="0" cy="0" r="1.6" fill="none" stroke="#3ff0d0" stroke-width=".2"/>${dots}</svg>
+      <div class="dv-legend"><span><i style="background:#6dff9c"></i>rinde más de lo que cuesta</span><span><i style="background:#f2c14e"></i>lo justo</span><span><i style="background:#ff5a5a"></i>rinde poco</span><span><i style="background:#5a6478"></i>no ha disparado</span><span><i style="background:rgba(255,70,60,.6)"></i>zona castigada</span><span>■ robot · ● torreta · tamaño = daño</span></div>`;
+    // --- value by type
+    const groups = {}; for (const u of attackers) { const k = u.kind === 'robot' ? `robot:${u.ref.type}` : u.ref.type, g = groups[k] ||= { name: u.kind === 'robot' ? `Robot ${M.ROBOTS[u.ref.type].name.toLowerCase()}` : u.name, d: 0, i: 0, n: 0, color: u.color }; g.d += u.d; g.i += inv(u); g.n++; }
+    const gl = Object.values(groups).sort((a, b) => b.d - a.d), maxShare = Math.max(0.01, ...gl.map(g => Math.max(g.d / (dTot || 1), g.i / iTot)));
+    const typeRows = gl.map(g => { const v = dTot ? (g.d / dTot) / (g.i / iTot) : 0; return `<div class="dv-vrow"><b>${esc(g.name)} ×${g.n}</b>
+      <div class="bars"><i class="dmg" style="width:${((g.d / (dTot || 1)) / maxShare) * 100}%;background:${g.color}"></i><i class="cost" style="width:${((g.i / iTot) / maxShare) * 100}%"></i></div>
+      <span style="color:${tone(v)}">${dTot ? `${v.toFixed(1)}×` : '—'}</span></div>`; }).join('');
+    // --- fire vs damage taken per zone
+    const hTot = Object.values(hurt).reduce((t, v) => t + v, 0), zones = [...new Set([...Object.keys(hurt), ...Object.keys(fireBy)])].filter(z => z && M.AREAS[z]);
+    const zoneRows = zones.map(z => ({ z, h: hTot ? (hurt[z] || 0) / hTot : 0, f: dTot ? (fireBy[z] || 0) / dTot : 0 })).sort((a, b) => b.h - a.h).slice(0, 7).map(r => `<div class="dv-vrow"><b>${esc(this.zoneName(r.z))}</b>
+      <div class="bars"><i class="dmg" style="width:${r.f * 100}%;background:#55f0ff"></i><i class="cost hurt" style="width:${r.h * 100}%"></i></div><span>${r.h > r.f * 2 && r.h > 0.15 ? '<em class="bad">falta fuego</em>' : ''}</span></div>`).join('');
+    // --- decisions
+    const tips = [];
+    const weak = attackers.filter(u => u.state !== 'dead' && u.d > 0 && dTot > 0 && inv(u) > iTot / Math.max(8, attackers.length * 2)).sort((a, b) => value(a) - value(b)).slice(0, 2).filter(u => value(u) < 0.6);
+    const hot = zones.map(z => ({ z, h: hTot ? (hurt[z] || 0) / hTot : 0, f: dTot ? (fireBy[z] || 0) / dTot : 0 })).filter(r => r.h > 0.15 && r.h > r.f * 2).sort((a, b) => b.h - a.h)[0];
+    for (const u of weak) tips.push(['bad', `${esc(u.name)} (niv. ${u.lvl}, ${esc(this.zoneName(u.zone) || '—')}) rinde ${value(u).toFixed(1)}× lo que costó.${hot && hot.z !== u.zone ? ` Múdala a ${esc(this.zoneName(hot.z))}, donde falta fuego,` : hot ? ' Está donde hace falta: súbela de nivel o cámbiala por otro tipo,' : ' Prueba otro sitio'} o véndela (recuperas lo invertido).`, btn('mfocus', 'Ver', '', true, '', String(idx.get(u)))]);
+    if (hot) tips.push(['bad', `Falta defensa en ${esc(this.zoneName(hot.z))}: recibe el ${Math.round(hot.h * 100)} % del daño y tiene el ${Math.round(hot.f * 100)} % de tu fuego.`, btn('mzone', 'Ir', '', true, '', hot.z)]);
+    const bestG = gl.filter(g => g.i / iTot > 0.03).map(g => [g, (g.d / (dTot || 1)) / (g.i / iTot)]).sort((a, b) => b[1] - a[1])[0];
+    if (bestG && bestG[1] > 1.4 && dTot) tips.push(['ok', `Lo que mejor rinde por chatarra: ${esc(bestG[0].name)} (${bestG[1].toFixed(1)}×). Más de eso… sin pasarte, que los Vítreos aprenden lo que más usas.`, '']);
+    const learned = Object.keys(s.learn || {}).map(t => [t, M.learnResist(s, t)]).filter(([, r]) => r < 0.85).sort((a, b) => a[1] - b[1]);
+    if (learned.length) tips.push(['bad', `Los Vítreos ya resisten ${learned.slice(0, 3).map(([t, r]) => `${esc((M.STRUCTURES[t] || M.ROBOTS[t]).name)} (−${Math.round((1 - r) * 100)} %)`).join(', ')}: reparte el daño entre más tipos.`, '']);
+    const brokenH = [...this.hatches.values()].filter(h => h.broken).length, lowH = [...this.hatches.values()].filter(h => h.lvl < Math.max(3, Math.floor((s.wave + 1) / 10))).length;
+    if (brokenH || lowH) tips.push(['warn', `${brokenH ? `${brokenH} compuerta${brokenH > 1 ? 's' : ''} rota${brokenH > 1 ? 's' : ''}. ` : ''}${lowH ? `${lowH} compuerta${lowH > 1 ? 's' : ''} con poco nivel: retienen a los Vítreos delante de tus torretas.` : ''}`, btn('mtab', 'Muros', '', true, '', 'muros')]);
+    const dead = this.structures.filter(x => x.dead).length; if (dead) tips.push(['warn', `${dead} estructura${dead > 1 ? 's' : ''} destruida${dead > 1 ? 's' : ''}.`, btn('repairall', 'Reparar todo', '', true)]);
+    const idle = attackers.filter(u => !u.d && u.state !== 'dead' && view === 'wave').length; if (idle && dTot) tips.push(['warn', `${idle} no dispararon en la última oleada: quizá estén donde no pasa nadie.`, '']);
+    if (!tips.length) tips.push(['ok', 'Todo en orden: tu defensa rinde parejo y no hay zonas desatendidas.', '']);
+    return `<div class="dv-analysis"><div class="map"><h4>Mapa táctico ${view === 'wave' ? '(última oleada)' : '(desde siempre)'}</h4>${map}</div>
+      <div class="side"><h4>Qué hacer</h4>${tips.map(([t, txt, b]) => `<div class="dv-advice ${t}"><p>${txt}</p>${b}</div>`).join('')}</div></div>
+      <h4>Rendimiento frente a coste</h4><p class="dv-meta">Barra de color: su parte del daño. Barra gris: su parte de la chatarra invertida. A la derecha, cuántas veces rinde lo que cuesta.</p>${typeRows || '<p class="dv-meta">Juega una oleada para ver datos.</p>'}
+      <h4>Fuego frente a castigo por zona</h4><p class="dv-meta">Azul: tu daño hecho desde la zona. Rojo: daño que reciben tus cosas allí.</p>${zoneRows || '<p class="dv-meta">Sin datos todavía.</p>'}`;
+  }
   zonesHtml() {
     const hurt = this.phase === 'wave' ? this.zoneHurt || {} : this.lastZoneHurt || {}, list = Object.entries(hurt).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]);
     const broken = new Map(); for (const h of this.hatches.values()) if (h.broken) broken.set(h.def.area, (broken.get(h.def.area) || 0) + 1);
@@ -1911,7 +1966,7 @@ class Game {
     const idx = new Map(units.map((u, i) => [u, i]));
     const best = units.filter(u => u.d > 0).sort((a, b) => b.d - a.d).slice(0, 6);
     const worst = units.filter(u => u.kind === 'structure').sort((a, b) => (a.state === 'dead' ? -1 : 0) - (b.state === 'dead' ? -1 : 0) || a.d - b.d || a.lvl - b.lvl).slice(0, 5);
-    const tab = this.mandoTab || 'resumen', turretGroups = gl.filter(g => !g.robot), robotGroups = gl.filter(g => g.robot);
+    const tab = this.mandoTab || 'analisis', turretGroups = gl.filter(g => !g.robot), robotGroups = gl.filter(g => g.robot);
     const groupCard = g => `<div class="dv-group"><span class="dot" style="background:${g.color}"></span><div class="who"><b>${esc(g.name)} ×${g.n}</b><small>niveles ${g.min === g.max ? g.min : `${g.min}–${g.max}`} · ${pct(g.d)} % del daño</small></div>
         ${g.robot ? `<div class="acts">${g.min < g.max ? btn('mrtop', `Igualar a ${g.max}`, cost(this.robotTopCost(g.id.slice(6))), s.scrap >= Math.min(...this.robots.filter(r => r.type === g.id.slice(6) && r.lvl < g.max).map(r => M.robotUpgradeCost(r.type, r.lvl))), '', g.id.slice(6)) : ''}</div>` : `<div class="acts">${g.min < g.max ? btn('mtop', `Igualar a ${g.max}`, cost(this.topCost(g.id)), true, '', g.id) : ''}${btn('mlow', 'La más baja +1', g.up ? cost(this.lowCost(g.id)) : '', g.up > 0 && s.scrap >= this.lowCost(g.id), '', g.id)}${btn('mall', 'Todas +1', g.up ? cost(g.upCost) : '', g.up > 0 && s.scrap >= Math.min(...this.structures.filter(x => x.type === g.id && this.canUpgrade(x)).map(x => M.upgradeCost(x.type, x.lvl))), 'primary', g.id)}</div>`}</div>`;
     const turretTop = Math.min(max, Math.max(0, ...this.structures.filter(x => x.type !== 'wall').map(x => x.lvl)));
@@ -1935,7 +1990,7 @@ class Game {
     const robotRows = this.robots.map((r, i) => { const rmax = this.robotMax(), c = M.robotUpgradeCost(r.type, r.lvl);
         return `<div class="dv-unit ${r.hp < r.maxHp * 0.5 ? 'hurt' : ''}"><span class="dot" style="background:${TYPE_COLOR.robot}"></span><div class="who"><b>${esc(this.robotLabel(r))}</b><small>${esc(M.ROBOTS[r.type].name)} niv. ${r.lvl}/${rmax}${r.spec ? ` · ${esc(M.ROBOT_SPECS[r.type][r.spec].name)}` : r.lvl >= M.ROBOT_SPEC_LEVEL && M.ROBOT_SPECS[r.type] ? ' · <em>puede especializarse</em>' : ''} · ${r.mode === 'follow' ? 'te sigue' : r.mode === 'patrol' ? esc(this.zoneName(r.zone)) : 'quieto'}</small><div class="hp"><i style="width:${Math.round((r.hp / r.maxHp) * 100)}%"></i></div></div>
           <span class="val">${fmt(r.type === 'mechanic' ? r.repaired || 0 : r.dmg || 0)}<small>${r.type === 'mechanic' ? 'reparado' : 'de daño'}</small></span>${btn('mrup', '+1', r.lvl < rmax ? cost(c) : '', r.lvl < rmax && s.scrap >= c, '', String(i))}<button type="button" class="dv-btn small" data-act="pickrobot" data-arg="${i}">Abrir</button></div>`; }).join('');
-    const tabs = `<div class="dv-mtabs">${[['resumen', 'Resumen'], ['torretas', 'Torretas'], ['robots', 'Robots'], ['muros', 'Muros'], ['zonas', 'Zonas']].map(([id, label]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="mtab" data-arg="${id}">${label}</button>`).join('')}</div>
+    const tabs = `<div class="dv-mtabs">${[['analisis', 'Análisis'], ['resumen', 'Resumen'], ['torretas', 'Torretas'], ['robots', 'Robots'], ['muros', 'Muros'], ['zonas', 'Zonas']].map(([id, label]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="mtab" data-arg="${id}">${label}</button>`).join('')}</div>
       <div class="dv-tabs">${[['wave', 'Última oleada'], ['all', 'Desde siempre']].map(([id, label]) => `<button type="button" class="dv-zone ${view === id ? 'on' : ''}" data-act="mview" data-arg="${id}">${label}</button>`).join('')}</div>`;
     if (tab === 'torretas') return `${tabs}${bigActions}<div class="dv-groups">${turretGroups.map(groupCard).join('') || '<p class="dv-meta">Sin torretas.</p>'}</div>
       <h4>Lo que menos rinde</h4><p class="dv-meta">Destruidas primero, luego lo que menos daño hace. Quizá esté mal colocado o necesite subir.</p>${worst.map(u => row(u, idx.get(u))).join('')}
@@ -1944,6 +1999,7 @@ class Game {
       <div class="dv-actions">${btn('panel', 'Comprar robots en el taller', '', true, '', 'taller')}</div>`;
     if (tab === 'zonas') return `${tabs}${this.zonesHtml()}`;
     if (tab === 'muros') return `${tabs}${this.wallsHtml(btn)}`;
+    if (tab === 'analisis') return `${tabs}${this.analysisHtml(units, btn)}`;
     return `${tabs}${kpis}<h4>Quién hace el daño</h4>${share}${legend}${bigActions}
       ${best.length ? `<h4>Lo que más rinde</h4>${best.slice(0, 4).map(u => row(u, idx.get(u))).join('')}` : ''}`;
   }
@@ -2233,6 +2289,7 @@ class Game {
     if (this.slowT > 0) this.slowT -= real; const scale = this.slowT > 0 ? this.slowScale : 1, dt = real * scale;
     for (const t of this.timers) { t.t -= real; if (t.t <= 0) { t.done = true; t.fn(); } }
     this.timers = this.timers.filter(t => !t.done);
+    this.updatePings(real);
     this.animT += dt;
     if (this.playing()) { const k = this.phase === 'wave' ? this.speed : 1; for (let i = 0; i < k; i++) this.update(dt); }
     this.visuals(dt, real);
@@ -2273,6 +2330,7 @@ class Game {
     const k = this.keys;
     const d = new THREE.Vector3((k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0) + this.stick.x, 0, (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0) + this.stick.z);
     if (d.lengthSq() > 1) d.normalize();
+    if (d.lengthSq() > 0.01) this.lastMoveInput = performance.now();
     if (this.player.confused > 0) d.multiplyScalar(-1); // excommunicated: controls reversed
     return d;
   }
@@ -2669,7 +2727,7 @@ class Game {
     const eff = M.frigateEffects(raid.frigate, this.save.wave + 1), e = this.spawn({ type: 'frigate' }, new THREE.Vector3(t.x, 0, t.z));
     e.state = 'inside'; e.hp = e.maxHp = eff.hp; e.raid = raid; e.eff = eff; e.deployT = 8;
     const run = { raid, start: this.lossCount(), shotDown: false, deployed: false }; (this.raidRuns ||= []).push(run); e.run = run;
-    this.explosionFx(t.x, t.z, 1.2, 0xff4a4a, 2.5); this.ringFx(t.x, 0.2, t.z, 0xff4a4a, 3, 1.2); this.sound.alarm(); this.focusOn(t.x, t.z, 1.2);
+    this.explosionFx(t.x, t.z, 1.2, 0xff4a4a, 2.5); this.ringFx(t.x, 0.2, t.z, 0xff4a4a, 3, 1.2); this.sound.alarm(); this.autoFocus(t.x, t.z, 1.2, true);
     this.cinematic({ title: 'FRAGATA ENEMIGA', sub: `Enviada por ${raid.from}. Derríbala antes de que suelte la carga (8 s).`, kind: 'boss', secs: 2.6 });
     this.note(`Llega la fragata de ${raid.from}`, 'warn');
   }
@@ -2726,7 +2784,7 @@ class Game {
     if (Math.random() < 0.3) this.burst(h.cx + h.def.nx * 0.4, 0.6, h.cz + h.def.nz * 0.4, 0xffe27a, 3, 2);
     if (h.hp <= 0 && !h.broken) {
       h.broken = true; h.hp = 0; if (this.waveStats) this.waveStats.hatchLost = true; if (this.bb) { this.bb.hatches.push(h.def.name); this.note(`Cae la compuerta: ${h.def.name}`, 'bad'); } this.shake = 0.5; this.sound.boom();
-      this.explosionFx(h.cx, h.cz, 2.2, 0xffb060, 0.7); this.debris(h.cx - h.def.nx * 0.3, 0.8, h.cz - h.def.nz * 0.3, 0x6a7484, 28, 7); this.vignette('255,120,40', 0.45); this.focusOn(h.cx, h.cz, 0.8);
+      this.explosionFx(h.cx, h.cz, 2.2, 0xffb060, 0.7); this.debris(h.cx - h.def.nx * 0.3, 0.8, h.cz - h.def.nz * 0.3, 0x6a7484, 28, 7); this.vignette('255,120,40', 0.45); this.autoFocus(h.cx, h.cz, 0.8); this.ping(h.cx, h.cz, h.def.name);
       this.whisper(`VERA: Ha caído la compuerta: ${h.def.name}.`);
     }
   }
@@ -2743,6 +2801,7 @@ class Game {
   }
   damageStructure(s, dmg, raw = false) { if (!raw) dmg *= M.breakK(M.effWave(this.save)); this.noteHurt(s.x, s.z, dmg, s.maxHp); s.hp -= dmg * this.shielded(s.x, s.z); s.flashT = 0.07; V.flash(s.mesh, true); if (s.hp <= 0 && !s.dead) { this.killStructure(s); return true; } return false; }
   killStructure(s, silent) {
+    if (!silent && this.phase === 'wave' && s.type !== 'wall') this.ping(s.x, s.z, '', '#ff5a5a');
     s.dead = true; s.hp = 0; s.build = 0; this.scene.remove(s.mesh); if (s.scaf) { this.scene.remove(s.scaf); s.scaf = null; }
     const g = new THREE.Group(); for (let i = 0; i < 5; i++) V.box(g, 0.18 + Math.random() * 0.2, 0.1 + Math.random() * 0.12, 0.18 + Math.random() * 0.2, (Math.random() - 0.5) * 0.6, 0.06, (Math.random() - 0.5) * 0.6, i % 2 ? 0x2b3038 : 0x4a5566).rotation.y = Math.random() * 3;
     g.position.set(s.x, 0, s.z); s.mesh = V.bake(g); this.scene.add(s.mesh); this.fieldsDirty = true;
@@ -2776,7 +2835,7 @@ class Game {
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) by.kills = (by.kills || 0) + 1; }
     e.hp -= dealt; e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true);
     if (e.def.boss && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
-    if (e.hp <= 0) this.killEnemy(e, source);
+    if (e.hp <= 0) { if (this.zoneKills && this.phase === 'wave') { const z = this.zoneOf(e.pos.x, e.pos.z); if (z) this.zoneKills[z] = (this.zoneKills[z] || 0) + 1; } this.killEnemy(e, source); }
   }
   killEnemy(e, source) {
     if (!this.enemies.includes(e)) return;
@@ -3119,6 +3178,34 @@ class Game {
   after(secs, fn) { this.timers.push({ t: secs, fn }); }
   slowmo(scale, secs) { if (this.slowT > 0 && this.slowScale < scale) return; this.slowScale = scale; this.slowT = secs; }
   focusOn(x, z, secs) { this.camFocus = { x, z, t: secs }; }
+  // The camera only moves on its own for what really matters (bosses, enemy frigates, the end of a wave), never while you are
+  // moving or more often than every 10 s. Everything else (a hatch falling, a turret destroyed…) is a ping on the edge of the
+  // screen that you can click to look. Pause menu → Cámara automática: siempre, solo lo importante, nunca.
+  autoFocus(x, z, secs, important = false) {
+    const now = performance.now(), mode = this.camMode || 'importante';
+    if (mode === 'nunca' || (mode === 'importante' && !important)) { this.ping(x, z); return; }
+    if (mode === 'importante' && (now - (this.lastAutoCam || -1e9) < 10000 || now - (this.lastMoveInput || -1e9) < 1500)) { this.ping(x, z); return; }
+    this.lastAutoCam = now; this.focusOn(x, z, secs);
+  }
+  ping(x, z, label = '', color = '#ffb060') {
+    const box = this.el.pings; if (!box) return;
+    if (box.childElementCount > 6) box.firstElementChild?.remove();
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'dv-ping'; el.style.setProperty('--c', color);
+    el.innerHTML = `<i></i>${label ? `<span>${esc(label)}</span>` : ''}`; el.title = 'Ver'; el.onclick = ev => { ev.stopPropagation(); this.focusOn(x, z, 1.6); el.remove(); };
+    box.append(el); (this.pings ||= []).push({ x, z, el, t: 5 });
+  }
+  updatePings(real) {
+    if (!this.pings?.length) return;
+    const W = this.viewW, H = this.viewH, m = 28;
+    for (const p of this.pings) {
+      p.t -= real; if (p.t <= 0) { p.el.remove(); continue; }
+      let [sx, sy] = this.project(new THREE.Vector3(p.x, 0, p.z)); const off = sx < m || sy < m || sx > W - m || sy > H - m;
+      const cx = W / 2, cy = H / 2, dx = sx - cx, dy = sy - cy, k = off ? Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6)) : 1;
+      if (off) { sx = cx + dx * k; sy = cy + dy * k; }
+      p.el.style.transform = `translate(${sx}px, ${sy}px)`; p.el.classList.toggle('edge', off); p.el.style.setProperty('--a', `${Math.atan2(dy, dx)}rad`); p.el.style.opacity = String(Math.min(1, p.t));
+    }
+    this.pings = this.pings.filter(p => p.t > 0);
+  }
   punch(amount) { this.kick = Math.max(this.kick, amount); }
   addShake(v) { this.shake = Math.min(1.6, Math.max(this.shake, v)); }
   flashScreen(color = '#ffffff', amount = 0.8) { const f = this.el.flash; f.style.background = color; f.style.transition = 'none'; f.style.opacity = amount; void f.offsetWidth; f.style.transition = 'opacity .6s ease-out'; f.style.opacity = 0; }
@@ -3131,7 +3218,7 @@ class Game {
     void c.offsetWidth; c.classList.add('on'); clearTimeout(this.cineTimer); this.cineTimer = setTimeout(() => c.classList.remove('on'), secs * 1000);
     this.letterbox(secs + 0.3);
     if (slow) this.slowmo(slow, secs * 0.8);
-    if (focus) this.focusOn(focus.x, focus.z, secs * 0.9);
+    if (focus) this.autoFocus(focus.x, focus.z, secs * 0.9, kind === 'boss');
   }
   // One call for every explosion: light, shockwave, sparks, debris and shake scaled by size.
   explosionFx(x, z, size = 1, color = 0xffb060, y = 0.5) {
@@ -3156,7 +3243,7 @@ class Game {
   }
   bossDeath(e, scrap, shards) {
     const x = e.pos.x, z = e.pos.z, color = ENEMY_COLOR[e.type] || 0xffffff;
-    this.slowmo(0.25, 1.8); this.focusOn(x, z, 2.4); this.letterbox(2.6); this.punch(0.35);
+    this.slowmo(0.25, 1.8); this.autoFocus(x, z, 2.4, true); this.letterbox(2.6); this.punch(0.35);
     for (let i = 0; i < 7; i++) this.after(0.12 + i * 0.16, () => this.explosionFx(x + (Math.random() - 0.5) * 3, z + (Math.random() - 0.5) * 3, 1.5 + Math.random(), i % 2 ? color : 0xffb060, 1 + Math.random()));
     this.after(1.3, () => {
       this.explosionFx(x, z, 4, color, 1.2); this.flashScreen('#ffffff', 0.9); this.addShake(1.6); this.sound.boom();
