@@ -583,7 +583,8 @@ class Game {
   runMemory() { return 0; }
   newRun(start = 0) {
     this.fallen = [];
-    const s = this.save, keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, memory: s.memory };
+    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, memory: s.memory, legacy };
+    s.perks = M.mergePerks(s.perks, legacy);
     const wave = M.startWaves(s.best).includes(start) ? start : 0;
     this.save = Object.assign(M.newSave(s.perks), keep);
     if (wave) { this.unlock('renacer'); const kit = M.startKit(wave, s.perks); this.save.wave = wave; this.save.scrap += kit.scrap; this.save.shards += kit.shards; setTimeout(() => this.toast(`Empiezas en la oleada ${wave + 1} con ${fmt(kit.scrap)} de chatarra y ${fmt(kit.shards)} esquirlas.`), 1500); } this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
@@ -904,11 +905,12 @@ class Game {
     for (const m of this.structures) {
       if (m.type !== 'medbay' || m.dead || m.build || m.off > 0) continue;
       const st = M.structureStats('medbay', m.lvl), r = st.range, k = st.heal * dt, near = (x, z) => Math.hypot(x - m.x, z - m.z) <= r;
-      let healed = false;
-      for (const s of this.structures) if (s !== m && !s.dead && s.hp < s.maxHp && near(s.x, s.z)) { s.hp = Math.min(s.maxHp, s.hp + s.maxHp * k); healed = true; }
-      for (const o of this.robots) if (o.hp < o.maxHp && near(o.pos.x, o.pos.z)) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * k); healed = true; }
-      for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp && near(h.cx - h.def.nx, h.cz - h.def.nz)) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * k * 0.5); healed = true; }
-      for (const mc of this.machines) if (!mc.dead && mc.hp < mc.maxHp && near(mc.x, mc.z)) { mc.hp = Math.min(mc.maxHp, mc.hp + mc.maxHp * k); healed = true; }
+      let healed = false; const cap = M.MECH_CAP * dt;
+      const heal = (o, share) => { const used = this.healUsed?.get(o) || 0, f = Math.min(share, cap - used); if (f <= 0) return; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * f); this.healUsed?.set(o, used + f); healed = true; };
+      for (const s of this.structures) if (s !== m && !s.dead && s.hp < s.maxHp && near(s.x, s.z)) heal(s, k);
+      for (const o of this.robots) if (o.hp < o.maxHp && near(o.pos.x, o.pos.z)) heal(o, k);
+      for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp && near(h.cx - h.def.nx, h.cz - h.def.nz)) heal(h, k * 0.5);
+      for (const mc of this.machines) if (!mc.dead && mc.hp < mc.maxHp && near(mc.x, mc.z)) heal(mc, k);
       if (healed && Math.random() < dt * 6) this.burst(m.x + (Math.random() - 0.5) * r, 0.6, m.z + (Math.random() - 0.5) * r, 0x6dff9c, 2, 1);
     }
   }
@@ -1164,7 +1166,7 @@ class Game {
       this.selected = null; this.openPanel(null); this.updateHud(true); this.persist(); return;
     }
     const s = sel.ref; if (sel.kind !== 'structure') return;
-    const value = M.sellValue({ type: s.type, lvl: s.lvl, hp: s.dead ? 0 : s.hp / s.maxHp });
+    const value = s.garrison ? 0 : M.sellValue({ type: s.type, lvl: s.lvl, hp: s.dead ? 0 : s.hp / s.maxHp });
     this.save.scrap += value; this.scene.remove(s.mesh); if (s.scaf) this.scene.remove(s.scaf); if (s.beamLine) this.scene.remove(s.beamLine); this.structures = this.structures.filter(x => x !== s);
     this.burst(s.x, 0.3, s.z, 0x8796a8, 12, 2); if (value) this.floatText(`+${fmt(value)}`, s.x, 1, s.z, 'scrap');
     this.selected = null; this.openPanel(null); this.fieldsDirty = true; this.updateHud(true); this.persist();
@@ -1283,6 +1285,7 @@ class Game {
     this.refreshStats(); this.sound.build(); this.checkAchievements(); this.openPanel('lab'); this.renderTools(); this.renderAbilities(); this.updateHud(true); this.persist();
   }
   buyPerk(id) {
+    this.toast('El legado ya se aplica solo con tu récord.'); return;
     const s = this.save, lvl = s.perks[id] || 0, p = M.PERKS[id]; if (!p || lvl >= p.max) return;
     const c = M.perkCost(id, lvl); if (s.memory < c) { this.toast('Te faltan recuerdos.'); return; }
     s.memory -= c; s.perks[id] = lvl + 1;
@@ -1562,7 +1565,9 @@ class Game {
     if (!offer || this.phase !== 'build' || this.mission) return;
     this.serialise(); this.persist(true);
     this.homeSnapshot = JSON.parse(JSON.stringify(s)); s.radio.last = offer.wave;
-    this.mission = { id: offer.id, n: s.wave + 1 }; s.mission = offer.id; this.missionOffer = null;
+    const plan = M.missionPlan(offer.id, s.wave + 1, s);
+    this.mission = { id: offer.id, n: s.wave + 1, plan, t: 0, extra: 0 }; s.mission = offer.id; this.missionOffer = null;
+    s.scrap = plan.budget; // your own scrap waits safe at home; here you spend the station's budget
     this.clearWorld(); this.machines.forEach(m => this.scene.remove(m.mesh)); this.machines = [];
     for (const l of this.labels) l.el.remove(); this.labels = [];
     this.buildStation();
@@ -1571,21 +1576,26 @@ class Game {
     this.player.pos.set(0, 0, 3); this.camTarget.copy(this.player.pos); this.fieldsDirty = true;
     for (let i = 0; i < 4; i++) this.spawnAlly(Math.cos(i * 1.57) * 3, Math.sin(i * 1.57) * 3 + (i === 1 ? 0.5 : 0));
     const m = M.MISSIONS[offer.id];
-    this.banner(`MISIÓN: ${m.name.toUpperCase()}`, m.text, 'boss'); this.whisper(`RADIO: Lázaro, aquí ${m.name}. Gracias por venir. Lo que construyas aquí te lo devolvemos al acabar.`);
+    // Their garrison: already built, around their reactor and accesses. It belongs to them (selling it gives nothing).
+    const tiles = [...this.floor.values()].map(t => ({ ...t, d: Math.hypot(t.x, t.z) })).filter(t => t.d >= 2.5).sort((a, b) => a.d - b.d);
+    for (const gsp of plan.garrison) { let placed = 0; for (const t of tiles) { if (placed >= gsp.count) break; if (!M.canPlace(this.saveLike(), t.x, t.z, gsp.type)) continue; const st = this.addStructure(gsp.type, t.x, t.z, gsp.lvl, 1, true); if (st) st.garrison = true; placed++; } }
+    const kind = M.MISSION_KINDS[plan.kind];
+    this.banner(`MISIÓN: ${m.name.toUpperCase()} · ${kind.name.toUpperCase()}`, plan.kind === 'aguante' ? `Aguanta ${plan.secs} s de oleadas sin parar.` : 'Su defensa ya está montada: refuérzala.', 'boss');
+    this.whisper(`RADIO: Lázaro, aquí ${m.name}. Tenéis ${fmt(plan.budget)} de chatarra nuestra para reforzar. Lo que pongáis aquí se queda aquí.`);
     this.openPanel(null); this.renderTools(); this.renderNext(); this.updateHud(true);
   }
   endMission(won) {
-    const s = this.save, m = M.MISSIONS[this.mission.id], n = this.mission.n;
-    let refund = 0; for (const x of this.structures) refund += M.sellValue({ type: x.type, lvl: x.lvl, hp: x.dead ? 0 : x.hp / x.maxHp }) * (won ? 1 : 0.5);
-    for (const l of this.lamps) refund += M.STRUCTURES.lamp.cost; for (const x of this.mines) refund += M.STRUCTURES.mine.cost;
-    const keep = { scrap: s.scrap + Math.floor(refund), shards: s.shards, favor: s.favor, memory: s.memory, stats: s.stats, achievements: s.achievements, seen: s.seen, radio: s.radio, perks: s.perks };
-    const reward = won ? M.missionReward(n, s) : null;
+    const s = this.save, m = M.MISSIONS[this.mission.id], n = this.mission.n, plan = this.mission.plan || M.missionPlan(this.mission.id, n, s);
+    // What was built there stays there; your own scrap was never touched.
+    const pay = M.missionPay(plan, { won, coreFrac: this.coreHp / (this.coreMax || 1), held: plan.secs ? Math.min(1, (this.mission.t || 0) / plan.secs) : 0 });
+    const keep = { scrap: this.homeSnapshot.scrap, shards: s.shards, favor: s.favor, memory: s.memory, stats: s.stats, achievements: s.achievements, seen: s.seen, radio: s.radio, perks: s.perks };
+    const reward = pay > 0 ? M.missionReward(n, s, pay) : null; won = won || pay > 0;
     this.cleanupWave(); this.clearWorld();
     this.save = M.normaliseSave(this.homeSnapshot); Object.assign(this.save, keep);
     if (reward) { this.save.scrap += reward.scrap; this.save.shards += reward.shards; this.save.favor += reward.favor; this.save.memory += reward.memory; this.save.stats.missions++; this.save.radio.done++; }
     this.mission = null; this.phase = 'build'; this.snapshot = null; this.applySave(); this.persist(true);
     if (won) {
-      this.banner('MISIÓN CUMPLIDA', `${m.name}: +${fmt(reward.scrap)} chatarra · +${fmt(reward.shards)} esquirlas · +${reward.favor} favor · +${reward.memory} recuerdos`);
+      this.banner('MISIÓN CUMPLIDA', `${m.name}: +${fmt(reward.scrap)} chatarra · +${fmt(reward.shards)} esquirlas · +${reward.favor} favor (${Math.round(pay * 100)} % de la recompensa)`);
       this.unlock('rescate'); if (this.save.stats.missions >= 10) this.unlock('rescate10'); if (this.save.stats.missions >= 50) this.unlock('rescate50');
       if (m === M.MISSIONS.orfeo) this.unlock('orfeo'); if (m === M.MISSIONS.halcon) this.unlock('astillero');
     } else this.banner('MISIÓN FALLIDA', `${m.name} ha caído. Volvemos a la Lázaro.`, 'boss');
@@ -1646,7 +1656,7 @@ class Game {
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
     this.schedule = M.waveSchedule(n, this.save); this.spawnIdx = 0; this.waveT = 0;
     for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; }
-    if (!this.mission) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
+    if (!this.mission && M.frigateArrives(this.save, n)) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
     this.zoneHurt = {}; this.zoneKills = {};
@@ -1810,7 +1820,7 @@ class Game {
     if (b.robots.length >= 2) tips.push(`Cayeron ${b.robots.length} robots: repón los caídos desde el taller (mismo nivel) y pon un mecánico detrás.`);
     if (b.deaths >= 2) tips.push(`Te derribaron ${b.deaths} veces: investiga Exoesqueleto y no te quedes en primera línea.`);
     if (M.isThreatJump(M.effWave(this.save, b.n))) tips.push('Era un salto de amenaza: ahorra la oleada anterior y mejora todo de golpe justo antes.');
-    if (b.n >= 60 && !Object.values(this.save.perks || {}).some(l => l > 0)) tips.push('Sin legado esto se pone muy cuesta arriba: gasta recuerdos (K) en Veterano y Casco.');
+    if (b.n >= 60 && !this.save.legacy) tips.push('El legado se aplica solo: cuanto más lejos llegues en esta partida, más te ayudará la siguiente (veteranía, casco, chatarra inicial…).');
     if (!tips.length) tips.push('Te faltó potencia en general: sube el reactor para tener más energía y mejora en masa desde el mando.');
     const verdict = top ? `${esc(name(top[0]))} hizo el ${Math.round((top[1] / coreTotal) * 100)} % del daño al reactor` : 'El reactor cayó';
     return `<div class="dv-bb"><small>CAJA NEGRA DE VERA · OLEADA ${b.n}</small><h3>${verdict}${b.firstCore !== undefined ? ` · primer golpe a los ${mmss(b.firstCore)}` : ''}</h3>${chart}
@@ -1874,7 +1884,7 @@ class Game {
     }).join('')}</dl>`;
   }
   turretRows() { return [['Daño', x => x.dmg], ['Disparos/s', x => x.rate, 1], ['Daño por segundo', x => x.dmg * (x.rate || 0)], ['Alcance', x => x.range, 1], ['Vida', x => x.hp], ['Refuerzo', x => (x.boost || 0) * 100]]; }
-  robotRows() { return [['Daño', x => x.dmg], ['Disparos/s', x => x.rate, 1], ['Daño por segundo', x => x.dmg * (x.rate || 0)], ['Repara por segundo', x => x.heal], ['Alcance', x => x.range, 1], ['Velocidad', x => x.speed, 1], ['Vida', x => x.hp]]; }
+  robotRows() { return [['Daño', x => x.dmg], ['Disparos/s', x => x.rate, 1], ['Daño por segundo', x => x.dmg * (x.rate || 0)], ['Repara (% de vida por s)', x => x.heal, 1], ['Alcance', x => x.range, 1], ['Velocidad', x => x.speed, 1], ['Vida', x => x.hp]]; }
   upgradeNote(name, lvl, a, b, rows) {
     const parts = rows.map(([label, get]) => { const x = get(a), y = get(b); return x && y > x * 1.0005 ? `${label.toLowerCase()} +${Math.round((y / x - 1) * 100)} %` : ''; }).filter(Boolean);
     if (parts.length) this.toast(`${name} nivel ${lvl}: ${parts.slice(0, 4).join(', ')}.`);
@@ -2005,7 +2015,7 @@ class Game {
   }
   // One line per module level: what it does now and what the next level adds.
   moduleLine(id, lvl) { const base = this.moduleBaseLine(id, lvl), g = M.moduleGun({ ...this.save, modules: { ...this.save.modules, [id]: lvl } }, id), ng = M.moduleGun({ ...this.save, modules: { ...this.save.modules, [id]: lvl + 1 } }, id);
-    return `${base} ${g ? `Defensa integrada: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s.` : ng ? `Desde el nivel ${M.MODULE_GUN_LEVEL} lleva una torreta integrada.` : ''}`.trim(); }
+    return `${base} ${g ? `Defensa integrada: ${fmt(g.dmg)} de daño, ${g.rate.toFixed(1)} disparos/s.${g.grace ? ` (Se está ajustando: dentro de ${g.grace} oleadas será como una buena torreta más, no un ejército.)` : ''}` : ng ? `Desde el nivel ${M.MODULE_GUN_LEVEL} lleva una torreta integrada.` : ''}`.trim(); }
   moduleBaseLine(id, lvl) {
     const s = this.save, n = s.wave + 1, L = M.lootScale(n);
     if (id === 'taller') { const cap = l => M.robotCap({ modules: { taller: l }, research: s.research }); return lvl ? `Ahora: hasta ${cap(lvl)} robots, que suben hasta el nivel ${M.robotMaxLevel(lvl, s.research)}. Siguiente nivel: +2 niveles de robot${cap(lvl + 1) > cap(lvl) ? ' y un robot más' : ''}. Más robots: un nivel de taller cada 2, y la investigación Hangar de robots (+2 por nivel).` : 'Fabrica robots.'; }
@@ -2046,7 +2056,7 @@ class Game {
       ${!this.mission ? (ne => (M.isThreatJump(ne) ? `<p class="warn">⚠ SALTO DE AMENAZA ${M.threatLevel(ne)}: esta oleada los Vítreos son de golpe mucho más duros. Prepárate.</p>` : n >= 10 ? `<p class="dv-hito">Próximo salto de amenaza: oleada ${(M.threatLevel(ne) + 1) * M.THREAT_STEP + n - ne}</p>` : ''))(M.effWave(s, n)) : ''}
       ${!this.mission && !this.missionOffer && n >= 22 && n < 30 ? '<p class="dv-hito">Desde la oleada 30: misiones de rescate en la radio (C)</p>' : ''}
       ${this.nextEventsLine(n)}
-      ${this.mission ? `<p class="dv-ok">Misión: defiende ${esc(M.MISSIONS[this.mission.id].name)}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">📡 Llamada de socorro</button>` : ''}
+      ${this.mission ? `<p class="dv-ok">Misión: ${esc(M.MISSIONS[this.mission.id].name)} · ${esc(M.MISSION_KINDS[this.mission.plan?.kind || 'guarnicion'].name)}${this.mission.plan?.kind === 'aguante' ? ` (aguanta ${this.mission.plan.secs} s)` : ''}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">📡 Llamada de socorro</button>` : ''}
       ${repair ? `<button type="button" class="dv-btn small" data-act="repairall">Reparar todo · ${cost(repair)}</button>` : ''}
       <button type="button" class="dv-btn primary" data-act="next">Siguiente oleada ▶</button>${this.touch ? '' : '<kbd>Enter</kbd>'}</div>`;
     for (const h of this.hatches.values()) h.warn = breaches.some(b => b.id === h.def.id);
@@ -2174,13 +2184,16 @@ class Game {
     } else if (name === 'radio') {
       const n = s.wave + 1, offer = this.missionOffer;
       el.innerHTML = head('Radio', `FAVOR DE LA FLOTA · ${fmt(s.favor)}`) + (n < 20 ? '<p>Nadie contesta todavía. La flota llegará hacia la oleada 20.</p>' : '<p>El favor se gana superando oleadas y ayudando a otras estaciones. Gástalo en pedir ayuda.</p>') +
-        `<div class="dv-item"><div><b>Misiones de rescate</b><p>Desde la oleada 30, cada 6 oleadas otra estación pide ayuda. Pulsa «Ir a ayudar» antes de empezar tu siguiente oleada: juegas una oleada en su estación (lo que construyas allí se te devuelve) y, si la salvas, te pagan chatarra, esquirlas, favor y recuerdos. Tu partida no corre ningún riesgo.</p><small>${(nx => nx ? `Próxima llamada: al superar la oleada ${nx}` : '')(Array.from({ length: 12 }, (_, i) => Math.max(30, Math.ceil(n / 6) * 6) + i * 6).find(w => M.missionFor(w)))}</small></div></div>` +
+        `<div class="dv-item"><div><b>Misiones de rescate</b><p>Desde la oleada 30, cada 6 oleadas otra estación pide ayuda. Cada una es un minijuego: su defensa ya está montada y te dan un presupuesto suyo para reforzarla (tu chatarra se queda a salvo en la Lázaro y lo que construyas allí se queda allí). Tus robots vienen contigo y vuelven intactos. Tu partida no corre ningún riesgo.</p><small>${(nx => nx ? `Próxima llamada: al superar la oleada ${nx}` : '')(Array.from({ length: 12 }, (_, i) => Math.max(30, Math.ceil(n / 6) * 6) + i * 6).find(w => M.missionFor(w)))}</small></div></div>` +
         Object.entries(M.CALLS).filter(([, c]) => c.from <= M.horizon(n)).map(([id, c]) => { const open = n >= c.from, k = M.callCost(id, s);
           return `<div class="dv-item ${open ? '' : 'locked'}"><div><b>${esc(c.name)}${c.key ? ` <kbd>${c.key}</kbd>` : ''}</b><p>${esc(c.text)}</p><small>${open ? (c.wave ? 'Durante una oleada' : 'Cuando quieras') : `Desde la oleada ${c.from}`}</small></div>
             <button type="button" class="dv-btn small" data-act="call" data-arg="${id}" ${!open || s.favor < k || (c.wave && this.phase !== 'wave') ? 'disabled' : ''}>${k} favor</button></div>`; }).join('') +
-        (this.mission ? `<h4>Misión en curso</h4><p>Defiendes ${esc(M.MISSIONS[this.mission.id].name)}. Lo que construyas aquí se te devuelve al acabar.</p>${this.phase === 'build' ? '<div class="dv-actions"><button type="button" class="dv-btn small danger" data-act="abandon">Volver a la Lázaro sin recompensa</button></div>' : ''}`
-          : offer ? (r => `<h4>Llamada de socorro</h4><div class="dv-item"><div><b>${esc(M.MISSIONS[offer.id].name)}</b><p>${esc(M.MISSIONS[offer.id].text)}</p><small>Una oleada allí. Recompensa: ${fmt(r.scrap)} chatarra, ${fmt(r.shards)} esquirlas, ${r.favor} favor y ${r.memory} recuerdos. Caduca si empiezas tu siguiente oleada.</small></div>
-              <button type="button" class="dv-btn small primary" data-act="mission">Ir a ayudar</button></div>`)(M.missionReward(n, s)) : n >= 30 ? '<p class="dv-meta">Sin llamadas de socorro ahora. Suelen llegar cada pocas oleadas.</p>' : '') +
+        (this.mission ? `<h4>Misión en curso</h4><p>Defiendes ${esc(M.MISSIONS[this.mission.id].name)} (${esc(M.MISSION_KINDS[this.mission.plan?.kind || 'guarnicion'].name)}). Lo que construyas aquí se queda aquí; tu chatarra te espera en la Lázaro.</p>${this.phase === 'build' ? '<div class="dv-actions"><button type="button" class="dv-btn small danger" data-act="abandon">Volver a la Lázaro sin recompensa</button></div>' : ''}`
+          : offer ? (pl => `<h4>Llamada de socorro</h4><div class="dv-item"><div><b>${esc(M.MISSIONS[offer.id].name)} · ${esc(M.MISSION_KINDS[pl.kind].name)}</b><p>${esc(M.MISSIONS[offer.id].text)} ${esc(M.MISSION_KINDS[pl.kind].text)}</p>
+              <p>Ya montado: ${pl.garrison.map(gs => `${gs.count}× ${esc(M.STRUCTURES[gs.type].name.toLowerCase())}`).join(', ')} (nivel ${pl.lvl}). Presupuesto de la estación: ${fmt(pl.budget)} de chatarra.${pl.kind === 'aguante' ? ` Hay que aguantar ${pl.secs} s.` : ''}</p>
+              <p><b>Ganas entre ${fmt(pl.min.scrap)} y ${fmt(pl.max.scrap)} de chatarra</b> (y ${fmt(pl.min.shards)}–${fmt(pl.max.shards)} esquirlas, hasta ${pl.max.favor} favor) ${pl.kind === 'aguante' ? 'según los segundos que aguantes: menos del 30 % no cobra, llegar al final paga el máximo.' : 'según cuánto quede de su reactor: intacto paga el máximo; si cae, nada.'}</p>
+              <small>No arriesgas tu chatarra ni tu estación. Caduca si empiezas tu siguiente oleada.</small></div>
+              <button type="button" class="dv-btn small primary" data-act="mission">Ir a ayudar</button></div>`)(M.missionPlan(offer.id, n, s)) : n >= 30 ? '<p class="dv-meta">Sin llamadas de socorro ahora. Suelen llegar cada pocas oleadas.</p>' : '') +
         `<dl><dt>Misiones cumplidas</dt><dd>${s.radio.done}</dd><dt>Naves recibidas</dt><dd>${s.stats.ships}</dd><dt>Favor por oleada</dt><dd>${M.favorPerWave(Math.max(20, n), s)}</dd></dl>`;
     } else if (name === 'progreso') {
       const n = s.wave + 1, era = M.eraOf(n), marks = M.milestones();
@@ -2196,8 +2209,10 @@ class Game {
       el.innerHTML = head('Legado', `${fmt(s.memory)} RECUERDOS`) + '<p>Los recuerdos se ganan al superar oleadas y no se pierden al empezar de cero. Cada nivel te hace más fuerte en todas tus partidas.</p>' +
         `<div class="dv-item ${mo.f ? '' : 'done'}"><div><b>Ímpetu del récord</b><p>Tu récord (oleada ${fmt(s.best)}) te empuja: por debajo de él, tus torretas, robots, marines y tu rifle pegan y aguantan mucho más, y ganas mucha más chatarra y esquirlas. Se apaga entre el 80 y el 95 % del récord.</p>
           <small>${mo.f ? `Ahora: daño ×${fmt(mo.dmg)} · vida ×${fmt(mo.hp)} · botín ×${fmt(mo.loot)}` : s.best >= 10 ? 'Ahora no: estás cerca de tu récord o por encima.' : 'Se activa cuando tu récord pasa de la oleada 10.'}</small></div></div>` +
-        Object.entries(M.PERKS).map(([id, p]) => { const lvl = s.perks[id] || 0, c = M.perkCost(id, lvl), done = lvl >= p.max;
-          return `<div class="dv-item ${done ? 'done' : ''}"><div><b>${esc(p.name)}${p.max > 1 ? ` <em>${lvl}/${p.max}</em>` : ''}</b><p>${esc(p.text)}</p></div>${done ? '<span class="dv-ok">Hecho</span>' : `<button type="button" class="dv-btn small" data-act="perk" data-arg="${id}" ${s.memory < c ? 'disabled' : ''}><span class="cost">${ICON.memory}${fmt(c)}</span></button>`}</div>`; }).join('');
+        `<p class="dv-meta">El legado se aplica solo: sale de tu récord en partidas anteriores (${s.legacy ? `oleada ${fmt(s.legacy)}` : 'todavía ninguno'}). Cuanto más lejos llegaste, más te ayuda la próxima vez. Tu récord ahora es la oleada ${fmt(s.best)}: cuenta para la siguiente partida.</p>` +
+        (s.legacy ? `<div class="dv-item"><div><b>Veteranía · ${M.veteranWaves(s)} oleadas</b><p>Los Vítreos y el botín de cada oleada son los de ${M.veteranWaves(s)} oleadas antes.</p></div></div>` : '') +
+        Object.entries(M.PERKS).filter(([id]) => id !== 'veterano').map(([id, p]) => { const lvl = s.perks[id] || 0;
+          return `<div class="dv-item ${lvl ? '' : 'done'}"><div><b>${esc(p.name)}${p.max > 1 ? ` <em>nivel ${lvl}</em>` : lvl ? ' <em>activo</em>' : ''}</b><p>${esc(p.text)}</p></div></div>`; }).join('');
     } else if (name === 'logros') {
       const st = s.stats;
       el.innerHTML = head('Logros', `${Object.keys(s.achievements).length}/${M.ACHIEVEMENTS.length}`) + `<div class="dv-ach">${M.ACHIEVEMENTS.map(a => `<div class="${s.achievements[a.id] ? 'got' : ''}"><i></i><b>${esc(a.name)}</b><p>${esc(a.text)}</p></div>`).join('')}</div>
@@ -2216,7 +2231,7 @@ class Game {
     set(this.el.wave, this.phase === 'wave' ? `OLEADA ${s.wave + 1}` : `OLEADA ${s.wave}`);
     set(this.el.best, `RÉCORD ${s.best}`);
     const left = this.phase === 'wave' ? this.enemies.length + (this.schedule.length - this.spawnIdx) : 0;
-    set(this.el.status, this.phase === 'wave' ? `${left} Vítreos por eliminar` : 'Preparación: construye, mejora y repara');
+    set(this.el.status, this.phase === 'wave' ? (this.mission?.plan?.kind === 'aguante' ? `Aguanta: ${Math.max(0, Math.ceil(this.mission.plan.secs - this.mission.t))} s` : `${left} Vítreos por eliminar`) : this.mission ? `Misión: refuerza con el presupuesto de la estación (${fmt(this.save.scrap)})` : 'Preparación: construye, mejora y repara');
     this.el.hp.style.width = `${clamp(p.hp / this.playerMax(), 0, 1) * 100}%`;
     this.el.core.style.width = `${clamp(this.coreHp / this.coreMax, 0, 1) * 100}%`;
     const boss = this.enemies.find(e => e.def.boss);
@@ -2297,6 +2312,7 @@ class Game {
     this.renderer.render(this.scene, this.camera);
   }
   update(dt) {
+    this.healUsed = new Map(); // repairs per target this frame (share of its life): medbays and mechanics share one cap
     this.time += dt;
     // Regular autosave between waves (the server copy and this browser's backup), on top of the save after every wave and action.
     if (this.phase === 'build' && (this.autoT = (this.autoT || 0) + dt) > 45) { this.autoT = 0; this.persist(true); }
@@ -2316,6 +2332,11 @@ class Game {
     if (this.phase === 'wave') this.waveStats.minCore = Math.min(this.waveStats.minCore, this.coreHp / this.coreMax);
     if (this.phase === 'wave' && this.bb && (this.bb.sampleT -= dt) <= 0) { this.bb.sampleT = 0.5; if (this.bb.curve.length < 600) this.bb.curve.push([this.waveT, Math.max(0, this.coreHp / this.coreMax), this.enemies.length]); this.bb.maxAlive = Math.max(this.bb.maxAlive, this.enemies.length); }
     // A boss's death plays out before the wave ends.
+    if (this.phase === 'wave' && this.mission?.plan?.kind === 'aguante') {
+      const ms = this.mission; ms.t += dt;
+      if (this.spawnIdx >= this.schedule.length && this.enemies.length < M.MAX_ALIVE * 0.6) { ms.extra++; const more = M.waveSchedule(ms.n + Math.floor(ms.extra / 2), this.save).map(e => ({ ...e, t: e.t * 0.6 + this.waveT })); this.schedule.push(...more); }
+      if (ms.t >= ms.plan.secs) { for (const e of [...this.enemies]) this.killEnemy(e, 'god'); this.missionComplete(); return; }
+    }
     if (this.phase === 'wave' && this.spawnIdx >= this.schedule.length && this.enemies.length === 0 && !this.timers.length) { if (this.mission) this.missionComplete(); else this.waveCleared(); }
     if (this.phase === 'wave' && this.coreHp <= 0) { if (this.mission) this.missionFailed(); else this.fail(); }
     this.updateHud();
@@ -2334,13 +2355,13 @@ class Game {
     if (this.player.confused > 0) d.multiplyScalar(-1); // excommunicated: controls reversed
     return d;
   }
-  targetable(e, from, range) {
-    if (e.vis < 0.5 || e.state === 'approach' || e.leapT > 0) return false;
+  targetable(e, from, range, sees = false) {
+    if ((e.vis < 0.5 && !sees) || e.state === 'approach' || e.leapT > 0) return false;
     return Math.hypot(e.pos.x - from.x, e.pos.z - from.z) < range;
   }
-  nearestEnemy(from, range, filter) {
+  nearestEnemy(from, range, filter, sees = false) {
     let best = null, bd = range;
-    for (const e of this.enemies) { if (!this.targetable(e, from, bd) || (filter && !filter(e))) continue; bd = Math.hypot(e.pos.x - from.x, e.pos.z - from.z); best = e; }
+    for (const e of this.enemies) { if (!this.targetable(e, from, bd, sees) || (filter && !filter(e))) continue; bd = Math.hypot(e.pos.x - from.x, e.pos.z - from.z); best = e; }
     return best;
   }
   updatePlayer(dt) {
@@ -2685,7 +2706,7 @@ class Game {
   get fr() { return this.frState ||= { tab: 'enviar', target: null, wave: null, cargo: { bombs: 1 } }; }
   frTarget() { return (this.raids?.targets || []).find(t => t.name === this.fr.target) || null; }
   async sendFrigate() {
-    const t = this.frTarget(), frigate = M.normaliseFrigate(this.fr.cargo), price = frigate ? M.frigateCost(frigate, this.save.wave) : 0;
+    const t = this.frTarget(), frigate = M.normaliseFrigate(this.fr.cargo), price = frigate ? M.frigateCost(frigate, clamp(this.fr.wave ?? t?.window.min ?? 1, t?.window.min ?? 1, t?.window.max ?? 1)) : 0;
     if (!t || !frigate) { this.toast('Elige a quién y carga la fragata.'); return; }
     if (this.save.scrap < price) { this.toast('Te falta chatarra para esa fragata.'); return; }
     const wave = clamp(this.fr.wave ?? t.window.min, t.window.min, t.window.max);
@@ -2696,7 +2717,7 @@ class Game {
     } catch (e) { this.toast(e.message || 'No se pudo mandar la fragata.'); }
   }
   async claimRaid(id) {
-    try { const r = await this.api.raids({ action: 'claim', id }); const raid = (this.raids?.outgoing || []).find(x => x.id === id); this.save.scrap += r.reward || 0; if (raid?.result?.lost) this.unlock('saqueo'); this.floatText(`+${fmt(r.reward || 0)}`, this.player.pos.x, 1.4, this.player.pos.z, 'scrap'); this.updateHud(true); this.persist(true); this.loadRaids(); }
+    try { const r = await this.api.raids({ action: 'claim', id }); const raid = (this.raids?.outgoing || []).find(x => x.id === id); this.save.scrap += r.reward || 0; this.save.shards += r.shards || 0; if (raid?.result?.lost) this.unlock('saqueo'); this.floatText(`+${fmt(r.reward || 0)}`, this.player.pos.x, 1.4, this.player.pos.z, 'scrap'); this.updateHud(true); this.persist(true); this.loadRaids(); }
     catch (e) { this.toast(e.message || 'No se pudo cobrar.'); }
   }
   cargoIcons(f) { return Object.entries(f || {}).map(([id, l]) => `<span title="${esc(M.CARGO[id]?.name || id)}">${M.CARGO[id]?.icon || '?'}${l}</span>`).join(' '); }
@@ -2712,12 +2733,12 @@ class Game {
       (R.incoming.map(r => `<div class="dv-raid in"><div><b>← ${esc(r.from)} · llega en tu oleada ${r.wave}</b><small>${this.cargoIcons(r.frigate)}</small><p>${Object.keys(r.frigate).map(id => esc(M.CARGO[id].name)).join(', ')}</p></div></div>`).join('') || '<p>No viene nada contra ti. De momento.</p>') +
       (R.received?.length ? `<h4>Las que ya pasaron</h4>${R.received.map(r => `<div class="dv-raid"><div><b>${esc(r.from)} · oleada ${r.wave}</b><small>${this.cargoIcons(r.frigate)}</small><p>${status(r)}</p></div></div>`).join('')}` : '');
     if (s.best < M.FRIGATE_WAVE) return tabs + `<p>Podrás mandar fragatas cuando tu récord llegue a la oleada ${M.FRIGATE_WAVE}.</p>`;
-    const t = this.frTarget(), wave = t ? clamp(this.fr.wave ?? t.window.min, t.window.min, t.window.max) : null, frigate = M.normaliseFrigate(this.fr.cargo), price = frigate ? M.frigateCost(frigate, s.wave) : 0, eff = t ? M.frigateEffects(this.fr.cargo, wave) : null;
+    const t = this.frTarget(), wave = t ? clamp(this.fr.wave ?? t.window.min, t.window.min, t.window.max) : null, frigate = M.normaliseFrigate(this.fr.cargo), price = frigate && wave ? M.frigateCost(frigate, wave) : 0, eff = t ? M.frigateEffects(this.fr.cargo, wave) : null;
     const preview = { hull: () => `${fmt(eff.hp)} de vida`, bombs: () => eff.bombs ? `${eff.bombs.count} bombas de ${fmt(eff.bombs.dmg)}` : '', raiders: () => eff.raiders ? `${eff.raiders.count} piratas ×${eff.raiders.k.toFixed(1)}` : '', sentries: () => eff.sentries ? `${eff.sentries.count} torretas ×${eff.sentries.k.toFixed(1)}` : '', frenzy: () => eff.frenzy ? `Vítreos ×${eff.frenzy.k.toFixed(1)} en ${eff.frenzy.radius.toFixed(0)} casillas` : '', emp: () => eff.emp ? `${eff.emp.secs} s sin torretas en ${eff.emp.radius.toFixed(0)} casillas` : '' };
     return tabs + `<h4>1 · A quién</h4><div class="dv-zones">${R.targets.map(p => `<button type="button" class="dv-zone ${this.fr.target === p.name ? 'on' : ''}" data-act="frtarget" data-arg="${esc(p.name)}">${esc(p.name)} · va por la ${fmt(p.wave + 1)} · récord ${fmt(p.best)}</button>`).join('') || '<p class="dv-meta">No hay más jugadores todavía.</p>'}</div>
       ${t ? `<h4>2 · En qué oleada suya llega</h4><div class="dv-lvlpick">${btn('frwave', '−5', '', wave > t.window.min, '', '-5')}${btn('frwave', '−1', '', wave > t.window.min, '', '-1')}<b>Oleada ${wave}</b>${btn('frwave', '+1', '', wave < t.window.max, '', '1')}${btn('frwave', '+5', '', wave < t.window.max, '', '5')}</div><p class="dv-meta">Entre la ${t.window.min} y la ${t.window.max}. Cuanto más lejos, más fuerte llega (su oleada pesa más) y más tiempo tiene para verla venir.${M.isThreatJump(wave) ? ' <b>Es un salto de amenaza: momento perfecto.</b>' : ''}</p>
-      <h4>3 · Qué lleva</h4><div class="dv-cargo">${Object.entries(M.CARGO).map(([id, c]) => { const l = this.fr.cargo[id] || 0; return `<div class="dv-cargorow ${l ? 'on' : ''}"><span class="ic">${c.icon}</span><div class="who"><b>${esc(c.name)}</b><small>${esc(c.text)}</small>${l ? `<small class="fx">${preview[id]()}</small>` : ''}</div><div class="lv">${btn('frcargo', '−', '', l > 0, '', `${id}:-1`)}<b>${l}</b>${btn('frcargo', '+', '', l < c.max, '', `${id}:1`)}</div><span class="val">${l ? cost(M.cargoCost(id, l, s.wave)) : '—'}</span></div>`; }).join('')}</div>
-      <div class="dv-launch"><div><small>PRECIO TOTAL</small><b>${cost(price)}</b><span>Si le hace perder la oleada recuperas hasta 1,5×; si la derriban, nada.</span></div>${btn('frsend', 'Lanzar fragata', '', Boolean(frigate) && s.scrap >= price, 'primary')}</div>` : '<p class="dv-meta">Elige primero a quién atacar.</p>'}`;
+      <h4>3 · Qué lleva</h4><div class="dv-cargo">${Object.entries(M.CARGO).map(([id, c]) => { const l = this.fr.cargo[id] || 0; return `<div class="dv-cargorow ${l ? 'on' : ''}"><span class="ic">${c.icon}</span><div class="who"><b>${esc(c.name)}</b><small>${esc(c.text)}</small>${l ? `<small class="fx">${preview[id]()}</small>` : ''}</div><div class="lv">${btn('frcargo', '−', '', l > 0, '', `${id}:-1`)}<b>${l}</b>${btn('frcargo', '+', '', l < c.max, '', `${id}:1`)}</div><span class="val">${l && wave ? cost(M.cargoCost(id, l, wave)) : '—'}</span></div>`; }).join('')}</div>
+      <div class="dv-launch"><div><small>PRECIO TOTAL</small><b>${cost(price)}</b><span>Si pierde la oleada: recuperas 1,5× y le robas hasta un 20 % de su chatarra y un 15 % de sus esquirlas. Si la derriba, se queda él con lo que pagaste. Una fragata por oleada y solo en su primer intento.</span></div>${btn('frsend', 'Lanzar fragata', '', Boolean(frigate) && s.scrap >= price, 'primary')}</div>` : '<p class="dv-meta">Elige primero a quién atacar.</p>'}`;
   }
   async loadRaids() { if (!this.api.raids) return; try { this.raids = await this.api.raids(); } catch { this.raids = this.raids || null; } if (this.panel === 'fragatas') this.openPanel('fragatas'); this.renderTools(); if (this.phase === 'build') this.renderNext(); }
   incomingFor(n) { return (this.raids?.incoming || []).filter(r => r.wave === n); }
@@ -2759,6 +2780,12 @@ class Game {
     for (const raid of this.incomingFor(this.save.wave + 1)) {
       const run = (this.raidRuns || []).find(r => r.raid.id === raid.id), now = this.lossCount(), st = run?.start || { lost: 0, robots: 0, hatches: 0 };
       const result = { shotDown: Boolean(run?.shotDown), lost, destroyed: Math.max(0, now.lost - st.lost), robots: Math.max(0, now.robots - st.robots), hatches: Math.max(0, now.hatches - st.hatches) };
+      // Lost with the frigate on board: the sender loots part of your scrap and shards (also gone from the copy you retry from).
+      if (lost && run && !run.shotDown) {
+        const loot = M.raidLoot(raid.cost || 0, this.save.scrap, this.save.shards); result.stolen = loot.scrap; result.stolenShards = loot.shards;
+        for (const sv of [this.save, this.snapshot].filter(Boolean)) { sv.scrap = Math.max(0, sv.scrap - loot.scrap); sv.shards = Math.max(0, sv.shards - loot.shards); }
+        if (loot.scrap || loot.shards) setTimeout(() => this.toast(`${raid.from} te ha saqueado ${fmt(loot.scrap)} de chatarra y ${fmt(loot.shards)} esquirlas.`), 1200);
+      }
       this.api.raids?.({ action: 'resolve', id: raid.id, result }).catch(() => {});
     }
     this.raidRuns = []; this.frenzy = null;
@@ -2842,7 +2869,7 @@ class Game {
     this.enemies = this.enemies.filter(x => x !== e); this.scene.remove(e.mesh);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
-    if (def.frigate && e.run) { e.run.shotDown = true; this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); }
+    if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); }
     if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio', hydra: 'hidra', starmaw: 'fauces', crystalgod: 'diosdecristal', tide: 'marea', judge: 'juez', origin: 'origen' }[e.type]; if (id) this.unlock(id); }
     if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
@@ -2965,7 +2992,7 @@ class Game {
         if ((s.cool -= dt) <= 0) { s.cool = 1 / st.rate; for (const e of [...this.enemies]) if (this.targetable(e, from, st.range * 0.5)) this.hitEnemy(e, st.dmg, 'turret'); this.ringFx(s.x, 1, s.z, 0x9a4aff, st.range * 0.5, 0.25); }
         continue;
       }
-      const target = this.nearestEnemy(from, st.range, st.minRange ? e => Math.hypot(e.pos.x - s.x, e.pos.z - s.z) > st.minRange : null);
+      const target = this.nearestEnemy(from, st.range, st.minRange ? e => Math.hypot(e.pos.x - s.x, e.pos.z - s.z) > st.minRange : null, Boolean(M.STRUCTURES[s.type].seesStealth));
       const head = s.mesh.userData.parts.head;
       if (target && head) { const want = Math.atan2(target.pos.x - s.x, target.pos.z - s.z); let diff = want - s.aim; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); s.aim += diff * Math.min(1, dt * 12); head.rotation.y = s.aim; }
       if (s.type === 'laser') { if (target !== s.beam) { s.beam = target; s.rampK = 1; } else s.rampK = Math.min(st.ramp, (s.rampK || 1) + dt * 0.8); }
@@ -3144,14 +3171,19 @@ class Game {
       r.working = true; r.dir = new THREE.Vector3(best.x - r.pos.x, 0, best.z - r.pos.z).normalize();
       if (Math.random() < dt * 14) this.burst(lerp(r.pos.x, best.x, 0.7), 0.6, lerp(r.pos.z, best.z, 0.7), 0x6dff9c, 1, 0.8);
       if (best.wreck) {
-        r.wreckT = (r.wreckT || 0) + dt * (st.heal / 40);
+        r.wreckT = (r.wreckT || 0) + dt * (M.mechanicRate(r.lvl, r.spec) / 0.02);
         if (r.wreckT >= 2.5) {
           r.wreckT = 0; const c = Math.ceil(this.repairCostOf(best.wreck) * (st.half ? 0.5 : 1));
           if (this.save.scrap >= c) { this.save.scrap -= c; this.fix(best.wreck); this.floatText(`-${fmt(c)}`, best.x, 1.2, best.z, 'scrap'); this.updateHud(true); }
           else { if (!r.skip) this.toast('Mecánico: no hay chatarra para levantar eso.'); r.skip = { ref: best.ref, t: 8 }; r.repair = null; }
         }
-      } else { best.heal(st.heal * dt); r.repaired = (r.repaired || 0) + st.heal * dt; }
-      if (st.half) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + st.heal * 0.3 * dt);
+      } else {
+        // A share of the target's life, and never more than MECH_CAP per second on one target however many mechanics work on it.
+        const max = best.ref === this.reactor ? this.coreMax : best.ref.maxHp || 0, rate = M.mechanicRate(r.lvl, r.spec), used = this.healUsed.get(best.ref) || 0, gk = M.graceK(this.save);
+        const amount = gk * Math.max(0, Math.min(rate * dt, M.MECH_CAP * dt - used)) * max + (1 - gk) * M.mechanicOldHeal(this.save, r.lvl, r.spec) * dt;
+        if (amount > 0) { best.heal(amount); this.healUsed.set(best.ref, used + amount / Math.max(1e-9, max)); r.repaired = (r.repaired || 0) + amount; }
+      }
+      if (st.half) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * M.mechanicRate(r.lvl, r.spec) * 0.3 * dt);
       return null;
     }
     return { x: best.x, z: best.z };
