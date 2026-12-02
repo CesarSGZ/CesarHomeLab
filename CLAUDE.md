@@ -175,6 +175,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   ellas el óptimo rinde un 70–95 %: ayudan, no son obligatorias. Las barricadas tienen niveles como cualquier estructura y las
   compuertas no tienen tope fijo (`hatchMax` = 20 + oleada/5 + 2·Ingeniería; el guardado nunca baja un nivel). Mando → pestaña
   **Muros**: todas +1, todas al nivel de la mejor y reparar compuertas (`massHatch`, `repairHatches`, `massWall`).
+- **Mando → Análisis** (pestaña por defecto, `analysisHtml`): mapa táctico SVG (zonas en rojo según el daño recibido, compuertas por
+  nivel, torretas ● y robots ■ con tamaño = daño y color = rendimiento frente a coste: su parte del daño ÷ su parte de la chatarra
+  invertida), barras de rendimiento por tipo, fuego frente a castigo por zona (`zoneHurt`, `zoneKills`) y sugerencias con botón
+  (mover o vender lo que rinde poco, zona sin fuego, compuertas, lo aprendido, lo destruido, lo que no disparó).
+- **Cámara**: solo se mueve sola para lo importante (jefes, fragatas, final de oleada), nunca si te estás moviendo ni más de una
+  vez cada 10 s (`autoFocus`). Lo demás (compuerta caída, torreta destruida) es un aviso en el borde de la pantalla que se puede
+  pulsar (`ping`). Menú de pausa → Cámara automática: siempre, solo lo importante (por defecto) o nunca (`deriva:cam`).
 - **Robots que aguantan**: Autorreparación (se curan solos, hacia un 4 %/s, `robotRegen`) y Reconstrucción (al acabar la oleada el
   taller repone a los caídos pagando el 60 % × 0,85 por nivel, `rebuildK`, y vuelve a dejar pagar sus reparaciones). Para que no
   se queden atrás al final: ×1,4 de daño y ×1,33 de vida por nivel, Ingeniería también sube su nivel máximo y tienen sus líneas
