@@ -1,121 +1,246 @@
-// DERIVA balance simulator v2: whole runs, wave by wave, for players of any skill, and careers of several runs with legacy.
-//   node tools/deriva-sim/sim.mjs           prints the skill ladder (walls without and with legacy)
-// A player is a set of habits: how much loot they pick up, how well they place things (share of their defence in range),
-// how they split their scrap, which turrets they mix, what they research, whether they specialise robots and do missions.
+// DERIVA balance simulator v3: whole runs, wave by wave, for players of any skill, and careers of several runs with legacy.
+//   node tools/deriva-sim/sim.mjs              prints the skill ladder (walls without and with legacy)
+//   node tools/deriva-sim/sim.mjs --optimise   searches the best long-term habits of the optimal player first
+//
+// What a wave asks for (waveInfo): how much life comes as swarms, normal and heavy Vítreos, how much of it is invisible
+// (needs focos), reflects turret or robot fire, breaks turrets, hunts robots or switches things off, and how hard it hits.
+// What the player has: every turret, every robot (with specialities), support towers (balizas, amplificadores, escudos,
+// torres de reparación), the rifle and the economy (loot picked up, missions, refinery, research, legacy).
+// A fight costs: Vítreos break things during the wave (less with mechanics, medbays, shields and bastions that draw fire),
+// broken things fire less, and repairs are paid in scrap.
+//
+// Selling returns everything you invested (minus what is broken), so a good player rebuilds the defence for what is coming:
+// the optimal player reads the next-wave card and re-splits the whole defence every wave (local search on the mix).
+// A player of skill s blends the clueless habits (only pulse turrets, nothing else) with that best answer, and is worse
+// at everything else too: loot, placement, focos, missions, research and specialities.
 import * as M from '../../control/deriva-model.js';
 
-// Turret families: what each one is good against (hp share of swarms, normal and heavy Vítreos in the wave).
-const FAMILIES = {
-  single: { type: 'pulse', vs: { swarm: 1, normal: 1, heavy: 1 } },
-  area: { type: 'arc', unlock: 'arco', chain: 3.2, vs: { swarm: 1, normal: 0.55, heavy: 0.25 } },
-  heavy: { type: 'laser', unlock: 'laser', ramp: 2.5, vs: { swarm: 0.35, normal: 0.9, heavy: 1.6 } },
+// ---------- What each piece is good at ----------
+// vs: damage efficiency against [swarm, normal, heavy] life. k: extra hits per shot (chains, cones, drones, missiles…).
+const TURRETS = {
+  pulse: { vs: [1, 1, 0.8], k: 1 },
+  flame: { r: 'lanzallamas', vs: [2.6, 1.3, 0.45], k: 0.8 },
+  arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 1 },
+  cryo: { r: 'crio', vs: [1, 1, 1], k: 1, slow: true },
+  mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.85 },
+  laser: { r: 'laser', vs: [0.4, 1.2, 2.4], k: 1 },
+  rail: { r: 'riel', vs: [1.5, 1.6, 1.5], k: 1.25 },
+  carrier: { r: 'hangar', vs: [1.2, 1, 0.8], k: 3 },
+  rocket: { r: 'cohetes', vs: [2.4, 2, 1.3], k: 4 },
+  singularity: { r: 'singularidad', vs: [3, 2, 0.8], k: 1 },
 };
-const DAMAGE = ['balistica', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco'];
+const ROBOT_TYPES = {
+  soldier: { vs: [1, 1, 0.8], spec: 'asalto' },
+  sniper: { r: 'tirador', vs: [0.3, 1, 2.2], spec: 'perforante' },
+  swarm: { r: 'enjambre', vs: [2.2, 1, 0.5], spec: 'avispero' },
+  bastion: { r: 'bastion', vs: [1.5, 1, 0.6], spec: 'muralla', taunt: 1 },
+  titan: { r: 'titan', vs: [2.2, 1.6, 1], spec: 'tormenta', taunt: 2 },
+  halcon: { r: 'halcon', vs: [2, 2, 1.6], k: 3, spec: null },
+  mechanic: { vs: [0, 0, 0], spec: 'veloz', heals: true },
+};
+const SUPPORT = { beacon: 'balizas', amplifier: 'amplificador', shield: 'escudo', medbay: 'nanoreparacion' };
+const OPTIONS = [...Object.keys(TURRETS).map(id => ({ id, kind: 'turret' })), ...Object.keys(ROBOT_TYPES).map(id => ({ id, kind: 'robot' })), ...Object.keys(SUPPORT).map(id => ({ id, kind: 'support' }))];
+const DAMAGE = ['balistica', 'calibre', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco', 'explosivos'];
 const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots'];
-const UNLOCKS = ['arco', 'laser', 'riel'];
+const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
+const CLS = ['swarm', 'normal', 'heavy'];
+// How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
+export const EXPOSURE = 0.01;
 
-// What a wave brings (independent of the player): cached.
+// ---------- What a wave brings (independent of the player): cached ----------
 const waveCache = new Map();
 export function waveInfo(n) {
   if (waveCache.has(n)) return waveCache.get(n);
   const probe = M.newSave(); probe.wave = n - 1; probe.modules = { taller: 1, lab: 1, refineria: 1 };
-  const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0;
+  const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0;
   for (const e of M.waveSchedule(n, probe)) {
     const d = M.ENEMIES[e.type], armor = Math.min(0.8, (d.armor || 0) + (e.mutation === 'armored' ? 0.3 : 0));
     const h = d.hp * M.hpScale(n) * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) : 1);
     const cls = d.boss || armor >= 0.3 || d.hp >= 800 ? 'heavy' : d.hp <= 60 ? 'swarm' : 'normal';
     hp[cls] += h; scrap += d.scrap * (e.elite ? 3 : 1); shards += M.killShards(e.type, n, e.elite);
     if (e.mutation === 'turretproof') tp += h; if (e.mutation === 'botproof') bp += h;
+    if (d.stalker) stealth += h; if (d.mirror) mirror += h;
+    if (d.sapper || d.breaker || d.shredder) breaks += h; if (d.robothunter) hunts += h;
+    if (d.emp || d.disruptor || d.freezer || d.blackout) off += h;
+    press += (d.dmg || 0) * (d.rate || 1) * M.dmgScale(n) * (e.elite ? 1.4 : 1) * (d.boss ? M.bossK(n) : 1) * (e.mutation === 'volatile' ? 1.3 : 1);
   }
   const total = hp.swarm + hp.normal + hp.heavy;
-  const info = { hp: total, share: { swarm: hp.swarm / total, normal: hp.normal / total, heavy: hp.heavy / total }, scrap, shards, tp: tp / total, bp: bp / total };
+  const info = { hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
+    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press };
   waveCache.set(n, info); return info;
 }
 
-// The best habits we know (found with optimise(); see the bottom of this file).
-export const OPTIMAL = { shardUse: 1, eff: 1, inRange: 0.45, split: { reactor: 0.14, modules: 0.14, turrets: 0.47, robots: 0.25 }, mix: { single: 0.4, area: 0.3, heavy: 0.3 }, research: 'all', specs: true, missions: true, legacy: ['veterano', 'casco', 'chatarrero'] };
-const WORST = { eff: 0.55, inRange: 0.16, split: { reactor: 0.03, modules: 0.02, turrets: 0.95, robots: 0 }, mix: { single: 1, area: 0, heavy: 0 }, research: 'one', specs: false, missions: false, legacy: ['veterano'] };
+// ---------- Habits ----------
+// The optimal player's long-term habits (scrap split between permanent upgrades and the defence), found with optimise().
+export const OPTIMAL = { eff: 1, place: 1, lamps: 1, split: { reactor: 0.14, modules: 0.14 }, research: 'all', shardUse: 1, specs: true, missions: 1, search: 1, legacy: ['veterano', 'casco', 'chatarrero'] };
+const WORST = { eff: 0.55, place: 0.3, lamps: 0, split: { reactor: 0.03, modules: 0.02 }, research: 'one', shardUse: 0.15, specs: false, missions: 0, search: 0, legacy: ['veterano', 'casco'] };
+const WORST_MIX = { pulse: 1 };
 const lerp = (a, b, t) => a + (b - a) * t;
 // A player of skill s (0 = clueless, 1 = optimal).
 export function profile(s, best = OPTIMAL) {
-  const mixK = s;
   return {
-    s, eff: lerp(WORST.eff, best.eff, s), inRange: lerp(WORST.inRange, best.inRange, s),
-    split: Object.fromEntries(Object.keys(best.split).map(k => [k, lerp(WORST.split[k], best.split[k], s)])),
-    mix: Object.fromEntries(Object.keys(best.mix).map(k => [k, lerp(WORST.mix[k], best.mix[k], mixK)])),
-    research: s < 0.02 ? 'one' : 'all', shardUse: Math.min(1, 0.15 + 0.85 * s), specs: s >= 0.5, missions: s * s,
-    legacy: s < 0.3 ? ['veterano'] : s < 0.6 ? ['veterano', 'casco'] : ['veterano', 'casco', 'chatarrero'],
+    s, eff: lerp(WORST.eff, best.eff, s), place: lerp(WORST.place, best.place, s), lamps: Math.min(1, s * 2),
+    split: { reactor: lerp(WORST.split.reactor, best.split.reactor, s), modules: lerp(WORST.split.modules, best.split.modules, s) },
+    research: s < 0.02 ? 'one' : 'all', shardUse: lerp(WORST.shardUse, best.shardUse, s), specs: s >= 0.5, missions: s * s, search: s,
+    legacy: s < 0.6 ? ['veterano', 'casco'] : ['veterano', 'casco', 'chatarrero'],
   };
 }
 
+// ---------- One wave: what a given split of the defence achieves ----------
+// Closed forms of the upgrade costs: the level you can reach with a budget per piece.
+const turretLevel = (type, per, max) => { const c = M.STRUCTURES[type].cost; if (per < c) return 0; return Math.max(1, Math.min(max, 1 + Math.floor(Math.log(1 + ((per / c - 1) * 0.7) / 1.2) / Math.log(1.7)))); };
+const robotLevel = (type, per, max, spec) => { const c = M.ROBOTS[type].cost, sc = spec ? M.robotSpecCost(type) : 0; if (per < c) return 0; const L = 1 + Math.floor(Math.log(1 + ((per / c - 1) * 0.65) / 0.9) / Math.log(1.65)); return Math.max(1, Math.min(max, spec && L >= M.ROBOT_SPEC_LEVEL && per >= c + sc ? 1 + Math.floor(Math.log(1 + (((per - sc) / c - 1) * 0.65) / 0.9) / Math.log(1.65)) : L)); };
+
+function available(save, opt) {
+  const r = opt.kind === 'turret' ? TURRETS[opt.id].r : opt.kind === 'robot' ? ROBOT_TYPES[opt.id].r : SUPPORT[opt.id];
+  if (opt.kind === 'robot' && !M.robotCap(save)) return false;
+  return !r || (save.research[r] || 0) > 0;
+}
+
+// Base stats at level 1 for this wave (damage research, legacy, relics and momentum included); levels scale on top.
+function baseStats(save, p) {
+  const out = {};
+  for (const id of Object.keys(TURRETS)) out[id] = M.structureStats(id, 1, save.research, save);
+  for (const id of Object.keys(SUPPORT)) out[id] = M.structureStats(id, 1, save.research, save);
+  for (const id of Object.keys(ROBOT_TYPES)) {
+    const spec = p.specs ? ROBOT_TYPES[id].spec : null;
+    out['r:' + id] = M.robotStats(id, save.research, save, 1, null); out['r:' + id].specK = spec ? M.ROBOT_SPECS[id]?.[spec] || {} : {};
+  }
+  return out;
+}
+
+export function evalWave(save, p, w, pool, weights, base) {
+  const n = save.wave + 1, power = M.powerCap(save), tMax = M.maxLevel(save), rMax = M.robotMaxLevel(save.modules.taller), cap = M.robotCap(save);
+  const wsum = Object.values(weights).reduce((t, v) => t + v, 0) || 1;
+  let robotW = 0; for (const [id, v] of Object.entries(weights)) if (ROBOT_TYPES[id]) robotW += v;
+  const place = 0.25 + 0.5 * p.place;                               // share of a turret's time with something in range
+  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0;
+  for (const [id, v] of Object.entries(weights)) {
+    if (v <= 0) continue;
+    const share = v / wsum, budget = pool * share;
+    if (TURRETS[id] || SUPPORT[id]) {
+      const d = M.STRUCTURES[id], K = Math.min(Math.floor((power * share) / d.power), Math.floor(budget / d.cost), 200); if (K < 1) continue;
+      const L = turretLevel(id, budget / K, tMax), b = base[id], l = L - 1;
+      const hp = b.hp * Math.pow(1.4, l) * K; turretHp += hp;
+      if (SUPPORT[id]) { sup[id] = { K, L, hp }; continue; }
+      turretCount += K;
+      const T = TURRETS[id], one = b.dmg * Math.pow(1.45, l) * b.rate * (1 + Math.min(1, 0.05 * l)) * T.k * K * place * (id === 'rail' || id === 'rocket' || id === 'mortar' ? 1.2 : id === 'flame' ? 0.8 : 1);
+      if (T.slow) cryo += K;
+      for (let c = 0; c < 3; c++) dps[c] += one * T.vs[c];
+    } else {
+      const T = ROBOT_TYPES[id], spec = p.specs ? T.spec : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
+      if (R < 1) continue;
+      const L = robotLevel(id, budget / R, rMax, spec), b = base['r:' + id], l = L - 1, sk = L >= M.ROBOT_SPEC_LEVEL ? b.specK : {};
+      robotHp += b.hp * Math.pow(1.3, l) * (sk.hp || 1) * R;
+      if (T.heals) { heal += b.heal * Math.pow(1.35, l) * (sk.heal || 1) * R; continue; }
+      const one = b.dmg * Math.pow(1.35, l) * (sk.dmg || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
+      for (let c = 0; c < 3; c++) rdps[c] += one * T.vs[c];
+      if (T.taunt) taunt += T.taunt * R * (sk.taunt || 1);
+    }
+  }
+  // Support towers cover a few turrets each, if placed well.
+  const cover = (id, per) => (sup[id] ? Math.min(1, (sup[id].K * per) / Math.max(1, turretCount)) * (0.4 + 0.6 * p.place) : 0);
+  const beacon = sup.beacon ? 1 + cover('beacon', 6) * Math.min(0.6, 0.2 + 0.02 * (sup.beacon.L - 1)) : 1;
+  const amp = sup.amplifier ? 1 + cover('amplifier', 5) * (0.4 + 0.05 * (sup.amplifier.L - 1)) : 1;
+  const slow = 1 + 0.6 * Math.min(1, (cryo * 5) / Math.max(1, turretCount)) * (0.4 + 0.6 * p.place);
+  // Against this wave: life split by class, turret/robot-proof Vítreos, invisibles without focos, things switched off.
+  const vis = 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps));
+  const adapt = save.adapt?.wave === n ? save.adapt : null;
+  const tK = beacon * amp * slow * vis * (1 - 0.8 * w.tp) * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (1 - 0.8 * w.bp) * (adapt?.robot || 1);
+  const pdps = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place);
+  // Everything shoots at everything: the fight lasts until the class you are worst at is dead (harmonic mean over the
+  // life split). A defence of only lasers chews bosses and lets the swarms through; you need a mix.
+  let inv = 0, tEff = 0, rEff = 0;
+  for (let c = 0; c < 3; c++) { const D = dps[c] * tK + rdps[c] * rK + pdps; tEff += dps[c] * tK * w.share[c]; rEff += rdps[c] * rK * w.share[c]; if (w.share[c] > 0) inv += w.share[c] / Math.max(D, 1e-9); }
+  const offence = (p.boost || 1) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
+  // Attrition: what gets broken while the wave lasts (mirrors hit back), minus what is repaired on the spot.
+  const T = Math.min(240, 90 / Math.max(ratio, 0.05)), hpAll = turretHp + robotHp + 1;
+  const shield = sup.shield ? 1 - 0.5 * cover('shield', 8) : 1, drawn = Math.min(0.6, taunt / Math.max(4, turretCount + taunt));
+  // Mirrors hand back up to MIRROR_BACK of the shooter's life per hit, for the share of the fight spent shooting at them
+  // (the rifle does not suffer it, so a good player hunts them himself).
+  const onMirrors = Math.max(0, w.mirror - (pdps / Math.max(offence, 1)) * (0.2 + 0.8 * p.place));
+  const hits = (w.press * M.breakK(M.effWave(save, n)) * EXPOSURE * T * (1 + 1.5 * w.breaks + 2 * w.hunts) * (1 - 0.5 * drawn) + onMirrors * T * M.MIRROR_BACK * 2.5 * hpAll) * shield;
+  const repair = (heal * 0.6 + (sup.medbay ? cover('medbay', 6) * Math.min(0.12, 0.03 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
+  const loss = Math.max(0, hits - repair) / hpAll / (p.boost || 1);
+  const eff = ratio * (1 - 0.5 * Math.min(1, loss));
+  return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T };
+}
+
+// What a good player wants from a wave: kill it comfortably, and lose as little as possible (repairs cost scrap and a
+// wrecked defence loses the run).
+const score = r => Math.log(Math.max(r.ratio, 1e-9)) - 1.5 * Math.min(r.loss, 4);
+// The best split of the defence for this wave: coordinate search on the weights, warm-started from the last wave.
+function bestMix(save, p, w, pool, start, base, steps = 2) {
+  const opts = OPTIONS.filter(o => available(save, o)).map(o => o.id);
+  let cur = Object.fromEntries(opts.map(id => [id, Math.max(start[id] || 0, 0.02)])), best = score(evalWave(save, p, w, pool, cur, base));
+  for (let it = 0; it < steps; it++) {
+    let improved = false;
+    const total = Object.values(cur).reduce((t, v) => t + v, 0);
+    for (const id of opts) for (const f of [2, 0.5, 0, 'big']) {
+      // 'big': try it as a third of the defence at once (local steps alone never discover a new piece that only pays in bulk).
+      const next = { ...cur, [id]: f === 'big' ? total / 2 : f ? Math.max(0.02, cur[id] * f) : 0 }, r = score(evalWave(save, p, w, pool, next, base));
+      if (r > best + 0.0005) { best = r; cur = next; improved = true; }
+    }
+    if (!improved) break;
+  }
+  return cur;
+}
+
+// ---------- A whole run ----------
 export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = false } = {}) {
   const save = M.newSave(perks); save.best = best; save.modules = { taller: 1, lab: 1, refineria: 1 };
   const research = {}; save.research = research;
-  if (p.research !== 'none') research.arco = 1;
-  let turret = save.scrap, robots = 0, reactor = 0, modules = 0, shards = save.shards, memory = 0, adapt = null;
-  const ratio = {};
+  let pool = save.scrap, reactor = 0, modules = 0, shards = save.shards, memory = 0, mix = { ...WORST_MIX };
+  const ratio = {}, losses = {}, mixes = {}, gross = {}, raws = {};
   for (let n = 1; n <= cap; n++) {
     save.wave = n - 1;
-    const w = waveInfo(n), mo = M.momentum(save);
-    const killK = M.lootScale(n) * (1 + 0.1 * (research.reciclaje || 0)) * M.legacyK('chatarrero', perks.chatarrero) * M.relicK(save, 'scrap') * mo.loot;
+    const ne = M.effWave(save, n), w = waveInfo(ne), mo = M.momentum(save);
+    const killK = M.lootScale(ne) * (1 + 0.1 * (research.reciclaje || 0)) * M.legacyK('chatarrero', perks.chatarrero) * M.relicK(save, 'scrap') * mo.loot;
     let income = (M.waveReward(n, save).scrap + w.scrap * killK) * p.eff, shardIn = (M.waveReward(n, save).shards + w.shards) * p.eff;
-    if (p.missions && M.missionFor(n)) { const k = p.missions === true ? 1 : p.missions, r = M.missionReward(n, save); income += r.scrap * k; shardIn += r.shards * k; memory += Math.round(r.memory * k); }
-    shardIn *= p.shardUse ?? 1;
-    turret += income * p.split.turrets; robots += income * p.split.robots; reactor += income * p.split.reactor; modules += income * p.split.modules; shards += shardIn;
+    if (p.missions && M.missionFor(n)) { const r = M.missionReward(n, save); income += r.scrap * p.missions; shardIn += r.shards * p.missions; memory += Math.round(r.memory * p.missions); }
+    shardIn *= p.shardUse;
+    pool += income * (1 - p.split.reactor - p.split.modules); reactor += income * p.split.reactor; modules += income * p.split.modules; shards += shardIn;
     while (M.reactorCost(save.reactor).scrap <= reactor) { reactor -= M.reactorCost(save.reactor).scrap; save.reactor++; }
     for (;;) {
       const id = ['lab', 'refineria', 'taller'].sort((a, b) => save.modules[a] - save.modules[b] + (a === 'lab' ? -1 : 0))[0], c = M.moduleCost(id, save.modules[id]);
       if (c.scrap > modules || c.shards > shards) break; modules -= c.scrap; shards -= c.shards; save.modules[id]++;
     }
-    // Research: the expert buys whatever pays most for its price; weaker players only damage, one line or nothing.
+    // Research: whatever pays most for its price (unlocks first, they are cheap); the clueless player only buys damage.
     if (p.research !== 'none') {
-      const lines = p.research === 'all' ? [...ALL, ...UNLOCKS] : p.research === 'damage' ? [...DAMAGE, 'reciclaje', 'laser'] : ['balistica'];
+      const lines = p.research === 'all' ? [...ALL, ...UNLOCKS] : ['balistica'];
       for (;;) {
         let pick = null, value = 0;
         for (const id of lines) {
-          const r = M.RESEARCH[id]; if (r.wave && n < r.wave) continue;
+          const r = M.RESEARCH[id]; if (!r || (r.wave && n < r.wave)) continue;
           const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue;
           const c = M.researchCost(id, l); if (c > shards) continue;
-          const gain = r.max === 1 ? 1 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'hangarrobots' ? 0.15 * p.split.robots : 0.02;
+          const gain = r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'hangarrobots' ? 0.1 : 0.02;
           if (gain / c > value) { value = gain / c; pick = id; }
         }
         if (!pick) break; shards -= M.researchCost(pick, research[pick] || 0); research[pick] = (research[pick] || 0) + 1;
       }
     }
-    // Robots: soldiers (assault speciality from level 5 if the player uses specialities).
-    let dpsR = 0, robotPower = 0;
-    if (p.split.robots > 0 && M.robotCap(save)) {
-      const R = Math.min(M.robotCap(save), Math.max(0, Math.floor(robots / M.robotInvested('soldier', 1)))); let RL = 1;
-      const spec = lvl => (p.specs && lvl >= M.ROBOT_SPEC_LEVEL ? 'asalto' : null);
-      while (R > 0 && RL < M.robotMaxLevel(save.modules.taller) && M.robotInvested('soldier', RL + 1, spec(RL + 1)) * R <= robots) RL++;
-      if (R) { const rs = M.robotStats('soldier', research, save, RL, spec(RL)); dpsR = R * rs.dmg * rs.rate * Math.min(0.8, p.inRange * 1.6); robotPower = R * M.ROBOTS.soldier.power; }
+    // The defence for this wave: the clueless habit blended with the best answer, as far as the player's skill goes.
+    const base = baseStats(save, p);
+    if (p.search > 0) {
+      const opt = bestMix(save, p, w, pool, mixes[n - 1] || { pulse: 1 }, base, 3);
+      mixes[n] = opt; mix = {};
+      const s = p.search, ow = Object.values(opt).reduce((t, v) => t + v, 0) || 1;
+      for (const [id, v] of Object.entries(opt)) mix[id] = s * v / ow;
+      mix.pulse = (mix.pulse || 0) + (1 - s);
     }
-    // Turrets by family: each gets its share of the budget and of the power.
-    const power = Math.max(1, M.powerCap(save) - robotPower);
-    let dpsT = 0; const famDps = {};
-    for (const [f, F] of Object.entries(FAMILIES)) {
-      const share = p.mix[f] || 0; if (!share) continue;
-      const type = F.unlock && !research[F.unlock] ? 'pulse' : F.type, d = M.STRUCTURES[type];
-      const K = Math.max(1, Math.min(150 * share, Math.floor((power * share) / d.power))); let L = 1;
-      while (L < M.maxLevel(save) && M.invested(type, L + 1) * K <= turret * share) L++;
-      const st = M.structureStats(type, L, research, save);
-      const raw = K * st.dmg * st.rate * p.inRange * (type === F.type ? (F.chain || F.ramp || 1) : 1);
-      const vs = type === F.type ? F.vs : FAMILIES.single.vs;
-      famDps[f] = raw * (w.share.swarm * vs.swarm + w.share.normal * vs.normal + w.share.heavy * vs.heavy);
-      dpsT += famDps[f];
-    }
-    dpsT *= 1 - 0.8 * w.tp; dpsR *= 1 - 0.8 * w.bp;
-    if (adapt?.wave === n) { if (adapt.turret) dpsT *= adapt.turret; if (adapt.robot) dpsR *= adapt.robot; }
-    const dpsP = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + p.inRange);
-    ratio[n] = (dpsT + dpsR + dpsP) / (w.hp / 90);
-    adapt = M.adaptation(n, dpsT, dpsR);
-    if (ratio[n] < 0.6 && !noWall) return { wall: n, memory, ratio, save };
+    const r = evalWave(save, p, w, pool, mix, base);
+    ratio[n] = r.ratio; losses[n] = r.loss; gross[n] = r.gross; raws[n] = r.raw;
+    // Repairs are paid in scrap (mechanics and medbays already fixed what they could during the wave).
+    pool -= pool * 0.25 * Math.min(1, r.loss);
+    save.adapt = M.adaptation(n, r.tEff, r.rEff);
+    if ((r.ratio < 0.6 || r.loss > 2) && !noWall) return { wall: n, memory, ratio, losses, gross, raws, save, mixes };
     memory += M.memoryFor(n); save.best = Math.max(save.best, n);
   }
-  return { wall: cap, memory, ratio, save };
+  return { wall: cap, memory, ratio, losses, gross, raws, save, mixes };
 }
 
-export function simulateCareer(p, runs = 6, cap = 3000) {
+export function simulateCareer(p, runs = 4, cap = 3000) {
   let perks = {}, bank = 0, best = 0; const walls = [];
   for (let i = 0; i < runs; i++) {
     const r = simulateRun(p, perks, { best, cap }); walls.push(r.wall); best = Math.max(best, r.wall - 1); bank += r.memory;
@@ -124,13 +249,12 @@ export function simulateCareer(p, runs = 6, cap = 3000) {
   return { walls, perks };
 }
 
-// Search the habits that get furthest: scrap split and turret mix.
+// Search the best long-term habits: how much scrap goes to the reactor and the modules (the defence is re-split every wave).
 export function optimise(cap = 3000) {
   let best = { wall: 0 };
-  for (const reactor of [0.08, 0.14, 0.2]) for (const modules of [0.08, 0.14, 0.2]) for (const robots of [0.1, 0.25, 0.35]) for (const mix of [{ single: 0.4, area: 0.3, heavy: 0.3 }, { single: 0.6, area: 0.2, heavy: 0.2 }, { single: 0.2, area: 0.4, heavy: 0.4 }, { single: 0.3, area: 0.2, heavy: 0.5 }]) {
-    const split = { reactor, modules, robots, turrets: 1 - reactor - modules - robots };
-    const p = { ...OPTIMAL, split, mix }, r = simulateRun(p, {}, { cap });
-    if (r.wall > best.wall) best = { wall: r.wall, split, mix };
+  for (const reactor of [0.06, 0.1, 0.14, 0.2]) for (const modules of [0.06, 0.1, 0.14, 0.2]) {
+    const p = { ...OPTIMAL, split: { reactor, modules } }, r = simulateRun(p, {}, { cap });
+    if (r.wall > best.wall) best = { wall: r.wall, split: p.split };
   }
   return best;
 }
@@ -139,13 +263,14 @@ export function optimise(cap = 3000) {
 export const LADDER = [25, 50, 100, 200, 300, 500, 1000, 1500];
 export function skillFor(target, cap = 3000) {
   let lo = 0, hi = 1;
-  for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (simulateRun(profile(mid), {}, { cap }).wall >= target) hi = mid; else lo = mid; }
+  for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (simulateRun(profile(mid), {}, { cap }).wall >= target) hi = mid; else lo = mid; }
   return hi;
 }
 
 if (/deriva-sim.sim\.mjs$/.test(process.argv[1] || '')) {
   if (process.argv.includes('--optimise')) console.log(optimise());
   const opt = simulateRun(OPTIMAL);
-  console.log(`Óptimo sin legado: oleada ${opt.wall}`);
+  const last = opt.mixes[opt.wall - 1] || {}, tw = Object.values(last).reduce((t, v) => t + v, 0) || 1;
+  console.log(`Óptimo sin legado: oleada ${opt.wall} · defensa al final: ${Object.entries(last).filter(([, v]) => v / tw > 0.03).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round((v / tw) * 100)} %`).join(', ')}`);
   for (const t of LADDER) { const s = skillFor(t); const p = profile(s), r = simulateRun(p), c = simulateCareer(p, 5); console.log(`objetivo ${String(t).padStart(4)} → habilidad ${s.toFixed(3)} · sin legado ${r.wall} · con legado ${c.walls.join(' → ')}`); }
 }
