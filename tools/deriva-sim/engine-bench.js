@@ -48,7 +48,7 @@ export async function bench(g, cfg) {
   for (const x of [...g.structures, ...g.robots]) { x.wdmg = 0; x.dmg = 0; }
   let killed = 0, kills = 0; const realKill = g.killEnemy.bind(g); g.killEnemy = (e, src) => { if (g.enemies.includes(e) && src !== 'god') { killed += e.maxHp; kills++; } return realKill(e, src); };
   g.startWave();
-  const life = g.schedule.reduce((t, e) => t + M.ENEMIES[e.type].hp * M.hpScale(wave) * (e.elite ? 2.5 : 1) * (M.ENEMIES[e.type].boss ? M.bossHpK(wave, e.type) : 1), 0);
+  const life = M.waveLife(g.schedule, wave);
   let t = 0;
   while (g.phase === 'wave' && t < maxSecs) { g.update(dt); for (const x of g.timers) x.t -= dt; flush(g); t += dt; }
   g.hurtCore = realHurt; g.killEnemy = realKill;
