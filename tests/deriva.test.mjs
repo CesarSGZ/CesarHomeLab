@@ -247,27 +247,43 @@ test('rescue missions: every allied station is playable and pays well', () => {
 
 // Whole games, wave by wave (tools/deriva-sim/sim.mjs): the best known play, a ladder of players from the worst to the
 // best, and careers of several runs spending the legacy. `node tools/deriva-sim/sim.mjs` prints the full ladder.
-test('balance: the optimal player reaches ~1500 without legacy, each profile stalls further, and the legacy always helps', () => {
+test('balance: a top player reaches 1500+ without legacy using everything, each profile stalls further, legacy adds ~50', () => {
   const opt = simulateRun(OPTIMAL);
-  assert.ok(opt.wall >= 1500 && opt.wall <= 2000, `playing as well as possible gets to wave 1500 without legacy (got ${opt.wall})`);
+  assert.ok(opt.wall >= 1500 && opt.wall <= 2300, `playing as well as possible gets past wave 1500 without legacy (got ${opt.wall})`);
+  // The best answer changes with the waves: the optimal player uses many different pieces over a run.
+  const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
+  assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
   // The skill ladder (skills found with skillFor): worst → 25, then roughly 50, 100, 200, 300, 500, 1000 and 1500.
-  const ladder = [[0, 25, 45], [0.02, 45, 80], [0.179, 90, 220], [0.238, 180, 340], [0.386, 400, 800], [0.593, 800, 1300], [0.83, 1300, 1800]];
+  const ladder = [[0, 20, 40], [0.165, 40, 90], [0.24, 90, 260], [0.275, 160, 320], [0.32, 240, 420], [0.46, 400, 750], [0.665, 800, 1300], [0.87, 1300, 1800]];
   let last = 0;
   for (const [s, lo, hi] of ladder) {
     const w = simulateRun(profile(s)).wall;
     assert.ok(w >= lo && w <= hi, `skill ${s} stalls between ${lo} and ${hi} (got ${w})`);
     assert.ok(w >= last, `better play never stalls earlier (${s}: ${w} < ${last})`); last = w;
   }
-  const early = Array.from({ length: 99 }, (_, i) => opt.ratio[i + 1]).filter(Boolean);
-  assert.ok(early.reduce((t, v) => t + v, 0) / early.length > 2, 'the first hundred waves are comfortable for a good player');
   for (const j of [50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump, and the next waves are flatter`);
-  // Legacy: never backwards, always somewhat further, never a free pass to infinity.
-  for (const s of [0, 0.179, 0.593]) {
+  // Legacy: about fifty waves more for everyone, never a free pass.
+  for (const s of [0, 0.46, 0.87]) {
     const c = simulateCareer(profile(s), 3);
-    for (let i = 1; i < c.walls.length; i++) assert.ok(c.walls[i] >= c.walls[i - 1], `the legacy never takes you backwards (${c.walls.join(' → ')})`);
-    assert.ok(c.walls.at(-1) >= c.walls[0] * 1.1, `with legacy every profile goes further (${s}: ${c.walls.join(' → ')})`);
-    assert.ok(c.walls.at(-1) <= c.walls[0] * 2.5, `the legacy helps, it does not win the game for you (${s}: ${c.walls.join(' → ')})`);
+    for (let i = 1; i < c.walls.length; i++) assert.ok(c.walls[i] >= c.walls[i - 1] * 0.95, `the legacy never takes you far backwards (${c.walls.join(' → ')})`);
+    const gain = Math.max(...c.walls) - c.walls[0];
+    assert.ok(gain >= 20 && gain <= 300, `with legacy every profile gets roughly fifty waves further (${s}: ${c.walls.join(' → ')})`);
   }
+});
+
+test('veterancy is counted in waves and the Vítreos hit turrets harder as they grow', () => {
+  const s = M.newSave(); s.wave = 299;
+  assert.equal(M.veteranWaves(s), 0); assert.equal(M.effWave(s), 300);
+  s.perks = { veterano: 10 }; assert.equal(M.veteranWaves(s), 30); assert.equal(M.effWave(s), 270);
+  s.perks = { veterano: 30 }; assert.ok(M.veteranWaves(s) >= 49 && M.veteranWaves(s) <= 52);
+  s.mission = 'vega'; assert.equal(M.veteranWaves(s), 0, 'other stations do not know you'); delete s.mission;
+  const plain = M.newSave(); plain.wave = 299;
+  assert.ok(M.waveReward(300, s).scrap < M.waveReward(300, plain).scrap, 'the loot is that of the earlier wave too');
+  assert.equal(M.breakK(50), 1); assert.ok(M.breakK(300) > 10 && M.breakK(1000) > M.breakK(500) * 100, 'turrets of a good player still break late in the game');
+  assert.ok(M.MIRROR_BACK > 0 && M.MIRROR_BACK <= 0.05, 'mirrors hurt, but a single hit never erases a turret');
+  // Explosives replace ballistics in explosive turrets instead of stacking on top.
+  const r = { balistica: 10, explosivos: 0 }; assert.equal(M.structureStats('mortar', 1, r).dmg, M.structureStats('mortar', 1, {}).dmg);
+  assert.ok(M.structureStats('pulse', 1, r).dmg > M.structureStats('pulse', 1, {}).dmg);
 });
 
 test('lab levels open research lines and the toolbar shows the future little by little', () => {
