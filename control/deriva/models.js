@@ -522,6 +522,7 @@ export function enemy(type) {
     case 'disruptor': return beast({ w: 0.42, h: 0.5, d: 0.42, y: 0.6, color: 0x2a1a4a, dark: 0x1a1030, glow: 0x9a6aff, legs: 3, spikes: 6, eyes: 1 });
     case 'devourer': return beast({ w: 0.36, h: 0.3, d: 0.7, y: 0.9, color: 0x5a1020, dark: 0x300810, glow: 0xff2060, legs: 0, spikes: 4, eyes: 4 });
     case 'mirror': return beast({ w: 0.6, h: 0.7, d: 0.25, y: 0.55, color: 0xc8d8e8, dark: 0x6a7a8a, glow: 0xffffff, legs: 2, spikes: 0, eyes: 2 });
+    case 'saboteur': return beast({ w: 0.45, h: 0.4, d: 0.7, y: 0.4, color: 0x2a3a34, dark: 0x101a16, glow: 0x9fffd0, legs: 4, spikes: 2, arms: 2 });
     case 'shredder': return beast({ w: 0.8, h: 0.5, d: 0.9, y: 0.45, color: 0x5a3a2a, dark: 0x2a1a10, glow: 0xff7a2a, legs: 6, spikes: 5, arms: 2 });
     case 'tyrant': return beast({ w: 1.3, h: 1.1, d: 1.2, y: 0.9, color: 0x5a4a2a, dark: 0x2a2010, glow: 0xffc040, legs: 4, spikes: 6, crown: 7, arms: 2, eyes: 3, k: 1.3 });
     case 'architect': return beast({ w: 1, h: 1.4, d: 0.8, y: 1.6, color: 0x1a3a5a, dark: 0x0a1a2a, glow: 0x9fe8ff, legs: 0, spikes: 8, crown: 5, arms: 2, eyes: 5, k: 1.2 });
@@ -851,38 +852,118 @@ export function animateReactor(g, t, hpFrac) {
 }
 export function machine(id) {
   const g = new THREE.Group(), p = {};
+  const cyl = (par, rt, rb, h, x, y, z, color, em = 0, op = 1, seg = 10) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, em, op)); m.position.set(x, y, z); m.castShadow = op >= 1; par.add(m); return m; };
+  const glow = m => { m.userData.noFlash = true; return m; };
   if (id === 'taller') {
-    box(g, 1.0, 0.3, 1.0, 0, 0.15, 0, 0x3a4452); box(g, 0.8, 0.5, 0.8, 0, 0.55, 0, 0xd0702a);
-    box(g, 0.5, 0.1, 0.5, 0, 0.82, 0, 0x262c36);
-    p.arm = pivot(g, 0.3, 0.85, 0.3); box(p.arm, 0.1, 0.5, 0.1, 0, 0.25, 0, 0x8796a8);
-    p.fore = pivot(p.arm, 0, 0.5, 0); box(p.fore, 0.4, 0.08, 0.08, -0.2, 0, 0, 0x8796a8);
-    p.tip = box(p.fore, 0.08, 0.08, 0.08, -0.4, -0.06, 0, 0xffe27a, 0xffb020); p.tip.userData.noFlash = true;
+    // A small factory: base, robot arm on a turntable, a half-built robot on the bench and a sparking welder.
+    box(g, 1.9, 0.25, 1.9, 0, 0.12, 0, 0x2f3742); box(g, 1.7, 0.04, 1.7, 0, 0.26, 0, 0xd0702a, 0x3a1a00);
+    box(g, 0.7, 0.55, 0.7, -0.5, 0.55, -0.5, 0xd0702a); box(g, 0.5, 0.08, 0.5, -0.5, 0.86, -0.5, 0x262c36);
+    p.arm = pivot(g, -0.5, 0.9, -0.5); box(p.arm, 0.12, 0.6, 0.12, 0, 0.3, 0, 0x8796a8);
+    p.fore = pivot(p.arm, 0, 0.6, 0); box(p.fore, 0.6, 0.1, 0.1, 0.3, 0, 0, 0x8796a8);
+    p.tip = glow(box(p.fore, 0.1, 0.1, 0.1, 0.6, -0.08, 0, 0xffe27a, 0xffb020));
+    box(g, 0.8, 0.35, 0.6, 0.4, 0.45, 0.35, 0x3a4452);
+    p.bot = pivot(g, 0.4, 0.62, 0.35); box(p.bot, 0.34, 0.3, 0.26, 0, 0.15, 0, 0x6a7a8a); glow(box(p.bot, 0.2, 0.06, 0.04, 0, 0.22, 0.14, 0x55c8ff, 0x2a8fd0));
+    for (let i = 0; i < 3; i++) box(g, 0.25, 0.25, 0.25, 0.75, 0.38 + i * 0.26, -0.65, i % 2 ? 0x8a5a3a : 0x6a4a2a);
+    p.sparks = []; for (let i = 0; i < 4; i++) { const sp = glow(box(g, 0.04, 0.04, 0.04, 0, 0, 0, 0xffe27a, 0xffd040)); p.sparks.push(sp); }
   } else if (id === 'lab') {
-    box(g, 1.0, 0.6, 0.5, 0, 0.3, -0.2, 0x3a4452);
-    box(g, 0.8, 0.3, 0.04, 0, 0.75, -0.08, 0x5dff9c, 0x1f9050).rotation.x = -0.3;
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 8), mat(0x9fe8ff, 0x104050, 0.35));
-    tank.position.set(0, 0.6, 0.3); g.add(tank);
-    box(g, 0.5, 0.12, 0.5, 0, 0.06, 0.3, 0x262c36);
-    p.sample = shape(g, OCTA, [0.1, 0.18, 0.1], 0, 0.6, 0.3, 0xff6fd8, 0xb0108c); p.sample.userData.noFlash = true;
+    // Research bay: three specimen tubes, a holo-table with a spinning crystal and a dome.
+    box(g, 1.9, 0.22, 1.9, 0, 0.11, 0, 0x2f3742); box(g, 1.7, 0.04, 1.7, 0, 0.24, 0, 0x5dff9c, 0x0f4020);
+    p.tubes = [];
+    for (let i = 0; i < 3; i++) { const x = -0.6 + i * 0.6; box(g, 0.42, 0.12, 0.42, x, 0.32, -0.6, 0x262c36); cyl(g, 0.17, 0.17, 0.9, x, 0.82, -0.6, 0x9fe8ff, 0x104050, 0.35); box(g, 0.42, 0.1, 0.42, x, 1.32, -0.6, 0x3a4452); p.tubes.push(glow(shape(g, OCTA, [0.08, 0.14, 0.08], x, 0.8, -0.6, [0xff6fd8, 0x6dff9c, 0x9ff6ff][i], [0xb0108c, 0x1f9050, 0x2a8fb0][i]))); }
+    cyl(g, 0.5, 0.55, 0.45, 0, 0.45, 0.35, 0x3a4452);
+    p.holo = glow(cyl(g, 0.45, 0.05, 0.5, 0, 0.95, 0.35, 0x5dff9c, 0x1f9050, 0.25, 12));
+    p.sample = glow(shape(g, OCTA, [0.14, 0.24, 0.14], 0, 1.05, 0.35, 0xff6fd8, 0xb0108c));
+    box(g, 0.8, 0.4, 0.04, 0.55, 0.65, 0.85, 0x3a4452); glow(box(g, 0.7, 0.3, 0.02, 0.55, 0.65, 0.87, 0x5dff9c, 0x1f9050));
   } else if (id === 'refineria') {
-    const vat = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 0.7, 8), mat(0x6c5a3e)); vat.position.y = 0.35; vat.castShadow = true; g.add(vat);
-    p.melt = box(g, 0.6, 0.05, 0.6, 0, 0.72, 0, 0xff8a2a, 0xff5a00); p.melt.userData.noFlash = true;
-    box(g, 0.12, 0.9, 0.12, 0.5, 0.45, 0.3, 0x4a5568); box(g, 0.12, 0.12, 0.6, 0.5, 0.9, 0, 0x4a5568);
-  } else if (id === 'antena') {
-    box(g, 1.0, 0.3, 1.0, 0, 0.15, 0, 0x3a4452); box(g, 0.14, 1.4, 0.14, 0, 1.0, 0, 0x8796a8);
-    p.dish = pivot(g, 0, 1.6, 0);
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.18, 0.22, 10), mat(0xd5dde6)); d.rotation.x = -0.7; d.castShadow = true; p.dish.add(d);
-    p.light = box(p.dish, 0.1, 0.1, 0.1, 0, 0.35, 0.2, 0xff4a4a, 0xff2020); p.light.userData.noFlash = true;
+    // Smelter: two vats, a chimney with smoke and a molten pour.
+    box(g, 1.9, 0.22, 1.9, 0, 0.11, 0, 0x2f3742);
+    cyl(g, 0.55, 0.5, 0.9, -0.35, 0.67, 0, 0x6c5a3e); p.melt = glow(cyl(g, 0.48, 0.48, 0.05, -0.35, 1.13, 0, 0xff8a2a, 0xff5a00));
+    cyl(g, 0.35, 0.35, 0.7, 0.55, 0.57, -0.45, 0x5a4a32); p.melt2 = glow(cyl(g, 0.3, 0.3, 0.05, 0.55, 0.93, -0.45, 0xffb040, 0xff7a00));
+    cyl(g, 0.16, 0.2, 2.0, 0.6, 1.2, 0.55, 0x4a5568); box(g, 0.5, 0.1, 0.1, 0.35, 1.0, 0.55, 0x4a5568);
+    p.smoke = []; for (let i = 0; i < 4; i++) p.smoke.push(box(g, 0.22, 0.22, 0.22, 0.6, 2.2, 0.55, 0x5a5a62, 0, 0.5));
+    p.ingots = []; for (let i = 0; i < 3; i++) p.ingots.push(glow(box(g, 0.18, 0.08, 0.1, 0.1 + i * 0.22, 0.3, 0.7, 0xffc060, 0xff8a20)));
+  } else if (id === 'radio') {
+    // Comms tower: tall lattice mast, a big rotating dish and blinking lights.
+    box(g, 1.9, 0.3, 1.9, 0, 0.15, 0, 0x2f3742); box(g, 1.2, 0.5, 1.2, 0, 0.55, 0, 0x3a4452);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = box(g, 0.08, 3.0, 0.08, sx * 0.3, 2.2, sz * 0.3, 0x8796a8); l.rotation.set(sz * 0.08, 0, -sx * 0.08); }
+    for (let i = 0; i < 5; i++) box(g, 0.6 - i * 0.06, 0.05, 0.6 - i * 0.06, 0, 1.1 + i * 0.6, 0, 0x8796a8);
+    p.dish = pivot(g, 0, 3.4, 0);
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.2, 0.25, 14), mat(0xd5dde6)); d.rotation.x = -0.9; d.position.z = 0.15; d.castShadow = true; p.dish.add(d);
+    p.light = glow(box(g, 0.14, 0.14, 0.14, 0, 3.85, 0, 0xff4a4a, 0xff2020));
+    p.beam = glow(box(p.dish, 0.05, 0.05, 2.5, 0, 0.4, 1.4, 0x9ff6ff, 0x55c8ff, 0.5));
+  } else if (id === 'oxigeno') {
+    // Hydroponic garden: crystal plants in beds round a big air purifier with a fan.
+    box(g, 2.6, 0.2, 2.6, 0, 0.1, 0, 0x2a3a30);
+    cyl(g, 0.55, 0.6, 1.2, 0, 0.8, 0, 0xc8d8e8); glow(cyl(g, 0.56, 0.56, 0.12, 0, 0.9, 0, 0x9fd8ff, 0x3a90d0));
+    p.fan = pivot(g, 0, 1.45, 0); for (let i = 0; i < 3; i++) { const b = box(p.fan, 0.9, 0.04, 0.16, 0, 0, 0, 0x8796a8); b.rotation.y = (i * Math.PI) / 3; }
+    p.plants = [];
+    for (const [x, z] of [[-0.95, -0.95], [0.95, -0.95], [-0.95, 0.95], [0.95, 0.95], [0, -1.05], [0, 1.05], [-1.05, 0], [1.05, 0]]) {
+      box(g, 0.5, 0.18, 0.5, x, 0.29, z, 0x3a2a20); box(g, 0.44, 0.04, 0.44, x, 0.39, z, 0x2a5030);
+      const pl = pivot(g, x, 0.42, z); for (let k = 0; k < 3; k++) glow(shape(pl, OCTA, [0.06, 0.18 + k * 0.05, 0.06], (k - 1) * 0.1, 0.15, ((k * 7) % 3 - 1) * 0.08, k === 1 ? 0x9ff6ff : 0x6dff9c, k === 1 ? 0x2a8fb0 : 0x1f9050)); p.plants.push(pl);
+    }
+    p.bubbles = []; for (let i = 0; i < 5; i++) p.bubbles.push(glow(box(g, 0.08, 0.08, 0.08, 0, 1.6, 0, 0xd8f4ff, 0x9fd8ff, 0.6)));
+  } else if (id === 'minero') {
+    // Mining laser: a turret on a gantry shooting a beam at a floating asteroid, ore coming back on a belt.
+    box(g, 2.2, 0.25, 2.2, 0, 0.12, 0, 0x3b4452);
+    for (const sx of [-1, 1]) box(g, 0.14, 1.4, 0.14, sx * 0.7, 0.95, -0.4, 0xd0a02a);
+    box(g, 1.6, 0.14, 0.3, 0, 1.65, -0.4, 0xd0a02a);
+    p.head = pivot(g, 0, 1.55, -0.4); box(p.head, 0.4, 0.3, 0.5, 0, -0.1, 0, 0x5a6270); glow(box(p.head, 0.12, 0.12, 0.3, 0, -0.1, 0.35, 0xff7a2a, 0xff4000));
+    p.rock = pivot(g, 0, 2.6, 2.6); for (let i = 0; i < 4; i++) shape(p.rock, new THREE.IcosahedronGeometry(1, 0), [0.35 - i * 0.05, 0.3, 0.32], (i - 1.5) * 0.18, (i % 2) * 0.15, 0, 0x6a5a50).rotation.set(i, i * 2, 0);
+    glow(shape(p.rock, OCTA, [0.12, 0.2, 0.12], 0.1, 0.25, -0.2, 0xb07aff, 0x5a2aa0));
+    p.beam = glow(box(g, 0.08, 0.08, 1, 0, 0, 0, 0xff9a40, 0xff6000, 0.75));
+    box(g, 1.8, 0.12, 0.4, 0, 0.32, 0.6, 0x1c1e22);
+    p.ore = []; for (let i = 0; i < 4; i++) p.ore.push(glow(shape(g, OCTA, [0.09, 0.12, 0.09], 0, 0.45, 0.6, 0xb07aff, 0x5a2aa0)));
+  } else if (id === 'prensa') {
+    // Scrap press: a heavy hammer slamming a pile of junk into cubes.
+    box(g, 2.2, 0.25, 2.2, 0, 0.12, 0, 0x3b3530);
+    for (const sx of [-1, 1]) box(g, 0.25, 2.0, 0.4, sx * 0.7, 1.1, 0, 0x8a5a3a);
+    box(g, 1.7, 0.35, 0.5, 0, 2.15, 0, 0x6a4a2a); box(g, 1.0, 0.15, 0.8, 0, 0.32, 0, 0x2a2420);
+    p.ram = pivot(g, 0, 1.6, 0); box(p.ram, 0.9, 0.5, 0.7, 0, 0, 0, 0x5a6270); glow(box(p.ram, 0.92, 0.06, 0.72, 0, 0.1, 0, 0xffd040, 0x806000));
+    p.junk = pivot(g, 0, 0.5, 0); for (let i = 0; i < 5; i++) box(p.junk, 0.2 + (i % 3) * 0.08, 0.12, 0.2, (i - 2) * 0.15, (i % 2) * 0.08, ((i * 3) % 5 - 2) * 0.1, [0x8796a8, 0x6a4a2a, 0xd0702a][i % 3]).rotation.y = i;
+    for (let i = 0; i < 4; i++) box(g, 0.3, 0.3, 0.3, 1.0, 0.4, -0.8 + i * 0.35, 0x8796a8);
+  } else if (id === 'pista') {
+    // Landing pad: a big plate with a painted ring and running lights.
+    box(g, 3.2, 0.12, 3.2, 0, 0.06, 0, 0x2a3038); box(g, 2.6, 0.02, 2.6, 0, 0.13, 0, 0x3a4250);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.06, 4, 24), mat(0xf2c14e, 0x806000)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.15; g.add(ring);
+    p.lights = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.lights.push(glow(box(g, 0.1, 0.06, 0.1, Math.cos(a) * 1.45, 0.15, Math.sin(a) * 1.45, 0x55c8ff, 0x2a8fd0))); }
+    box(g, 0.3, 0.9, 0.3, 1.4, 0.45, -1.4, 0x4a5568); p.wind = pivot(g, 1.4, 0.95, -1.4); box(p.wind, 0.5, 0.18, 0.04, 0.25, 0, 0, 0xff7a2a);
   }
   g.userData.parts = p; return g;
 }
 export function animateMachine(g, id, t, broken) {
   const p = g.userData.parts;
-  if (broken) return;
-  if (id === 'taller') { p.arm.rotation.y = Math.sin(t * 1.4) * 1.2; p.fore.rotation.z = Math.sin(t * 2.3) * 0.4; p.tip.visible = Math.sin(t * 20) > 0; }
-  if (id === 'lab') { p.sample.rotation.y = t * 1.5; p.sample.position.y = 0.6 + Math.sin(t * 2) * 0.05; }
-  if (id === 'refineria') p.melt.position.y = 0.72 + Math.sin(t * 3) * 0.015;
-  if (id === 'antena') { p.dish.rotation.y = t * 0.5; p.light.visible = Math.sin(t * 4) > 0; }
+  if (broken) { if (p.beam) p.beam.visible = false; return; }
+  if (id === 'taller') {
+    p.arm.rotation.y = Math.sin(t * 1.4) * 1.2; p.fore.rotation.z = Math.sin(t * 2.3) * 0.4; p.tip.visible = Math.sin(t * 20) > 0;
+    p.bot.rotation.y = t * 0.6;
+    p.sparks.forEach((sp, i) => { const k = (t * 2 + i / 4) % 1; sp.position.set(0.4 + Math.cos(i * 2) * k * 0.4, 0.9 + k * 0.3 - k * k * 0.8, 0.35 + Math.sin(i * 2) * k * 0.4); sp.visible = Math.sin(t * 3) > -0.2; });
+  }
+  if (id === 'lab') { p.sample.rotation.y = t * 1.5; p.sample.position.y = 1.05 + Math.sin(t * 2) * 0.06; p.holo.rotation.y = -t; p.tubes.forEach((c, i) => { c.rotation.y = t * (1 + i * 0.3); c.position.y = 0.8 + Math.sin(t * 1.5 + i) * 0.15; }); }
+  if (id === 'refineria') {
+    p.melt.position.y = 1.13 + Math.sin(t * 3) * 0.015; p.melt2.position.y = 0.93 + Math.sin(t * 2.4 + 1) * 0.015;
+    p.smoke.forEach((sm, i) => { const k = (t * 0.35 + i / 4) % 1; sm.position.set(0.6 + Math.sin(t + i) * 0.15 * k, 2.2 + k * 1.4, 0.55); sm.scale.setScalar(0.22 + k * 0.4); });
+    p.ingots.forEach((ing, i) => { ing.position.x = -0.7 + ((t * 0.3 + i / 3) % 1) * 1.4; });
+  }
+  if (id === 'radio') { p.dish.rotation.y = t * 0.4; p.light.visible = Math.sin(t * 4) > 0; p.beam.visible = Math.sin(t * 0.7) > 0.6; }
+  if (id === 'antena') { p.dish && (p.dish.rotation.y = t * 0.5); }
+  if (id === 'oxigeno') {
+    p.fan.rotation.y = t * 6;
+    p.plants.forEach((pl, i) => { pl.rotation.y = Math.sin(t * 0.8 + i) * 0.3; pl.scale.y = 1 + Math.sin(t * 1.2 + i * 1.7) * 0.12; });
+    p.bubbles.forEach((b, i) => { const k = (t * 0.5 + i / 5) % 1; b.position.set(Math.cos(i * 1.3 + t) * 0.3 * k, 1.6 + k * 1.2, Math.sin(i * 1.3 + t) * 0.3 * k); b.scale.setScalar(1 - k); });
+  }
+  if (id === 'minero') {
+    p.rock.rotation.y = t * 0.3; p.rock.rotation.x = Math.sin(t * 0.2) * 0.4; p.rock.position.y = 2.6 + Math.sin(t * 0.7) * 0.15;
+    const hx = 0, hy = 1.45, hz = 0, rx = p.rock.position.x, ry = p.rock.position.y, rz = p.rock.position.z - 0.4 + 0.4;
+    p.head.lookAt(g.localToWorld(new THREE.Vector3(rx, ry, rz)));
+    const on = Math.sin(t * 1.3) > -0.3; p.beam.visible = on;
+    if (on) { const dx = rx - hx, dy = ry - hy, dz = rz + 0.4 - hz, L = Math.hypot(dx, dy, dz); p.beam.position.set(hx + dx / 2, hy + dy / 2, hz - 0.4 + dz / 2); p.beam.scale.set(0.06 + Math.sin(t * 30) * 0.02, 0.06, L); p.beam.lookAt(g.localToWorld(new THREE.Vector3(rx, ry, rz))); }
+    p.ore.forEach((o, i) => { o.position.x = -0.85 + ((t * 0.4 + i / 4) % 1) * 1.7; o.rotation.y = t * 2 + i; });
+  }
+  if (id === 'prensa') {
+    const k = (t * 0.6) % 1, down = k < 0.15 ? k / 0.15 : k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75;
+    p.ram.position.y = 1.6 - down * 0.95; p.junk.scale.y = 1 - (down > 0.9 ? 0.5 : 0);
+  }
+  if (id === 'pista') { p.lights.forEach((l, i) => { l.visible = Math.floor(t * 6) % 12 === i || Math.floor(t * 6 + 6) % 12 === i; }); p.wind.rotation.y = Math.sin(t * 0.9) * 0.6 + 0.5; }
 }
 
 // Window: frame + glass, oriented along the wall. Cracks become visible as `crack` goes 0→1.

@@ -540,3 +540,27 @@ test('frigate API: send within the window, the target resolves it, the sender cl
   r = await (await raid(cesar)).json();
   const exp = r.outgoing.find(x => x.wave === 35); assert.equal(exp.status, 'expired'); assert.equal(exp.reward, Math.round(exp.cost * 0.8));
 });
+
+test('facilities: researched in the lab late, they pay in proportion to the wave and never take anything away', () => {
+  const s = M.newSave(); s.wave = 129; s.best = 129; s.modules = { taller: 6, lab: 11, refineria: 6 };
+  for (const id of Object.keys(M.FACILITIES).filter(id => id !== 'pista')) assert.equal(M.facilityOn(s, id), false, `${id} needs its research`);
+  for (const id of ['hidroponia', 'mineria', 'prensa', 'escuadrones']) assert.ok(M.RESEARCH[id].wave >= 100 && M.RESEARCH[id].lab >= 8, `${id} comes late`);
+  s.research = { hidroponia: 4, mineria: 4, prensa: 3 };
+  assert.ok(M.facilityOn(s, 'oxigeno') && M.facilityOn(s, 'minero') && M.facilityOn(s, 'prensa') && !M.facilityOn(s, 'pista'));
+  const r = M.waveReward(130, s);
+  assert.ok(M.gardenShards(130, s) > 0.5 * r.shards && M.gardenShards(130, s) < 2 * r.shards, 'the garden is strong, not broken');
+  assert.ok(M.miningScrap(130, s) > 0.2 * r.scrap && M.miningScrap(130, s) < r.scrap);
+  assert.equal(M.salvageK({ research: { prensa: 200 } }), 0.7);
+  // The comms tower is priced on your economy (no more 150 000 at wave 112 with tens of millions).
+  assert.ok(M.dockCost('radio', s, 112) > 1e6 && M.dockCost('radio', M.newSave(), 1) === M.MODULES.radio.cost);
+  const big = { ...s, modules: { ...s.modules, radio: 3 }, research: { escuadrones: 6 } };
+  assert.ok(M.squadSize(big) > M.squadSize({ modules: { radio: 1 } }) && M.squadK(big) > M.squadK({ modules: { radio: 1 } }));
+  assert.ok(M.squadSize({ modules: { radio: 1 } }) >= 4, 'a squad is a proper squad');
+  assert.equal(M.ENEMIES.saboteur.from, 115);
+  // Something built where a facility appears is moved next to it, never lost.
+  s.structures = [{ type: 'pulse', x: 0, z: 28, lvl: 3 }, { type: 'flame', x: 1, z: 27, lvl: 2 }, { type: 'pulse', x: 0, z: 14, lvl: 5 }];
+  const n = M.normaliseSave(s), foot = M.machineFootprint(n);
+  assert.equal(n.structures.length, 3);
+  for (const st of n.structures) assert.ok(!foot.has(M.tileKey(st.x, st.z)));
+  assert.equal(M.canPlace(n, 1, 29), false); assert.equal(M.canPlace(n, 3, 31), true);
+});

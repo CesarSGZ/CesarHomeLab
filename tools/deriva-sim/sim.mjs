@@ -44,7 +44,7 @@ const PASSIVE = { hatch: 'hatch', wall: 'wall' };
 export const WALL_CAP = 80;
 const OPTIONS = [...Object.keys(TURRETS).map(id => ({ id, kind: 'turret' })), ...Object.keys(ROBOT_TYPES).map(id => ({ id, kind: 'robot' })), ...Object.keys(SUPPORT).map(id => ({ id, kind: 'support' })), ...Object.keys(PASSIVE).map(id => ({ id, kind: 'passive' }))];
 const DAMAGE = ['balistica', 'calibre', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco', 'explosivos'];
-const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia'];
+const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia', 'escuadrones', 'hidroponia', 'mineria', 'prensa'];
 const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
 const CLS = ['swarm', 'normal', 'heavy'];
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
@@ -169,7 +169,9 @@ export function evalWave(save, p, w, pool, weights, base) {
   const vis = 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps));
   const adapt = save.adapt?.wave === n ? save.adapt : null;
   const tK = beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
-  const pdps = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place);
+  // Fleet squads from the comms tower (M.squadSize/squadK): marines that land every ~30 s and fight until they fall (≈ half the wave).
+  const ally = save.modules.radio && !process.env.NOSQUAD ? M.allyStats(save, n) : null, squad = ally ? Math.max(ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save), (M.squadShare(save) * w.hp) / 90) * 0.5 * (0.5 + 0.5 * p.place) : 0;
+  const pdps = M.playerDamage(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
   // Everything shoots at everything: the fight lasts until the class you are worst at is dead (harmonic mean over the
   // life split). A defence of only lasers chews bosses and lets the swarms through; you need a mix.
   // Turret-proof Vítreos only fall to robots and the rifle (turrets do 20 %), robot-proof ones to turrets and the rifle.
@@ -245,9 +247,13 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
     const ne = M.effWave(save, n), w = waveInfo(ne), mo = M.momentum(save);
     const killK = M.lootScale(ne) * (1 + 0.1 * (research.reciclaje || 0)) * M.legacyK('chatarrero', perks.chatarrero) * M.relicK(save, 'scrap') * mo.loot;
     let income = (M.waveReward(n, save).scrap + w.scrap * killK * (M.waveTheme(n)?.id === 'chatarra' ? 2 : 1)) * p.eff, shardIn = (M.waveReward(n, save).shards + w.shards) * p.eff;
-    if (p.missions && M.missionFor(n)) { const r = M.missionReward(n, save); income += r.scrap * p.missions; shardIn += r.shards * p.missions; memory += Math.round(r.memory * p.missions); }
+    // Facilities: the hydroponic garden (shards) and the mining laser (scrap), once researched.
+    if (!process.env.NOFAC && M.facilityOn(save, 'minero')) income += M.miningScrap(n, save) * p.eff;
+    if (!process.env.NOFAC && M.facilityOn(save, 'oxigeno')) shardIn += M.gardenShards(n, save) * p.eff;
+    if (p.missions && M.missionFor(n)) { (save.stats ||= {}).missions = (save.stats.missions || 0) + p.missions; const r = M.missionReward(n, save); income += r.scrap * p.missions; shardIn += r.shards * p.missions; memory += Math.round(r.memory * p.missions); }
     shardIn *= p.shardUse;
     pool += income * (1 - p.split.reactor - p.split.modules); reactor += income * p.split.reactor; modules += income * p.split.modules; shards += shardIn;
+    if (!save.modules.radio && n >= M.MODULES.radio.unlock && M.dockCost('radio', save, n) <= modules) { modules -= M.dockCost('radio', save, n); save.modules.radio = 1; }
     while (M.reactorCost(save.reactor).scrap <= reactor) { reactor -= M.reactorCost(save.reactor).scrap; save.reactor++; }
     for (;;) {
       const id = ['lab', 'refineria', 'taller'].sort((a, b) => save.modules[a] - save.modules[b] + (a === 'lab' ? -1 : 0))[0], c = M.moduleCost(id, save.modules[id]);
@@ -255,14 +261,14 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
     }
     // Research: whatever pays most for its price (unlocks first, they are cheap); the clueless player only buys damage.
     if (p.research !== 'none') {
-      const lines = p.research === 'all' ? [...ALL, ...UNLOCKS] : ['balistica'];
+      const lines = (p.research === 'all' ? [...ALL, ...UNLOCKS] : ['balistica']).filter(id => !process.env.NORES || !['escuadrones', 'hidroponia', 'mineria', 'prensa'].includes(id));
       for (;;) {
         let pick = null, value = 0;
         for (const id of lines) {
           const r = M.RESEARCH[id]; if (!r || (r.wave && n < r.wave)) continue;
           const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue;
           const c = M.researchCost(id, l); if (c > shards) continue;
-          const gain = r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
+          const gain = r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'escuadrones' ? (save.modules.radio ? 0.12 : 0) : id === 'hidroponia' || id === 'mineria' ? 0.15 / (1 + l) : id === 'prensa' ? 0.08 / (1 + l) : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
           if (gain / c > value) { value = gain / c; pick = id; }
         }
         if (!pick) break; shards -= M.researchCost(pick, research[pick] || 0); research[pick] = (research[pick] || 0) + 1;
@@ -282,7 +288,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
     if (p.snap && p.snap.includes(n)) (p.snaps ||= {})[n] = { pool, research: { ...research }, reactor: save.reactor, modules: { ...save.modules }, ratio: r.ratio, raw: r.raw, mix: { ...mix }, hp: w.hp, offence: r.raw * w.hp / 90 };
     ratio[n] = r.ratio; losses[n] = r.loss; gross[n] = r.gross; raws[n] = r.raw;
     // Repairs are paid in scrap (mechanics and medbays already fixed what they could during the wave).
-    pool -= pool * 0.25 * Math.min(1, r.loss) * (1 - r.robotShare * (1 - M.rebuildK(research)));
+    pool -= pool * 0.25 * Math.min(1, r.loss) * (1 - r.robotShare * (1 - M.rebuildK(research))) * (1 - 0.5 * M.salvageK(save));
     save.adapt = M.adaptation(n, r.tEff, r.rEff); save.learn = M.learnUpdate(save.learn, r.byId);
     if ((r.ratio < 0.6 || r.loss > 2) && !noWall) return { wall: n, memory, ratio, losses, gross, raws, save, mixes };
     memory += M.memoryFor(n); save.best = Math.max(save.best, n);
