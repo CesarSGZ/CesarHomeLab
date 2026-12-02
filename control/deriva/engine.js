@@ -21,7 +21,7 @@ const ICON = {
   memory: '<svg class="ico" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#b7a6ff" stroke-width="1.4"/><circle cx="5" cy="5" r="1.6" fill="#b7a6ff"/></svg>',
 };
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
@@ -96,9 +96,10 @@ class Game {
           <button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">⛶</button><button type="button" data-act="menu" title="Pausa">❚❚</button></div>
         <div class="dv-boss" data-boss hidden><label></label><div><i></i></div></div>
         <div class="dv-bars"><div class="dv-bar dv-hp"><label>${esc(this.name)}</label><div><i data-hp></i></div></div>
-          <div class="dv-bar dv-core"><label>REACTOR</label><div><i data-core></i></div></div></div>
+          <div class="dv-bar dv-core"><label>REACTOR</label><div><i data-core></i></div></div>
+          <div class="dv-bar dv-oxy" data-oxybar hidden><label>OXÍGENO</label><div><i data-oxy></i></div></div></div>
         <div class="dv-abilities" data-abilities></div>
-        <div class="dv-tools" data-tools></div>
+        <div class="dv-tools" data-tools></div><div class="dv-rail" data-rail></div>
         <div class="dv-next" data-next></div>
         <aside class="dv-panel" data-panel hidden></aside>
         <div class="dv-tip" data-tip hidden></div>
@@ -114,7 +115,7 @@ class Game {
     const q = s => this.root.querySelector(s);
     this.stage = q('.dv-stage'); this.canvas = q('.dv-canvas'); this.worldLayer = q('.dv-world');
     this.el = { wave: q('[data-wave]'), best: q('[data-best]'), status: q('[data-status]'), scrap: q('[data-scrap]'), shards: q('[data-shards]'), power: q('[data-power]'),
-      hp: q('[data-hp]'), core: q('[data-core]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
+      hp: q('[data-hp]'), core: q('[data-core]'), oxy: q('[data-oxy]'), oxyBar: q('[data-oxybar]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), rail: q('[data-rail]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
       sub: q('[data-sub]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
     this.stage.addEventListener('click', e => this.onClick(e));
     window.addEventListener('pagehide', () => this.persist(true));
@@ -359,6 +360,7 @@ class Game {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
       resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(Number(arg) || 0),
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
+      nextmin: () => { this.nextMin = !this.nextMin; try { localStorage.setItem('deriva:nextmin', this.nextMin ? '1' : '0'); } catch {} this.renderNext(); },
       close: () => { this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(),
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
@@ -549,6 +551,7 @@ class Game {
     this.clearWorld();
     const s = this.save;
     for (const [id, m] of Object.entries(M.MODULES)) if (M.moduleLevel(s, id)) this.addMachine(id, m.machine, s.machines[id] ?? 1);
+    if (!this.mission) for (const [id, f] of Object.entries(M.FACILITIES)) if (M.facilityOn(s, id)) this.addMachine(id, f.at, s.machines[id] ?? 1);
     this.buildStation();
     for (const x of s.structures) { const st = this.addStructure(x.type, x.x, x.z, x.lvl, x.hp, true); st.dmg = x.dmg || 0; st.kills = x.kills || 0; }
     for (const [x, z] of s.lamps) this.addLamp(x, z);
@@ -711,7 +714,7 @@ class Game {
         this.holos.push({ id, plane, edges, state });
       }
       const a = M.AREAS[mod.areas[1]];
-      const label = state === 'available' ? `${mod.name.toUpperCase()}<span>${cost(mod.cost)}</span><small>${this.touch ? 'Toca' : 'Clic'} para acoplar</small>` : `${mod.name.toUpperCase()}<small>Tras la oleada ${mod.unlock}</small>`;
+      const label = state === 'available' ? `${mod.name.toUpperCase()}<span>${cost(M.dockCost(id, this.save))}</span><small>${this.touch ? 'Toca' : 'Clic'} para acoplar</small>` : `${mod.name.toUpperCase()}<small>Tras la oleada ${mod.unlock}</small>`;
       this.addLabel(`<span class="dv-holo ${state}">${label}</span>`, new THREE.Vector3((a.x0 + a.x1) / 2, 0.8, (a.z0 + a.z1) / 2));
     }
     for (const m of this.machines) m.mesh.visible = true;
@@ -821,7 +824,7 @@ class Game {
   addLabel(html, pos) { const el = document.createElement('div'); el.className = 'dv-label'; el.innerHTML = html; this.worldLayer.append(el); this.labels.push({ el, pos }); }
   addMachine(id, [x, z], hpFrac = 1) {
     const mesh = V.machine(id); mesh.position.set(x, 0, z); this.scene.add(mesh);
-    const m = { id, x, z, hp: M.MACHINE_HP * hpFrac, maxHp: M.MACHINE_HP, mesh, dead: hpFrac <= 0, flashT: 0 };
+    const max = M.machineHp(this.save.wave + 1), m = { id, x, z, hp: max * hpFrac, maxHp: max, mesh, dead: hpFrac <= 0, flashT: 0, facility: Boolean(M.FACILITIES[id]) };
     if (m.dead) mesh.rotation.z = 0.2;
     this.machines.push(m);
   }
@@ -937,7 +940,7 @@ class Game {
     this.renderTools();
   }
   updateGhostRange(range) { this.ghostRing.visible = range > 0; this.ghostRing.scale.setScalar(range || 1); }
-  saveLike(ignore) { return { modules: this.save.modules, wave: this.save.wave, mission: this.save.mission, structures: this.structures.filter(s => s !== ignore), lamps: this.lamps.map(l => [l.x, l.z]), mines: this.mines.map(l => [l.x, l.z]), holes: [...this.holes.values()].map(h => [h.x, h.z, h.nx, h.nz]), rubble: this.save.rubble }; }
+  saveLike(ignore) { return { modules: this.save.modules, research: this.save.research, wave: this.save.wave, mission: this.save.mission, structures: this.structures.filter(s => s !== ignore), lamps: this.lamps.map(l => [l.x, l.z]), mines: this.mines.map(l => [l.x, l.z]), holes: [...this.holes.values()].map(h => [h.x, h.z, h.nx, h.nz]), rubble: this.save.rubble }; }
   placeable(t, ignore, type = this.tool) { return Boolean(t) && M.canPlace(this.saveLike(ignore), t.x, t.z, type); }
   placeProblem(t) {
     const d = M.STRUCTURES[this.tool];
@@ -1106,7 +1109,7 @@ class Game {
   }
   repairCostOf({ kind, ref }) {
     if (kind === 'structure') return M.repairCost({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp });
-    if (kind === 'machine') return M.machineRepairCost(ref.hp / ref.maxHp);
+    if (kind === 'machine') { if (ref.id === 'oxigeno' && this.enemies.some(e => Math.hypot(e.pos.x - ref.x, e.pos.z - ref.z) < 8)) return 0; return M.machineRepairCost(ref.hp / ref.maxHp, this.save.wave + 1) * (ref.id === 'oxigeno' ? 4 : 1); }
     if (kind === 'reactor') return M.coreRepairCost(this.save, this.coreHp / this.coreMax);
     if (kind === 'hatch') return M.hatchRepairCost(ref.lvl, ref.broken ? 0 : ref.hp / ref.maxHp);
     if (kind === 'hole') return M.HOLE_WELD;
@@ -1139,7 +1142,7 @@ class Game {
   }
   // Repairs as much as the scrap allows: what is broken first (it lets enemies in), then the most damaged; the rest gets patched part of the way.
   repairAll() {
-    const list = this.allRepairs(); if (!list.length) return;
+    const list = this.allRepairs(); if (!list.length) { this.toast('No hay nada que reparar.'); this.renderNext(); return; }
     const frac = ({ kind, ref }) => kind === 'structure' ? (ref.dead ? 0 : ref.hp / ref.maxHp) : kind === 'machine' ? (ref.dead ? 0 : ref.hp / ref.maxHp) : kind === 'reactor' ? this.coreHp / this.coreMax : kind === 'hatch' ? (ref.broken ? 0 : ref.hp / ref.maxHp) : kind === 'robot' ? ref.hp / ref.maxHp : 0;
     const whole = x => (x.kind === 'structure' && x.ref.dead) || (x.kind === 'hatch' && x.ref.broken) || x.kind === 'hole' || x.kind === 'rubble' || (x.kind === 'machine' && x.ref.dead);
     list.sort((a, b) => whole(b) - whole(a) || (a.kind === 'reactor' ? -1 : 0) - (b.kind === 'reactor' ? -1 : 0) || frac(a) - frac(b));
@@ -1241,10 +1244,10 @@ class Game {
     if (this.mission) { this.toast('Eso se hace en la Lázaro, no en una misión.'); return; }
     const mod = M.MODULES[id]; if (!mod || M.moduleState(this.save, id) !== 'available') return;
     if (this.phase !== 'build') { this.toast('Los módulos se acoplan entre oleadas.'); return; }
-    if (this.save.scrap < mod.cost) { this.toast('Te falta chatarra.'); return; }
+    const dc = M.dockCost(id, this.save); if (this.save.scrap < dc) { this.toast('Te falta chatarra.'); return; }
     this.serialise();
-    this.save.scrap -= mod.cost; this.save.modules[id] = 1; this.save.machines[id] = 1;
-    this.addMachine(id, mod.machine); this.buildStation(id); this.sound.boom(); this.focusOn(mod.machine[0], mod.machine[1], 2.2); this.letterbox(2.2);
+    this.save.scrap -= dc; this.save.modules[id] = 1; this.save.machines[id] = 1;
+    this.addMachine(id, mod.machine); this.buildStation(id); this.syncFacilities(); this.sound.boom(); this.focusOn(mod.machine[0], mod.machine[1], 2.2); this.letterbox(2.2);
     this.banner(`${mod.name.toUpperCase()} ACOPLADO`, mod.text);
     this.checkAchievements(); this.openPanel('station'); this.renderTools(); this.renderNext(); this.updateHud(true); this.persist();
   }
@@ -1281,7 +1284,7 @@ class Game {
     if (r.wave && s.wave + 1 < r.wave) { this.toast(`Se desbloquea en la oleada ${r.wave}.`); return; }
     if (lvl >= M.researchCap(id, lab, s.wave + 1)) { this.toast('Mejora el laboratorio para seguir investigando esto.'); return; }
     const c = M.researchCost(id, lvl); if (s.shards < c) { this.toast('Te faltan esquirlas.'); return; }
-    s.shards -= c; s.research[id] = lvl + 1;
+    s.shards -= c; s.research[id] = lvl + 1; this.syncFacilities();
     this.refreshStats(); this.sound.build(); this.checkAchievements(); this.openPanel('lab'); this.renderTools(); this.renderAbilities(); this.updateHud(true); this.persist();
   }
   buyPerk(id) {
@@ -1301,13 +1304,17 @@ class Game {
   }
   fallenCost() { return Math.ceil((this.fallen || []).reduce((t, r) => t + M.robotInvested(r.type, r.lvl, r.spec), 0) * M.rebuildK(this.save.research)); }
   rebuyFallen(auto = false) {
-    const cap = M.robotCap(this.save); let n = 0;
+    if (this.mission) { if (!auto) this.toast('Los robots se reponen en la Lázaro, no en una misión.'); return; }
+    const cap = M.robotCap(this.save); let n = 0, why = '';
     for (const f of [...(this.fallen || [])]) {
-      const c = Math.ceil(M.robotInvested(f.type, f.lvl, f.spec) * M.rebuildK(this.save.research)); if (this.robots.length >= cap || this.save.scrap < c || M.ROBOTS[f.type].power > this.powerFree()) break;
-      this.save.scrap -= c; const m = this.machines.find(m => m.id === 'taller'), r = this.addRobot(f.type, new THREE.Vector3(m.x, 0, m.z + 1.2), f.mode, 1, f);
+      const c = Math.ceil(M.robotInvested(f.type, f.lvl, f.spec) * M.rebuildK(this.save.research));
+      if (this.robots.length >= cap) { why = `el taller ya tiene ${cap} robots (súbelo para tener más)`; break; }
+      if (M.ROBOTS[f.type].power > this.powerFree()) { why = 'falta energía (mejora el reactor)'; continue; }
+      if (this.save.scrap < c) { why = `falta chatarra (${fmt(c)} para ${M.ROBOTS[f.type].name.toLowerCase()})`; continue; }
+      this.save.scrap -= c; const m = this.machines.find(m => m.id === 'taller'), at = m ? new THREE.Vector3(m.x, 0, m.z + 1.2) : this.player.pos.clone(), r = this.addRobot(f.type, at, f.mode, 1, f);
       if (f.mode === 'patrol' || f.mode === 'guard') r.post = { ...f.post }; this.fallen = this.fallen.filter(x => x !== f); n++;
     }
-    if (n) { this.sound.build(); this.toast(`${auto ? 'Reconstrucción: ' : ''}${n} robot${n > 1 ? 's' : ''} de vuelta.`); this.updateHud(true); this.persist(); } else if (!auto) this.toast('Te falta chatarra, energía o sitio en el taller.');
+    if (n) { this.sound.build(); this.toast(`${auto ? 'Reconstrucción: ' : ''}${n} robot${n > 1 ? 's' : ''} de vuelta.${why ? ` El resto no: ${why}.` : ''}`); this.updateHud(true); this.persist(); } else if (!auto) this.toast(why ? `No se puede: ${why}.` : 'No hay robots caídos que reponer.');
     if (auto) return;
     if (this.panel) this.openPanel(this.panel);
   }
@@ -1396,6 +1403,44 @@ class Game {
     }
     this.by = null;
   }
+  // During a wave: the air (purifier) and the fleet squads from the tower.
+  updateStationLife(dt) {
+    const ox = this.machines.find(m => m.id === 'oxigeno');
+    if (ox) {
+      this.oxygen = ox.dead ? Math.max(0, (this.oxygen ?? 1) - dt / M.OXYGEN_SECS) : Math.min(1, (this.oxygen ?? 1) + dt / 5);
+      if (this.oxygen <= 0) {
+        const k = M.SUFFOCATE * dt, p = this.player;
+        if (!p.dead) this.hurtPlayer(this.playerMax() * k);
+        for (const a of [...this.allies]) this.damageAlly(a, a.maxHp * k);
+        if ((this.oxyWarnT = (this.oxyWarnT || 0) - dt) <= 0) { this.oxyWarnT = 4; this.vignette('120,200,255', 0.45); this.toast('Sin oxígeno: os estáis ahogando. Repara el purificador del invernadero.'); }
+      }
+    } else this.oxygen = 1;
+    const tower = this.machines.find(m => m.id === 'radio');
+    if (tower && !tower.dead && M.moduleLevel(this.save, 'radio')) {
+      this.squadT = (this.squadT ?? 12) - dt;
+      if (this.squadT <= 0) { this.squadT = M.squadEvery(this.save) * (0.8 + Math.random() * 0.4); this.sendShip(false, true); }
+    }
+  }
+  // Facilities appear in their area as soon as their module is docked and their research done.
+  syncFacilities() {
+    if (this.mission) return;
+    for (const [id, f] of Object.entries(M.FACILITIES)) if (M.facilityOn(this.save, id) && !this.machines.some(m => m.id === id)) {
+      this.addMachine(id, f.at, 1); this.explosionFx(f.at[0], f.at[1], 1.5, 0x6dff9c, 0.6); this.banner(f.name.toUpperCase(), f.text, 'ok'); this.focusOn(f.at[0], f.at[1], 1.6);
+      this.clearFootprint();
+    }
+  }
+  // Whatever stood where a new machine goes is moved to the nearest free tile (or paid back): nothing is lost.
+  clearFootprint() {
+    const foot = M.machineFootprint(this.save); let moved = 0;
+    for (const st of this.structures) {
+      if (!foot.has(M.tileKey(st.x, st.z))) continue;
+      const t = M.freeTileNear(this.saveLike(st), st.x, st.z);
+      if (t) { st.x = t.x; st.z = t.z; st.mesh.position.set(t.x, 0, t.z); if (st.scaf) st.scaf.position.set(t.x, 0, t.z); moved++; }
+      else { this.save.scrap += M.invested(st.type, st.lvl); this.scene.remove(st.mesh); if (st.scaf) this.scene.remove(st.scaf); this.structures = this.structures.filter(x => x !== st); }
+    }
+    if (moved) { this.fieldsDirty = true; this.toast(`${moved} estructura${moved > 1 ? 's' : ''} apartada${moved > 1 ? 's' : ''} para dejar sitio a la máquina.`); }
+    this.persist();
+  }
   machineOk(id) { const m = this.machines.find(m => m.id === id); return Boolean(m && !m.dead); }
 
   // ---------------- Abilities ----------------
@@ -1462,15 +1507,17 @@ class Game {
     b.squad.forEach((type, i) => { const e = this.spawn({ type }, new THREE.Vector3(h.x - h.nx * (1 + (i % 3) * 0.4) + h.nz * ((i % 3) - 1) * 0.5, 0, h.z - h.nz * (1 + (i % 3) * 0.4) + h.nx * ((i % 3) - 1) * 0.5)); e.state = 'inside'; });
     this.toast(b.faction === 'pirates' ? `¡Abordaje pirata! ${b.squad.length} asaltantes dentro.` : `¡La Iglesia del Cristal ha entrado! ${b.squad.length} fieles dentro.`);
   }
-  sendShip(paid) {
+  sendShip(paid, squad = false) {
     const at = this.landingPoint(), mesh = V.dropship(); mesh.position.set(at.x + 30, 9, at.z - 30); mesh.rotation.y = Math.atan2(-30, 30); this.scene.add(mesh);
-    this.ships.push({ mesh, at, t: 0, phase: 'in', dropped: false, paid });
+    this.ships.push({ mesh, at, t: 0, phase: 'in', dropped: false, paid, squad });
     this.save.stats.ships++; this.unlock('aliados'); if (this.save.stats.ships >= 50) this.unlock('hermanos');
     this.whisper(M.WHISPERS.fleet[Math.floor(Math.random() * M.WHISPERS.fleet.length)]);
   }
-  spawnAlly(x, z) {
-    const st = M.allyStats(this.save, this.save.wave + 1), mesh = V.marine(0x5a7a6a, 0x55c8ff); mesh.position.set(x, 0, z); this.scene.add(mesh);
-    const a = { pos: new THREE.Vector3(x, 0, z), home: { x, z }, hp: st.hp, maxHp: st.hp, dmg: st.dmg, rate: st.rate, range: st.range, speed: st.speed, cool: Math.random(), mesh, dir: new THREE.Vector3(0, 0, 1), seed: Math.random(), moving: false, firing: false, flashT: 0 };
+  spawnAlly(x, z, k = 1) {
+    // k: 1 for an ordinary fleet marine, or a squad marine's own stats ({ dmg, hp }).
+    const sq = typeof k === 'object' ? k : null; if (sq) k = 2;
+    const st = M.allyStats(this.save, this.save.wave + 1), mesh = V.marine(k > 1 ? 0x3a5a8a : 0x5a7a6a, k > 1 ? 0xf2c14e : 0x55c8ff); mesh.position.set(x, 0, z); this.scene.add(mesh); if (k > 1) mesh.scale.setScalar(1.15);
+    const a = { pos: new THREE.Vector3(x, 0, z), home: { x, z }, hp: sq ? sq.hp : st.hp * k, maxHp: sq ? sq.hp : st.hp * k, dmg: sq ? sq.dmg : st.dmg * k, rate: st.rate, range: st.range, speed: st.speed, cool: Math.random(), mesh, dir: new THREE.Vector3(0, 0, 1), seed: Math.random(), moving: false, firing: false, flashT: 0 };
     this.allies.push(a); return a;
   }
   damageAlly(a, dmg) {
@@ -1521,7 +1568,7 @@ class Game {
       else if (sh.phase === 'hover') {
         m.position.y = 3 + Math.sin(sh.t * 3) * 0.1;
         if (sh.hostile && !sh.dropped && sh.t > 1.2) { sh.dropped = true; this.boardSquad(sh); }
-        else if (!sh.hostile && !sh.dropped && sh.t > 0.6) { sh.dropped = true; const n = M.allyStats(this.save, this.save.wave + 1).count; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const x = at.x + Math.cos(a) * 1.2, z = at.z + Math.sin(a) * 1.2; this.spawnAlly(this.walkable(Math.round(x), Math.round(z)) ? x : at.x, this.walkable(Math.round(x), Math.round(z)) ? z : at.z); } this.burst(at.x, 0.4, at.z, 0x9ff6ff, 30, 3); }
+        else if (!sh.hostile && !sh.dropped && sh.t > 0.6) { sh.dropped = true; const n = sh.squad ? M.squadSize(this.save) : M.allyStats(this.save, this.save.wave + 1).count, kk = sh.squad ? M.squadMarine(this.save, this.save.wave + 1, this.waveLife || 0) : 1; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; const x = at.x + Math.cos(a) * 1.2, z = at.z + Math.sin(a) * 1.2; this.spawnAlly(this.walkable(Math.round(x), Math.round(z)) ? x : at.x, this.walkable(Math.round(x), Math.round(z)) ? z : at.z, kk); } this.burst(at.x, 0.4, at.z, sh.squad ? 0xf2c14e : 0x9ff6ff, 30, 3); if (sh.squad) this.whisper('FLOTA: Escuadrón en tierra. Os cubrimos.'); }
         if (sh.t > 2.2) { sh.phase = 'out'; sh.t = 0; }
       } else { m.position.y += dt * 6; m.position.x -= dt * 14; if (sh.t > 3) { this.scene.remove(m); sh.done = true; } }
       m.userData.parts?.engines?.forEach(e => e.scale.setScalar(0.8 + Math.random() * 0.5));
@@ -1571,7 +1618,9 @@ class Game {
     this.clearWorld(); this.machines.forEach(m => this.scene.remove(m.mesh)); this.machines = [];
     for (const l of this.labels) l.el.remove(); this.labels = [];
     this.buildStation();
-    for (const r of this.homeSnapshot.robots) this.addRobot(r.type, new THREE.Vector3(0, 0, 3), 'follow', r.hp);
+    // Your robots stay home (they are back, as they were, when you return). The station has its own.
+    this.homeFallen = this.fallen || []; this.fallen = [];
+    for (const [i, rt] of ['soldier', 'soldier', 'mechanic'].entries()) { const r = this.addRobot(rt, new THREE.Vector3(Math.cos(i * 2.1) * 2.5, 0, Math.sin(i * 2.1) * 2.5 + 3), 'follow', 1, { lvl: Math.max(1, Math.min(this.robotMax(), Math.floor((s.wave + 1) / 6))) }); r.garrison = true; }
     this.coreMax = Math.round(M.coreMaxHp(s) * 0.8); this.coreHp = this.coreMax;
     this.player.pos.set(0, 0, 3); this.camTarget.copy(this.player.pos); this.fieldsDirty = true;
     for (let i = 0; i < 4; i++) this.spawnAlly(Math.cos(i * 1.57) * 3, Math.sin(i * 1.57) * 3 + (i === 1 ? 0.5 : 0));
@@ -1591,7 +1640,7 @@ class Game {
     const keep = { scrap: this.homeSnapshot.scrap, shards: s.shards, favor: s.favor, memory: s.memory, stats: s.stats, achievements: s.achievements, seen: s.seen, radio: s.radio, perks: s.perks };
     const reward = pay > 0 ? M.missionReward(n, s, pay) : null; won = won || pay > 0;
     this.cleanupWave(); this.clearWorld();
-    this.save = M.normaliseSave(this.homeSnapshot); Object.assign(this.save, keep);
+    this.save = M.normaliseSave(this.homeSnapshot); Object.assign(this.save, keep); this.fallen = this.homeFallen || []; this.homeFallen = null;
     if (reward) { this.save.scrap += reward.scrap; this.save.shards += reward.shards; this.save.favor += reward.favor; this.save.memory += reward.memory; this.save.stats.missions++; this.save.radio.done++; }
     this.mission = null; this.phase = 'build'; this.snapshot = null; this.applySave(); this.persist(true);
     if (won) {
@@ -1654,12 +1703,12 @@ class Game {
     this.missionOffer = null;
     this.eclipse = !this.mission && ev.eclipse; this.stormT = 15 + Math.random() * 10; this.storm = null;
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
-    this.schedule = M.waveSchedule(n, this.save); this.spawnIdx = 0; this.waveT = 0;
+    this.schedule = M.waveSchedule(n, this.save); this.waveLife = M.waveLife(this.schedule, n); this.spawnIdx = 0; this.waveT = 0;
     for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; }
     if (!this.mission && M.frigateArrives(this.save, n)) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
-    this.zoneHurt = {}; this.zoneKills = {};
+    this.zoneHurt = {}; this.zoneKills = {}; this.squadT = 12 + Math.random() * 8; this.waveLostValue = 0;
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
     if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
     this.waveStats = { coreHit: false, hatchLost: false, n, minCore: 1 };
@@ -1737,6 +1786,12 @@ class Game {
     if (!this.mission && this.save.research.reconstruccion && this.fallen?.length) this.after(2.5, () => this.rebuyFallen(true));
     if (!this.mission) { const by = {}; for (const x of [...this.structures, ...this.robots]) if (x.wdmg > 0) by[x.type] = (by[x.type] || 0) + x.wdmg; s.learn = M.learnUpdate(s.learn, by); for (const st of this.structures) st.stormed = false; }
     if (!this.mission) { const tur = this.structures.reduce((t, x) => t + (x.wdmg || 0), 0), rob = this.robots.reduce((t, x) => t + (x.wdmg || 0), 0), ad = M.adaptation(n, tur, rob); if (ad) { s.adapt = ad; this.after(3.2, () => this.toast(ad.turret ? 'Los Vítreos se han adaptado a tus torretas: la próxima oleada les hacen un 40 % menos. Mezcla con robots y tu rifle.' : 'Los Vítreos se han adaptado a tus robots: la próxima oleada les hacen un 40 % menos. Mezcla con torretas.')); } else delete s.adapt; }
+    if (!this.mission) {
+      const ok = id => this.machines.some(m => m.id === id && !m.dead), gs = ok('oxigeno') ? M.gardenShards(n, s) : 0, ms = ok('minero') ? M.miningScrap(n, s) : 0, sv = ok('prensa') ? Math.round((this.waveLostValue || 0) * M.salvageK(s)) : 0;
+      s.shards += gs; s.scrap += ms + sv;
+      const parts = [gs && `+${fmt(gs)} esquirlas del jardín`, ms && `+${fmt(ms)} chatarra minada`, sv && `+${fmt(sv)} recuperada por la prensa`].filter(Boolean);
+      if (parts.length) this.after(2, () => this.toast(parts.join(' · ')));
+    }
     delete s.tries; s.wave = n; s.best = Math.max(s.best, n); s.scrap += reward.scrap; s.shards += reward.shards; s.memory += reward.memory; s.favor += M.favorPerWave(n, s);
     const inf = M.infiniteAchievement(n); if (inf) this.unlock(inf.id);
     if (M.corruption(n) >= 5) this.unlock('corrupcion');
@@ -1859,10 +1914,10 @@ class Game {
     const s = this.save, n = s.wave + 1, lab = M.moduleLevel(s, 'lab');
     const all = Object.entries(M.STRUCTURES), resOf = d => d.research && M.RESEARCH[d.research];
     const ready = all.filter(([, d]) => { const r = resOf(d); return !r || s.research[d.research]; });
-    const now = [...ready, ...all.filter(([, d]) => { const r = resOf(d); return r && !s.research[d.research] && (r.wave || 0) <= n && (r.lab || 1) <= lab + 1; }).slice(0, 2)];
+    const now = [...ready, ...all.filter(([, d]) => { const r = resOf(d); return r && !s.research[d.research] && (r.wave || 0) <= n && (r.lab || 1) <= lab + 1; }).slice(0, 1)];
     const soon = all.filter(([, d]) => { const r = resOf(d); return r && !s.research[d.research] && !now.some(([, x]) => x === d) && (r.wave || 0) <= M.horizon(n); })
       .sort((a, b) => ((resOf(a[1]).wave || 0) - (resOf(b[1]).wave || 0)) || (resOf(a[1]).lab || 1) - (resOf(b[1]).lab || 1)).slice(0, 1);
-    return [...now, ...soon];
+    return now.length > ready.length ? now : [...now, ...soon];
   }
   renderTools() {
     const s = this.save, n = s.wave + 1;
@@ -1872,8 +1927,10 @@ class Game {
       const lock = this.locked(t), r = d.research && M.RESEARCH[d.research], soon = lock && r?.wave && n < r.wave, needLab = lock && !soon && (r.lab || 1) > M.moduleLevel(s, 'lab');
       return `<button type="button" class="dv-tool ${this.tool === t ? 'on' : ''} ${lock ? 'locked' : ''} ${s.scrap < d.cost ? 'poor' : ''}" data-act="tool" data-arg="${t}" title="${esc(d.name)}: ${esc(d.text)}">
         <kbd>${d.key}</kbd><i class="ic-${t}"></i><span>${esc(d.name)}</span><b>${soon ? `Oleada ${r.wave}` : needLab ? `Lab. ${r.lab || 1}` : lock ? 'Investigar' : cost(d.cost, 0, d.power)}</b></button>`;
-    }).join('') + '<span class="dv-sep"></span>' + panels.map(([p, k, name]) =>
-      `<button type="button" class="dv-tool small ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name} (${k})"><kbd>${k}</kbd><span>${name}</span></button>`).join('');
+    }).join('');
+    // Panels live in their own column on the left, so the bottom bar is only for building.
+    this.el.rail.innerHTML = panels.map(([p, k, name]) =>
+      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name} (${k})"><kbd>${k}</kbd><span>${name}</span></button>`).join('');
   }
   // A stats table that shows every number that changes with the next level, and by how much.
   deltaHtml(cur, nxt, rows) {
@@ -2043,8 +2100,30 @@ class Game {
     this.el.next.hidden = false;
     const sched = M.waveSchedule(n, s), counts = {}; sched.forEach(e => { counts[e.type] = (counts[e.type] || 0) + 1; });
     const fresh = M.newEnemiesIn(n, s), breaches = M.waveBreaches(n, s), repair = this.allRepairs().reduce((t, x) => t + x.cost, 0), elites = sched.filter(e => e.elite).length, muts = sched.filter(e => e.mutation).length;
-    this.el.next.innerHTML = `<div class="dv-next-card"><small>PRÓXIMA</small><b>OLEADA ${n}${M.bossesFor(n).length ? ' · JEFE' : ''}</b>
-      <div class="dv-foes">${Object.entries(counts).map(([t, c]) => `<span class="dv-foe foe-${t}"><i></i>${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}</div>
+    this.lastRepairSig = Math.round(repair);
+    const min = this.nextMin ??= (() => { try { return localStorage.getItem('deriva:nextmin') === '1'; } catch { return false; } })();
+    // Short alert chips (the full explanation is in the tooltip and in «Más detalles»).
+    const ne = M.effWave(s, n), th = this.mission ? null : M.waveTheme(n), tp = sched.filter(e => e.mutation === 'turretproof').length, bp = sched.filter(e => e.mutation === 'botproof').length;
+    const learned = Object.keys(s.learn || {}).filter(t => M.learnResist(s, t, n) < 0.85);
+    const chips = [
+      M.bossesFor(n).length && ['bad', 'Jefe', M.bossesFor(n).map(b => M.ENEMIES[b].name).join(', ')],
+      !this.mission && M.isThreatJump(ne) && ['bad', 'Salto de amenaza', 'Esta oleada los Vítreos son de golpe mucho más duros.'],
+      th && [th.good ? 'ok' : 'bad', th.name, th.storm ? `Las torretas de tipo ${M.STRUCTURES[th.family].name} se quedan sin energía toda la oleada.` : th.text],
+      elites && ['warn', `${elites} élite`, 'Más vida y más daño.'],
+      (tp || bp) && ['warn', `${tp + bp} resistentes`, `${tp} reflectantes (las torretas casi no les hacen nada), ${bp} antirrobot (los robots casi no les hacen nada).`],
+      learned.length && ['warn', 'Aprendido', `Resisten: ${learned.map(t => (M.STRUCTURES[t] || M.ROBOTS[t]).name).join(', ')}. Reparte el daño.`],
+      fresh.length && ['ok', `${fresh.length} nuevo${fresh.length > 1 ? 's' : ''}`, fresh.map(t => M.ENEMIES[t].name).join(', ')],
+      this.missionOffer && !this.mission && ['ok', 'Socorro', 'Otra estación pide ayuda: mira la radio (C).'],
+    ].filter(Boolean);
+    const chipHtml = chips.map(([tone, label, tip]) => `<span class="dv-chipx ${tone}" title="${esc(tip)}">${esc(label)}</span>`).join('');
+    const foes = Object.entries(counts).sort((x, y) => y[1] - x[1]), shown = foes.slice(0, 8);
+    const buttons = `${repair ? `<button type="button" class="dv-btn small" data-act="repairall">Reparar todo · ${cost(repair)}</button>` : ''}<button type="button" class="dv-btn primary" data-act="next">Siguiente oleada ▶</button>`;
+    this.el.next.innerHTML = min
+      ? `<div class="dv-next-card mini"><div class="dv-next-head"><b>OLEADA ${n}</b><span class="dv-chips">${chipHtml}</span><button type="button" class="dv-x" data-act="nextmin" title="Desplegar">▴</button></div>${buttons}</div>`
+      : `<div class="dv-next-card"><div class="dv-next-head"><div><small>PRÓXIMA</small><b>OLEADA ${n}</b></div><button type="button" class="dv-x" data-act="nextmin" title="Plegar">▾</button></div>
+      ${chipHtml ? `<div class="dv-chips">${chipHtml}</div>` : ''}
+      <div class="dv-foes">${shown.map(([t, c]) => `<span class="dv-foe foe-${t}" title="${esc(M.ENEMIES[t].text || '')}"><i></i>${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}${foes.length > shown.length ? `<span class="dv-foe more">+${foes.length - shown.length} tipos</span>` : ''}</div>
+      <details class="dv-more"><summary>Más detalles</summary>
       ${elites || muts ? `<p class="warn">${elites ? `${elites} de élite` : ''}${elites && muts ? ' · ' : ''}${muts ? `${muts} mutados` : ''}</p>` : ''}
       ${(ad => (ad && ad.wave === n && !this.mission ? `<p class="warn">Adaptados: ${ad.turret ? 'tus torretas les hacen un 40 % menos esta oleada' : 'tus robots les hacen un 40 % menos esta oleada'}. Mezcla defensas.</p>` : ''))(s.adapt)}
       ${(tp => (tp.t || tp.b ? `<p class="warn">${tp.t ? `${tp.t} reflectantes (las torretas casi no les hacen nada)` : ''}${tp.t && tp.b ? ' · ' : ''}${tp.b ? `${tp.b} antirrobot (los robots casi no les hacen nada)` : ''}</p>` : ''))({ t: sched.filter(e => e.mutation === 'turretproof').length, b: sched.filter(e => e.mutation === 'botproof').length })}
@@ -2057,8 +2136,8 @@ class Game {
       ${!this.mission && !this.missionOffer && n >= 22 && n < 30 ? '<p class="dv-hito">Desde la oleada 30: misiones de rescate en la radio (C)</p>' : ''}
       ${this.nextEventsLine(n)}
       ${this.mission ? `<p class="dv-ok">Misión: ${esc(M.MISSIONS[this.mission.id].name)} · ${esc(M.MISSION_KINDS[this.mission.plan?.kind || 'guarnicion'].name)}${this.mission.plan?.kind === 'aguante' ? ` (aguanta ${this.mission.plan.secs} s)` : ''}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">📡 Llamada de socorro</button>` : ''}
-      ${repair ? `<button type="button" class="dv-btn small" data-act="repairall">Reparar todo · ${cost(repair)}</button>` : ''}
-      <button type="button" class="dv-btn primary" data-act="next">Siguiente oleada ▶</button>${this.touch ? '' : '<kbd>Enter</kbd>'}</div>`;
+      </details>
+      ${buttons}${this.touch ? '' : '<kbd>Enter</kbd>'}</div>`;
     for (const h of this.hatches.values()) h.warn = breaches.some(b => b.id === h.def.id);
   }
   openPanel(name) {
@@ -2177,7 +2256,7 @@ class Game {
         `<div class="dv-item"><div><b>Reactor · nivel ${s.reactor}</b><p>+5 de energía y +30 % de vida por nivel.</p></div>${s.reactor < M.REACTOR_MAX ? `<button type="button" class="dv-btn small primary" data-act="reactor" ${s.scrap >= rc.scrap && s.shards >= rc.shards ? '' : 'disabled'}>${cost(rc.scrap, rc.shards)}</button>` : '<span class="dv-ok">Máx.</span>'}</div>` +
         Object.entries(M.MODULES).filter(([id]) => M.moduleVisible(s, id)).map(([id, m]) => {
           const st = M.moduleState(s, id), lvl = M.moduleLevel(s, id), c = M.moduleCost(id, lvl);
-          const action = st === 'available' ? `<button type="button" class="dv-btn small primary" data-act="dock" data-arg="${id}" ${s.scrap < m.cost || this.phase !== 'build' ? 'disabled' : ''}>Acoplar · ${cost(m.cost)}</button>`
+          const action = st === 'available' ? `<button type="button" class="dv-btn small primary" data-act="dock" data-arg="${id}" ${s.scrap < M.dockCost(id, s) || this.phase !== 'build' ? 'disabled' : ''}>Acoplar · ${cost(m.cost)}</button>`
             : st === 'built' ? (lvl < M.MODULE_MAX ? `<button type="button" class="dv-btn small" data-act="modup" data-arg="${id}" ${s.scrap >= c.scrap && s.shards >= c.shards ? '' : 'disabled'}>Nivel ${lvl + 1} · ${cost(c.scrap, c.shards)}</button>` : '<span class="dv-ok">Máx.</span>') : '<span class="dv-lock">Bloqueado</span>';
           return `<div class="dv-item ${st}"><div><b>${esc(m.name)}${lvl ? ` · nivel ${lvl}` : ''}</b><p>${esc(m.text)}</p><small>${st === 'locked' ? `Tras la oleada ${m.unlock}` : esc(this.moduleLine(id, lvl))}</small></div>${action}</div>`;
         }).join('') + `<p class="dv-meta">${this.touch ? 'Toca' : 'Haz clic en'} compuertas, reactor, módulos y torretas para repararlos o mejorarlos. Con las oleadas el casco cede y se abren brechas nuevas.</p>`;
@@ -2234,6 +2313,7 @@ class Game {
     set(this.el.status, this.phase === 'wave' ? (this.mission?.plan?.kind === 'aguante' ? `Aguanta: ${Math.max(0, Math.ceil(this.mission.plan.secs - this.mission.t))} s` : `${left} Vítreos por eliminar`) : this.mission ? `Misión: refuerza con el presupuesto de la estación (${fmt(this.save.scrap)})` : 'Preparación: construye, mejora y repara');
     this.el.hp.style.width = `${clamp(p.hp / this.playerMax(), 0, 1) * 100}%`;
     this.el.core.style.width = `${clamp(this.coreHp / this.coreMax, 0, 1) * 100}%`;
+    { const o = this.oxygen ?? 1, show = this.phase === 'wave' && o < 1; if (this.el.oxyBar.hidden === show) this.el.oxyBar.hidden = !show; if (show) { this.el.oxy.style.width = `${o * 100}%`; this.el.oxyBar.classList.toggle('empty', o <= 0); } }
     const boss = this.enemies.find(e => e.def.boss);
     this.el.boss.hidden = !boss;
     if (boss) { set(this.el.boss.querySelector('label'), boss.def.name.toUpperCase()); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
@@ -2312,6 +2392,8 @@ class Game {
     this.renderer.render(this.scene, this.camera);
   }
   update(dt) {
+    if (this.phase === 'wave' && !this.mission) this.updateStationLife(dt);
+    if (this.phase === 'build' && !this.paused && (this.nextCheckT = (this.nextCheckT || 0) - dt) <= 0) { this.nextCheckT = 1.5; const r = Math.round(this.allRepairs().reduce((t, x) => t + x.cost, 0)); if (r !== this.lastRepairSig) this.renderNext(); }
     this.healUsed = new Map(); // repairs per target this frame (share of its life): medbays and mechanics share one cap
     this.time += dt;
     // Regular autosave between waves (the server copy and this browser's backup), on top of the save after every wave and action.
@@ -2455,6 +2537,11 @@ class Game {
       let best = null, bd = 16;
       for (const r of this.robots) { const d = Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'robot', ref: r, chase: true }; } }
       for (const a of this.allies) { const d = Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'ally', ref: a, chase: true }; } }
+      if (best) return best;
+    }
+    if (def.saboteur) {
+      let best = null, bd = 1e9;
+      for (const m of this.machines) { if (m.dead) continue; const d = Math.hypot(m.x - e.pos.x, m.z - e.pos.z) * (m.facility ? 0.5 : 1); if (d < bd) { bd = d; best = { kind: 'machine', ref: m, chase: true, pos: m }; } }
       if (best) return best;
     }
     if (def.sapper) {
@@ -2828,6 +2915,7 @@ class Game {
   }
   damageStructure(s, dmg, raw = false) { if (!raw) dmg *= M.breakK(M.effWave(this.save)); this.noteHurt(s.x, s.z, dmg, s.maxHp); s.hp -= dmg * this.shielded(s.x, s.z); s.flashT = 0.07; V.flash(s.mesh, true); if (s.hp <= 0 && !s.dead) { this.killStructure(s); return true; } return false; }
   killStructure(s, silent) {
+    if (!silent && this.phase === 'wave' && M.STRUCTURES[s.type]) this.waveLostValue = (this.waveLostValue || 0) + M.invested(s.type, s.lvl);
     if (!silent && this.phase === 'wave' && s.type !== 'wall') this.ping(s.x, s.z, '', '#ff5a5a');
     s.dead = true; s.hp = 0; s.build = 0; this.scene.remove(s.mesh); if (s.scaf) { this.scene.remove(s.scaf); s.scaf = null; }
     const g = new THREE.Group(); for (let i = 0; i < 5; i++) V.box(g, 0.18 + Math.random() * 0.2, 0.1 + Math.random() * 0.12, 0.18 + Math.random() * 0.2, (Math.random() - 0.5) * 0.6, 0.06, (Math.random() - 0.5) * 0.6, i % 2 ? 0x2b3038 : 0x4a5566).rotation.y = Math.random() * 3;
@@ -2837,14 +2925,15 @@ class Game {
   }
   damageMachine(m, dmg) {
     this.noteHurt(m.x, m.z, dmg, m.maxHp); m.hp -= dmg * this.shielded(m.x, m.z); m.flashT = 0.07; V.flash(m.mesh, true);
-    if (m.hp <= 0 && !m.dead) { m.dead = true; m.hp = 0; m.mesh.rotation.z = 0.2; this.explosionFx(m.x, m.z, 2.4, 0xff9a3c, 0.8); this.vignette('255,120,40', 0.5); this.sound.boom(); this.toast(`¡${M.MODULES[m.id].name} averiado! No funcionará hasta que lo repares.`); return true; }
+    if (m.hp <= 0 && !m.dead) { m.dead = true; m.hp = 0; m.mesh.rotation.z = 0.2; this.explosionFx(m.x, m.z, 2.4, 0xff9a3c, 0.8); this.vignette('255,120,40', 0.5); this.sound.boom(); this.ping(m.x, m.z, M.machineName(m.id), '#ff5a5a');
+      this.toast(m.id === 'oxigeno' ? '¡El purificador de oxígeno ha caído! Te quedan 25 s de aire.' : `¡${M.machineName(m.id)} averiado! No funcionará hasta que lo repares.`); if (m.id === 'oxigeno') this.whisper('VERA: Purificador caído. El aire se acaba. Repáralo en cuanto no haya Vítreos cerca.'); return true; }
     return false;
   }
   damageRobot(r, dmg, raw = false) {
     if (this.godFlag('robotgod')) return false;
     if (!raw) dmg *= M.breakK(M.effWave(this.save));
     this.noteHurt(r.pos.x, r.pos.z, dmg, r.maxHp); r.hp -= dmg * this.shielded(r.pos.x, r.pos.z); r.flashT = 0.07; V.flash(r.mesh, true);
-    if (r.hp <= 0 && this.robots.includes(r)) { if (this.bb) { this.bb.robots.push(this.robotLabel(r)); this.note(`Cae ${this.robotLabel(r)}`, 'bad'); } (this.fallen ||= []).push({ type: r.type, lvl: r.lvl, spec: r.spec, name: r.name, mode: r.mode, zone: r.zone, post: { ...r.post } }); if (this.fallen.length > 10) this.fallen.shift(); r.absorbing = false; this.scene.remove(r.mesh); this.robots = this.robots.filter(x => x !== r); this.explosionFx(r.pos.x, r.pos.z, 1.2, 0xd5dde6); this.debris(r.pos.x, 0.6, r.pos.z, 0x8796a8, 10, 4); this.sound.boom(); this.toast(`Has perdido un robot (${M.ROBOTS[r.type].name}).`); if (this.selected?.ref === r) { this.selected = null; this.openPanel(null); } return true; }
+    if (r.hp <= 0 && this.robots.includes(r)) { if (this.bb) { this.bb.robots.push(this.robotLabel(r)); this.note(`Cae ${this.robotLabel(r)}`, 'bad'); } if (!this.mission && !r.garrison) { if (this.phase === 'wave') this.waveLostValue = (this.waveLostValue || 0) + M.robotInvested(r.type, r.lvl, r.spec); (this.fallen ||= []).push({ type: r.type, lvl: r.lvl, spec: r.spec, name: r.name, mode: r.mode, zone: r.zone, post: { ...r.post } }); if (this.fallen.length > 10) this.fallen.shift(); } r.absorbing = false; this.scene.remove(r.mesh); this.robots = this.robots.filter(x => x !== r); this.explosionFx(r.pos.x, r.pos.z, 1.2, 0xd5dde6); this.debris(r.pos.x, 0.6, r.pos.z, 0x8796a8, 10, 4); this.sound.boom(); this.toast(`Has perdido un robot (${M.ROBOTS[r.type].name}).`); if (this.selected?.ref === r) { this.selected = null; this.openPanel(null); } return true; }
     return false;
   }
   hitEnemy(e, dmg, source) {

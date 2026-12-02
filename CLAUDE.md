@@ -186,6 +186,16 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   adelante manda cosas mucho más tochas; efectos ×1,45/×1,3/×1,35 por nivel. Una por oleada (`RAID_PER_WAVE`) y solo en el primer
   intento (`frigateArrives`). Si el rival pierde: 1,5× y le roba hasta el 20 % de su chatarra (máx. 3× el precio) y el 15 % de sus
   esquirlas (`raidLoot`, también de la copia para repetir). Si la derriba, se queda con lo que costó.
+- **Instalaciones** (`FACILITIES`, `facilityOn`, se investigan en el laboratorio y llegan tarde): en la zona amplia de cada
+  módulo. Invernadero (`hidroponia`, 110): jardín de cristal que da esquirlas al acabar la oleada (`gardenShards`) y purificador
+  de oxígeno: si lo rompen, el aire dura `OXYGEN_SECS` (25 s) y después tú y los marines perdéis `SUFFOCATE` (4 %/s); no se
+  puede reparar con Vítreos a menos de 8 casillas y cuesta ×4. Muelle (`mineria`, 130): láser minero, chatarra extra
+  (`miningScrap`). Desguace (`prensa`, 150): recupera parte de lo destruido (`salvageK`, hasta 70 %). Jardín y mina pagan en
+  proporción a la recompensa de la oleada. Las máquinas ocupan 3×3 (`machineFootprint`); lo que había debajo se aparta a la
+  casilla libre más cercana (`freeTileNear`), nunca se pierde. Saboteador (115) y la oleada temática Sabotaje (125) van a por ellas.
+- **Torre de comunicaciones**: precio según tu economía (`dockCost('radio')`, mínimo 150 000). Su pista recibe escuadrones de
+  marines fuertes cada `squadEvery` s durante la oleada (`squadSize` 4+, `squadK`, investigación `escuadrones`; cada misión de socorro cumplida los refuerza, `fleetThanks`); el simulador
+  los cuenta. Los favores siguen pagando las llamadas de la radio (tecla C).
 - **Misiones = minijuegos** (`missionPlan`, `missionPay`): Vega y Orfeo «Guarnición» (defensa ya montada, presupuesto de la estación,
   paga 60–130 % según el reactor), Kepler y Halcón «Aguantar» (60–120 s sin parar, paga por segundos, +30 % al final). Tu chatarra no
   se toca y lo que construyas allí se queda allí; la radio enseña cuánto se gana y de qué depende.

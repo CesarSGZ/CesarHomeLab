@@ -30,6 +30,7 @@
 .dv-bar div{height:12px;background:#140d16;border:2px solid #000;box-shadow:0 0 0 2px var(--dv-line)}
 .dv-bar i{display:block;height:100%;background:var(--dv-green);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3);transition:width .15s}
 .dv-core i{background:var(--dv-cyan)}
+.dv-oxy i{background:#9fd8ff}.dv-oxy.empty label{color:#ff6b6b;animation:dvBlink .6s steps(2) infinite}
 .dv-dash{justify-self:start;font-size:11px;font-weight:600;padding:2px 7px;border:2px solid var(--dv-line);color:var(--dv-dim);background:var(--dv-panel)}
 .dv-dash.ready{color:var(--dv-cyan);border-color:var(--dv-cyan)}
 .dv-boss{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(520px,46%);pointer-events:none;text-align:center}
@@ -439,3 +440,36 @@
 .dv-vrow .bars{display:grid;gap:2px}.dv-vrow .bars i{display:block;height:7px;border-radius:2px;min-width:2px}
 .dv-vrow .bars i.cost{background:#5a6478}.dv-vrow .bars i.cost.hurt{background:#ff5a5a}
 .dv-vrow span{text-align:right;font-weight:700}.dv-vrow em.bad{color:#ff5a5a;font-style:normal}
+
+/* Tool icons that were missing (laser, drone hangar, rocket launcher, amplifier). */
+.ic-laser{background:radial-gradient(circle at 11px 6px,#ff6a9a 0 3px,transparent 4px),linear-gradient(#ff6a9a 0 0) 10px 6px/2px 9px no-repeat,linear-gradient(#3a4452 0 0) 3px 14px/16px 7px no-repeat}
+.ic-carrier{background:radial-gradient(circle at 5px 5px,#6dff9c 0 2px,transparent 3px),radial-gradient(circle at 17px 5px,#6dff9c 0 2px,transparent 3px),radial-gradient(circle at 11px 3px,#6dff9c 0 2px,transparent 3px),linear-gradient(#4a5464 0 0) 3px 11px/16px 9px no-repeat}
+.ic-rocket{background:linear-gradient(#ff8a3a 0 0) 5px 4px/4px 10px no-repeat,linear-gradient(#ff8a3a 0 0) 13px 4px/4px 10px no-repeat,linear-gradient(#3a4452 0 0) 3px 14px/16px 7px no-repeat}
+.ic-amplifier{background:radial-gradient(circle at 11px 10px,#f2c14e 0 4px,transparent 5px),radial-gradient(circle at 11px 10px,transparent 6px,#f2c14e 7px,transparent 8px)}
+
+/* Next-wave card: compact, wraps instead of scrolling sideways, and folds into one line. */
+.dv-next{overflow-x:hidden}
+.dv-next-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dv-next-head>div{display:grid;gap:2px}
+.dv-next-card.mini{gap:6px;padding:8px 10px}
+.dv-next-card.mini .dv-next-head b{font-size:15px;white-space:nowrap}
+.dv-next-card .dv-x{flex:none}
+.dv-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.dv-chipx{font:700 10px var(--dv-font);letter-spacing:.04em;padding:2px 6px;border-radius:3px;border:1px solid currentColor;color:#6dff9c;cursor:help;white-space:nowrap}
+.dv-chipx.warn{color:#f2c14e}.dv-chipx.bad{color:#ff5a5a}
+.dv-next .dv-foes{display:flex!important;flex-wrap:wrap;gap:3px 8px;grid-template-columns:none!important}
+.dv-next .dv-foe{white-space:nowrap;font-size:11px}
+.dv-next .dv-foe.more{color:var(--dv-dim)}
+.dv-more summary{cursor:pointer;font-size:11px;color:var(--dv-dim);letter-spacing:.08em}
+.dv-more[open] summary{margin-bottom:4px}
+.dv-more p{font-size:11px;margin:3px 0}
+
+/* Panels column (left side): the bottom bar is only for building now. */
+.dv-rail{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:grid;gap:4px;z-index:5}
+.dv-railbtn{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 7px;border:2px solid #222c44;background:rgba(14,20,36,.9);color:var(--dv-ink);cursor:pointer;font:600 11px var(--dv-font);text-align:left}
+.dv-railbtn:hover{border-color:#47557a}.dv-railbtn.on{border-color:var(--dv-cyan);background:#0f2433}
+.dv-railbtn.locked{opacity:.45}
+.dv-railbtn kbd{font-size:10px;padding:0 4px}
+@media (max-width:1100px){.dv-railbtn span{display:none}}
+.dv-stage.is-touch .dv-rail{top:auto;bottom:70px;transform:none;grid-auto-flow:column}
+.dv-stage.is-touch .dv-railbtn span{display:none}
