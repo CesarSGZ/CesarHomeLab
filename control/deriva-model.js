@@ -185,6 +185,10 @@ export const ENEMIES = Object.freeze({
     text: 'Canta al cristal: cura a los suyos y a los Vítreos cercanos, y con su sermón convierte a tus robots unos segundos para que ataquen tus torretas. Mátalo primero.' },
   inquisitor: { name: 'Inquisidor', hp: 9000, speed: 1.4, dmg: 160, rate: 0.6, range: 1.4, radius: 0.55, human: true, faction: 'church', breaker: true, slam: true, armor: 0.45, noslow: true, excommunicates: true, scrap: 900, shard: 25, cost: 0, from: 300, weight: 0,
     text: 'El brazo armado de la Iglesia. Blindado, golpea el suelo y te excomulga: durante unos segundos tus controles van al revés.' },
+  frigate: { name: 'Fragata enemiga', hp: 2500, speed: 0, dmg: 0, rate: 0, range: 0, radius: 1.1, air: true, static: true, frigate: true, scrap: 200, shard: 6, cost: 0, from: 1, weight: 0,
+    text: 'Una fragata que manda otro jugador. Derríbala antes de que suelte la carga.' },
+  sentry: { name: 'Robot torreta', hp: 600, speed: 0, dmg: 30, rate: 1.4, range: 7, radius: 0.45, static: true, sentry: true, scrap: 50, shard: 1, cost: 0, from: 1, weight: 0,
+    text: 'Una torreta que ha desplegado la fragata de otro jugador. Dispara a todo lo tuyo.' },
   swarmer: { name: 'Enjambrillo', hp: 22, speed: 4.6, dmg: 9, rate: 1.6, range: 0.6, radius: 0.22, air: true, scrap: 3, hunts: 7, cost: 1, from: 40, weight: 4,
     text: 'Diminutos y rapidísimos. Llegan a cientos y se te tiran encima.' },
   brute: { name: 'Bruto', hp: 700, speed: 1.0, dmg: 55, rate: 0.6, range: 1.1, radius: 0.6, scrap: 30, shard: 1, breaker: true, armor: 0.3, cost: 14, from: 55, weight: 1.1,
@@ -510,6 +514,9 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'ultimointento', name: 'Al límite', text: 'Supera una oleada en su último intento.' },
   { id: 'sinrobots', name: 'A la antigua', text: 'Supera una oleada de la 50 en adelante sin ningún robot.' },
   { id: 'tirano', name: 'Regicida', text: 'Derrota al Tirano.' },
+  { id: 'antiaerea', name: 'Antiaérea', text: 'Derriba la fragata de otro jugador antes de que suelte la carga.' },
+  { id: 'corsario', name: 'Corsario', text: 'Manda tu primera fragata contra otro jugador.' },
+  { id: 'saqueo', name: 'Saqueo', text: 'Haz que otro jugador pierda una oleada con tu fragata.' },
   { id: 'arquitecta', name: 'Cielo despejado', text: 'Derrota a la Arquitecta.' },
   { id: 'vacio', name: 'Luz en el vacío', text: 'Derrota al Vacío.' },
   { id: 'jefes100', name: 'Matajefes', text: 'Derrota a 100 jefes.' },
@@ -846,6 +853,43 @@ export function boardingsFor(n, save = null) {
   if (n >= 150 && n % 10 === 3) for (let i = 0; i < 1 + Math.floor((n - 150) / 250); i++) out.push({ faction: 'pirates', squad: [...Array(Math.max(2, 4 + grow - walls)).fill('pirate'), 'raider', ...(n % 40 === 3 && i === 0 ? ['captain'] : [])] });
   if (n >= 300 && n % 15 === 8) for (let i = 0; i < 1 + Math.floor((n - 300) / 300); i++) out.push({ faction: 'church', squad: [...Array(Math.max(2, 3 + grow - walls)).fill('zealot'), 'acolyte', 'acolyte', ...(n % 45 === 8 && i === 0 ? ['inquisitor'] : [])] });
   return out;
+}
+// ---------- Frigates (attacks between players) ----------
+// From a record of FRIGATE_WAVE you can send frigates to other players, timed to one of their next waves. You choose the cargo and
+// its level; the price grows with your own economy, the punch with the target's wave, so it is fair whoever sends it to whom.
+export const FRIGATE_WAVE = 40;
+export const CARGO = Object.freeze({
+  hull: { name: 'Blindaje', icon: '🛡️', max: 20, base: 0.8, text: 'Más vida para la fragata: aguanta más antes de soltar la carga.' },
+  bombs: { name: 'Bombas de racimo', icon: '💣', max: 20, base: 1.4, text: 'Al llegar bombardea las torretas del rival: más bombas y más fuertes por nivel.' },
+  raiders: { name: 'Saqueadores', icon: '🏴‍☠️', max: 20, base: 1.8, text: 'Suelta piratas dentro de su estación: más y más duros por nivel.' },
+  sentries: { name: 'Robots torreta', icon: '🤖', max: 15, base: 2.2, text: 'Despliega torretas que disparan a todo lo suyo desde dentro.' },
+  frenzy: { name: 'Emisor de furia', icon: '🔥', max: 15, base: 1.8, text: 'Los Vítreos cerca de la fragata corren y pegan más durante toda la oleada.' },
+  emp: { name: 'Pulso EMP', icon: '⚡', max: 10, base: 1.1, text: 'Apaga sus torretas en una zona durante unos segundos al llegar.' },
+});
+const sum16 = l => (Math.pow(1.6, l) - 1) / 0.6;
+export const cargoCost = (id, lvl, senderWave) => (lvl > 0 ? Math.round(CARGO[id].base * 150 * lootScale(Math.max(1, senderWave)) * sum16(lvl)) : 0);
+export function normaliseFrigate(input) {
+  const f = {}; for (const [id, c] of Object.entries(CARGO)) { const l = int(input?.[id], 0, c.max, 0); if (l) f[id] = l; }
+  return Object.keys(f).some(id => id !== 'hull') ? f : null;
+}
+export const frigateCost = (frigate, senderWave) => Object.entries(frigate || {}).reduce((t, [id, l]) => t + (CARGO[id] ? cargoCost(id, l, senderWave) : 0), 0);
+export function frigateEffects(frigate, targetWave) {
+  const L = id => frigate?.[id] || 0, hp = hpScale(targetWave), dm = dmgScale(targetWave);
+  return {
+    hp: Math.round(2500 * hp * Math.pow(1.25, L('hull'))),
+    bombs: L('bombs') ? { count: 3 + 2 * L('bombs'), dmg: 80 * dm * Math.pow(1.3, L('bombs')) } : null,
+    raiders: L('raiders') ? { count: 2 + L('raiders'), k: Math.pow(1.15, L('raiders')) } : null,
+    sentries: L('sentries') ? { count: 1 + Math.floor(L('sentries') / 2), k: Math.pow(1.2, L('sentries')) } : null,
+    frenzy: L('frenzy') ? { k: 1 + 0.1 * L('frenzy'), radius: 8 + 0.4 * L('frenzy') } : null,
+    emp: L('emp') ? { secs: 3 + L('emp'), radius: 5 + 0.3 * L('emp') } : null,
+  };
+}
+export const raidWindow = targetWave => ({ min: targetWave + 2, max: targetWave + 30 });
+// What the sender gets back: nothing if it was shot down, more the more it broke; up to 1.5× the price if the target lost the wave.
+export function raidReward(cost, result) {
+  if (!result || result.shotDown) return 0;
+  const score = Math.min(1.5, (result.lost ? 1 : 0) + 0.06 * (result.destroyed || 0) + 0.12 * (result.robots || 0) + 0.2 * (result.hatches || 0));
+  return Math.round(cost * score);
 }
 // ---------- Adaptation ----------
 // From wave 30, if one kind of defence did more than 70 % of the damage in a wave, the next wave resists it (−40 %).
