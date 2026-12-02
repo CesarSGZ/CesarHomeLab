@@ -119,7 +119,7 @@ test('normaliseSave drops anything forged', () => {
     holes: [[-25, -11, 0, -1], [-22, -11, 0, -1], [0, 0, 1, 0]], achievements: { primer: 123, fake: 1 }, seen: ['moth', 'dragon'],
   });
   assert.equal(save.scrap, M.invested('wall', 1), 'the barricade on the shuttle comes back as scrap'); assert.equal(save.shards, 3); assert.equal(save.reactor, M.REACTOR_MAX); assert.equal(save.core, 1);
-  assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 99 }); assert.deepEqual(save.perks, { veterano: 200 });
+  assert.deepEqual(save.modules, { taller: 2 }); assert.deepEqual(save.research, { calibre: 99 }); assert.deepEqual(save.perks, { veterano: M.PERKS.veterano.max });
   assert.deepEqual(save.structures, [{ type: 'pulse', x: -15, z: 0, lvl: 99, hp: 1 }]);
   assert.deepEqual(save.lamps, [[-14, 1]]); assert.deepEqual(save.mines, [[-13, 2]]);
   assert.deepEqual(save.robots, [{ type: 'soldier', x: 1.2, z: 3, mode: 'guard', hp: 0.5, lvl: 1, spec: null, zone: null }]);
@@ -242,11 +242,13 @@ test('rescue missions: every allied station is playable and pays well', () => {
   assert.equal(M.favorPerWave(10, s), 0); assert.ok(M.favorPerWave(150, s) >= 2);
 });
 
-test('balance: comfortable early, tighter every era, a wall eventually (infinite, with records)', () => {
-  const save = M.newSave(); save.modules = { taller: 3, lab: 3, refineria: 3 };
-  const research = {}, lines = ['balistica', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco'];
-  let shards = 0, turretBudget = 0, reactorBudget = 0; const ratio = {};
-  for (let n = 1; n <= 1500; n++) {
+// An efficient player: 75 % of the loot on pulse turrets, 25 % on the reactor, shards on the best damage line.
+// The run ends at the first wave where the defence falls clearly short.
+function simulateRun(perks, cap = 2000) {
+  const save = M.newSave(perks); save.modules = { taller: 3, lab: 3, refineria: 3 };
+  const research = {}, lines = ['balistica', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco'], ratio = {};
+  let shards = 0, turretBudget = save.scrap, reactorBudget = 0, memory = 0;
+  for (let n = 1; n <= cap; n++) {
     save.wave = n - 1; save.research = research; save.modules.lab = 3 + Math.floor(n / 50); save.modules.refineria = 3 + Math.floor(n / 60);
     let hp = 0, loot = M.waveReward(n, save).scrap, sh = M.waveReward(n, save).shards;
     for (const e of M.waveSchedule(n, save)) { const d = M.ENEMIES[e.type]; hp += d.hp * M.hpScale(n) * (e.elite ? 2.5 : 1) / (1 - Math.min(0.8, d.armor || 0)); loot += M.killScrap(e.type, n, save, e.elite); sh += M.killShards(e.type, n, e.elite); }
@@ -255,14 +257,26 @@ test('balance: comfortable early, tighter every era, a wall eventually (infinite
     for (;;) { let best = null, bv = 0; for (const id of lines) { if (M.RESEARCH[id].wave && n < M.RESEARCH[id].wave) continue; const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue; const c = M.researchCost(id, l); if (c <= shards && Math.log(M.MULT[id]) / c > bv) { bv = Math.log(M.MULT[id]) / c; best = id; } } if (!best) break; shards -= M.researchCost(best, research[best] || 0); research[best] = (research[best] || 0) + 1; }
     const K = Math.min(40, Math.floor(M.powerCap(save) / 1.5)); let L = 1; while (L < M.maxLevel(save) && M.invested('pulse', L + 1) * K <= turretBudget) L++;
     const st = M.structureStats('pulse', L, research, save); ratio[n] = K * st.dmg * st.rate * 0.35 / (hp / 90);
+    if (ratio[n] < 0.5) return { wall: n, memory, ratio };
+    memory += M.memoryFor(n);
   }
-  assert.ok(ratio[10] > 4 && ratio[20] > 3, 'the start gives room to learn');
-  assert.ok(ratio[50] > 1.2 && ratio[50] < 4, 'by wave 50 it is a real fight');
+  return { wall: cap, memory, ratio };
+}
+
+test('balance: a good run stalls near wave 100 and the legacy carries each new run further', () => {
+  const first = simulateRun({});
+  assert.ok(first.ratio[10] > 4, 'the start gives room to learn');
+  assert.ok(first.wall >= 50 && first.wall <= 150, `without legacy a good player stalls near wave 100 (got ${first.wall})`);
   for (const j of [25, 50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.6 && M.hpScale(j + 1) / M.hpScale(j) < 1.15, `wave ${j} is a threat jump, and the next waves are flatter`);
-  assert.ok(ratio[50] < ratio[49] * 0.7 && ratio[75] < ratio[74] * 0.7, 'the jumps are felt even with a good economy');
-  assert.ok(ratio[400] < ratio[100] && ratio[800] < ratio[400], 'each era bites');
-  assert.ok(ratio[900] > 0.2 && ratio[900] < 5, 'around wave 900 it is right at the edge');
-  assert.ok(ratio[1500] < 1, 'eventually the crystal wins: the record is what counts');
+  // Spend every memory on the cheapest perk between runs, like a player would.
+  let perks = {}, bank = 0, last = first.wall; const walls = [first.wall];
+  for (let i = 0; i < 5; i++) {
+    bank += (i ? simulateRun(perks).memory : first.memory);
+    for (;;) { const id = ['veterano', 'casco', 'chatarrero'].sort((a, b) => M.perkCost(a, perks[a] || 0) - M.perkCost(b, perks[b] || 0))[0], c = M.perkCost(id, perks[id] || 0); if (c > bank) break; bank -= c; perks[id] = (perks[id] || 0) + 1; }
+    const next = simulateRun(perks).wall; walls.push(next); assert.ok(next >= last, `run ${i + 2} gets at least as far (${walls.join(' → ')})`); last = next;
+  }
+  assert.ok(walls.at(-1) >= walls[0] + 150, `the legacy pushes much further over a few runs (${walls.join(' → ')})`);
+  assert.ok(walls[1] - walls[0] <= 200, `but one run of legacy is not a free pass (${walls.join(' → ')})`);
 });
 
 test('lab levels open research lines and the toolbar shows the future little by little', () => {

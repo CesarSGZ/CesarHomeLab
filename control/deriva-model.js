@@ -143,7 +143,7 @@ export const DECOR = Object.freeze({
 export const FROST_TIERS = Object.freeze([200, 300, 450, 600, 800, 1000]);
 export const frostTier = n => FROST_TIERS.filter(w => n >= w).length;
 
-export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.9, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * (1 + 0.06 * (perks.casco || 0)));
+export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.9, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * Math.pow(1.06, perks.casco || 0));
 export const HATCH_MAX = 80;
 export const hatchUpgradeCost = lvl => Math.round(120 * Math.pow(1.95, lvl - 1));
 export const HOLE_WELD = 40;
@@ -354,9 +354,9 @@ export const researchCap = (id, labLevel, wave = Infinity) => {
 // Legacy: memories you keep when you start over. Earned by clearing waves.
 export const PERKS = Object.freeze({
   herencia: { name: 'Herencia', max: 50, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veterano', max: 200, text: '+6 % de todo tu daño, por nivel.' },
-  casco: { name: 'Casco reforzado', max: 100, text: '+6 % de vida del reactor y las compuertas, por nivel.' },
-  chatarrero: { name: 'Chatarrero', max: 100, text: '+6 % de chatarra, por nivel.' },
+  veterano: { name: 'Veterano', max: 400, text: '×1,08 de todo tu daño (torretas, robots, marines y rifle) por nivel. Se multiplica.' },
+  casco: { name: 'Casco reforzado', max: 400, text: '×1,06 de vida de todo lo tuyo (torretas, robots, reactor y compuertas) por nivel. Se multiplica.' },
+  chatarrero: { name: 'Chatarrero', max: 400, text: '×1,04 de chatarra por nivel. Se multiplica.' },
   archivista: { name: 'Archivista', max: 50, text: '+3 esquirlas al empezar, por nivel.' },
   escolta: { name: 'Escolta', max: 1, text: 'Empiezas con un soldado robot.' },
   arsenal: { name: 'Arsenal', max: 1, text: 'Empiezas con lanzallamas, arco y crio investigados.' },
@@ -384,8 +384,9 @@ export function startKit(wave, perks = {}) {
   for (let i = 1; i <= wave; i++) { probe.wave = i - 1; const r = waveReward(i, probe); scrap += r.scrap * 4; shards += r.shards * 2; }
   return { scrap: Math.round(scrap), shards: Math.round(shards) };
 }
-export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.4, level));
-export const memoryFor = n => 1 + Math.floor(n / 5);
+export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.3, level));
+// Memories grow exponentially with the wave: a deeper run buys much more legacy, and the legacy is what gets you further next time.
+export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor(Math.pow(1.035, n) / 3);
 
 // ---------- Radio: favour, calls and rescue missions ----------
 export const CALLS = Object.freeze({
@@ -443,6 +444,20 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'sabio', name: 'Archivo infinito', text: 'Suma 1.000 niveles de investigación.' },
   { id: 'iluminado', name: 'Que se haga la luz', text: 'Coloca 20 focos.' },
   { id: 'soldador', name: 'Soldador', text: 'Suelda 10 agujeros del casco.' },
+  { id: 'portales', name: 'Puentes de luz', text: 'Construye una pareja de portales.' },
+  { id: 'escombros', name: 'Pico y pala', text: 'Despeja 5 escombros de meteorito.' },
+  { id: 'cazacazadores', name: 'Cazador de cazadores', text: 'Elimina 50 Cazarrobots.' },
+  { id: 'desactivador', name: 'Desactivador', text: 'Elimina 50 Zapadores antes de que revienten.' },
+  { id: 'lanceros', name: 'Más largo que tú', text: 'Elimina 50 Lanceros.' },
+  { id: 'escuadron', name: 'Escuadrón', text: 'Ten 6 robots a la vez.' },
+  { id: 'especialista', name: 'Especialista', text: 'Especializa un robot.' },
+  { id: 'muro', name: 'Por encima del muro', text: 'Supera el cuarto salto de amenaza (oleada 100).' },
+  { id: 'herencia', name: 'Herencia pesada', text: 'Ten 25 niveles de legado en total.' },
+  { id: 'almando', name: 'Al mando', text: 'Usa el puesto de mando para mejorar en masa.' },
+  { id: 'renacer', name: 'Renacer', text: 'Empieza una partida nueva más adelante gracias a tu récord.' },
+  { id: 'ultimointento', name: 'Al límite', text: 'Supera una oleada en su último intento.' },
+  { id: 'sinrobots', name: 'A la antigua', text: 'Supera una oleada de la 50 en adelante sin ningún robot.' },
+  { id: 'sintorretas', name: 'Solo máquinas', text: 'Supera una oleada de la 50 en adelante sin ninguna torreta (las barricadas no cuentan).' },
   { id: 'granadero', name: 'Granadero', text: 'Elimina a 8 Vítreos con una sola granada.' },
   { id: 'orbital', name: 'Desde el cielo', text: 'Elimina a 20 Vítreos con un solo ataque orbital.' },
   { id: 'nova', name: 'Supernova', text: 'Elimina a 100 Vítreos con una sola supernova.' },
@@ -598,8 +613,8 @@ export const buyCost = (type, level) => invested(type, level);
 export const sellValue = s => Math.floor(invested(s.type, s.lvl) * Math.max(0, Math.min(1, s.hp)));
 export const repairCost = s => Math.ceil(invested(s.type, s.lvl) * 0.4 * (1 - Math.max(0, Math.min(1, s.hp))));
 const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
-export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * (1 + 0.06 * P(save, 'veterano'));
-export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco');
+export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * Math.pow(1.08, P(save, 'veterano'));
+export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * Math.pow(1.06, P(save, 'casco'));
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
@@ -609,11 +624,13 @@ export function structureStats(type, level = 1, research = {}, save = null) {
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0 };
 }
 export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
-  const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, w = save ? Math.pow(1.05, save.wave) : 1;
+  // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
+  // A little armour per wave keeps an old robot from being one-shot, nothing more.
+  const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0), g = save ? globalDamage(save) : 1, wh = save ? Math.pow(1.02, save.wave) : 1;
   const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
   return { ...r, spec: sp, lvl: Math.max(1, lvl),
-    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * w * Math.pow(1.3, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp),
-    dmg: (r.dmg || 0) * k * g * w * Math.pow(1.35, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg, heal: (r.heal || 0) * k * w * Math.pow(1.35, L) * (sp.heal || 1) * momentum(save).hp,
+    hp: Math.round(r.hp * k * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.3, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp),
+    dmg: (r.dmg || 0) * k * g * Math.pow(1.35, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg, heal: (r.heal || 0) * k * wh * Math.pow(1.35, L) * (sp.heal || 1) * momentum(save).hp,
     rate: (r.rate || 0) * (1 + 0.04 * L) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
@@ -626,6 +643,8 @@ export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) 
 export const robotCap = save => 2 * moduleLevel(save, 'taller');
 // The command post (Mando): turret and robot statistics and mass upgrades.
 export const MANDO_WAVE = 5;
+// From this wave on robots cannot be repaired: what they lose stays lost, and a destroyed robot is gone for good.
+export const ROBOT_NO_REPAIR_WAVE = 30;
 export const MAX_TRIES = 2; // first attempt + one retry
 // The marine: faster and tougher with research.
 export const playerSpeedK = save => 1 + 0.08 * Math.min(15, save.research.zancada || 0);
@@ -641,7 +660,7 @@ export function moduleGun(save, id) {
 export const robotMaxLevel = tallerLvl => 3 + 2 * tallerLvl;
 export const powerCap = save => 8 + 4 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
-export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * (1 + 0.06 * P(save, 'casco')) * globalHp(save) * relicK(save, 'core') * momentum(save).hp);
+export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp);
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
 export const coreRepairCost = (save, hpFrac) => Math.ceil(80 * lootScale(save.wave + 1) * (1 - hpFrac));
@@ -652,18 +671,20 @@ const HP_STEPS = [[1, 1.07], [15, 1.1], [100, 1.082], [300, 1.084], [500, 1.0935
 // Threat jumps: every 25 waves the Vítreos jump up at once (×2.3 on the wave of the jump). Between jumps the curve is
 // flatter, so what you feel is a wall every 25 waves that you have to prepare for, on top of an overall harder game.
 export const THREAT_STEP = 25;
+// A steady extra climb so that, without legacy, a good run stalls around wave 100: the legacy is what carries the next one further.
+const LEGACY_WALL = 1.008;
 export const threatLevel = n => Math.floor(n / THREAT_STEP);
 export const isThreatJump = n => n >= THREAT_STEP && n % THREAT_STEP === 0;
 const threatK = (n, base, jump) => (n < THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
-export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + Math.min(1, (n - 1) / 30)) * threatK(n, 1.2, 1.6); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
+export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + Math.min(1, (n - 1) / 30)) * threatK(n, 1.5, 1.6) * Math.pow(LEGACY_WALL, n); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
 export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
-export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * (1 + 0.06 * P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
+export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(wave) * (1 + 0.1 * (save.research.reciclaje || 0)) * Math.pow(1.04, P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
 export const killShards = (type, wave, elite = false) => { const d = ENEMIES[type]; const base = (d.shard || 0) + (elite ? 1 : 0); return base ? base * shardScale(wave) : 0; };
 export const waveReward = (n, save) => ({
-  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * (1 + 0.06 * P(save, 'chatarrero')) * momentum(save).loot),
+  scrap: Math.round((70 * lootScale(n) + 60 * moduleLevel(save, 'refineria') * lootScale(n)) * Math.pow(1.04, P(save, 'chatarrero')) * momentum(save).loot),
   shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(n) + n / 4) * relicK(save, 'shards') * momentum(save).loot),
   memory: memoryFor(n),
 });
@@ -794,7 +815,7 @@ export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).m
 export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
-    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0 }, memory: 0, perks: { ...perks },
+    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0 }, memory: 0, perks: { ...perks },
     favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, crio: 1 });
