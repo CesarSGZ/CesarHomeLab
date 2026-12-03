@@ -619,3 +619,18 @@ test('tutorial: only the first run, and it waits for each step', () => {
   const n = M.normaliseSave({ ...M.newSave(), tutOff: true, lastbb: { n: 12, won: true, secs: 50, core: 0.8, dmg: { turret: 100 }, coreBy: [['moth', 0.5]] }, zlast: { hurt: { hangar: 3 } } });
   assert.equal(n.tutOff, true); assert.equal(n.lastbb.n, 12); assert.deepEqual(n.zlast.hurt, { hangar: 3 });
 });
+
+test('news cards explain each new thing once, and old saves are not flooded', () => {
+  const s = M.normaliseSave({});
+  const first = M.newsFor(s);
+  assert.ok(first.some(c => c.kind === 'enemy' && c.type === 'moth' && c.text && c.traits.length), 'the first creature has a card with its traits');
+  s.known = first.flatMap(c => c.ids || [c.id]);
+  assert.equal(M.newsFor(s).length, 0, 'a card once read does not come back');
+  const later = M.normaliseSave({}); Object.assign(later, { wave: 24, modules: { lab: 3 }, seen: Object.keys(M.ENEMIES) });
+  later.known = M.seedKnown(later);
+  const cards = M.newsFor(later);
+  assert.ok(!cards.some(c => c.kind === 'research'), 'research already there on the first load is not news');
+  assert.ok(cards.some(c => c.kind === 'era') && cards.some(c => c.kind === 'hatch'), 'what starts at wave 25 is announced');
+  assert.ok(M.enemyTraits(M.ENEMIES.stalker).some(t => t.label === 'Invisible'));
+  assert.deepEqual(M.normaliseSave({ ...M.normaliseSave({}), known: ['enemy:moth', 'enemy:moth', 5] }).known, ['enemy:moth']);
+});
