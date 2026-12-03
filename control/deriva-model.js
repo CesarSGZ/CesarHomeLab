@@ -1273,8 +1273,8 @@ const frac = (v, fallback = 1) => (Number.isFinite(Number(v)) ? Math.min(1, Math
 const BIG = 1e300;
 // Lifetime damage and kills of a turret or robot; only stored once there is something to store.
 function record(s) {
-  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0);
-  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills;
+  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0), wdmg = num(s.wdmg, 0, BIG, 0);
+  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills; if (wdmg > 0) out.wdmg = wdmg;
   return out;
 }
 export const cleanName = v => (typeof v === 'string' ? v.replace(/[<>&"'` -]/g, '').trim().slice(0, 18) : '');
@@ -1358,6 +1358,12 @@ export function normaliseSave(input) {
     save.holes.push([x, z, nx, nz]);
   }
   save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
+  // The last wave's damage taken and kills by zone (Mando → Análisis survives a reload).
+  const zmap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => AREAS[k]).map(([k, v]) => [k, num(v, 0, BIG, 0)]).filter(([, v]) => v > 0));
+  const zh = zmap(input.zlast?.hurt), zk = zmap(input.zlast?.kills); if (Object.keys(zh).length || Object.keys(zk).length) save.zlast = { hurt: zh, kills: zk };
+  const lb = input.lastbb;
+  if (lb && typeof lb === 'object' && int(lb.n, 0, 1e7, 0) > 0) save.lastbb = { n: int(lb.n, 1, 1e7, 1), won: Boolean(lb.won), secs: int(lb.secs, 0, 1e5, 0), core: frac(lb.core), lost: int(lb.lost, 0, 1e6, 0), robots: int(lb.robots, 0, 1e6, 0), hatches: int(lb.hatches, 0, 1e4, 0),
+    dmg: Object.fromEntries(['turret', 'robot', 'player', 'ally'].map(k => [k, num(lb.dmg?.[k], 0, BIG, 0)])), coreBy: (Array.isArray(lb.coreBy) ? lb.coreBy : []).filter(x => Array.isArray(x) && ENEMIES[x[0]]).slice(0, 4).map(([t, v]) => [t, frac(v)]) };
   return save;
 }
 // Older saves are carried forward, never wiped: when the map changes, what was spent on turrets comes back as scrap.
