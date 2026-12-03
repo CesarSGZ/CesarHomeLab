@@ -592,7 +592,7 @@ export function animateEnemy(g, type, t, e) {
     const k = 1 + Math.sin(t * 4 + e.seed * 5) * 0.06 + (e.attacking ? Math.sin(t * 18) * 0.08 : 0);
     p.sac.scale.set(k, 1 / k, k); p.legs.forEach(l => { l.rotation.x = Math.sin(t * 7 + l.userData.ph) * 0.5; });
   } else if (type === 'frigate') {
-    p.b.position.y = 2.6 + Math.sin(t * 2) * 0.15; p.b.rotation.y = Math.sin(t * 0.5) * 0.2;
+    if (!p.custom) { p.b.position.y = 2.6 + Math.sin(t * 2) * 0.15; p.b.rotation.y = Math.sin(t * 0.5) * 0.2; }
   } else if (['stormcaller', 'leech', 'carapace', 'swarmqueen', 'voidling', 'siren', 'ram', 'necro', 'prism', 'abyssal', 'hydrahead', 'hydra', 'starmaw', 'crystalgod', 'sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void'].includes(type)) {
     const fast = type === 'parasite' ? 24 : type === 'devourer' ? 0 : type === 'shredder' ? 10 : 6;
     p.legs.forEach(l => { l.rotation.x = Math.sin(t * fast + l.userData.ph + e.seed * 4) * 0.6; });
@@ -1223,6 +1223,46 @@ export function dropship() {
   for (const sx of [-1.55, 1.55]) { const e = box(b, 0.4, 0.4, 0.6, sx, 0, -0.5, 0x3b4452); const f = box(b, 0.3, 0.3, 0.1, sx, 0, -0.85, 0x9ff6ff, 0x55c8ff); f.userData.noFlash = true; p.engines.push(f); }
   p.ramp = pivot(b, 0, -0.3, -1.5); box(p.ramp, 1.0, 0.08, 0.8, 0, 0, -0.4, 0x5d6b80);
   g.userData.parts = p; return bake(g);
+}
+// The raid frigate another player sends: a red-and-black gunship whose cargo you can see on it (bomb racks under the wings, a
+// boarding pod, turrets on deck, the EMP dish, frenzy tanks, armour plates). The outer group stands on the ground; the ship
+// itself hangs from `b`, so the engine animates its height, the bay doors, the claws and the ramp.
+export function frigateShip(cargo = {}) {
+  const g = new THREE.Group(), b = pivot(g, 0, 3, 0), p = { b, custom: true, engines: [], doors: [], claws: [], bombs: [], pods: [], tanks: [], lights: [] };
+  const L = id => Math.max(0, Math.round(cargo[id] || 0));
+  box(b, 2.0, 0.7, 4.4, 0, 0, 0, 0x3a1418); box(b, 1.4, 0.4, 3.0, 0, 0.5, -0.2, 0x5a1e24); box(b, 1.2, 0.5, 1.0, 0, -0.05, 2.6, 0x2a0e12);
+  box(b, 0.8, 0.12, 0.7, 0, 0.12, 3.15, 0x1a0a0c); box(b, 0.8, 0.25, 0.6, 0, 0.78, 1.4, 0xff4a4a, 0x801010);
+  box(b, 4.6, 0.12, 1.4, 0, 0.05, -0.5, 0x2b1216); box(b, 2.06, 0.08, 0.3, 0, 0.38, 1.0, 0xf2c14e, 0x3a2a00);
+  for (const sx of [-2.25, 2.25]) p.lights.push(box(b, 0.15, 0.15, 0.3, sx, 0.12, -0.5, 0xff3030, 0xff1010));
+  for (const sx of [-0.7, 0, 0.7]) { box(b, 0.5, 0.5, 0.4, sx, 0.05, -2.35, 0x1e1e24); const f = box(b, 0.42, 0.42, 0.1, sx, 0.05, -2.58, 0xffb060, 0xff5a1a); f.userData.noFlash = true; p.engines.push(f); }
+  // Bay doors in the belly and the boarding ramp at the back
+  for (const sx of [-1, 1]) { const d = pivot(b, sx * 0.62, -0.36, 0.2); box(d, 0.6, 0.07, 2.0, -sx * 0.3, 0, 0, 0x4a1a20); d.userData.side = sx; p.doors.push(d); }
+  p.ramp = pivot(b, 0, -0.3, -1.9); box(p.ramp, 1.0, 0.08, 1.3, 0, 0, -0.62, 0x4a4f58); box(p.ramp, 1.0, 0.1, 0.1, 0, 0.04, -1.25, 0xf2c14e, 0x3a2a00);
+  // Docking claws
+  for (const [sx, sz] of [[-0.9, 1.5], [0.9, 1.5], [-0.9, -1.4], [0.9, -1.4]]) { const c = pivot(b, sx, -0.3, sz); box(c, 0.16, 1.0, 0.16, 0, -0.5, 0, 0x2b3038); box(c, 0.36, 0.1, 0.36, 0, -1.0, 0, 0xff4a4a, 0x601010); c.userData.side = Math.sign(sx); p.claws.push(c); }
+  // Armour: one plate per level on each side, up to four
+  for (let i = 0; i < Math.min(4, L('hull')); i++) for (const sx of [-1, 1]) box(b, 0.1, 0.55, 3.4 - i * 0.4, sx * (1.06 + i * 0.1), 0.05, 0, i % 2 ? 0x5a606c : 0x4a4f58);
+  // Bomb racks under the wings
+  const nb = Math.min(8, L('bombs') * 2);
+  for (let i = 0; i < nb; i++) { const sx = (i % 2 ? 1 : -1) * (1.25 + Math.floor(i / 2) * 0.28), m = box(b, 0.2, 0.2, 0.7, sx, -0.15, -0.4, 0x2b3038); m.userData.keep = true; const tip = box(m, 1, 1, 0.18, 0, 0, 0.55, 0xff4a4a, 0x801010); tip.userData.keep = true; p.bombs.push(m); }
+  // Boarding pod with a pirate flag
+  if (L('raiders')) { box(b, 1.0, 0.5, 1.4, 0, 0.95, -0.7, 0x6a2a2a); for (const sx of [-0.51, 0.51]) box(b, 0.04, 0.16, 0.9, sx, 1.0, -0.7, 0xffb060, 0xa04010); box(b, 0.05, 0.9, 0.05, 0.3, 1.6, -1.3, 0x8796a8); p.flag = box(b, 0.04, 0.35, 0.55, 0.3, 1.85, -1.58, 0x111111); box(b, 0.05, 0.12, 0.12, 0.3, 1.86, -1.55, 0xffffff); }
+  // Turret pods on deck
+  for (let i = 0; i < Math.min(4, L('sentries')); i++) { const q = pivot(b, (i % 2 ? 0.45 : -0.45), 0.8, 0.7 - Math.floor(i / 2) * 0.7 - (L('raiders') ? 0.9 : 0)); box(q, 0.4, 0.25, 0.4, 0, 0, 0, 0x55606e); box(q, 0.1, 0.1, 0.45, 0, 0.12, 0.25, 0x2b3038); box(q, 0.12, 0.08, 0.12, 0, 0.18, 0, 0xff4a4a, 0x801010); p.pods.push(q); }
+  // EMP dish
+  if (L('emp')) { box(b, 0.12, 0.6, 0.12, 0, 0.95, 0.5, 0x8796a8); p.orb = shape(b, OCTA, 0.28, 0, 1.35, 0.5, 0xb07aff, 0x7a40ff); p.orb.userData.noFlash = true; box(b, 0.8, 0.06, 0.8, 0, 1.15, 0.5, 0x5d6b80); }
+  // Frenzy tanks
+  if (L('frenzy')) for (const sx of [-1, 1]) { const tk = box(b, 0.34, 0.34, 1.1, sx * 0.85, 0.55, -1.4, 0xff2040, 0xa00020); tk.userData.noFlash = true; p.tanks.push(tk); }
+  g.userData.parts = p; return bake(g);
+}
+export function animateFrigate(g, t, open = 0) {
+  const p = g.userData.parts; if (!p?.custom) return;
+  p.engines.forEach(e => e.scale.setScalar(0.85 + Math.random() * 0.35));
+  p.doors.forEach(d => { d.rotation.z = -d.userData.side * open * 1.3; });
+  p.lights.forEach((l, i) => { l.visible = Math.sin(t * 6 + i * 3) > -0.2; });
+  if (p.orb) { p.orb.rotation.y = t * 3; p.orb.scale.setScalar(0.28 * (1 + Math.sin(t * 8) * 0.15 * (0.5 + open))); }
+  p.tanks.forEach((k, i) => { k.scale.y = (k.userData.s0y ??= k.scale.y) * (1 + Math.sin(t * 5 + i) * 0.06); });
+  if (p.flag) p.flag.rotation.y = Math.sin(t * 4) * 0.3;
 }
 export function cruiser() {
   const g = new THREE.Group();

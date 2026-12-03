@@ -155,6 +155,15 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - `control/deriva/engine.js` (motor, HUD, controles de teclado y táctiles), `models.js` (vóxeles, `bake()` funde las piezas para que
   quepan cientos de monstruos, decorado, texturas) y `audio.js` (música y efectos con Web Audio). `control/deriva.js` lo carga al abrir
   la sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- **Fragata en la base rival** (`frigateArrive`, `updateFrigates`, `frigateBoard`, modelo `V.frigateShip(cargo)` con la carga a la
+  vista): diana roja donde se acoplará, llega del espacio (3 s), se acopla con las garras y cuenta 8 s con la bodega abriéndose;
+  si aguanta baja y aborda (bombas que vuelan a las torretas, piratas por la rampa, cápsulas de torreta, esferas de EMP y furia) y
+  se va; derribada, se estrella. Al mandarla, el hangar enseña la nave en 3D con esa carga y qué hará (`frigatePreviewHtml`,
+  `Portrait`), y al lanzarla sale volando.
+- **Novedades** (`newsFor`, `enemyTraits`, `seedKnown`, `save.known`): en preparación, una tarjeta por cada cosa nueva (enemigo con
+  su modelo 3D, rasgos y cómo pararlo; investigaciones que ya se pueden hacer; mutaciones, brechas, eventos, radio, misiones,
+  módulos, temas, eras, reliquias) que se queda hasta pulsar «Entendido». Lo que aparece a mitad de oleada sin aviso (abordajes,
+  carga de fragatas, invocaciones) sale en una tarjeta pequeña 16 s. En partidas viejas lo ya disponible no se anuncia.
 - **Desmontar** (modo excavadora, tecla Supr/Retroceso o botón al final de la barra): clic o arrastrar quita lo que pisas y devuelve lo que daría venderlo (`setDozer`, `dozeTo`, `sellThing`). Filtro: solo barricadas (por defecto), también focos y minas, o todo lo construido; nunca módulos, máquinas ni la guarnición de las misiones.
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
   invertido salvo lo roto; mover cuesta poco (`moveCost`, 8 %); se puede comprar una torreta ya a un nivel (`buyCost`); focos y minas no ocupan casilla; Esc cierra menús antes que la pantalla completa; jugable en móvil.

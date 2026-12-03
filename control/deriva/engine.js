@@ -85,6 +85,35 @@ const CONTROLS = [['WASD', 'moverte (disparas solo)'], ['Espacio', 'esquivar'], 
   ['Enter', 'siguiente oleada'], ['X', 'velocidad'], ['F', 'pantalla completa'], ['Esc', 'cerrar todos los menús']];
 
 export function mount(root, options) { return new Game(root, options); }
+// A small 3D view of its own (new enemy cards, the frigate you are loading): one renderer, mounted wherever a
+// [data-portrait="name"] element is, rebuilt when its data-pv spec changes.
+class Portrait {
+  constructor(name, build) {
+    this.name = name; this.build = build; this.canvas = document.createElement('canvas'); this.canvas.className = 'dv-pvcanvas';
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
+    this.scene.add(new THREE.HemisphereLight(0xb8c8ff, 0x2a1830, 1.6)); const sun = new THREE.DirectionalLight(0xffe2c4, 2.2); sun.position.set(4, 8, 6); this.scene.add(sun);
+    this.key = ''; this.obj = null; this.last = 0;
+  }
+  tick(stage, now) {
+    const host = stage.querySelector(`[data-portrait="${this.name}"]`); if (!host) return;
+    if (now - this.last < 33) return; this.last = now;
+    if (!host.contains(this.canvas)) host.append(this.canvas);
+    const w = Math.max(40, host.clientWidth), h = Math.max(40, host.clientHeight);
+    try {
+      if (!this.r) { this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true }); this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); }
+      if (w !== this.w || h !== this.h) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.w = w; this.h = h; this.fit = null; }
+      const spec = host.dataset.pv || '';
+      if (spec !== this.key) { if (this.obj) this.scene.remove(this.obj); const made = this.build(spec); this.obj = made.obj; this.anim = made.anim; this.view = made.view || {}; this.scene.add(this.obj); this.key = spec; this.fit = null; }
+      if (!this.fit && this.obj) {
+        const box = new THREE.Box3().setFromObject(this.obj), c = box.getCenter(new THREE.Vector3()), r = Math.max(0.6, box.getSize(new THREE.Vector3()).length() / 2) * (this.view.zoom || 1);
+        const dir = new THREE.Vector3(...(this.view.dir || [1, 0.75, 1.25])).normalize(), dist = r / Math.sin((this.cam.fov / 2) * Math.PI / 180) / Math.min(1, this.cam.aspect) * 0.9;
+        this.cam.position.copy(c).addScaledVector(dir, dist); this.cam.lookAt(c); this.fit = true;
+      }
+      this.anim?.(this.obj, now / 1000);
+      this.r.render(this.scene, this.cam);
+    } catch { /* a portrait is decoration: never let it break the game */ }
+  }
+}
 
 class Game {
   constructor(root, { api, user }) {
@@ -96,7 +125,7 @@ class Game {
     this.enemies = []; this.bullets = []; this.structures = []; this.machines = []; this.robots = []; this.effects = []; this.floaters = []; this.lamps = []; this.mines = []; this.flares = []; this.strikes = [];
     this.hatches = new Map(); this.holes = new Map(); this.labels = []; this.shake = 0; this.saveTimer = 0; this.lastSaved = Date.now(); this.dark = 0;
     this.sound = new Sound(); this.robotPaths = new Map(); this.nextWhisper = 40; this.schedule = []; this.spawnIdx = 0; this.templates = new Map(); this.cool = Object.fromEntries(Object.keys(M.ABILITIES).map(k => [k, 0]));
-    this.allies = []; this.ships = []; this.pods = []; this.rifts = []; this.mission = null; this.missionOffer = null; this.barrier = 0; this.slowT = 0; this.slowScale = 1; this.timers = []; this.camFocus = null; this.kick = 0; this.vig = 0; this.vigColor = '255,40,40'; this.lastKill = null;
+    this.allies = []; this.ships = []; this.pods = []; this.rifts = []; this.frigates = []; this.fxs = []; this.newsQ = []; this.mission = null; this.missionOffer = null; this.barrier = 0; this.slowT = 0; this.slowScale = 1; this.timers = []; this.camFocus = null; this.kick = 0; this.vig = 0; this.vigColor = '255,40,40'; this.lastKill = null;
     this.eclipse = false; this.stormT = 20; this.storm = null;
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
     this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
@@ -162,6 +191,7 @@ class Game {
   // ---------------- Three.js ----------------
   setupThree() {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.portraits = ['panel', 'news', 'mid'].map(n => new Portrait(n, spec => this.buildPortrait(spec)));
     r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(0x02030a);
@@ -419,6 +449,7 @@ class Game {
       mtab: () => { this.mandoTab = arg; this.openPanel('mando'); }, mhatch: () => this.massHatch(arg), mhrep: () => this.repairHatches(), mwall: () => this.massWall(arg),
       mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
       dozer: () => this.setDozer(arg === 'off' || (this.dozer && this.dozer === arg && b.closest('.dv-tools')) ? null : arg),
+      newsok: () => this.newsDone(1), newsall: () => this.newsDone(this.newsQ.length), newsclose: () => this.hideMid(),
       tutoff: () => { this.save.tutOff = true; this.renderTutorial(true); this.persist(); this.toast('Tutorial desactivado.'); },
       mtup: () => { const u = this.mandoUnits?.[Number(arg)]; if (u && this.upgradeStructure(u.ref)) { this.checkAchievements(); this.updateHud(true); this.persist(); } else this.toast('Te falta chatarra.'); this.openPanel('mando'); },
       mrall: () => this.massRobotUp(arg || null), mrlow: () => this.robotLowUp(arg),
@@ -603,6 +634,7 @@ class Game {
     for (const fx of [...this.effects, ...this.flares, ...this.strikes]) this.scene.remove(fx.obj);
     for (const a of [...this.allies, ...this.ships, ...this.pods, ...this.rifts]) this.scene.remove(a.mesh);
     this.allies = []; this.ships = []; this.pods = []; this.rifts = [];
+    for (const fr of this.frigates || []) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs || []) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     this.enemies = []; this.bullets = []; this.effects = []; this.structures = []; this.machines = []; this.robots = []; this.lamps = []; this.mines = []; this.flares = []; this.strikes = []; this.hatches.clear();
   }
   applySave() {
@@ -1840,7 +1872,7 @@ class Game {
     this.waveStats = { coreHit: false, hatchLost: false, n, minCore: 1 };
     // VERA's black box: everything needed to explain a defeat afterwards.
     this.bb = { n, coreBy: {}, events: [], lost: {}, robots: [], hatches: [], dmg: { turret: 0, robot: 0, player: 0, ally: 0 }, curve: [], maxAlive: 0, deaths: 0, spawned: {}, sampleT: 0 };
-    const fresh = M.newEnemiesIn(n, this.save);
+    this.newsDone(this.newsQ.length); const fresh = M.newEnemiesIn(n, this.save);
     fresh.forEach((t, i) => { this.save.seen.push(t); if (M.WHISPERS.newEnemy[t]) setTimeout(() => this.whisper(M.WHISPERS.newEnemy[t]), 1500 + i * 6500); });
     this.phase = 'wave'; this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
     if (!this.mission) {
@@ -1893,6 +1925,7 @@ class Game {
     }
     if (item.split) mesh.scale.multiplyScalar(0.7);
     mesh.position.copy(e.pos); this.scene.add(mesh); this.enemies.push(e);
+    if (this.phase === 'wave' && !this.mission && !def.frigate && !this.save.seen.includes(type)) { this.save.seen.push(type); this.newsMid(type); }
     e.baseScale = mesh.scale.x;
     if (def.boss) { this.bossIntro(e); this.sound.setTension(1); }
     if (type === 'nest') { e.rise = 1; this.explosionFx(e.pos.x, e.pos.z, 1.2, 0xff6fd8, 0.2); this.debris(e.pos.x, 0.2, e.pos.z, 0x3a3f4a, 14, 4); }
@@ -1939,12 +1972,13 @@ class Game {
     if (!this.mission && this.stationSignature() !== this.stationSig) { this.buildStation(); this.evictFromFrost(); }
     if (unlocked) { setTimeout(() => this.toast(`${unlocked[1].name}: ya puedes acoplarlo. Pulsa M o ${this.touch ? 'toca' : 'haz clic en'} el holograma.`), 2000); }
     const next = M.unlocksAt(n + 1);
-    if (next.length) setTimeout(() => this.unlockBanner(n + 1, next), 2900);
+    if (next.length) setTimeout(() => this.queueNews(), 2600);
     if (this.allRepairs().length) setTimeout(() => this.toast('Nada se repara solo: revisa compuertas, torretas y el reactor.'), 3600);
     this.renderTools(); this.renderNext(); this.updateHud(true);
   }
   cleanupWave() {
     this.frenzy = null;
+    for (const fr of this.frigates) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     for (const a of this.allies) { this.scene.remove(a.mesh); this.burst(a.pos.x, 0.6, a.pos.z, 0x55c8ff, 8, 2); }
     this.allies = [];
     for (const r of this.rifts) this.scene.remove(r.mesh); this.rifts = [];
@@ -2389,6 +2423,7 @@ class Game {
   }
   renderNext() {
     const s = this.save, n = s.wave + 1;
+    if (this.phase === 'build') this.queueNews();
     if (this.phase === 'wave') { this.el.next.innerHTML = ''; this.el.next.hidden = true; return; }
     this.el.next.hidden = false;
     const sched = M.waveSchedule(n, s), counts = {}; sched.forEach(e => { counts[e.type] = (counts[e.type] || 0) + 1; });
@@ -2712,7 +2747,7 @@ class Game {
     }
     this.shields = this.structures.filter(s => s.type === 'shield' && !s.dead && !s.build && s.off <= 0);
     this.boostMap();
-    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
+    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateFrigates(dt); this.updateFx(dt); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
     this.barrier = Math.max(0, this.barrier - dt);
     if (this.phase === 'wave') this.waveStats.minCore = Math.min(this.waveStats.minCore, this.coreHp / this.coreMax);
     if (this.phase === 'wave' && this.bb && (this.bb.sampleT -= dt) <= 0) { this.bb.sampleT = 0.5; if (this.bb.curve.length < 600) this.bb.curve.push([this.waveT, Math.max(0, this.coreHp / this.coreMax), this.enemies.length]); this.bb.maxAlive = Math.max(this.bb.maxAlive, this.enemies.length); }
@@ -2722,7 +2757,7 @@ class Game {
       if (this.spawnIdx >= this.schedule.length && this.enemies.length < M.MAX_ALIVE * 0.6) { ms.extra++; const more = M.waveSchedule(ms.n + Math.floor(ms.extra / 2), this.save).map(e => ({ ...e, t: e.t * 0.6 + this.waveT })); this.schedule.push(...more); }
       if (ms.t >= ms.plan.secs) { for (const e of [...this.enemies]) this.killEnemy(e, 'god'); this.missionComplete(); return; }
     }
-    if (this.phase === 'wave' && this.spawnIdx >= this.schedule.length && this.enemies.length === 0 && !this.timers.length) { if (this.mission) this.missionComplete(); else this.waveCleared(); }
+    if (this.phase === 'wave' && this.spawnIdx >= this.schedule.length && this.enemies.length === 0 && !this.timers.length && !this.frigates.some(f => f.phase === 'approach')) { if (this.mission) this.missionComplete(); else this.waveCleared(); }
     if (this.phase === 'wave' && this.coreHp <= 0) { if (this.mission) this.missionFailed(); else this.fail(); }
     this.updateHud();
   }
@@ -3116,7 +3151,8 @@ class Game {
     try {
       const r = await this.api.raids({ action: 'send', to: t.name, wave, frigate });
       this.save.scrap -= r.cost ?? price; this.unlock('corsario'); this.sound.build(); this.toast(`Fragata en camino: llegará a ${t.name} en su oleada ${wave}.`);
-      this.fr.tab = 'enviadas'; this.updateHud(true); this.persist(true); this.loadRaids();
+      this.fr.launchT = performance.now(); this.fr.sent = { ...this.fr.cargo }; this.updateHud(true); this.persist(true); if (this.panel === 'fragatas') this.openPanel('fragatas');
+      setTimeout(() => { this.fr.launchT = 0; this.fr.sent = null; this.fr.tab = 'enviadas'; this.loadRaids(); }, 1900);
     } catch (e) { this.toast(e.message || 'No se pudo mandar la fragata.'); }
   }
   async claimRaid(id) {
@@ -3140,33 +3176,191 @@ class Game {
     const preview = { hull: () => `${fmt(eff.hp)} de vida`, bombs: () => eff.bombs ? `${eff.bombs.count} bombas de ${fmt(eff.bombs.dmg)}` : '', raiders: () => eff.raiders ? `${eff.raiders.count} piratas ×${eff.raiders.k.toFixed(1)}` : '', sentries: () => eff.sentries ? `${eff.sentries.count} torretas ×${eff.sentries.k.toFixed(1)}` : '', frenzy: () => eff.frenzy ? `Vítreos ×${eff.frenzy.k.toFixed(1)} en ${eff.frenzy.radius.toFixed(0)} casillas` : '', emp: () => eff.emp ? `${eff.emp.secs} s sin torretas en ${eff.emp.radius.toFixed(0)} casillas` : '' };
     return tabs + `<h4>1 · A quién</h4><div class="dv-zones">${R.targets.map(p => `<button type="button" class="dv-zone ${this.fr.target === p.name ? 'on' : ''}" data-act="frtarget" data-arg="${esc(p.name)}">${esc(p.name)} · va por la ${fmt(p.wave + 1)} · récord ${fmt(p.best)}</button>`).join('') || '<p class="dv-meta">No hay más jugadores todavía.</p>'}</div>
       ${t ? `<h4>2 · En qué oleada suya llega</h4><div class="dv-lvlpick">${btn('frwave', '−5', '', wave > t.window.min, '', '-5')}${btn('frwave', '−1', '', wave > t.window.min, '', '-1')}<b>Oleada ${wave}</b>${btn('frwave', '+1', '', wave < t.window.max, '', '1')}${btn('frwave', '+5', '', wave < t.window.max, '', '5')}</div><p class="dv-meta">Entre la ${t.window.min} y la ${t.window.max}. Cuanto más lejos, más fuerte llega (su oleada pesa más) y más tiempo tiene para verla venir.${M.isThreatJump(wave) ? ' <b>Es un salto de amenaza: momento perfecto.</b>' : ''}</p>
-      <h4>3 · Qué lleva</h4><div class="dv-cargo">${Object.entries(M.CARGO).map(([id, c]) => { const l = this.fr.cargo[id] || 0; return `<div class="dv-cargorow ${l ? 'on' : ''}"><span class="ic">${c.icon}</span><div class="who"><b>${esc(c.name)}</b><small>${esc(c.text)}</small>${l ? `<small class="fx">${preview[id]()}</small>` : ''}</div><div class="lv">${btn('frcargo', '−', '', l > 0, '', `${id}:-1`)}<b>${l}</b>${btn('frcargo', '+', '', l < c.max, '', `${id}:1`)}</div><span class="val">${l && wave ? cost(M.cargoCost(id, l, wave)) : '—'}</span></div>`; }).join('')}</div>
+      ${this.frigatePreviewHtml(t, wave, eff)}<h4>3 · Qué lleva</h4><div class="dv-cargo">${Object.entries(M.CARGO).map(([id, c]) => { const l = this.fr.cargo[id] || 0; return `<div class="dv-cargorow ${l ? 'on' : ''}"><span class="ic">${c.icon}</span><div class="who"><b>${esc(c.name)}</b><small>${esc(c.text)}</small>${l ? `<small class="fx">${preview[id]()}</small>` : ''}</div><div class="lv">${btn('frcargo', '−', '', l > 0, '', `${id}:-1`)}<b>${l}</b>${btn('frcargo', '+', '', l < c.max, '', `${id}:1`)}</div><span class="val">${l && wave ? cost(M.cargoCost(id, l, wave)) : '—'}</span></div>`; }).join('')}</div>
       <div class="dv-launch"><div><small>PRECIO TOTAL</small><b>${cost(price)}</b><span>Si pierde la oleada: recuperas 1,5× y le robas hasta un 20 % de su chatarra y un 15 % de sus esquirlas. Si la derriba, se queda él con lo que pagaste. Una fragata por oleada y solo en su primer intento.</span></div>${btn('frsend', 'Lanzar fragata', '', Boolean(frigate) && s.scrap >= price, 'primary')}</div>` : '<p class="dv-meta">Elige primero a quién atacar.</p>'}`;
   }
+  // What the frigate will do, with the ship itself (its cargo on board) turning in a small 3D view.
+  frigatePreviewHtml(t, wave, eff) {
+    const cargo = this.fr.sent || this.fr.cargo, seq = [];
+    if (eff.bombs) seq.push(`💣 ${eff.bombs.count} bombas de ${fmt(eff.bombs.dmg)} contra sus torretas`);
+    if (eff.raiders) seq.push(`🏴‍☠️ ${eff.raiders.count} piratas bajan por la rampa (×${eff.raiders.k.toFixed(1)})`);
+    if (eff.sentries) seq.push(`🤖 ${eff.sentries.count} cápsulas de torreta (×${eff.sentries.k.toFixed(1)})`);
+    if (eff.frenzy) seq.push(`🔥 furia: sus Vítreos ×${eff.frenzy.k.toFixed(1)} en ${eff.frenzy.radius.toFixed(0)} casillas`);
+    if (eff.emp) seq.push(`⚡ EMP: ${eff.emp.secs} s sin torretas en ${eff.emp.radius.toFixed(0)} casillas`);
+    const spec = `frigate:${JSON.stringify(Object.fromEntries(Object.entries(cargo).map(([k, v]) => [k, Math.min(4, v)])))}`;
+    return `<div class="dv-frpv ${this.fr.launchT ? 'launch' : ''}"><div class="dv-frpv-view" data-portrait="panel" data-pv="${esc(spec)}">${this.fr.launchT ? '<b class="dv-frpv-go">¡EN CAMINO!</b>' : ''}</div>
+      <div class="dv-frpv-info"><small>VISTA PREVIA · ASÍ LLEGA</small><b>${esc(t.name)} · su oleada ${wave}</b><ol>
+      <li>Sale del espacio y se acopla sobre uno de sus hangares. Él la ve venir (una diana roja).</li>
+      <li>Tiene <b>${fmt(eff.hp)}</b> de vida y 8 s antes de abrir la bodega: si la derriba, se estrella y se queda lo que pagaste.</li>
+      <li>Si aguanta, baja y aborda: ${seq.length ? seq.join(' · ') : 'sin carga todavía'}.</li><li>Después despega y vuelve.</li></ol></div></div>`;
+  }
+  buildPortrait(spec) {
+    const [kind, ...rest] = spec.split(':'), arg = rest.join(':');
+    if (kind === 'frigate') {
+      let cargo = {}; try { cargo = JSON.parse(arg); } catch {}
+      const obj = V.frigateShip(cargo); obj.userData.parts.b.position.y = 0;
+      return { obj, view: { dir: [1, 1.15, 1.3], zoom: 0.8 }, anim: (o, t) => {
+        const P = o.userData.parts, k = this.fr.launchT ? Math.min(1, (performance.now() - this.fr.launchT) / 1500) : 0;
+        o.rotation.y = k ? o.rotation.y : t * 0.45; V.animateFrigate(o, t, k ? 0 : (Math.sin(t * 0.9) + 1) * 0.35);
+        P.b.position.set(0, Math.sin(t * 2) * 0.08 + k * k * 3, k * k * 26); P.b.rotation.x = -k * 0.3; if (k) P.engines.forEach(e => e.scale.setScalar(1.6 + Math.random()));
+      } };
+    }
+    const type = arg, obj = OWN_MATS.has(type) ? V.enemy(type) : this.template(type), def = M.ENEMIES[type] || {};
+    const fake = { seed: 0.4, vis: 1, unfold: 1, roll: 0, attacking: false, drilling: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), hp: 1, maxHp: 1, def, type };
+    return { obj, view: { dir: [0.9, 0.55, 1.3] }, anim: (o, t) => { o.rotation.y = Math.sin(t * 0.6) * 0.6; fake.attacking = Math.sin(t * 0.8) > 0.6; try { V.animateEnemy(o, type, t, fake); } catch {} } };
+  }
+  // ---------------- What is new ----------------
+  // A card for each new thing (a creature, research you can start, a mechanic): it stays until you read it, one at a time.
+  queueNews() {
+    if (this.mission || this.phase !== 'build' || !this.save) return;
+    if (!Array.isArray(this.save.known)) this.save.known = M.seedKnown(this.save);
+    const have = new Set(this.newsQ.map(c => c.id));
+    for (const c of M.newsFor(this.save)) if (!have.has(c.id)) this.newsQ.push(c);
+    this.renderNews();
+  }
+  newsDone(count) {
+    const done = this.newsQ.splice(0, count); if (!done.length) return;
+    const known = new Set(this.save.known || []); for (const c of done) for (const id of c.ids || [c.id]) known.add(id);
+    this.save.known = [...known]; this.persist(); this.renderNews();
+  }
+  newsHtml(c, i, total, mini = false) {
+    const LABEL = { enemy: 'NUEVO ENEMIGO', boss: 'NUEVO JEFE', research: 'INVESTIGACIÓN DISPONIBLE', mutation: 'MUTACIÓN NUEVA', hatch: 'BRECHA NUEVA', event: 'NOVEDAD', call: 'RADIO', mission: 'MISIÓN NUEVA', module: 'MÓDULO NUEVO', theme: 'OLEADA TEMÁTICA', era: 'ERA NUEVA', relic: 'RELIQUIA' };
+    const foe = c.kind === 'enemy' || c.kind === 'boss';
+    const body = foe ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="${mini ? 'mid' : 'news'}" data-pv="enemy:${c.type}"></div><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>
+        ${c.traits.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
+        ${mini ? '<p class="dv-meta">Acaba de aparecer. Lo tienes en el bestiario (Hitos, P).</p>' : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Después lo tienes en el bestiario (Hitos, P).</p>`}`
+      : c.kind === 'research' ? `<h3>${esc(c.title)}</h3><ul class="dv-newsres">${c.items.slice(0, 6).map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>${c.items.length > 6 ? `<p class="dv-meta">y ${c.items.length - 6} más en el laboratorio.</p>` : ''}`
+      : `<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>`;
+    const acts = mini ? '<button type="button" class="dv-btn small primary" data-act="newsclose">Entendido</button>'
+      : `<button type="button" class="dv-btn small primary" data-act="newsok">${i + 1 < total ? 'Siguiente' : 'Entendido'}</button>${c.kind === 'research' ? '<button type="button" class="dv-btn small" data-act="panel" data-arg="lab">Abrir el laboratorio (L)</button>' : ''}${total > 1 ? `<button type="button" class="dv-btn small" data-act="newsall">Cerrar todo (${total})</button>` : ''}`;
+    return `<header><small>${LABEL[c.kind] || 'NOVEDAD'}</small>${total > 1 ? `<span>${i + 1} / ${total}</span>` : ''}</header>${body}<div class="dv-actions">${acts}</div>`;
+  }
+  renderNews() {
+    let el = this.stage.querySelector('.dv-news:not(.mini)'); const c = this.phase === 'build' ? this.newsQ[0] : null;
+    if (!c) { el?.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'dv-news'; this.stage.querySelector('.dv-hud').append(el); }
+    const key = `${c.id}|${this.newsQ.length}`; if (el.dataset.key === key) return; el.dataset.key = key;
+    el.className = `dv-news k-${c.kind}`; el.innerHTML = this.newsHtml(c, 0, this.newsQ.length);
+    if (c.kind === 'boss' || c.kind === 'enemy') this.sound.ui();
+  }
+  // A creature that shows up in the middle of a wave without warning (boardings, frigate cargo, summons): a smaller card that
+  // stays a good while so you can read it, without stopping the game.
+  newsMid(type) {
+    const d = M.ENEMIES[type]; if (!d) return;
+    this.save.known = [...new Set([...(this.save.known || []), `enemy:${type}`])];
+    let el = this.stage.querySelector('.dv-news.mini'); if (!el) { el = document.createElement('div'); this.stage.querySelector('.dv-hud').append(el); }
+    el.className = `dv-news mini k-${d.boss ? 'boss' : 'enemy'}`; el.innerHTML = this.newsHtml({ kind: d.boss ? 'boss' : 'enemy', type, title: d.name, text: d.text || '', traits: M.enemyTraits(d) }, 0, 1, true);
+    clearTimeout(this.midT); this.midT = setTimeout(() => this.hideMid(), 16000);
+  }
+  hideMid() { clearTimeout(this.midT); this.stage.querySelector('.dv-news.mini')?.remove(); }
   async loadRaids() { if (!this.api.raids) return; try { this.raids = await this.api.raids(); } catch { this.raids = this.raids || null; } if (this.panel === 'fragatas') this.openPanel('fragatas'); this.renderTools(); if (this.phase === 'build') this.renderNext(); }
   incomingFor(n) { return (this.raids?.incoming || []).filter(r => r.wave === n); }
+  // An enemy frigate: a red reticle where it will dock, then it comes in from space, docks over a hangar with its claws out and
+  // counts down 8 s with the bay opening. If it survives, it drops lower and boards: bombs fly to your turrets, pirates run
+  // down the ramp, turret pods fall, the EMP and the frenzy go off; then it leaves. Shot down, it crashes in flames.
   frigateArrive(raid) {
     const tiles = [...this.floor.values()].filter(t => M.AREAS[t.area]?.wide && !this.decor.has(M.tileKey(t.x, t.z)) && !this.structAt?.has(M.tileKey(t.x, t.z)));
     const t = tiles[Math.floor(Math.random() * tiles.length)]; if (!t) return;
-    const eff = M.frigateEffects(raid.frigate, this.save.wave + 1), e = this.spawn({ type: 'frigate' }, new THREE.Vector3(t.x, 0, t.z));
-    e.state = 'inside'; e.hp = e.maxHp = eff.hp; e.raid = raid; e.eff = eff; e.deployT = 8;
-    const run = { raid, start: this.lossCount(), shotDown: false, deployed: false }; (this.raidRuns ||= []).push(run); e.run = run;
-    this.explosionFx(t.x, t.z, 1.2, 0xff4a4a, 2.5); this.ringFx(t.x, 0.2, t.z, 0xff4a4a, 3, 1.2); this.sound.alarm(); this.autoFocus(t.x, t.z, 1.2, true);
-    this.cinematic({ title: 'FRAGATA ENEMIGA', sub: `Enviada por ${raid.from}. Derríbala antes de que suelte la carga (8 s).`, kind: 'boss', secs: 2.6 });
+    const eff = M.frigateEffects(raid.frigate, this.save.wave + 1), d = Math.hypot(t.x, t.z) || 1, ux = t.x / d, uz = t.z / d;
+    const mesh = V.frigateShip(raid.frigate), from = { x: t.x + ux * 46, z: t.z + uz * 46 };
+    mesh.position.set(from.x, 0, from.z); mesh.rotation.y = Math.atan2(-ux, -uz); mesh.userData.parts.b.position.y = 20; this.scene.add(mesh);
+    const flat = (geo, color, opacity) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.05, t.z); this.scene.add(m); return m; };
+    const fr = { raid, eff, x: t.x, z: t.z, ux, uz, from, mesh, t: 0, phase: 'approach', open: 0, claw: 1, reticle: flat(new THREE.RingGeometry(1.7, 1.95, 40), 0xff3030, 0.9), shadow: flat(new THREE.CircleGeometry(2.3, 28), 0x000000, 0) };
+    const run = { raid, start: this.lossCount(), shotDown: false, deployed: false }; (this.raidRuns ||= []).push(run); fr.run = run;
+    this.frigates.push(fr);
+    const load = Object.entries(raid.frigate || {}).filter(([id, l]) => l > 0 && M.CARGO[id]).map(([id, l]) => `${M.CARGO[id].icon} ${M.CARGO[id].name} ${l}`).join(' · ');
+    this.sound.alarm(); this.autoFocus(t.x, t.z, 6, true); this.vignette('255,40,40', 0.5);
+    this.cinematic({ title: 'FRAGATA ENEMIGA', sub: `${raid.from} te manda una fragata. Derríbala antes de que abra la bodega (8 s).`, kind: 'boss', secs: 3 });
+    this.whisper(`VERA: Fragata de ${raid.from} en aproximación. Lleva: ${load || 'nada a la vista'}.`);
     this.note(`Llega la fragata de ${raid.from}`, 'warn');
+  }
+  frigateDock(fr) {
+    fr.phase = 'hover'; fr.t = 0; this.scene.remove(fr.reticle); fr.reticle = null;
+    this.addShake(0.5); this.sound.boom(); this.ringFx(fr.x, 0.1, fr.z, 0xff4a4a, 3.6, 0.8); this.burst(fr.x, 0.2, fr.z, 0x8796a8, 30, 4);
+    if (this.phase !== 'wave') return;
+    const e = this.spawn({ type: 'frigate' }, new THREE.Vector3(fr.x, 0, fr.z));
+    this.scene.remove(e.mesh); e.mesh = fr.mesh; e.dir.set(-fr.ux, 0, -fr.uz);
+    e.state = 'inside'; e.hp = e.maxHp = fr.eff.hp; e.raid = fr.raid; e.eff = fr.eff; e.deployT = 8; e.fr = fr; e.run = fr.run; fr.e = e;
+  }
+  fxRun(dur, step, end, objs = []) { this.fxs.push({ t: 0, dur, step, end, objs }); }
+  updateFx(dt) {
+    for (const f of this.fxs) { f.t += dt; const k = Math.min(1, f.t / f.dur); f.step?.(k, dt); if (k >= 1) { f.done = true; for (const o of f.objs) this.scene.remove(o); f.end?.(); } }
+    if (this.fxs.length) this.fxs = this.fxs.filter(f => !f.done);
+  }
+  updateFrigates(dt) {
+    const now = performance.now() / 1000;
+    for (const fr of this.frigates) {
+      fr.t += dt; const m = fr.mesh, P = m.userData.parts, b = P.b, engines = () => { if (Math.random() < dt * 40) this.burst(m.position.x + fr.ux * 2.7, b.position.y, m.position.z + fr.uz * 2.7, 0xff7a3a, 2, 1); };
+      if (fr.reticle) { fr.reticle.scale.setScalar((1.5 - Math.min(1, fr.t / 3.2) * 0.5) * (1 + Math.sin(fr.t * 10) * 0.06)); fr.reticle.rotation.z += dt * 1.5; fr.reticle.material.opacity = 0.55 + Math.sin(fr.t * 12) * 0.35; }
+      if (fr.phase === 'approach') {
+        const k = Math.min(1, fr.t / 3.2), e = ease(k);
+        m.position.set(lerp(fr.from.x, fr.x, e), 0, lerp(fr.from.z, fr.z, e)); b.position.y = lerp(20, 3, e); b.rotation.z = Math.sin(k * Math.PI) * 0.35; b.rotation.x = -0.25 * (1 - k);
+        fr.shadow.material.opacity = 0.45 * k; fr.shadow.scale.setScalar(0.4 + 0.6 * k); engines();
+        if (k >= 1) this.frigateDock(fr);
+      } else if (fr.phase === 'hover') {
+        const e = fr.e; b.position.y = 3 + Math.sin(fr.t * 2.4) * 0.12; b.rotation.z *= 0.9; b.rotation.x *= 0.9;
+        if (e) { fr.open = clamp(1 - e.deployT / 8, 0, 1) * 0.45; const c = Math.ceil(e.deployT); if (e.deployT > 0 && c !== fr.count && c <= 5) { fr.count = c; this.floatText(`Bodega en ${c}`, fr.x, 5, fr.z, 'count'); } }
+        if (Math.random() < dt * 2) this.ringFx(fr.x, 0.2, fr.z, 0xff4a4a, 1.2 + fr.open * 4, 0.5);
+      } else if (fr.phase === 'deploy') {
+        b.position.y = lerp(b.position.y, 1.6, Math.min(1, dt * 4)); fr.open = Math.min(1, fr.open + dt * 2); P.ramp.rotation.x = -Math.min(1, fr.t * 2) * 0.85;
+        if (Math.random() < dt * 8) this.burst(fr.x + (Math.random() - 0.5) * 3, 0.1, fr.z + (Math.random() - 0.5) * 3, 0x8796a8, 2, 2);
+        if (fr.t > 3.4) { fr.phase = 'leave'; fr.t = 0; }
+      } else if (fr.phase === 'leave') {
+        const k = Math.min(1, fr.t / 2.8); fr.open = Math.max(0, fr.open - dt * 2); P.ramp.rotation.x *= 0.9;
+        b.position.y += dt * (1.5 + k * 16); m.position.x += fr.ux * dt * k * 34; m.position.z += fr.uz * dt * k * 34; b.rotation.x = lerp(b.rotation.x, 0.3, dt * 2);
+        const want = Math.atan2(fr.ux, fr.uz); let diff = want - m.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); m.rotation.y += diff * Math.min(1, dt * 3);
+        fr.shadow.material.opacity = Math.max(0, 0.45 - k * 0.7); engines(); if (k >= 1) fr.done = true;
+      } else if (fr.phase === 'crash') {
+        const k = Math.min(1, fr.t / 1.5); b.position.y = Math.max(0.3, b.position.y - dt * (1 + k * 7)); b.rotation.z += dt * 2.4; b.rotation.x += dt * 0.7; fr.open = 0.3;
+        if (Math.random() < dt * 30) this.burst(m.position.x + (Math.random() - 0.5) * 2, b.position.y + 0.5, m.position.z + (Math.random() - 0.5) * 2, Math.random() < 0.5 ? 0x2b2b30 : 0xff7a3a, 2, 1.2);
+        if (Math.random() < dt * 5) this.explosionFx(m.position.x + (Math.random() - 0.5) * 2.5, m.position.z + (Math.random() - 0.5) * 2.5, 0.6, 0xff6a3a, b.position.y);
+        if (k >= 1) { this.explosionFx(fr.x, fr.z, 2.6, 0xff4a4a, 0.6); this.burst(fr.x, 0.6, fr.z, 0x5a1e24, 60, 6); this.burst(fr.x, 0.8, fr.z, 0xffb060, 40, 5); this.addShake(1); this.sound.boom(); this.flashScreen('#ffb080', 0.4); fr.done = true; }
+      }
+      fr.claw = lerp(fr.claw, fr.phase === 'approach' || fr.phase === 'leave' ? 1 : 0, Math.min(1, dt * 5)); P.claws.forEach(c => { c.rotation.z = c.userData.side * fr.claw * 1.3; });
+      V.animateFrigate(m, now, fr.open);
+      if (fr.done) this.dropFrigate(fr);
+    }
+    if (this.frigates.some(f => f.done)) this.frigates = this.frigates.filter(f => !f.done);
+  }
+  dropFrigate(fr) { fr.done = true; for (const o of [fr.mesh, fr.reticle, fr.shadow]) if (o) this.scene.remove(o); }
+  // The boarding itself: every piece of the cargo leaves the ship where you can see it.
+  frigateBoard(e) {
+    const eff = e.eff, fr = e.fr, x = e.pos.x, z = e.pos.z, P = fr.mesh.userData.parts; e.run.deployed = true;
+    this.enemies = this.enemies.filter(o => o !== e); fr.phase = 'deploy'; fr.t = 0; fr.e = null;
+    this.cinematic({ title: 'ABORDAJE', sub: `La fragata de ${e.raid.from} abre la bodega y suelta la carga.`, kind: 'boss', secs: 2.2 }); this.addShake(0.5); this.sound.alarm();
+    this.toast(`La fragata de ${e.raid.from} ha soltado su carga.`); this.note(`La fragata de ${e.raid.from} suelta su carga`, 'bad');
+    const bay = () => new THREE.Vector3(fr.mesh.position.x, P.b.position.y - 0.3, fr.mesh.position.z), live = () => this.phase === 'wave';
+    if (eff.bombs) this.structures.filter(s => !s.dead && s.type !== 'wall').sort(() => Math.random() - 0.5).slice(0, eff.bombs.count).forEach((s, i) => this.after(0.35 + 0.14 * i, () => {
+      if (!live()) return; const prop = P.bombs[i % Math.max(1, P.bombs.length)]; if (prop) prop.visible = false;
+      const from = bay(), to = new THREE.Vector3(s.x, 0.3, s.z), m = new THREE.Mesh(V.BOX, V.mat(0x2b3038)); m.scale.set(0.24, 0.24, 0.6); this.scene.add(m);
+      this.fxRun(0.45 + from.distanceTo(to) * 0.05, k => { m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k * Math.PI) * 2; m.rotation.x = k * 4; if (Math.random() < 0.6) this.burst(m.position.x, m.position.y, m.position.z, 0xff7a3a, 1, 0.4); },
+        () => { if (live() && !s.dead) { this.explosionFx(s.x, s.z, 1.2, 0xff6a3a, 0.6); this.damageStructure(s, eff.bombs.dmg, true); } }, [m]);
+    }));
+    if (eff.raiders) for (let i = 0; i < eff.raiders.count; i++) this.after(0.8 + 0.2 * i, () => {
+      if (!live()) return; let rx = fr.x + fr.ux * 3 + (Math.random() - 0.5) * 1.4, rz = fr.z + fr.uz * 3 + (Math.random() - 0.5) * 1.4;
+      if (!this.floor.has(M.tileKey(Math.round(rx), Math.round(rz)))) { rx = fr.x + Math.cos(i) * 1.2; rz = fr.z + Math.sin(i) * 1.2; }
+      const r = this.spawn({ type: i % 4 === 3 ? 'raider' : 'pirate' }, new THREE.Vector3(rx, 0, rz)); r.state = 'inside'; r.hp *= eff.raiders.k; r.maxHp *= eff.raiders.k; r.dmg *= eff.raiders.k;
+      this.burst(rx, 0.4, rz, 0xff6a3a, 8, 2); this.ringFx(rx, 0.1, rz, 0xff4a4a, 0.8, 0.3);
+    });
+    if (eff.sentries) for (let i = 0; i < eff.sentries.count; i++) {
+      const a = (i / eff.sentries.count) * Math.PI * 2, px = Math.round(x + Math.cos(a) * 2), pz = Math.round(z + Math.sin(a) * 2); if (!this.floor.has(M.tileKey(px, pz))) continue;
+      this.after(0.5 + 0.3 * i, () => {
+        if (!live()) return; const q = P.pods[i]; if (q) q.visible = false;
+        const pod = new THREE.Group(); V.box(pod, 0.7, 0.7, 0.7, 0, 0.35, 0, 0x5a1e24); V.box(pod, 0.76, 0.1, 0.76, 0, 0.72, 0, 0xff4a4a, 0x801010); this.scene.add(pod); const from = bay();
+        this.fxRun(0.55, k => { pod.position.set(lerp(from.x, px, k), lerp(from.y, 0, k * k), lerp(from.z, pz, k)); pod.rotation.y = k * 6; },
+          () => { if (!live()) return; this.burst(px, 0.3, pz, 0xff4a4a, 16, 3); this.ringFx(px, 0.1, pz, 0xff4a4a, 1.2, 0.4); this.addShake(0.2); const r = this.spawn({ type: 'sentry' }, new THREE.Vector3(px, 0, pz)); r.state = 'inside'; r.hp *= eff.sentries.k; r.maxHp *= eff.sentries.k; r.dmg *= eff.sentries.k; }, [pod]);
+      });
+    }
+    const sphere = (color, radius, dur) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, 0.5, z); this.scene.add(m); this.fxRun(dur, k => { m.scale.setScalar(Math.max(0.01, radius * ease(k))); m.material.opacity = 0.5 * (1 - k); }, null, [m]); };
+    if (eff.frenzy) this.after(1.1, () => { if (!live()) return; this.frenzy = { x, z, ...eff.frenzy }; sphere(0xff2040, eff.frenzy.radius, 0.9); this.ringFx(x, 0.3, z, 0xff3a3a, eff.frenzy.radius, 1); this.vignette('255,30,60', 0.4); for (const t of P.tanks) t.visible = false; });
+    if (eff.emp) this.after(1.5, () => { if (!live()) return; sphere(0xb07aff, eff.emp.radius, 0.7); this.ringFx(x, 0.5, z, 0x7a40ff, eff.emp.radius, 0.8); this.flashScreen('#b07aff', 0.3); this.sound.boom(); for (const s of this.structures) if (!s.dead && Math.hypot(s.x - x, s.z - z) < eff.emp.radius) s.off = eff.emp.secs; });
   }
   lossCount() { const b = this.bb; return b ? { lost: Object.values(b.lost).reduce((t, v) => t + v, 0), robots: b.robots.length, hatches: b.hatches.length } : { lost: 0, robots: 0, hatches: 0 }; }
   updateFrigate(e, dt) {
     if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false);
-    if ((e.deployT -= dt) > 0) { if (Math.random() < dt * 3) this.ringFx(e.pos.x, 0.2, e.pos.z, 0xff4a4a, 1 + (8 - e.deployT) * 0.2, 0.5); return; }
-    const eff = e.eff, x = e.pos.x, z = e.pos.z; e.run.deployed = true;
-    if (eff.bombs) { const list = this.structures.filter(s => !s.dead && s.type !== 'wall').sort(() => Math.random() - 0.5).slice(0, eff.bombs.count); list.forEach((s, i) => this.after(0.15 * i, () => { if (!s.dead) { this.explosionFx(s.x, s.z, 1.1, 0xff6a3a, 0.6); this.damageStructure(s, eff.bombs.dmg, true); } })); }
-    if (eff.raiders) for (let i = 0; i < eff.raiders.count; i++) { const r = this.spawn({ type: i % 4 === 3 ? 'raider' : 'pirate' }, new THREE.Vector3(x + Math.cos(i) * 1.2, 0, z + Math.sin(i) * 1.2)); r.state = 'inside'; r.hp *= eff.raiders.k; r.maxHp *= eff.raiders.k; r.dmg *= eff.raiders.k; }
-    if (eff.sentries) for (let i = 0; i < eff.sentries.count; i++) { const a = (i / eff.sentries.count) * Math.PI * 2, px = Math.round(x + Math.cos(a) * 2), pz = Math.round(z + Math.sin(a) * 2); if (!this.floor.has(M.tileKey(px, pz))) continue; const r = this.spawn({ type: 'sentry' }, new THREE.Vector3(px, 0, pz)); r.state = 'inside'; r.hp *= eff.sentries.k; r.maxHp *= eff.sentries.k; r.dmg *= eff.sentries.k; }
-    if (eff.frenzy) { this.frenzy = { x, z, ...eff.frenzy }; this.ringFx(x, 0.3, z, 0xff3a3a, eff.frenzy.radius, 1); }
-    if (eff.emp) { this.ringFx(x, 0.5, z, 0x7a40ff, eff.emp.radius, 0.8); for (const s of this.structures) if (!s.dead && Math.hypot(s.x - x, s.z - z) < eff.emp.radius) s.off = eff.emp.secs; }
-    this.toast(`La fragata de ${e.raid.from} ha soltado su carga.`); this.note(`La fragata de ${e.raid.from} suelta su carga`, 'bad');
-    this.burst(x, 2.6, z, 0xff4a4a, 30, 4); this.enemies = this.enemies.filter(o => o !== e); this.scene.remove(e.mesh);
+    if ((e.deployT -= dt) > 0) return;
+    if (e.fr) { this.frigateBoard(e); return; }
+    this.enemies = this.enemies.filter(o => o !== e); this.scene.remove(e.mesh);
   }
   updateSentry(e, dt) {
     if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false);
@@ -3284,7 +3478,7 @@ class Game {
     this.enemies = this.enemies.filter(x => x !== e); this.scene.remove(e.mesh);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
-    if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); }
+    if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); if (e.fr) { this.scene.add(e.mesh); e.fr.phase = 'crash'; e.fr.t = 0; e.fr.e = null; } }
     if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio', hydra: 'hidra', starmaw: 'fauces', crystalgod: 'diosdecristal', tide: 'marea', judge: 'juez', origin: 'origen' }[e.type]; if (id) this.unlock(id); }
     if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
@@ -3770,11 +3964,12 @@ class Game {
   }
   floatText(text, x, y, z, kind) {
     if (this.floaters.length > 60) return;
-    const el = document.createElement('div'); el.className = `dv-float ${kind}`; el.innerHTML = `${esc(text)}${kind === 'shard' ? ICON.shard : ICON.scrap}`; this.worldLayer.append(el);
+    const el = document.createElement('div'); el.className = `dv-float ${kind}`; el.innerHTML = `${esc(text)}${kind === 'shard' ? ICON.shard : kind === 'scrap' ? ICON.scrap : ''}`; this.worldLayer.append(el);
     this.floaters.push({ el, pos: new THREE.Vector3(x, y, z), life: 1 });
   }
   project(pos) { const v = pos.clone().project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
   visuals(dt, real = dt) {
+    if (this.portraits) { const now = performance.now(); for (const p of this.portraits) p.tick(this.stage, now); }
     const t = this.animT, p = this.player, wave = this.phase === 'wave';
     this.dark = lerp(this.dark, wave && !this.godFlag('daylight') ? 1 : 0, dt * 1.5);
     const flicker = wave && Math.random() < 0.03 ? 0.4 : 1;
