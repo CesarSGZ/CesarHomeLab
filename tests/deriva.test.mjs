@@ -592,3 +592,30 @@ test('rifle: fan, explosive, piercing, bouncing and charged shots, strong but bo
   assert.ok(max > 8 && max < 30, `bounded (${max})`);
   assert.equal(M.rifle({ research: { abanico: 1 } }).spread, 1);
 });
+
+test('late game: breakaways, evolved bosses, bounded family lines, barricade abilities and a marine who keeps up', () => {
+  const s = M.newSave(); s.wave = 214; s.modules = { taller: 5, lab: 10, refineria: 5 };
+  assert.equal(M.detachFor(199, s), null); assert.ok(M.detachFor(215, s)?.cut, 'a module tears off at 215');
+  assert.equal(M.detachFor(215, { ...s, mission: 'vega' }), null);
+  assert.equal(M.bossTier('colossus', 15), 0); assert.ok(M.bossTier('colossus', 500) >= 3 && M.bossTier('colossus', 5000) === 4);
+  assert.match(M.bossTitle('colossus', 500), /V|IV/);
+  assert.ok(M.familyK('laser', { fotonica: 999 }) <= 1 + M.FAMILY_MAX + 1e-9 && M.familyK('pulse', { fotonica: 999 }) === 1);
+  const w = M.wallPerks({ research: { espinas: 999, electrica: 999, trampa: 999 } }); assert.ok(w.thorns <= 0.6 && w.zap <= 0.8 && w.boom <= 1.25);
+  assert.equal(M.wallMaxLevel({ wave: 100, research: { muralla: 99 } }), M.maxLevel({ wave: 100, research: {} }) + 20);
+  // The marine's life keeps pace with the Vítreos' damage; armour and leech are bounded.
+  const hit = n => (30 * M.dmgScale(n)) / (140 * M.playerHpK({ wave: n - 1, research: {} }));
+  assert.ok(hit(100) < 1 && hit(500) < 1, 'a plain hit never one-shots a fresh marine');
+  assert.ok(M.marineArmor({ research: { coraza: 999 } }) >= 0.4 - 1e-9 && M.marineLeech({ research: { sifon: 999 } }) <= 0.03);
+});
+
+test('tutorial: only the first run, and it waits for each step', () => {
+  const s = M.newSave();
+  assert.equal(M.tutorialStep(s).id, 'build');
+  s.structures = [{ type: 'pulse', x: 0, z: 8, lvl: 1 }, { type: 'pulse', x: 1, z: 8, lvl: 1 }];
+  assert.equal(M.tutorialStep(s).id, 'go');
+  assert.equal(M.tutorialStep({ ...s, best: 40 }), null, 'never for someone who has played');
+  assert.equal(M.tutorialStep({ ...s, legacy: { best: 30 } }), null, 'never with legacy');
+  assert.equal(M.tutorialStep({ ...s, tutOff: true }), null);
+  const n = M.normaliseSave({ ...M.newSave(), tutOff: true, lastbb: { n: 12, won: true, secs: 50, core: 0.8, dmg: { turret: 100 }, coreBy: [['moth', 0.5]] }, zlast: { hurt: { hangar: 3 } } });
+  assert.equal(n.tutOff, true); assert.equal(n.lastbb.n, 12); assert.deepEqual(n.zlast.hurt, { hangar: 3 });
+});
