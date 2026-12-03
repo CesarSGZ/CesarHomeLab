@@ -194,12 +194,28 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Móvil**: la tarjeta de la próxima oleada sale plegada, los paneles llevan símbolos (`RAIL_GLYPH`) en vez de letras del
   teclado y la cabecera es compacta (CSS bajo `.dv-stage.is-touch`, `max-width:760px`).
 - **Instalaciones** (`FACILITIES`, `facilityOn`): en la zona amplia de cada módulo. **Purificador de oxígeno** desde que acoplas
-  el laboratorio (sin investigar): si lo rompen, el aire dura `OXYGEN_SECS` (75 s) y después tú y los marines perdéis `SUFFOCATE`
-  (1,5 %/s); los robots no respiran. Se repara siempre (×1,5), cualquier mecánico a menos de 30 casillas acude antes que a nada
-  (`urgent` en `repairTargets`, también si está destruido) y el aire se rellena al empezar cada oleada. Con `hidroponia` (110) su
-  jardín da esquirlas (`gardenShards`, las plantas solo se ven con la investigación). Muelle (`mineria`, 130): láser minero
-  (`miningScrap`). Desguace (`prensa`, 150): recupera lo destruido (`salvageK`, hasta 70 %). Las máquinas ocupan 3×3
-  (`machineFootprint`); lo que había debajo se aparta (`freeTileNear`). Saboteador (115) y Sabotaje (125) van a por ellas.
+  el laboratorio: si lo rompen, el aire dura `OXYGEN_SECS` (75 s); sin aire (`noAir`) no puedes disparar ni usar habilidades, los
+  robots se apagan (menos los mecánicos) y los marines aliados pierden `SUFFOCATE` (1,5 %/s); tú no mueres. Se repara siempre (×1,5),
+  cualquier mecánico a menos de 30 casillas acude antes que a nada (`urgent` en `repairTargets`) y el aire se rellena cada oleada.
+  Con `hidroponia` (110) su jardín da esquirlas (`gardenShards`). Muelle (`mineria`, 130): `miningScrap`. Desguace (`prensa`, 150):
+  `salvageK`. Las máquinas ocupan 3×3 (`machineFootprint`); lo de debajo se aparta (`freeTileNear`). Al pulsarlas, panel con cifras.
+- **Aguante del marine**: su vida crece con el daño de los Vítreos (`playerHpK` incluye `dmgScale/2`), Coraza de cristal (30,
+  hasta −60 % de daño, `marineArmor`) y Sifón vital (60, se cura al matar con el rifle, `marineLeech`).
+- **Barricadas**: tope propio (`wallMaxLevel`, Muralla +4 niveles por nivel, máx. 5) y habilidades (`wallPerks`, todas con techo):
+  Púas de cristal (40), Barricada electrificada (80, descarga en área que frena) y Barricada trampa (150, explota al caer).
+- **Desacoples** (`detachFor`, desde `DETACH_WAVE` 200, oleadas 215, 235…): a mitad de oleada un módulo acoplado se suelta; su
+  pasillo es vacío (`detachKeys`: ni tú ni los robots pasáis, salvo con portales). Los Vítreos de dentro atacan lo que haya allí;
+  si no queda nada, flotan por el espacio hacia el reactor (`e.float`). Se vuelve a acoplar al acabar la oleada.
+- **Jefes que evolucionan** (`bossTier`, `BOSS_EVO`, `bossTitle`): 40 oleadas después de su debut y luego cada 80 ganan Furia,
+  Coraza de cristal (invulnerable 3 s cada 15), Prole (crías) y Onda de choque (apaga torretas). El simulador lo cuenta (`bossEvoK`).
+- **Familias tardías** (`FAMILY`, 160–400): Fotónica, Pirotecnia, Física de tormenta, Colmena, Pulso cuántico, Blindaje pesado y
+  Puntería de élite, cada una hasta +60 % (`familyLevelK`, con techo: sin él el simulador se iba a la oleada 3000). Temas nuevos:
+  Asalto aéreo (175), Pisada de colosos (220), Plaga (250), Noche eterna (350) y Catedral de cristal (450).
+- **Tutorial** (`TUTORIAL`, `tutorialStep`): solo la primera partida (sin récord ni legado). Ocho pasos en las 5 primeras oleadas;
+  «Siguiente oleada» espera a que hagas el paso si te lo puedes permitir, y el botón que toca brilla (`.dv-hl`). Se puede saltar.
+- **Puesto de mando** (`mandoHtml`): pestañas Resumen (igualar y +1 por grupo), Análisis (`lastbb`, se guarda), Torretas, Robots
+  (fabricar, especializar, mandar a zonas con un desplegable, por tipo), Barricadas, Compuertas, Investigación, Marines y Zonas.
+  Zonas con orientación y color (`zoneName`, `zoneColor`). «Ver» mueve la cámara sin cerrar el panel; cámara libre con la rueda.
 - **Rifle del marine** (`rifle()`, investigaciones de la categoría Marine): Gatillo rápido (12, hasta +40 % de cadencia),
   Disparo en abanico (20: 3, 5 o 7 balas, las laterales al 25 %), Cristal explosivo (35), Punta de diamante (50, atraviesa hasta 3),
   Rebote de esquirla (70, hasta 2 rebotes al matar) y Disparo de supernova (90: cada 8 disparos uno cargado que atraviesa la fila y

@@ -528,3 +528,13 @@
 .dv-unit{flex-wrap:wrap}
 .dv-stage.is-touch .dv-sel{max-width:110px}
 .dv-zcard .dv-ricon{display:inline-grid;width:22px;height:22px;font-size:13px;vertical-align:middle;margin-right:2px}
+
+/* Tutorial (first run only) */
+.dv-tut{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));z-index:6;pointer-events:auto;background:#0c1a2c;border:2px solid var(--dv-cyan);box-shadow:0 0 0 2px #000,0 0 24px rgba(85,240,255,.3);padding:10px 14px;display:grid;gap:6px}
+.dv-tut small{font-size:11px;letter-spacing:.14em;color:var(--dv-cyan);font-weight:700}
+.dv-tut p{margin:0;font-size:14px;line-height:1.4}
+.dv-tut .dv-btn{justify-self:end}
+.dv-hl{position:relative;outline:3px solid #55f0ff!important;outline-offset:2px;animation:dvHl 1s ease-in-out infinite;z-index:3}
+@keyframes dvHl{50%{outline-color:#f2c14e;box-shadow:0 0 18px rgba(85,240,255,.6)}}
+@media (prefers-reduced-motion:reduce){.dv-hl{animation:none}}
+.dv-stage.is-touch .dv-tut{top:auto;bottom:200px}
