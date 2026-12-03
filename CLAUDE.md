@@ -176,8 +176,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Mando** (`/control/#deriva`, tecla U, desde la oleada `MANDO_WAVE`): daño y bajas de cada torreta y robot (`dmg`, `kills`,
   `wdmg` de la última oleada, guardados en la partida), quién rinde más y menos y mejoras en masa (`massUpgrade`). Los robots se
   pueden renombrar (`cleanName`) y cambian de aspecto con nivel y especialidad (`robotLook`).
-- **Puestos**: un robot mandado a una zona (`patrol`) se queda en su punto (`post`), ataca primero lo de su zona y solo si está
-  tranquila ayuda en otras. Los módulos (desde nivel 2) y el reactor (desde 3) llevan torreta integrada (`moduleGun`). Las balas
+- **Puestos**: un robot mandado a una zona (`patrol`) se queda en su punto (`post`) y elige por niveles (`zoneTier`): su zona (o
+  a 4 casillas del puesto), las zonas vecinas (`zoneNbrs`), a menos de 18 casillas y solo si todo eso está tranquilo, cualquier
+  sitio. Los mecánicos igual con las reparaciones (salvo el purificador, urgente a 30 casillas) y dejan un trabajo lejano si en casa hay algo. Los módulos (desde nivel 2) y el reactor (desde 3) llevan torreta integrada (`moduleGun`). Las balas
   propias pasan un poco el casco para alcanzar a quien rompe compuertas o perfora. El mando también es la consola (-4, -4) del reactor.
 - **Intentos**: cada oleada se juega como mucho dos veces (`MAX_TRIES`, `save.tries` cuenta al empezar, así recargar no da
   intentos gratis). Perderla la segunda vez marca `save.lost` y solo queda empezar de nuevo (con el ímpetu del récord).
