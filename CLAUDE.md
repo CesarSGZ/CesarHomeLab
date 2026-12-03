@@ -155,6 +155,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - `control/deriva/engine.js` (motor, HUD, controles de teclado y táctiles), `models.js` (vóxeles, `bake()` funde las piezas para que
   quepan cientos de monstruos, decorado, texturas) y `audio.js` (música y efectos con Web Audio). `control/deriva.js` lo carga al abrir
   la sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- **Desmontar** (modo excavadora, tecla Supr/Retroceso o botón al final de la barra): clic o arrastrar quita lo que pisas y devuelve lo que daría venderlo (`setDozer`, `dozeTo`, `sellThing`). Filtro: solo barricadas (por defecto), también focos y minas, o todo lo construido; nunca módulos, máquinas ni la guarnición de las misiones.
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
   invertido salvo lo roto; mover cuesta poco (`moveCost`, 8 %); se puede comprar una torreta ya a un nivel (`buyCost`); focos y minas no ocupan casilla; Esc cierra menús antes que la pantalla completa; jugable en móvil.
 - **Información progresiva**: la barra solo enseña lo que ya puedes usar o investigar y lo siguiente que llega; hitos, radio,
