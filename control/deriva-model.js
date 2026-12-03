@@ -1444,6 +1444,7 @@ export function normaliseSave(input) {
   }
   save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
   if (input.tutOff) save.tutOff = true;
+  if (Array.isArray(input.known)) save.known = [...new Set(input.known.filter(x => typeof x === 'string' && x.length < 60))].slice(-1500);
   // The last wave's damage taken and kills by zone (Mando → Análisis survives a reload).
   const zmap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => AREAS[k]).map(([k, v]) => [k, num(v, 0, BIG, 0)]).filter(([, v]) => v > 0));
   const zh = zmap(input.zlast?.hurt), zk = zmap(input.zlast?.kills); if (Object.keys(zh).length || Object.keys(zk).length) save.zlast = { hurt: zh, kills: zk };
@@ -1475,3 +1476,72 @@ export function migrate(input, save) {
   return save;
 }
 export const fillName = (text, name) => String(text).replaceAll('{name}', name || 'desconocido');
+
+// ---------- What is new (cards that explain each new thing when it arrives) ----------
+// Each trait of a creature, with how to deal with it, for the «new enemy» card.
+const TRAITS = [
+  ['boss', 'Jefe', 'Mucha vida y habilidades propias. Concentra el fuego: láser, raíl y tiradores.'],
+  ['air', 'Vuela', 'Pasa por encima de barricadas y compuertas: pon torretas a lo largo de su camino.'],
+  ['ghost', 'Atraviesa compuertas', 'Las compuertas cerradas no lo paran: cubre también lo que hay detrás.'],
+  ['stalker', 'Invisible', 'Solo se ve con focos, bengalas o hangares de drones. Sin luz, tus torretas no le disparan.'],
+  ['emp', 'Apaga torretas', 'Suelta pulsos que apagan torretas y robots: reparte la defensa.'],
+  ['disruptor', 'Apaga torretas en área', 'Sus disparos dejan sin energía todo lo que pillan: no lo dejes acercarse.'],
+  ['drill', 'Taladra el casco', 'Abre agujeros nuevos en el casco: suéldalos entre oleadas.'],
+  ['breaker', 'Rompe estructuras', 'Se para a morder barricadas, torretas y compuertas: ponle fuego delante de ellas.'],
+  ['grows', 'Crece', 'Cada cosa que destruye lo hace más grande y más duro: mátalo pronto.'],
+  ['bloat', 'Explota', 'Revienta al llegar o al morir: mátalo de lejos (mortero, raíl, tiradores).'],
+  ['sapper', 'Revienta torretas', 'Va a por tus torretas: barricadas delante y fuego que llegue lejos.'],
+  ['robothunter', 'Caza robots', 'Hace triple daño a robots y marines: que tus torretas lo reciban primero.'],
+  ['lancer', 'Dispara de lejos', 'Tiene más alcance que una torreta básica: mortero, raíl o tu rifle.'],
+  ['gunner', 'Dispara', 'Te dispara a ti y a lo tuyo desde lejos.'],
+  ['volley', 'Ráfagas', 'Lanza varias balas a la vez: los escudos ayudan.'],
+  ['singer', 'Cura a los suyos', 'Cura a los Vítreos de alrededor: mátalo el primero.'],
+  ['converts', 'Convierte robots', 'Puede poner tus robots de su parte: que no se le acerquen.'],
+  ['excommunicates', 'Invierte los controles', 'Si te alcanza, te mueves al revés unos segundos.'],
+  ['slam', 'Golpe en área', 'Machaca todo lo que tiene alrededor: no amontones defensas.'],
+  ['noslow', 'No se frena', 'El crio y las redes no le hacen nada: daño directo.'],
+  ['corerunner', 'Va al reactor', 'Ignora tu defensa y corre al núcleo: deja fuego cerca del reactor.'],
+  ['spawns', 'Invoca', 'Suelta crías sin parar: mátalo pronto y usa daño en área.'],
+  ['blink', 'Se teletransporta', 'Aparece donde no lo esperas: reparte torretas, no las juntes todas en una entrada.'],
+  ['charge', 'Embiste', 'Carga en línea recta: barricadas para pararlo.'],
+  ['mirror', 'Devuelve el daño', 'Devuelve parte de lo que recibe: robots y rifle mejor que torretas.'],
+  ['shredder', 'Destroza defensas', 'Desguaza torretas y robots rápido: que no llegue a ellos.'],
+  ['pull', 'Arrastra', 'Te arrastra hacia él (y a tus robots): mantén la distancia.'],
+  ['freezer', 'Congela torretas', 'Deja tus torretas heladas un rato: ten de sobra.'],
+  ['lighteater', 'Se come la luz', 'Apaga los focos: lleva bengalas y hangares de drones.'],
+  ['latch', 'Se engancha', 'Se pega a tus robots y los va comiendo: los mecánicos ayudan.'],
+  ['webber', 'Teje redes', 'Frena a los tuyos: torretas fijas y alcance.'],
+  ['saboteur', 'Va a por tus máquinas', 'Va a por tus máquinas (oxígeno, taller…): protégelas.'],
+  ['meteorcall', 'Llama meteoritos', 'Hace caer rocas sobre tu estación.'],
+  ['blackout', 'Apagón', 'Deja la estación a oscuras: focos y bengalas.'],
+  ['summonboss', 'Invoca jefes', 'Trae a otros jefes a la pelea.'],
+  ['human', 'Humano', 'Entra por un boquete en el casco, no por las compuertas.'],
+];
+export const enemyTraits = def => TRAITS.filter(([k]) => def?.[k]).map(([, label, tip]) => ({ label, tip }));
+// The research you can start right now (wave reached and lab high enough).
+export function researchReady(save) {
+  const n = save.wave + 1, lab = moduleLevel(save, 'lab');
+  if (!lab) return [];
+  return Object.entries(RESEARCH).filter(([id, r]) => !(save.research || {})[id] && (r.wave || 0) <= n && (r.lab || 1) <= lab).map(([id]) => id);
+}
+// On the first load of an old save, everything that is already there counts as known (no flood of old news).
+export const seedKnown = save => researchReady(save).map(id => `res:${id}`);
+// The cards for what is new in the coming wave: creatures never seen, research that just became possible, and everything that
+// starts with this wave (mutations, breaches, events, radio calls, missions, modules, themes, eras, relics).
+export function newsFor(save) {
+  const n = save.wave + 1, known = new Set(save.known || []), out = [], add = (id, card) => { if (!known.has(id)) out.push({ id, ...card }); };
+  if (save.mission) return out;
+  for (const t of newEnemiesIn(n, save)) { const d = ENEMIES[t]; if (!d || d.frigate) continue; add(`enemy:${t}`, { kind: d.boss ? 'boss' : 'enemy', type: t, title: d.name, text: d.text || '', traits: enemyTraits(d), count: waveSchedule(n, save).filter(e => e.type === t).length }); }
+  const fresh = researchReady(save).filter(id => !known.has(`res:${id}`));
+  if (fresh.length) out.push({ id: `res:${fresh.join(',')}`, ids: fresh.map(id => `res:${id}`), kind: 'research', title: fresh.length > 1 ? `${fresh.length} investigaciones nuevas` : RESEARCH[fresh[0]].name, items: fresh.map(id => ({ id, name: RESEARCH[id].name, text: RESEARCH[id].text || '' })) });
+  for (const m of MUTATIONS) if (m.from === n) add(`mut:${m.id}`, { kind: 'mutation', title: `Mutación: ${m.name}`, text: m.text || '' });
+  for (const h of HATCHES) if (h.from === n && h.from > 1) add(`hatch:${h.id}`, { kind: 'hatch', title: `Brecha nueva: ${h.name}`, text: 'Los Vítreos también entrarán por aquí desde esta oleada. Cúbrela con torretas o barricadas.' });
+  for (const [id, e] of Object.entries(EVENTS)) if (e.from === n) add(`event:${id}`, { kind: 'event', title: e.name, text: e.text || '' });
+  for (const [id, c] of Object.entries(CALLS)) if (c.from === n) add(`call:${id}`, { kind: 'call', title: `Radio: ${c.name}`, text: `${c.text || ''} Se pide desde la radio (tecla C) con favor de la flota.` });
+  for (const [id, m] of Object.entries(MISSIONS)) if (m.from === n) add(`mission:${id}`, { kind: 'mission', title: `Misión: ${m.name}`, text: `${m.text || ''} Llegará como llamada de socorro por la radio.` });
+  for (const [id, m] of Object.entries(MODULES)) if (m.unlock === n && n > 1) add(`module:${id}`, { kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Acóplalo desde la Estación (tecla M).` });
+  for (const [id, t] of Object.entries(THEMES)) if (t.from === n) add(`theme:${id}`, { kind: 'theme', title: `Oleada temática: ${t.name}`, text: `${t.text || ''} Desde ahora puede tocar alguna oleada así.` });
+  for (const e of ERAS) if (e.from === n && n > 1) add(`era:${e.from}`, { kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
+  const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
+  return out;
+}

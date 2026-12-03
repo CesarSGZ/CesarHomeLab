@@ -547,3 +547,41 @@
 .dv-dozeropts .dv-btn small{font-size:11px;opacity:.75;font-weight:400}
 .dv-dozeropts{display:grid;grid-template-columns:1fr}
 .dv-dozeropts .dv-btn{justify-items:start;width:100%}
+
+.dv-float.count{color:#ff5a5a;font-size:17px;font-weight:800;letter-spacing:.08em;text-shadow:0 0 8px rgba(255,40,40,.7),0 2px 0 #000}
+
+/* What is new: one card at a time, it stays until you read it */
+.dv-news{position:absolute;left:64px;top:96px;width:min(400px,calc(100% - 90px));max-height:calc(100% - 260px);overflow:auto;z-index:7;pointer-events:auto;background:#0b1626f2;border:2px solid var(--dv-amber);box-shadow:0 0 0 2px #000,0 0 28px rgba(242,193,78,.28);padding:10px 14px 12px;display:grid;gap:8px;animation:dvNewsIn .35s ease-out}
+.dv-news.k-enemy,.dv-news.k-boss{border-color:#ff5a5a;box-shadow:0 0 0 2px #000,0 0 28px rgba(255,74,74,.3)}
+.dv-news.k-research{border-color:var(--dv-cyan);box-shadow:0 0 0 2px #000,0 0 28px rgba(85,240,255,.25)}
+.dv-news header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dv-news header small{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--dv-amber)}
+.dv-news.k-enemy header small,.dv-news.k-boss header small{color:#ff6a6a}
+.dv-news.k-research header small{color:var(--dv-cyan)}
+.dv-news header span{font-size:11px;color:var(--dv-dim)}
+.dv-news h3{margin:0;font-size:19px;line-height:1.15}
+.dv-news p{margin:0;font-size:13.5px;line-height:1.45}
+.dv-news-main{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.dv-news-pv{width:120px;height:120px;background:radial-gradient(circle at 50% 60%,#1d2a40,#070b14 70%);border:1px solid var(--dv-line);position:relative}
+.dv-pvcanvas{width:100%;height:100%;display:block}
+.dv-traits,.dv-newsres{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.dv-traits li,.dv-newsres li{display:grid;gap:1px;font-size:12.5px;line-height:1.35;padding:5px 8px;background:#ffffff0a;border-left:3px solid #ff5a5a}
+.dv-newsres li{border-left-color:var(--dv-cyan)}
+.dv-traits b,.dv-newsres b{font-size:12.5px}
+.dv-traits span,.dv-newsres span{color:#c8d2de}
+.dv-news .dv-actions{display:flex;flex-wrap:wrap;gap:6px}
+.dv-news.mini{top:auto;bottom:150px;left:64px;width:min(360px,calc(100% - 90px));max-height:none}
+.dv-news.mini .dv-news-main{grid-template-columns:84px 1fr}.dv-news.mini .dv-news-pv{width:84px;height:84px}
+@keyframes dvNewsIn{from{opacity:0;transform:translateX(-16px)}}
+@media (prefers-reduced-motion:reduce){.dv-news{animation:none}}
+.dv-stage.is-touch .dv-news{left:8px;right:8px;width:auto;top:56px;max-height:calc(100% - 300px)}
+.dv-stage.is-touch .dv-news.mini{top:56px;bottom:auto}
+.dv-stage.is-touch .dv-news-main{grid-template-columns:80px 1fr}.dv-stage.is-touch .dv-news-pv{width:80px;height:80px}
+/* Frigate preview */
+.dv-frpv{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:12px;align-items:stretch;margin:6px 0 4px;padding:8px;background:#ff4a4a0d;border:1px solid #7a2a2a}
+.dv-frpv-view{position:relative;min-height:150px;background:radial-gradient(circle at 50% 55%,#2a1420,#05060c 72%);border:1px solid #3a1a20;overflow:hidden}
+.dv-frpv-go{position:absolute;inset:auto 0 8px 0;text-align:center;color:#ff6a3a;font-size:16px;letter-spacing:.2em;text-shadow:0 0 10px rgba(255,100,40,.8)}
+.dv-frpv-info{display:grid;gap:4px;align-content:start}
+.dv-frpv-info small{font-size:10.5px;letter-spacing:.16em;color:#ff7a6a;font-weight:800}
+.dv-frpv-info ol{margin:0;padding-left:18px;display:grid;gap:3px;font-size:12.5px;line-height:1.4}
+@media (max-width:620px){.dv-frpv{grid-template-columns:1fr}.dv-frpv-view{min-height:140px}}
