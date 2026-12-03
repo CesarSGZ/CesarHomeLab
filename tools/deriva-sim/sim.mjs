@@ -44,7 +44,7 @@ const PASSIVE = { hatch: 'hatch', wall: 'wall' };
 export const WALL_CAP = 80;
 const OPTIONS = [...Object.keys(TURRETS).map(id => ({ id, kind: 'turret' })), ...Object.keys(ROBOT_TYPES).map(id => ({ id, kind: 'robot' })), ...Object.keys(SUPPORT).map(id => ({ id, kind: 'support' })), ...Object.keys(PASSIVE).map(id => ({ id, kind: 'passive' }))];
 const DAMAGE = ['balistica', 'calibre', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco', 'explosivos'];
-const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia', 'escuadrones', 'hidroponia', 'mineria', 'prensa', 'gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado'];
+const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia', 'escuadrones', 'hidroponia', 'mineria', 'prensa', 'gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado', 'coraza', 'sifon', 'muralla', 'espinas', 'electrica', 'trampa', ...Object.keys(M.FAMILY)];
 const RIFLE = new Set(['gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado']);
 const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
 const CLS = ['swarm', 'normal', 'heavy'];
@@ -60,7 +60,7 @@ export function waveInfo(n) {
   const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0, groundHp = 0, groundPress = 0;
   for (const e of M.waveSchedule(n, probe)) {
     const d = M.ENEMIES[e.type], armor = Math.min(0.8, (d.armor || 0) + (e.mutation === 'armored' ? 0.3 : 0));
-    const hk = e.hk || 1, h = d.hp * M.hpScale(n) * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) : 1);
+    const hk = e.hk || 1, h = d.hp * M.hpScale(n) * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) * M.bossEvoK(e.type, n) : 1);
     const cls = d.boss || armor >= 0.3 || d.hp >= 800 ? 'heavy' : d.hp <= 60 ? 'swarm' : 'normal';
     hp[cls] += h; scrap += d.scrap * hk * (e.elite ? 3 : 1); shards += M.killShards(e.type, n, e.elite) * hk;
     if (e.mutation === 'turretproof') tp += h; if (e.mutation === 'botproof') bp += h;
@@ -122,7 +122,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   const wsum = Object.values(weights).reduce((t, v) => t + v, 0) || 1;
   let robotW = 0; for (const [id, v] of Object.entries(weights)) if (ROBOT_TYPES[id]) robotW += v;
   const place = 0.25 + 0.5 * p.place;                               // share of a turret's time with something in range
-  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
+  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, wallL = 1, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
   const th = M.waveTheme(n), learned = id => M.learnResist(save, id, n);
   for (const [id, v] of Object.entries(weights)) {
     if (v <= 0) continue;
@@ -133,7 +133,7 @@ export function evalWave(save, p, w, pool, weights, base) {
     }
     if (id === 'wall') {
       const K = Math.min(Math.floor(budget / M.STRUCTURES.wall.cost), WALL_CAP); if (K < 1) continue;
-      const L = turretLevel('wall', budget / K, tMax); wallHp = K * base.wall.hp * Math.pow(1.4, L - 1); wallCount = K; continue;
+      const L = turretLevel('wall', budget / K, M.wallMaxLevel(save)); wallHp = K * base.wall.hp * Math.pow(1.4, L - 1); wallCount = K; wallL = L; continue;
     }
     if (TURRETS[id] || SUPPORT[id]) {
       const d = M.STRUCTURES[id], K = Math.min(Math.floor((power * share) / d.power), Math.floor(budget / d.cost), 200); if (K < 1) continue;
@@ -159,6 +159,9 @@ export function evalWave(save, p, w, pool, weights, base) {
       if (T.taunt) taunt += T.taunt * R * (sk.taunt || 1);
     }
   }
+  // Barricade abilities: thorns and shocks hit whatever stops to break them (about one hit per second per barricade being hit).
+  const wp = M.wallPerks(save);
+  if (wallCount && (wp.thorns || wp.zap)) { const one = base.pulse.dmg * Math.pow(1.45, wallL - 1) * (wp.thorns + wp.zap * 1.5) * Math.min(wallCount, 30) * 0.35 * w.ground; for (let c = 0; c < 3; c++) dps[c] += one; }
   // Built-in guns of the modules and the reactor (M.moduleGun): free, they come with the modules; count as pulse turrets.
   for (const id of ['reactor', ...Object.keys(save.modules)]) { const gun = M.moduleGun(save, id); if (!gun) continue; const one = gun.dmg * gun.rate * place; for (let c = 0; c < 3; c++) dps[c] += one * TURRETS.pulse.vs[c]; }
   // Support towers cover a few turrets each, if placed well.
@@ -190,8 +193,10 @@ export function evalWave(save, p, w, pool, weights, base) {
   // reactor stop them. Measured on the engine: robots alone kill 99.9 % of a wave and still lose the reactor.
   const coverT = (tEff + pdps * 0.3) / Math.max(1e-300, tEff + rEff + pdps), leakRamp = Math.min(1, Math.max(0, (n - 40) / 30)), leak = 1 - leakRamp * (1 - Math.min(1, 0.02 + (0.98 * coverT) / 0.3));
   // CAL: the real engine against the simulator, measured with engine-bench.js (≈ 1/3.8 at wave 40, ≈ 1/2.2 from 80 on).
+  // A breakaway wave: part of the defence is cut off from you and your robots for a while.
+  const cut = M.detachFor(n, save) ? 0.92 : 1;
   const CAL = n <= 40 ? 0.26 : n >= 80 ? 0.45 : 0.26 + (0.19 * (n - 40)) / 40;
-  const offence = CAL * (p.boost || 1) * leak * (1 + 0.5 * held * w.ground * (0.4 + 0.6 * p.place)) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
+  const offence = cut * CAL * (p.boost || 1) * leak * (1 + 0.5 * held * w.ground * (0.4 + 0.6 * p.place)) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
   // Attrition: what gets broken while the wave lasts (mirrors hit back), minus what is repaired on the spot.
   const T = Math.min(240, 90 / Math.max(ratio, 0.05)), hpAll = turretHp + robotHp + 1;
   const shield = sup.shield ? 1 - 0.5 * cover('shield', 8) : 1, drawn = Math.min(0.7, (taunt * 5) / Math.max(4, turretCount + taunt * 5)); // a bastion draws the Vítreos around it off ~5 turrets
@@ -269,7 +274,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
           const r = M.RESEARCH[id]; if (!r || (r.wave && n < r.wave)) continue;
           const l = research[id] || 0; if (l >= M.researchCap(id, save.modules.lab, n)) continue;
           const c = M.researchCost(id, l); if (c > shards) continue;
-          const gain = RIFLE.has(id) ? 0.2 * Math.log(M.rifleK({ research: { ...research, [id]: l + 1 } }) / M.rifleK({ research })) : r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'escuadrones' ? (save.modules.radio ? 0.12 : 0) : id === 'hidroponia' || id === 'mineria' ? 0.15 / (1 + l) : id === 'prensa' ? 0.08 / (1 + l) : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
+          const gain = RIFLE.has(id) ? 0.2 * Math.log(M.rifleK({ research: { ...research, [id]: l + 1 } }) / M.rifleK({ research })) : r.max === 1 ? 2 : M.MULT[id] ? Math.log(M.MULT[id]) : id === 'reciclaje' ? Math.log(1 + 0.1 / (1 + 0.1 * l)) : id === 'servos' || id === 'actuadores' ? Math.log(1 + 0.06 / (1 + 0.06 * l)) : id === 'ingenieria' ? 0.3 : id === 'escuadrones' ? (save.modules.radio ? 0.12 : 0) : id === 'hidroponia' || id === 'mineria' ? 0.15 / (1 + l) : id === 'prensa' ? 0.08 / (1 + l) : M.FAMILY[id] ? 0.35 * Math.log(M.familyLevelK(l + 1) / M.familyLevelK(l)) : id === 'muralla' ? 0.03 : id === 'espinas' || id === 'electrica' ? 0.03 / (1 + 0.2 * l) : id === 'trampa' ? 0.01 : id === 'coraza' || id === 'sifon' ? 0.005 : id === 'hangarrobots' ? 0.1 : id === 'autorreparacion' || id === 'reconstruccion' ? 0.05 : 0.02;
           if (gain / c > value) { value = gain / c; pick = id; }
         }
         if (!pick) break; shards -= M.researchCost(pick, research[pick] || 0); research[pick] = (research[pick] || 0) + 1;
