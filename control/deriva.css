@@ -538,3 +538,12 @@
 @keyframes dvHl{50%{outline-color:#f2c14e;box-shadow:0 0 18px rgba(85,240,255,.6)}}
 @media (prefers-reduced-motion:reduce){.dv-hl{animation:none}}
 .dv-stage.is-touch .dv-tut{top:auto;bottom:200px}
+
+/* Dozer («Desmontar») */
+.ic-dozer{background:linear-gradient(#f2c14e 0 0) 6px 5px/11px 8px no-repeat,linear-gradient(#2b3038 0 0) 9px 7px/5px 4px no-repeat,linear-gradient(#cfd6de 0 0) 0 10px/5px 9px no-repeat,radial-gradient(circle at 8px 18px,#3a4048 0 3px,transparent 3.5px),radial-gradient(circle at 17px 18px,#3a4048 0 3px,transparent 3.5px),linear-gradient(#59626e 0 0) 5px 13px/16px 3px no-repeat}
+.dv-tool.dozer{border-color:#7a4a3a}
+.dv-tool.dozer.on{border-color:#ff4a4a;box-shadow:0 0 0 2px #000,0 0 14px rgba(255,74,74,.45)}
+.dv-dozeropts .dv-btn{display:grid;gap:2px;text-align:left}
+.dv-dozeropts .dv-btn small{font-size:11px;opacity:.75;font-weight:400}
+.dv-dozeropts{display:grid;grid-template-columns:1fr}
+.dv-dozeropts .dv-btn{justify-items:start;width:100%}
