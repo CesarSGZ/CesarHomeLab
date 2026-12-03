@@ -955,6 +955,21 @@ class Game {
     r.ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 4, 20), new THREE.MeshBasicMaterial({ color })); r.ring.rotation.x = Math.PI / 2; r.ring.position.y = 0.04; r.ring.userData.noFlash = true; r.mesh.add(r.ring);
   }
   zoneOf(x, z) { return this.floor.get(M.tileKey(Math.round(x), Math.round(z)))?.area || null; }
+  // Areas that touch each other (a tile of one next to a tile of the other), for robots that help next door before going far.
+  zoneNbrs(zone) {
+    if (!this.nbrCache) {
+      const m = new Map(), add = (a, b) => { if (!a || !b || a === b) return; if (!m.has(a)) m.set(a, new Set()); m.get(a).add(b); };
+      for (const t of this.floor.values()) for (const [dx, dz] of [[1, 0], [0, 1]]) { const o = this.floor.get(M.tileKey(t.x + dx, t.z + dz)); if (o) { add(t.area, o.area); add(o.area, t.area); } }
+      this.nbrCache = m;
+    }
+    return this.nbrCache.get(zone) || new Set();
+  }
+  // How far something is from a posted robot's job: 0 its own zone (or right by its post), 1 a zone next to it, 2 within
+  // 18 tiles of its post, 3 anywhere else. A posted robot always takes the lowest tier that has something to do.
+  zoneTier(r, x, z) {
+    const a = this.zoneOf(x, z), d = Math.hypot(x - r.post.x, z - r.post.z);
+    return a === r.zone || d <= 4 ? 0 : this.zoneNbrs(r.zone).has(a) ? 1 : d <= 18 ? 2 : 3;
+  }
   zoneTiles(zone) {
     this.zoneCache ||= new Map();
     if (!this.zoneCache.has(zone)) this.zoneCache.set(zone, [...this.floor.values()].filter(t => t.area === zone && this.walkable(t.x, t.z)));
@@ -979,7 +994,7 @@ class Game {
     this.groundField = M.costField(this.floor, extra);
     this.airField = M.costField(this.floor, new Map([...this.machines.map(m => [M.tileKey(m.x, m.z), Infinity]), ...[...(this.detachKeys || [])].map(k => [k, Infinity])]));
     this.portals = this.portalPairs();
-    this.robotPaths.clear(); this.zoneCache = null; this.fieldsDirty = false;
+    this.robotPaths.clear(); this.zoneCache = null; this.nbrCache = null; this.fieldsDirty = false;
   }
   // You and your robots walk through turrets and barricades; walls, scenery, machines and the reactor block.
   walkable(x, z) {
@@ -3746,7 +3761,17 @@ class Game {
         // 1) what is in its zone (or within reach of its post), nearest to the post first; 2) if the zone is quiet, the nearest fight anywhere.
         const pick = ok => { let best = null, bd = Infinity; for (const e of this.enemies) { if (!ok(e)) continue; const d = Math.hypot(e.pos.x - home.x, e.pos.z - home.z), score = r.type === 'sniper' ? -e.hp + d * 1e-6 : d; if (score < bd) { bd = score; best = e; } } return best; };
         let enemy;
-        if (r.mode === 'patrol') enemy = pick(e => this.targetable(e, r.pos, 999) && (this.zoneOf(e.pos.x, e.pos.z) === r.zone || Math.hypot(e.pos.x - home.x, e.pos.z - home.z) <= st.range + 2)) || pick(e => this.targetable(e, r.pos, 999) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z))));
+        if (r.mode === 'patrol') {
+          // Its zone first (or whatever its gun reaches from the post), then the zones next door, then close by, and only
+          // when all of that is quiet, the nearest fight anywhere. Checked every frame, so it comes back as soon as its zone needs it.
+          let tier = 4, cands = [];
+          for (const e of this.enemies) {
+            if (!this.targetable(e, r.pos, 999) || !this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) continue;
+            const k = Math.hypot(e.pos.x - home.x, e.pos.z - home.z) <= st.range + 2 ? 0 : this.zoneTier(r, e.pos.x, e.pos.z);
+            if (k < tier) { tier = k; cands = [e]; } else if (k === tier) cands.push(e);
+          }
+          if (cands.length) { const set = new Set(cands); enemy = pick(e => set.has(e)); }
+        }
         else enemy = pick(e => this.targetable(e, r.pos, r.mode === 'guard' ? st.range + 4 : st.range + 2));
         if (enemy) {
           const d = Math.hypot(enemy.pos.x - r.pos.x, enemy.pos.z - r.pos.z);
@@ -3779,9 +3804,10 @@ class Game {
   mechanicWork(r, st, repairs, claimed, dt) {
     // Each mechanic works its own patch: its patrol zone, the spot it guards or the area around you if it follows you.
     const p = this.player, anchor = r.mode === 'patrol' ? r.post : r.mode === 'guard' ? r.post : p.dead ? r.pos : p.pos, dist = t => Math.hypot(t.x - anchor.x, t.z - anchor.z);
-    const inZone = t => this.zoneOf(t.x, t.z) === r.zone || Math.hypot(t.x - r.post.x, t.z - r.post.z) <= 4;
-    const zoneBusy = r.mode === 'patrol' && repairs.some(t => inZone(t) && (!t.wreck || r.lvl >= 3));
-    const inScope = t => r.mode === 'patrol' ? (zoneBusy ? inZone(t) : true) : r.mode === 'guard' ? Math.hypot(t.x - r.post.x, t.z - r.post.z) <= 7 : dist(t) <= 10;
+    // Posted mechanics: their zone first, then the zones next door, then nearby, and only if all of that is fine, anywhere.
+    let tierMax = 3;
+    if (r.mode === 'patrol') { tierMax = 4; for (const t of repairs) if (t.ref !== r && (!t.wreck || r.lvl >= 3) && t.ref !== r.skip?.ref) tierMax = Math.min(tierMax, this.zoneTier(r, t.x, t.z)); }
+    const inScope = t => r.mode === 'patrol' ? this.zoneTier(r, t.x, t.z) <= tierMax : r.mode === 'guard' ? Math.hypot(t.x - r.post.x, t.z - r.post.z) <= 7 : dist(t) <= 10;
     if (r.skip && (r.skip.t -= dt) <= 0) r.skip = null;
     const canWreck = r.lvl >= 3, pick = t => (!t.wreck || canWreck) && t.ref !== r.skip?.ref && inScope(t);
     const urgent = repairs.find(t => t.urgent && t.ref !== r.skip?.ref && Math.hypot(t.x - r.pos.x, t.z - r.pos.z) < 30);
