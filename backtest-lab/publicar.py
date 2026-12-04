@@ -116,6 +116,11 @@ def bloque(cfg, res, d, ew, ejemplos=None):
                   **{c: [round(float(v), 4) for v in sem[c]] for c in sem.columns}},
         "annual": [{"year": int(y), "strategy": f(r["strategy"]), "sp500": f(r["sp500"])} for y, r in anual.iterrows()],
         "holdings": [t for t in trades if t["out"] is None],
+        # lo que tendrá tras ejecutar en la apertura siguiente las órdenes del último cierre: es lo que copia el robot
+        "target": [{"ticker": t["ticker"], "name": t["name"], "in": t["in"]} for t in trades
+                   if t["out"] is None and t["ticker"] not in res.pendientes["vender"]]
+                  + [{"ticker": tk, "name": nombre(tk), "in": None} for tk in res.pendientes["comprar"]],
+        "pending": res.pendientes,
         "trades": trades, "tradesTotal": len(trades), "costs": f(res.costes_totales, 0),
         "examples": ejemplos or {},
         "capital": est.capital_inicial, "finalValue": f(res.equity.iloc[-1], 0),
@@ -192,7 +197,7 @@ def main():
                       "divisa": str(d.universo.at[h["ticker"], "divisa"]) if h["ticker"] in d.universo.index else None,
                       # semáforo de alertas: solo se anota para comprobarlo en paper, no cambia la cartera
                       "semaforo": AL.semaforo(b["id"], d, ind, h["ticker"], d.close.index[-1])}
-                     for h in b["holdings"]]} for b in bloques]}
+                     for h in b["target"]]} for b in bloques]}
     IV.log("Semáforo: " + ", ".join(f"{v['ticker']} {len(v['semaforo']['alertas'])}"
                                      for e in cartera["estrategias"] for v in e["valores"]))
     Path(args.web).with_name("cartera_objetivo.json").write_text(json.dumps(cartera, ensure_ascii=False, indent=1), encoding="utf-8")
