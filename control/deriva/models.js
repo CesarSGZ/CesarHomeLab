@@ -541,6 +541,9 @@ export function enemy(type) {
     case 'wraith': return wraith();
     case 'juggernaut': return juggernaut();
     case 'nest': return nest();
+    case 'sp_egg': { const g = new THREE.Group(), b = pivot(g, 0, 0.55, 0); shape(b, new THREE.SphereGeometry(1, 10, 8), [0.5, 0.65, 0.5], 0, 0, 0, 0x6a2a58, 0x3a0a30); for (let i = 0; i < 5; i++) shape(b, ICO, 0.12, Math.cos(i * 1.3) * 0.42, (i % 3) * 0.2 - 0.2, Math.sin(i * 1.3) * 0.42, 0xff6fd8, 0xff3fb0); box(g, 1.1, 0.04, 1.1, 0, 0.02, 0, 0x2a1030); g.userData.parts = { b, legs: [], arms: [] }; return g; }
+    case 'sp_pylon': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); box(b, 0.9, 0.3, 0.9, 0, 0.15, 0, 0x2b3038); shape(b, OCTA, [0.35, 1.3, 0.35], 0, 1.5, 0, 0x9fe8ff, 0x3fa8d0); for (let i = 0; i < 4; i++) shape(b, OCTA, [0.1, 0.35, 0.1], Math.cos(i * 1.57) * 0.45, 0.6, Math.sin(i * 1.57) * 0.45, 0xe0faff, 0x55c8ff); g.userData.parts = { b, legs: [], arms: [] }; return g; }
+    case 'sp_crystal': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); for (let i = 0; i < 6; i++) { const m = shape(b, OCTA, [0.14, 0.5 + (i % 3) * 0.25, 0.14], Math.cos(i) * 0.28, 0.4, Math.sin(i) * 0.28, i % 2 ? 0xb0ff40 : 0x7a40ff, i % 2 ? 0x608020 : 0x4010a0); m.rotation.z = Math.cos(i) * 0.5; m.rotation.x = Math.sin(i) * 0.5; } g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'crystallizer': return crystallizer();
     case 'eclipse': return eclipseEater();
     case 'chorister': return chorister();

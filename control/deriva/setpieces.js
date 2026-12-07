@@ -1,0 +1,425 @@
+// DERIVA: milestone encounters (a set piece every 50 waves, M.SETPIECES) and the attacks every boss can use.
+// Everything a boss does is announced on the ground first (a red circle or line that fills up), so you can see it coming:
+// get yourself and your robots out, or kill it before it lands. The pieces:
+//   Hazards: telegraphs, beams, meteors, tethers, wells and dark patches, updated every frame and cleared with the wave.
+//   ATTACKS: what bosses do (slam, quake, charge, beam, meteors, eggs, pylons, hack, blackout, drain, burrow, split, shield,
+//            summon:<type>, pull, crystal, storm).
+//   SetPieceRun: one milestone: warning, entrance, three phases by life, final fury, a death you remember.
+//   bossSkill: the same attacks for every ordinary boss, two of them by what the creature is (half as strong).
+import * as THREE from '../vendor/three.module.min.js';
+import * as M from '../deriva-model.js';
+import * as V from './models.js';
+
+const ease = t => 1 - Math.pow(1 - t, 3);
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const flatMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
+const DISC = new THREE.CircleGeometry(1, 40), RING = new THREE.RingGeometry(0.93, 1, 48), PLANE = new THREE.PlaneGeometry(1, 1);
+
+// ---------------- Hazards on the field ----------------
+export class Hazards {
+  constructor(g) { this.g = g; this.list = []; }
+  add(h) { this.list.push(h); return h; }
+  // A red circle that fills up in `delay` seconds and then calls hit(). Follows `follow` (an object with pos) if given.
+  circle(x, z, r, delay, hit, color = 0xff3030) {
+    const g = this.g, fill = new THREE.Mesh(DISC, flatMat(color, 0.32)), edge = new THREE.Mesh(RING, flatMat(color, 0.95));
+    for (const m of [fill, edge]) { m.rotation.x = -Math.PI / 2; m.position.set(x, 0.17, z); m.renderOrder = 5; g.scene.add(m); }
+    edge.scale.setScalar(r); fill.scale.setScalar(0.01);
+    return this.add({ kind: 'circle', t: 0, delay, x, z, r, hit, objs: [fill, edge], step: (h, dt) => {
+      const k = Math.min(1, h.t / h.delay); fill.scale.setScalar(Math.max(0.01, r * k)); edge.material.opacity = 0.55 + Math.sin(h.t * 18) * 0.4 * k;
+      if (k >= 1) { h.done = true; h.hit?.(h); }
+    } });
+  }
+  // A line from (x,z) in direction a, length L and width w, that fills in `delay` seconds.
+  line(x, z, a, L, w, delay, hit, color = 0xff3030) {
+    const g = this.g, fill = new THREE.Mesh(PLANE, flatMat(color, 0.3)), edge = new THREE.Mesh(PLANE, flatMat(color, 0.18));
+    for (const m of [fill, edge]) { m.rotation.x = -Math.PI / 2; m.rotation.z = -a; g.scene.add(m); }
+    const cx = x + Math.sin(a) * L / 2, cz = z + Math.cos(a) * L / 2;
+    edge.scale.set(w, L, 1); edge.position.set(cx, 0.16, cz); edge.renderOrder = 5; fill.renderOrder = 6;
+    return this.add({ kind: 'line', t: 0, delay, objs: [fill, edge], step: (h) => {
+      const k = Math.min(1, h.t / h.delay), l = L * k;
+      fill.scale.set(w, Math.max(0.01, l), 1); fill.position.set(x + Math.sin(a) * l / 2, 0.17, z + Math.cos(a) * l / 2);
+      edge.material.opacity = 0.18 + Math.sin(h.t * 16) * 0.12;
+      if (k >= 1) { h.done = true; hit?.(h); }
+    } });
+  }
+  // Something that falls from the sky onto (x,z) in `secs` (a rock, a meteor, a pod), then calls land().
+  fall(x, z, secs, mesh, land, trail = 0xff7a3a) {
+    const g = this.g, from = new THREE.Vector3(x + 7, 22, z - 7); mesh.position.copy(from); g.scene.add(mesh);
+    return this.add({ kind: 'fall', t: 0, objs: [mesh], step: (h) => {
+      const k = Math.min(1, h.t / secs); mesh.position.set(from.x + (x - from.x) * k * k, from.y * (1 - k * k) + 0.3, from.z + (z - from.z) * k * k); mesh.rotation.x += 0.2; mesh.rotation.z += 0.15;
+      if (Math.random() < 0.8) g.burst(mesh.position.x, mesh.position.y, mesh.position.z, trail, 1, 0.6);
+      if (k >= 1) { h.done = true; land?.(); }
+    } });
+  }
+  // Anything with its own per-frame logic.
+  custom(step, objs = [], end = null) { return this.add({ kind: 'custom', t: 0, objs, step, end }); }
+  update(dt) {
+    for (const h of this.list) { if (h.done) continue; h.t += dt; try { h.step(h, dt); } catch { h.done = true; } }
+    if (this.list.some(h => h.done)) {
+      for (const h of this.list) if (h.done) { for (const o of h.objs) this.g.scene.remove(o); if (!h.ended) { h.ended = true; try { h.end?.(h); } catch {} } }
+      this.list = this.list.filter(h => !h.done);
+    }
+  }
+  clear() { for (const h of this.list) { for (const o of h.objs) this.g.scene.remove(o); if (!h.ended) { h.ended = true; try { h.end?.(h, true); } catch {} } } this.list = []; }
+}
+
+// ---------------- Helpers ----------------
+const alive = g => g.phase === 'wave';
+const turrets = g => g.structures.filter(s => !s.dead && s.type !== 'wall');
+// The spot with most of your defence within `r` of it (a few candidates tried).
+function densest(g, near, r = 4, within = 16) {
+  const list = turrets(g).filter(s => !near || Math.hypot(s.x - near.x, s.z - near.z) < within);
+  let best = null, bc = -1;
+  for (const s of list.length > 40 ? list.sort(() => Math.random() - 0.5).slice(0, 40) : list) { const c = list.filter(o => Math.hypot(o.x - s.x, o.z - s.z) < r).length; if (c > bc) { bc = c; best = s; } }
+  return best ? { x: best.x, z: best.z } : near ? { x: near.x, z: near.z } : { x: 0, z: 3 };
+}
+function wideTiles(g, far = null, min = 0) {
+  const out = []; for (const t of g.floor.values()) if (M.AREAS[t.area]?.wide && !g.decor.has(M.tileKey(t.x, t.z)) && !g.structAt?.has(M.tileKey(t.x, t.z)) && (!far || Math.hypot(t.x - far.x, t.z - far.z) >= min)) out.push(t);
+  return out;
+}
+// One tile in each of n different wide zones (as far apart as it gets).
+function spread(g, n, avoid = null) {
+  const byZone = new Map(); for (const t of wideTiles(g, avoid, avoid ? 8 : 0)) { if (!byZone.has(t.area)) byZone.set(t.area, []); byZone.get(t.area).push(t); }
+  const zones = [...byZone.keys()].sort(() => Math.random() - 0.5), out = [];
+  for (let i = 0; i < n && zones.length; i++) out.push(rnd(byZone.get(zones[i % zones.length])));
+  return out;
+}
+const rock = (color = 0x6a5a4a, s = 0.6) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), V.mat(color, color === 0x6a5a4a ? 0 : color)); return m; };
+// Every boss hit goes through here: the reactor never loses more than CORE_CAP of its life to one hit (it is telegraphed, but
+// you cannot move the reactor).
+const CORE_CAP = 0.08;
+const coreCap = g => g.coreMax * CORE_CAP * M.coreRampK(M.effWave(g.save, g.save.wave + 1)); // hurtCore divides by coreRampK
+const area = (g, x, z, r, dmg, by, playerDmg) => { if (g.coreDistance({ x, z }) < r) { g.coreBlame = by; g.hurtCore(Math.min(dmg, coreCap(g))); } g.areaDamage(x, z, r, dmg, { by, noCore: true, ...(playerDmg != null ? { playerDmg } : {}) }); };
+const boom = (g, x, z, r, dmg, by, color = 0xff6a3a, size = 1) => { g.explosionFx(x, z, size, color, 0.5); area(g, x, z, r, dmg, by); };
+
+// ---------------- The attacks ----------------
+// ctx: { g, e (the boss), k (damage factor), phase (0-2), sp (the set piece run, if any) }. Each returns true if it went off.
+export const ATTACKS = {
+  slam(c) {
+    const { g, e } = c, x = e.pos.x, z = e.pos.z, r = 3.2 + c.phase * 0.4;
+    g.hz.circle(x, z, r, 1.3 - c.phase * 0.15, () => { if (!alive(g)) return; boom(g, x, z, r, e.dmg * 4 * c.k, e.type, c.color, 2.2); g.ringFx(x, 0.2, z, 0xffffff, r + 2, 0.5); g.debris(x, 0.4, z, 0x4a5566, 22, 6); g.addShake(0.9); g.sound.boom(); });
+    e.pulseT = 1.2; return true;
+  },
+  quake(c) {
+    const { g, e } = c, list = turrets(g).sort(() => Math.random() - 0.5).slice(0, 3 + c.phase * 2); if (!list.length) return false;
+    list.forEach((s, i) => { const x = s.x + (Math.random() - 0.5), z = s.z + (Math.random() - 0.5);
+      g.hz.circle(x, z, 1.9, 1.7 + i * 0.22, () => {}, 0xff8a3a);
+      g.after(1.25 + i * 0.22, () => { if (alive(g)) g.hz.fall(x, z, 0.45, rock(), () => { if (alive(g)) { boom(g, x, z, 1.9, e.dmg * 3 * c.k, e.type, 0xb08a5a, 1.3); g.debris(x, 0.3, z, 0x6a5a4a, 10, 4); } }, 0x8a7a6a); }); });
+    g.addShake(0.4); return true;
+  },
+  charge(c) {
+    const { g, e } = c, from = { x: e.pos.x, z: e.pos.z }, to = Math.random() < 0.5 ? { x: 0, z: 0 } : densest(g, from);
+    let a = Math.atan2(to.x - from.x, to.z - from.z), L = Math.min(16, Math.max(6, Math.hypot(to.x - from.x, to.z - from.z) + 2));
+    e.holdT = 3; // it braces while the line fills, then runs
+    g.hz.line(from.x, from.z, a, L, 2.6, 1.3 - c.phase * 0.15, () => {
+      if (!alive(g) || !g.enemies.includes(e)) { e.holdT = 0; return; }
+      let d = 0; const hit = new Set();
+      g.hz.custom((h, dt) => {
+        const step = 20 * dt; d += step;
+        const nx = from.x + Math.sin(a) * d, nz = from.z + Math.cos(a) * d;
+        if (d >= L || !g.floor.has(M.tileKey(Math.round(nx), Math.round(nz))) || M.isCoreTile(Math.round(nx), Math.round(nz))) { h.done = true; e.holdT = 0; boom(g, e.pos.x, e.pos.z, 2.4, e.dmg * 3 * c.k, e.type, c.color, 1.6); if (M.isCoreTile(Math.round(nx), Math.round(nz))) { g.coreBlame = e.type; g.hurtCore(coreCap(g)); g.addShake(1.2); } return; }
+        e.pos.x = nx; e.pos.z = nz; e.dir.set(Math.sin(a), 0, Math.cos(a));
+        const key = `${Math.round(nx)},${Math.round(nz)}`; if (!hit.has(key)) { hit.add(key); area(g, nx, nz, 1.5, e.dmg * 2.5 * c.k, e.type); }
+        if (Math.random() < 0.9) g.debris(nx, 0.3, nz, 0x4a5566, 2, 3);
+      });
+    });
+    g.sound.alarm(); return true;
+  },
+  beam(c) {
+    const { g, e } = c, x = e.pos.x, z = e.pos.z, aim = densest(g, { x, z }), a0 = Math.atan2(aim.x - x, aim.z - z) - 1, sweep = 2.0 + c.phase * 0.4, L = 15, col = c.color || 0xff4a4a;
+    g.hz.line(x, z, a0, L, 0.9, 1.1, () => {
+      if (!alive(g)) return;
+      const beam = new THREE.Mesh(V.BOX, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 })), core = new THREE.Mesh(V.BOX, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      beam.scale.set(0.55, 0.55, L); core.scale.set(0.2, 0.2, L); g.scene.add(beam, core); let tick = 0;
+      g.hz.custom((h, dt) => {
+        const k = Math.min(1, h.t / 2.6), a = a0 + sweep * k, ox = e.pos.x, oz = e.pos.z, cx = ox + Math.sin(a) * L / 2, cz = oz + Math.cos(a) * L / 2;
+        for (const m of [beam, core]) { m.position.set(cx, 1.1, cz); m.rotation.y = a; }
+        beam.material.opacity = 0.6 + Math.random() * 0.35;
+        if ((tick -= dt) <= 0) { tick = 0.12; for (let s = 1; s < L; s += 1.2) { const px = ox + Math.sin(a) * s, pz = oz + Math.cos(a) * s; area(g, px, pz, 0.8, e.dmg * 0.5 * c.k, e.type); if (Math.random() < 0.25) g.burst(px, 0.4, pz, col, 2, 2); } }
+        g.flashLight.position.set(cx, 1.5, cz); g.flashLight.color.set(col); g.flashLight.intensity = Math.max(g.flashLight.intensity, 14);
+        if (k >= 1 || !g.enemies.includes(e)) h.done = true;
+      }, [beam, core]);
+      g.addShake(0.5);
+    }, col);
+    e.holdT = 3.8; return true;
+  },
+  meteors(c) {
+    const { g, e } = c, n = 5 + c.phase * 3, pool = [...turrets(g), ...g.robots.map(r => ({ x: r.pos.x, z: r.pos.z }))];
+    if (!g.player.dead) pool.push({ x: g.player.pos.x, z: g.player.pos.z }, { x: g.player.pos.x, z: g.player.pos.z });
+    if (!pool.length) return false;
+    for (let i = 0; i < n; i++) {
+      const p = rnd(pool), x = p.x + (Math.random() - 0.5) * 2, z = p.z + (Math.random() - 0.5) * 2, d = 1.9 + i * 0.18;
+      g.hz.circle(x, z, 1.7, d, () => {}, 0xff9a3c);
+      g.after(d - 0.55, () => { if (alive(g)) g.hz.fall(x, z, 0.55, rock(0xff7a2a, 0.45), () => { if (alive(g)) { boom(g, x, z, 1.7, e.dmg * 2.6 * c.k, e.type, 0xff7a2a, 1.4); g.burst(x, 0.3, z, 0xffd060, 12, 3); } }); });
+    }
+    g.whisper('VERA: ¡Meteoritos! Sal de los círculos.'); return true;
+  },
+  eggs(c) {
+    const { g, e } = c, have = g.enemies.filter(x => x.type === 'sp_egg').length; if (have >= 8) return false;
+    for (const t of spread(g, 3 + c.phase, e.pos)) {
+      const egg = g.spawn({ type: 'sp_egg', sp: true }, new THREE.Vector3(t.x, 0, t.z)); egg.state = 'inside'; egg.hatchT = 11 - c.phase * 1.5; egg.boss = e;
+      if (c.sp?.bossLife) egg.hp = egg.maxHp = Math.max(egg.maxHp, c.sp.bossLife * 0.025);
+      g.burst(t.x, 0.6, t.z, 0xff6fd8, 16, 3); g.ping(t.x, t.z, 'Huevo', '#ff6fd8');
+    }
+    g.banner('¡HUEVOS!', 'Rómpelos antes de que eclosionen o la estación se llenará de crías.', 'bad'); return true;
+  },
+  pylons(c) {
+    const { g, e } = c; if (e.pylons?.some(p => g.enemies.includes(p))) return false;
+    e.pylons = spread(g, 3, e.pos).map(t => { const p = g.spawn({ type: 'sp_pylon', sp: true }, new THREE.Vector3(t.x, 0, t.z)); p.state = 'inside'; p.boss = e; p.rise = 1; if (c.sp?.bossLife) p.hp = p.maxHp = Math.max(p.maxHp, c.sp.bossLife * 0.045); g.ping(t.x, t.z, 'Pilar', '#9fe8ff'); return p; });
+    e.shielded = true;
+    g.cinematic({ title: 'PILARES DE CRISTAL', sub: `${e.sp?.sp.name || e.def.name} es invulnerable mientras quede uno en pie. Están repartidos por la estación.`, kind: 'boss', secs: 2.6 });
+    return true;
+  },
+  hack(c) {
+    const { g, e } = c, list = turrets(g).sort((a, b) => Math.hypot(a.x - e.pos.x, a.z - e.pos.z) - Math.hypot(b.x - e.pos.x, b.z - e.pos.z)).slice(0, 3 + c.phase); if (!list.length) return false;
+    list.forEach(s => {
+      g.hz.circle(s.x, s.z, 0.9, 1.5, () => {
+        if (!alive(g) || s.dead) return; s.off = 10; s.hacked = true; g.lightning([new THREE.Vector3(e.pos.x, 1.5, e.pos.z), new THREE.Vector3(s.x, 1, s.z)], 0xff4a4a);
+        const sen = g.spawn({ type: 'sentry', sp: true }, new THREE.Vector3(s.x, 0, s.z)); sen.state = 'inside'; sen.hp = sen.maxHp = Math.max(sen.maxHp, (s.maxHp || 1000) * 0.4); sen.dmg = e.dmg * 0.5 * c.k; sen.life = 10; sen.host = s;
+        g.burst(s.x, 1, s.z, 0xff4a4a, 14, 2);
+      }, 0xff2a6a);
+    });
+    g.banner('¡PIRATEO!', 'Te ha robado torretas: ahora disparan contra ti. Destruye el núcleo rojo y vuelven a ser tuyas.', 'bad'); return true;
+  },
+  blackout(c) {
+    const { g } = c, counts = new Map(); for (const s of turrets(g)) { const z = g.zoneOf(s.x, s.z); if (z) counts.set(z, (counts.get(z) || 0) + 1); }
+    const zone = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]; if (!zone) return false;
+    const tiles = g.zoneTiles(zone), secs = 9 + c.phase * 2;
+    g.banner('APAGÓN', `${g.zoneName(zone)} se queda sin energía. Sus torretas no disparan en ${secs} s.`, 'bad'); g.autoFocus(tiles[0]?.x ?? 0, tiles[0]?.z ?? 0, 1.2);
+    g.after(1.4, () => {
+      if (!alive(g)) return;
+      for (const s of turrets(g)) if (g.zoneOf(s.x, s.z) === zone) { s.off = Math.max(s.off || 0, secs); g.burst(s.x, 1, s.z, 0x9fd8ff, 4, 1.5); }
+      for (const l of g.lamps) if (g.zoneOf(l.x, l.z) === zone) { l.off = true; l.pool.visible = false; }
+      const dark = new THREE.Group(); for (const t of tiles) { const m = new THREE.Mesh(PLANE, flatMat(0x000000, 0.55)); m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.19, t.z); dark.add(m); }
+      g.scene.add(dark); g.sound.boom();
+      g.hz.custom((h) => { if (h.t > secs) h.done = true; }, [dark], () => { for (const l of g.lamps) if (g.zoneOf(l.x, l.z) === zone) { l.off = false; l.pool.visible = true; } });
+    });
+    return true;
+  },
+  drain(c) {
+    const { g, e } = c; if (e.draining) return false;
+    e.draining = true; e.drainHit = 0; const need = e.maxHp * 0.05, rate = 0.006 + c.phase * 0.003;
+    g.cinematic({ title: 'DRENAJE DEL REACTOR', sub: `Se está bebiendo tu reactor. Hazle daño (un ${Math.round(need / e.maxHp * 100)} % de su vida) para romper el lazo.`, kind: 'boss', secs: 2.2 });
+    g.hz.custom((h, dt) => {
+      if (!g.enemies.includes(e) || e.drainHit >= need || h.t > 12 || !alive(g)) { h.done = true; return; }
+      if (Math.random() < 0.7) g.lightning([new THREE.Vector3(e.pos.x, 1.6, e.pos.z), new THREE.Vector3(0, 1.6, 0)], c.color || 0x6dff9c);
+      g.coreBlame = e.type; g.hurtCore(g.coreMax * rate * dt * M.coreRampK(M.effWave(g.save, g.save.wave + 1))); if (Math.random() < dt * 6) g.burst(0, 1.6, 0, 0x3ff0d0, 3, 2);
+    }, [], (h) => { e.draining = false; if (g.enemies.includes(e) && e.drainHit >= need) { g.banner('LAZO ROTO', 'Has cortado el drenaje.', 'good'); g.ringFx(e.pos.x, 0.4, e.pos.z, 0x6dff9c, 3, 0.5); } });
+    return true;
+  },
+  burrow(c) {
+    const { g, e } = c, from = { x: e.pos.x, z: e.pos.z }, to = densest(g, null); if (e.under) return false;
+    e.under = true; e.vis = 0; e.inv = 99; e.holdT = 99; e.mesh.visible = false; g.explosionFx(from.x, from.z, 1.8, 0x6a5a4a, 0.3); g.debris(from.x, 0.3, from.z, 0x6a5a4a, 20, 5);
+    const secs = 2.6 - c.phase * 0.3, mark = g.hz.circle(to.x, to.z, 3.4, secs, null, 0xffa040);
+    g.hz.custom((h) => {
+      const k = Math.min(1, h.t / secs), x = from.x + (to.x - from.x) * k, z = from.z + (to.z - from.z) * k;
+      if (Math.random() < 0.8) g.debris(x, 0.1, z, 0x6a5a4a, 2, 2.5); g.addShake(0.15);
+      if (k >= 1) h.done = true;
+    }, [], () => {
+      if (!g.enemies.includes(e)) return;
+      e.pos.set(to.x, 0, to.z); e.under = false; e.vis = 1; e.inv = 0.4; e.holdT = 1; e.mesh.visible = true; e.rise = 1;
+      if (alive(g)) { boom(g, to.x, to.z, 3.4, e.dmg * 4.5 * c.k, e.type, 0xffa040, 2.6); g.debris(to.x, 0.6, to.z, 0x6a5a4a, 40, 8); g.addShake(1.3); g.sound.boom(); }
+    });
+    g.whisper('VERA: Se ha metido bajo el suelo… ¡va a salir debajo de tus torretas!'); return true;
+  },
+  split(c) {
+    const { g, e } = c; if (e.decoys?.some(d => g.enemies.includes(d))) return false;
+    const spots = spread(g, 2, null).concat([]), all = [e];
+    e.decoys = spots.map(t => { const d = g.spawn({ type: e.type, sp: true }, new THREE.Vector3(t.x, 0, t.z)); d.state = 'inside'; d.decoy = e; d.hp = d.maxHp = e.maxHp * 0.06; d.dmg = e.dmg * 0.5; d.mesh.scale.copy(e.mesh.scale); d.baseScale = e.baseScale; V.eliteAura(d.mesh, (e.def.radius || 0.6) * 1.8, c.color || 0xff4a4a); all.push(d); return d; });
+    // Swap: the real one ends up somewhere random among the three.
+    const pick = rnd(all); if (pick !== e) { const p = e.pos.clone(); e.pos.copy(pick.pos); pick.pos.copy(p); }
+    for (const x of all) { g.explosionFx(x.pos.x, x.pos.z, 1.4, c.color || 0xffffff, 0.8); x.rise = 0.6; }
+    g.banner('REFLEJOS', 'Hay tres. Solo uno es de verdad. Los falsos revientan al morir.', 'bad'); return true;
+  },
+  shield(c) {
+    const { g, e } = c; if (e.domeT > 0) return false;
+    e.domeT = 8 + c.phase * 2;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: c.color || 0x9ff6ff, transparent: true, opacity: 0.22, depthWrite: false }));
+    g.scene.add(dome);
+    g.hz.custom((h, dt) => { e.domeT -= dt; dome.position.set(e.pos.x, 1, e.pos.z); dome.scale.setScalar(3.2 + Math.sin(h.t * 6) * 0.1); dome.material.opacity = 0.18 + Math.sin(h.t * 9) * 0.06; if (e.domeT <= 0 || !g.enemies.includes(e)) { h.done = true; e.domeT = 0; } }, [dome]);
+    g.banner('CÚPULA', 'Torretas y robots apenas le hacen nada. Métete dentro y dispárale tú.', 'bad'); return true;
+  },
+  summon(c, type = 'swarmer') {
+    const { g, e } = c, def = M.ENEMIES[type]; if (!def) return false;
+    const heavy = def.hp >= 1500 || def.boss, n = heavy ? 2 + c.phase : 6 + c.phase * 3;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, x = e.pos.x + Math.cos(a) * 2.2, z = e.pos.z + Math.sin(a) * 2.2; const ok = g.floor.has(M.tileKey(Math.round(x), Math.round(z))); const m = g.spawn({ type, sp: true, hk: heavy ? 1 : 0.6 }, new THREE.Vector3(ok ? x : e.pos.x, 0, ok ? z : e.pos.z)); m.state = 'inside'; m.rise = 0.5; }
+    g.ringFx(e.pos.x, 0.3, e.pos.z, c.color || 0xff6fd8, 3, 0.6); g.burst(e.pos.x, 1, e.pos.z, c.color || 0xff6fd8, 30, 4); return true;
+  },
+  pull(c) {
+    const { g, e } = c, secs = 4 + c.phase;
+    g.banner('POZO DE GRAVEDAD', 'Tira de ti y de tus robots hacia el centro. ¡Aléjate!', 'bad');
+    g.hz.custom((h, dt) => {
+      if (!g.enemies.includes(e) || !alive(g)) { h.done = true; return; }
+      const x = e.pos.x, z = e.pos.z, pullTo = (p, k) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d > 0.6 && d < 14) { const nx = p.x + (dx / d) * k * dt, nz = p.z + (dz / d) * k * dt; if (g.walkable(Math.round(nx), Math.round(nz))) { p.x = nx; p.z = nz; } } };
+      if (!g.player.dead) pullTo(g.player.pos, 2.6); for (const r of g.robots) pullTo(r.pos, 2.2); for (const a of g.allies) pullTo(a.pos, 2.4);
+      if (Math.random() < 0.5) g.ringFx(x, 0.15, z, c.color || 0x7a40ff, 6 - (h.t % 1) * 5, 0.3);
+      if (h.t > secs) { h.done = true; boom(g, x, z, 2.8, e.dmg * 3 * c.k, e.type, c.color || 0x7a40ff, 2); }
+    });
+    return true;
+  },
+  crystal(c) {
+    const { g, e } = c, list = turrets(g).sort(() => Math.random() - 0.5).slice(0, 4 + c.phase); if (!list.length) return false;
+    for (const s of list) {
+      let x = s.x + 1, z = s.z; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) { if (g.walkable(s.x + dx, s.z + dz) && !g.structAt?.has(M.tileKey(s.x + dx, s.z + dz))) { x = s.x + dx; z = s.z + dz; break; } }
+      const cr = g.spawn({ type: 'sp_crystal', sp: true }, new THREE.Vector3(x, 0, z)); cr.state = 'inside'; cr.rise = 1; cr.dmg = e.dmg * 0.45 * c.k; cr.boss = e;
+      if (c.sp?.bossLife) cr.hp = cr.maxHp = Math.max(cr.maxHp, c.sp.bossLife * 0.02);
+    }
+    g.banner('CRISTALES MALIGNOS', 'Brotan junto a tus torretas y las van pudriendo. Rómpelos.', 'bad'); return true;
+  },
+  storm(c) {
+    const { g, e } = c, n = 6 + c.phase * 3, pool = [...turrets(g), ...g.robots.map(r => ({ x: r.pos.x, z: r.pos.z }))]; if (!g.player.dead) pool.push({ x: g.player.pos.x, z: g.player.pos.z });
+    if (!pool.length) return false;
+    for (let i = 0; i < n; i++) {
+      const p = rnd(pool), x = p.x + (Math.random() - 0.5), z = p.z + (Math.random() - 0.5);
+      g.hz.circle(x, z, 1.3, 1.1 + i * 0.12, () => {
+        if (!alive(g)) return; g.lightning([new THREE.Vector3(x + (Math.random() - 0.5) * 3, 14, z), new THREE.Vector3(x, 0.2, z)], 0x9fe8ff);
+        area(g, x, z, 1.3, e.dmg * 2 * c.k, e.type); for (const s of g.structures) if (!s.dead && Math.hypot(s.x - x, s.z - z) < 1.3) s.off = Math.max(s.off || 0, 3);
+        g.burst(x, 0.5, z, 0x9fe8ff, 10, 3); g.flashLight.position.set(x, 2, z); g.flashLight.color.set(0x9fe8ff); g.flashLight.intensity = 30;
+      }, 0x9fe8ff);
+    }
+    return true;
+  },
+};
+const attack = (id, c) => { const [name, arg] = id.split(':'); const f = ATTACKS[name]; return f ? f(c, arg) : false; };
+
+// The static pieces: eggs hatch, crystals rot what is round them, hacked turrets' cores expire.
+export function spStatic(g, e, dt) {
+  if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false);
+  if (e.type === 'sp_egg') {
+    e.hatchT -= dt; const k = 1 + Math.max(0, 1 - e.hatchT / 10) * 0.35 + Math.sin(performance.now() / (e.hatchT < 3 ? 60 : 160)) * 0.05; e.mesh.scale.setScalar(k);
+    if (e.hatchT < 3 && Math.ceil(e.hatchT) !== e.cnt) { e.cnt = Math.ceil(e.hatchT); g.floatText(`${e.cnt}`, e.pos.x, 1.6, e.pos.z, 'count'); }
+    if (e.hatchT <= 0) {
+      const n = g.save.wave + 1, type = n >= 550 ? 'parasite' : n >= 300 ? 'swarmer' : 'brood', count = 10 + Math.floor(n / 50);
+      for (let i = 0; i < count && g.enemies.length < M.MAX_ALIVE + 60; i++) { const m = g.spawn({ type: M.ENEMIES[type] ? type : 'moth', sp: true, hk: 0.7 }, e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2.5, 0, (Math.random() - 0.5) * 2.5))); m.state = 'inside'; }
+      g.explosionFx(e.pos.x, e.pos.z, 1.6, 0xff6fd8, 0.4); g.burst(e.pos.x, 0.6, e.pos.z, 0xb0ff40, 30, 4); g.toast('Un huevo ha eclosionado.');
+      e.hp = 0; g.enemies = g.enemies.filter(x => x !== e); g.scene.remove(e.mesh);
+    }
+  } else if (e.type === 'sp_crystal') {
+    if ((e.t4 = (e.t4 || 0) + dt) >= 1) { e.t4 = 0; area(g, e.pos.x, e.pos.z, 2.4, e.dmg, 'sp_crystal', e.dmg * 0.2); g.ringFx(e.pos.x, 0.2, e.pos.z, 0xb0ff40, 2.4, 0.4); }
+  } else if (e.type === 'sp_pylon') {
+    if (e.boss && g.enemies.includes(e.boss) && Math.random() < dt * 8) g.lightning([new THREE.Vector3(e.pos.x, 2.2, e.pos.z), new THREE.Vector3(e.boss.pos.x, 1.6, e.boss.pos.z)], 0x9fe8ff);
+  }
+}
+// The hacked turret's red core lives 10 s; then it shuts down and the turret is yours again.
+export function sentryTick(g, e, dt) {
+  if (!e.host) return false;
+  if ((e.life -= dt) <= 0) { e.hp = 0; g.enemies = g.enemies.filter(x => x !== e); g.scene.remove(e.mesh); }
+  if (e.hp <= 0 || !g.enemies.includes(e)) { const s = e.host; s.hacked = false; s.off = 0; e.host = null; g.burst(s.x, 1, s.z, 0x55f0ff, 10, 2); return true; }
+  return false;
+}
+
+// ---------------- A milestone ----------------
+const PHASE_NAMES = ['', 'SEGUNDA FASE', 'FASE FINAL'];
+export class SetPieceRun {
+  constructor(g, sp) {
+    this.g = g; this.sp = sp; this.t = 0; this.boss = null; this.phase = 0; this.cool = 6; this.next = 0; this.done = false; this.fury = false;
+    this.n = g.save.wave + 1; this.color = sp.color || 0xff4a4a;
+    this.arrive = 9;
+    g.after(1.5, () => { if (alive(g)) g.whisper(`VERA: ${sp.intro}`); });
+    g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`HITO · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
+  }
+  get bossLife() { return this.life || 0; }
+  update(dt) {
+    const g = this.g; this.t += dt;
+    if (!this.boss && !this.done && this.t >= this.arrive) this.enter();
+    const e = this.boss; if (!e) return;
+    if (!g.enemies.includes(e)) return;
+    // Phases by life: each one with a roar, new attacks and a bit more speed.
+    const ph = e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 2;
+    if (ph > this.phase) this.phaseUp(ph);
+    if (!this.fury && this.sp.enrage && this.t - this.arrive > this.sp.enrage) this.finalFury();
+    if (e.vuln > 0) e.vuln -= dt;
+    if (e.shielded && !(e.pylons || []).some(p => g.enemies.includes(p))) this.pylonsDown();
+    if (e.holdT > 0 || e.under || e.intro > 0) { if (e.intro > 0) e.intro -= dt; return; }
+    if ((this.cool -= dt) <= 0) {
+      const list = this.sp.phases[this.phase] || this.sp.phases[0];
+      for (let tries = 0; tries < list.length; tries++) { const id = list[this.next++ % list.length]; if (attack(id, this.ctx())) { this.lastAttack = M.spAttackName(id); break; } }
+      this.cool = (this.fury ? 0.55 : 1) * (5.5 - this.phase * 1.1) + Math.random();
+    }
+  }
+  ctx() { return { g: this.g, e: this.boss, k: (this.fury ? 1.5 : 1) * (1 + 0.15 * (this.sp.tier - 1)), phase: this.phase, sp: this, color: this.color }; }
+  enter() {
+    const g = this.g, sp = this.sp, t = rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
+    const e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)); this.boss = e;
+    const ne = M.effWave(g.save, this.n);
+    this.life = Math.max(e.maxHp * 4, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
+    e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5; e.vis = 1; e.inv = 3.2; e.intro = 3.2; e.rise = 1;
+    e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color);
+    // Entrance: a column of light, the floor bursting, slow motion and the name card.
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+    col.position.set(t.x, 15, t.z); g.scene.add(col);
+    g.hz.custom((h) => { const k = h.t / 2.6; col.material.opacity = 0.55 * (1 - k); col.scale.set(1 + k * 1.5, 1, 1 + k * 1.5); if (k >= 1) h.done = true; }, [col]);
+    for (let i = 0; i < 6; i++) g.after(0.2 * i, () => { g.ringFx(t.x, 0.2, t.z, i % 2 ? 0xffffff : this.color, 2 + i * 1.4, 0.7); g.debris(t.x, 0.3, t.z, 0x4a5566, 10, 6); });
+    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); g.sound.setTension(1);
+    g.cinematic({ eyebrow: `HITO · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 3.4, slow: 0.3, focus: { x: t.x, z: t.z } });
+    g.note(`Llega ${sp.name}`, 'warn');
+    // The dark ones put the whole station out: only what you light can be seen.
+    if (sp.dark) { g.eclipse = true; g.after(1, () => g.whisper('VERA: Se ha comido la luz de la estación. Solo verás lo que alumbres: focos, bengalas y tu linterna.')); }
+  }
+  phaseUp(ph) {
+    const g = this.g, e = this.boss; this.phase = ph; this.cool = 2.2; this.next = 0;
+    e.inv = Math.max(e.inv || 0, 1.6); e.pulseT = 1.4; e.baseScale = (e.baseScale || 1) * 1.1; e.speedK = (e.speedK || 1) * 1.2;
+    const news = (this.sp.phases[ph] || []).map(id => M.spAttackName(id)).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+    g.cinematic({ eyebrow: this.sp.name.toUpperCase(), title: PHASE_NAMES[ph], sub: news, kind: 'boss hito', secs: 2.2, slow: 0.35, focus: { x: e.pos.x, z: e.pos.z } });
+    g.explosionFx(e.pos.x, e.pos.z, 2.8, this.color, 1); for (let i = 0; i < 4; i++) g.after(i * 0.15, () => g.ringFx(e.pos.x, 0.3, e.pos.z, this.color, 3 + i * 2.5, 0.6));
+    g.flashScreen(`#${this.color.toString(16).padStart(6, '0')}`, 0.35); g.addShake(1.2); g.sound.boss();
+    // Every phase change also sends a wave of its creatures at you.
+    ATTACKS.summon(this.ctx(), ph === 2 ? 'brute' : 'swarmer');
+  }
+  finalFury() {
+    const g = this.g, e = this.boss; this.fury = true; e.speedK = (e.speedK || 1) * 1.3;
+    V.eliteAura(e.mesh, (e.def.radius || 0.6) * 2.4, 0xff2020);
+    g.cinematic({ eyebrow: this.sp.name.toUpperCase(), title: 'FURIA FINAL', sub: 'Has tardado demasiado: ahora ataca el doble de rápido.', kind: 'boss hito', secs: 2.2, slow: 0.4, focus: { x: e.pos.x, z: e.pos.z } });
+    g.vignette('255,20,20', 0.8); g.addShake(1.2); g.sound.boss();
+  }
+  pylonsDown() {
+    const g = this.g, e = this.boss; e.shielded = false; e.vuln = 5; e.holdT = 3;
+    g.cinematic({ title: 'PILARES ROTOS', sub: `${this.sp.name} está aturdido: ¡ahora recibe un 50 % más de daño!`, kind: 'win', secs: 2 });
+    g.explosionFx(e.pos.x, e.pos.z, 2, 0x9fe8ff, 1);
+  }
+  // Damage the boss takes: nothing while protected by pillars, little through the dome (except your rifle), more when stunned.
+  adjustHit(e, dmg, source) {
+    if (e.shielded) { if (Math.random() < 0.06) this.g.floatText('INVULNERABLE', e.pos.x, 2.4, e.pos.z, 'count'); return 0; }
+    if (e.domeT > 0 && source !== 'player' && source !== 'grenade') dmg *= 0.15;
+    if (e.vuln > 0) dmg *= 1.5;
+    if (e.draining) e.drainHit = (e.drainHit || 0) + dmg;
+    return dmg;
+  }
+  // The boss falls: everything it made goes with it, and a death you remember.
+  bossDown(e) {
+    const g = this.g, x = e.pos.x, z = e.pos.z, sp = this.sp; this.done = true;
+    for (const o of [...g.enemies]) if (o.boss === e || o.decoy === e || (o.host && o.def.sentry)) { o.hp = 0; g.killEnemy(o, 'self'); }
+    g.hz.clear();
+    g.slowmo(0.2, 2.6); g.autoFocus(x, z, 3.4, true); g.letterbox(3.8); g.punch(0.4);
+    for (let i = 0; i < 12; i++) g.after(0.1 + i * 0.13, () => g.explosionFx(x + (Math.random() - 0.5) * 4, z + (Math.random() - 0.5) * 4, 1.4 + Math.random() * 1.4, i % 2 ? this.color : 0xffb060, 0.8 + Math.random()));
+    g.after(1.8, () => {
+      g.explosionFx(x, z, 5, this.color, 1.2); g.flashScreen('#ffffff', 1); g.addShake(1.6); g.sound.boom();
+      g.debris(x, 1.2, z, this.color, 60, 10); for (let i = 0; i < 5; i++) g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : this.color, 4 + i * 3, 1);
+      const r = M.waveReward(this.n, g.save), shards = Math.round(r.shards * 0.6);
+      g.save.shards += shards; g.floatText(`+${shards}`, x, 2, z, 'shard');
+      g.cinematic({ eyebrow: `HITO · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${shards.toLocaleString('es-ES')} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
+      g.unlock?.(`hito_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
+    });
+  }
+  clear() { this.done = true; this.boss = null; }
+}
+
+// ---------------- Ordinary bosses ----------------
+// Two attacks each, by what the creature is; half as strong as in a milestone, every 8-11 s, the second from its second half.
+export function bossKit(def) {
+  const out = [];
+  if (def.meteorcall) out.push('meteors'); if (def.pull) out.push('pull'); if (def.blackout) out.push('blackout'); if (def.charge) out.push('charge');
+  if (def.slam || def.noslow) out.push('slam'); if (def.breaker) out.push('quake'); if (def.volley) out.push('storm'); if (def.spawns || def.summonboss) out.push('summon:swarmer'); if (def.blink) out.push('split');
+  if (!out.length) out.push('slam');
+  if (out.length < 2) out.push(def.air ? 'storm' : 'quake');
+  return [...new Set(out)].slice(0, 3);
+}
+export function bossSkill(g, e, dt) {
+  const n = g.save.wave + 1; if (n < 20 || g.mission) return false; // the first bosses are for learning
+  e.kit ||= bossKit(e.def); e.skT = (e.skT ?? 6 + Math.random() * 3) - dt;
+  if (e.skT > 0) return false;
+  e.skT = 8 + Math.random() * 3;
+  const pool = e.enraged ? e.kit : e.kit.slice(0, 1), id = pool[(e.skN = (e.skN || 0) + 1) % pool.length];
+  attack(id, { g, e, k: Math.min(0.5, 0.3 + 0.2 * (n - 20) / 80), phase: e.enraged ? 1 : 0, color: 0xff4a4a });
+  return false;
+}

@@ -300,6 +300,13 @@ export const ENEMIES = Object.freeze({
     text: 'Parpadea: desaparece y reaparece unos metros más adelante. Las compuertas no le paran.' },
   juggernaut: { name: 'Acorazado', hp: 900, speed: 0.75, dmg: 60, rate: 0.5, range: 1.2, radius: 0.65, scrap: 40, shard: 2, breaker: true, armor: 0.5, noslow: true, cost: 25, from: 120, weight: 0.7,
     text: 'Un escarabajo blindado. Ignora el frío y se come la mitad del daño.' },
+  // Pieces of the milestone encounters (SETPIECES): never in a normal wave.
+  sp_egg: { name: 'Huevo de la colmena', hp: 900, speed: 0, dmg: 0, rate: 0, range: 0, radius: 0.55, static: true, spRole: 'egg', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
+    text: 'Late y crece. Si no lo rompes a tiempo, eclosiona y suelta un enjambre entero.' },
+  sp_pylon: { name: 'Pilar de cristal', hp: 1400, speed: 0, dmg: 0, rate: 0, range: 0, radius: 0.6, static: true, spRole: 'pylon', scrap: 40, shard: 2, cost: 0, from: 0, weight: 0,
+    text: 'Mientras quede uno en pie, el jefe es invulnerable. Están repartidos por la estación: hay que ir a por ellos.' },
+  sp_crystal: { name: 'Cristal maligno', hp: 1100, speed: 0, dmg: 40, rate: 0.5, range: 2.4, radius: 0.55, static: true, spRole: 'crystal', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
+    text: 'Brota del suelo y va pudriendo todo lo que tiene alrededor hasta que lo rompes.' },
   nest: { name: 'Nido', hp: 1500, speed: 0, dmg: 0, rate: 0.25, range: 0, radius: 0.8, scrap: 60, shard: 3, static: true, cost: 0, from: 150, weight: 0,
     text: 'Crece dentro de la estación al empezar la oleada y no para de soltar crías hasta que lo destruyes.' },
   crystallizer: { name: 'Cristalizador', hp: 400, speed: 1.1, dmg: 20, rate: 0.6, range: 1, radius: 0.55, scrap: 30, shard: 1, breaker: true, freezer: true, cost: 14, from: 200, weight: 0.9,
@@ -434,7 +441,7 @@ export const ROBOTS = Object.freeze({
   swarm: { name: 'Enjambre', cost: 450, power: 3, hp: 200, dmg: 9, rate: 8, range: 4.5, speed: 8, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
   aegis: { name: 'Guardián', cost: 1800, power: 3, hp: 600, range: 0, speed: 8, guard: true, research: 'guardian', text: 'Un dron escudo que va pegado a ti y se come la mitad del daño que recibes. Desde la oleada 250.' },
   titan: { name: 'Titán', cost: 3000, power: 6, hp: 3000, dmg: 120, rate: 1, range: 2.2, speed: 4.2, taunt: 5, splash: 1.8, research: 'titan', text: 'Un mecha gigante. Aplasta grupos enteros. Desde la oleada 100.' },
-  halcon: { name: 'Mecha Halcón', cost: 25000, power: 10, hp: 9000, dmg: 260, rate: 1.4, range: 8, speed: 5, missiles: 3, splash: 1.5, research: 'halcon', text: 'El mecha de la Escuadra Halcón, recuperado del astillero. Misiles y blindaje. Desde la oleada 750.' },
+  halcon: { name: 'Mecha Halcón', cost: 25000, power: 10, hp: 9000, dmg: 260, rate: 1.4, range: 8, speed: 5, missiles: 3, splash: 1.5, research: 'halcon', text: 'El mecha de la Escuadra Halcón, recuperado del astillero. Misiles y blindaje. Desde la oleada 450.' },
 });
 // From level 5 a robot can specialise in one of two directions (once, for good).
 export const ROBOT_SPECS = Object.freeze({
@@ -544,7 +551,7 @@ export const RESEARCH = Object.freeze({
   vacio: { name: 'Bomba de vacío', lab: 8, base: 250, max: 1, wave: 300, text: 'Desbloquea la habilidad B.' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
   omega: { name: 'Protocolo Omega', lab: 12, base: 8000, max: INF, wave: 500, text: '+5 % de todo el daño y la vida por nivel (se multiplica).' },
-  halcon: { name: 'Mecha Halcón', lab: 16, base: 4000, max: 1, wave: 750, text: 'El taller puede fabricar el Mecha Halcón.' },
+  halcon: { name: 'Mecha Halcón', lab: 12, base: 4000, max: 1, wave: 450, text: 'El taller puede fabricar el Mecha Halcón.' },
   supernova: { name: 'Supernova', lab: 18, base: 9000, max: 1, wave: 900, text: 'Desbloquea la habilidad N.' },
   eco: { name: 'Eco del cristal', lab: 20, base: 400000, max: INF, wave: 1000, text: '+5 % de todo el daño y la vida por nivel. Carísimo, pero no tiene techo.' },
 });
@@ -675,6 +682,12 @@ const WAVE_MARKS = [5, 10, 15, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 60
 const WAVE_NAMES = { 5: 'Superviviente', 10: 'Veterano del casco', 15: 'Sigues aquí', 25: 'Nadie viene a buscarte', 50: 'Lo que queda de la Lázaro', 75: 'Inmune al miedo',
   100: 'Eres parte del cristal', 150: 'Más allá de Tántalo', 200: 'Bajo la escarcha', 250: 'Ojo de la tormenta', 300: 'Domador de serpientes', 400: 'Sin luz',
   500: 'Al borde del abismo', 600: 'La canción no te alcanza', 700: 'El Coro calla', 800: 'Fractura', 900: 'Estrella moribunda', 1000: 'Mil oleadas' };
+// One achievement per milestone (ids `hito_<id>`, never renamed): the names are written here because ACHIEVEMENTS is built
+// before SETPIECES is defined.
+const SETPIECE_ACH = [['colosorey', 'El Coloso Rey'], ['madre', 'La Madre del Enjambre'], ['garra', 'Capitán Garra'], ['tirano', 'El Tirano'], ['tormenta', 'El Ojo de la Tormenta'],
+  ['leviatan', 'El Leviatán'], ['devoraluz', 'El Devorador de Luz'], ['eclipse', 'El Eclipse'], ['arquitecta', 'La Arquitecta'], ['abismo', 'El Guardián del Abismo'], ['plaga', 'La Colmena Madre'],
+  ['hidra', 'La Hidra'], ['primigenio', 'El Ser Primigenio'], ['coro', 'El Coro'], ['ariete', 'El Gran Ariete'], ['nigromante', 'El Nigromante'], ['heraldo', 'El Heraldo de las Estrellas'],
+  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco']].map(([id, name], i) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name} en la oleada ${(i + 1) * 50}.` }));
 export const ACHIEVEMENTS = Object.freeze([
   { id: 'primer', name: 'Primer contacto', text: 'Elimina a tu primer Vítreo.' },
   ...WAVE_MARKS.map(n => ({ id: `oleada${n}`, name: WAVE_NAMES[n], text: `Supera la oleada ${n}.` })),
@@ -725,6 +738,7 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'marea', name: 'Rompeolas', text: 'Derrota a la Marea.' },
   { id: 'juez', name: 'Sin sentencia', text: 'Derrota al Juez.' },
   { id: 'origen', name: 'Antes del principio', text: 'Derrota al Origen.' },
+  ...SETPIECE_ACH,
   { id: 'antiaerea', name: 'Antiaérea', text: 'Derriba la fragata de otro jugador antes de que suelte la carga.' },
   { id: 'corsario', name: 'Corsario', text: 'Manda tu primera fragata contra otro jugador.' },
   { id: 'saqueo', name: 'Saqueo', text: 'Haz que otro jugador pierda una oleada con tu fragata.' },
@@ -1041,7 +1055,32 @@ export const threatLevel = n => Math.floor(n / THREAT_STEP);
 export const isThreatJump = n => n >= 2 * THREAT_STEP && n % THREAT_STEP === 0;
 // The first jump comes at wave 50: the first fifty waves are for learning.
 const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
-export const hpScale = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 80)) * threatK(n, n < 100 ? 1.1 : 1.25, n < 100 ? 1.3 : 1.35) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
+// The squeeze (December 2026). Sepress reached wave 262 in one run with a defence that the real engine showed untouchable:
+// 40× the creatures' life and nothing broke, because a wall of barricades, level-35 hatches and an army of mechanics
+// repaired everything faster than the Vítreos could hit. What decides a fight late on is their damage against your repairs,
+// so from wave 80 both climb on top of the fitted curve. Measured on the engine with his save at 262: life ×3 / damage ×20
+// costs him 25 pieces, ×4 / ×40 he holds by a hair (199 pieces and 35 robots lost), ×6 / ×60 he loses.
+// Knots [wave, life ×, damage ×], log-linear between them, and a gentle climb after the last one (fitted with the simulator
+// so that the optimal player without legacy walls at about half of what it used to).
+export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60], [500, 5.8, 58], [900, 9.3, 93]];
+export const RAMP_AFTER = { hp: 1.0005, dmg: 1.0005 };
+const rampMemo = new Map();
+export function ramp(n) {
+  if (n <= RAMP[0][0]) return { hp: 1, dmg: 1 };
+  if (rampMemo.has(n)) return rampMemo.get(n);
+  let out;
+  const last = RAMP[RAMP.length - 1];
+  if (n >= last[0]) out = { hp: last[1] * Math.pow(RAMP_AFTER.hp, n - last[0]), dmg: last[2] * Math.pow(RAMP_AFTER.dmg, n - last[0]) };
+  else for (let i = 0; i < RAMP.length - 1; i++) {
+    const [a, ha, da] = RAMP[i], [b, hb, db] = RAMP[i + 1];
+    if (n <= b) { const t = (n - a) / (b - a); out = { hp: Math.exp(Math.log(ha) + t * Math.log(hb / ha)), dmg: Math.exp(Math.log(da) + t * Math.log(db / da)) }; break; }
+  }
+  if (rampMemo.size > 6000) rampMemo.clear(); rampMemo.set(n, out); return out;
+}
+export const hpScale = n => ramp(n).hp * hpScaleBase(n);
+// The reactor feels only the square root of the squeeze: losing should come from a defence that breaks, not from one leak.
+export const coreRampK = n => Math.sqrt(ramp(n).dmg);
+const hpScaleBase = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 80)) * threatK(n, n < 100 ? 1.1 : 1.25, n < 100 ? 1.3 : 1.35) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
 // How much harder the Vítreos hit your turrets and robots (not you, the reactor or the hatches). Research, levels and
 // legacy make a good player's turrets grow much faster than the Vítreos' damage; without this, from wave ~300 nothing
 // ever broke. Fitted with tools/deriva-sim/sim.mjs so that a well-kept turret of a top player takes ~40 average hits.
@@ -1054,7 +1093,7 @@ export const breakK = n => {
   for (let i = 0; i < BREAK_STEPS.length; i++) { const [from, g] = BREAK_STEPS[i], to = BREAK_STEPS[i + 1]?.[0] ?? Infinity; if (n <= from) break; log += (Math.min(n, to) - from) * Math.log(g); }
   const v = Math.exp(log); if (breakMemo.size > 5000) breakMemo.clear(); breakMemo.set(n, v); return v;
 };
-export const dmgScale = n => Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
+export const dmgScale = n => ramp(n).dmg * Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
@@ -1542,6 +1581,78 @@ export function newsFor(save) {
   for (const [id, m] of Object.entries(MODULES)) if (m.unlock === n && n > 1) add(`module:${id}`, { kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Acóplalo desde la Estación (tecla M).` });
   for (const [id, t] of Object.entries(THEMES)) if (t.from === n) add(`theme:${id}`, { kind: 'theme', title: `Oleada temática: ${t.name}`, text: `${t.text || ''} Desde ahora puede tocar alguna oleada así.` });
   for (const e of ERAS) if (e.from === n && n > 1) add(`era:${e.from}`, { kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
+  const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
   const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
   return out;
 }
+
+// ---------- Milestones: a set piece every 50 waves ----------
+// Each one is an encounter with a name, an entrance, three phases (by the boss's life) with attacks you see coming on the
+// ground, and an ending. The engine plays them (control/deriva/setpieces.js); here is what they are and what they weigh.
+// base: the creature they are built on; scale/color: how they look; life: extra life, as a share of the whole wave's life;
+// press: how much harder the wave presses while it lasts (the simulator counts both). Attacks: slam, quake, charge, beam,
+// meteors, eggs, pylons, hack, blackout, drain, burrow, split, shield, summon:<type>, pull, crystal, storm.
+export const SETPIECES = Object.freeze([
+  { n: 50, id: 'colosorey', name: 'El Coloso Rey', title: 'El que abrió el casco', base: 'colossus', scale: 2.1, color: 0xf2c14e, life: 0.7, press: 0.6,
+    intro: 'El casco tiembla bajo algo enorme. VERA: «Eso no es un Coloso… es el que los manda».', phases: [['slam', 'quake'], ['charge', 'quake', 'summon:roller'], ['charge', 'slam', 'quake']], enrage: 110 },
+  { n: 100, id: 'madre', name: 'La Madre del Enjambre', title: 'Reina de la colmena', base: 'mother', scale: 1.7, color: 0xff6fd8, life: 0.8, press: 0.7,
+    intro: 'Algo pone huevos en tus hangares. Si eclosionan, la estación se llena de alas.', phases: [['eggs', 'summon:moth'], ['eggs', 'meteors'], ['eggs', 'pull', 'eggs']], enrage: 120 },
+  { n: 150, id: 'garra', name: 'Capitán Garra', title: 'El pirata que no muere', base: 'captain', scale: 2.3, color: 0xff4a4a, life: 0.8, press: 0.8,
+    intro: 'RADIO: «Lázaro, aquí el Capitán Garra. Vuestras torretas ahora son mías». Se ríe.', phases: [['hack', 'quake'], ['shield', 'summon:pirate', 'hack'], ['hack', 'charge', 'quake']], enrage: 120 },
+  { n: 200, id: 'tirano', name: 'El Tirano', title: 'Bajo tus pies', base: 'tyrant', scale: 1.6, color: 0xd0a040, life: 0.9, press: 0.9,
+    intro: 'No viene por las compuertas. Viene por debajo del suelo.', phases: [['burrow', 'slam'], ['charge', 'burrow', 'quake'], ['pylons', 'burrow', 'slam']], enrage: 130 },
+  { n: 250, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
+    intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
+  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.7, color: 0x3a6aff, life: 1.1, press: 1.2,
+    intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
+  { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'lightmaw', scale: 2.4, color: 0xffb060, life: 1, press: 1.1, dark: true,
+    intro: 'Las luces se apagan una a una. Algo se las está comiendo.', phases: [['blackout', 'summon:stalker'], ['split', 'blackout'], ['drain', 'split', 'blackout']], enrage: 140 },
+  { n: 400, id: 'eclipse', name: 'El Eclipse', title: 'Cuando se apaga el sol', base: 'eclipse', scale: 4, color: 0x7a40ff, life: 1, press: 1.1, dark: true,
+    intro: 'El sol se apaga detrás de un ojo de cristal negro. Te ha encontrado.', phases: [['shield', 'meteors'], ['split', 'pull', 'meteors'], ['beam', 'shield', 'split']], enrage: 140 },
+  { n: 450, id: 'arquitecta', name: 'La Arquitecta', title: 'Constructora de muros', base: 'architect', scale: 1.5, color: 0x9fe8ff, life: 0.9, press: 1,
+    intro: 'Cristales que crecen solos, pilares que la protegen… está construyendo algo dentro de tu estación.', phases: [['crystal', 'meteors'], ['pylons', 'crystal'], ['meteors', 'hack', 'crystal']], enrage: 150 },
+  { n: 500, id: 'abismo', name: 'El Guardián del Abismo', title: 'Lo que hay debajo', base: 'abyssal', scale: 1.6, color: 0x3a6aff, life: 1.2, press: 1.2,
+    intro: 'El suelo se abre. Del fondo sube algo que tira de todo hacia abajo.', phases: [['pull', 'summon:voidling'], ['drain', 'pull', 'quake'], ['burrow', 'drain', 'beam']], enrage: 150 },
+  { n: 550, id: 'plaga', name: 'La Colmena Madre', title: 'La plaga', base: 'swarmqueen', scale: 2.2, color: 0xb0ff40, life: 1.1, press: 1.2,
+    intro: 'Huevos por todas partes y algo verde que se come las máquinas. Es una plaga.', phases: [['eggs', 'summon:parasite'], ['eggs', 'crystal'], ['eggs', 'hack', 'crystal']], enrage: 150 },
+  { n: 600, id: 'hidra', name: 'La Hidra', title: 'Corta una, salen dos', base: 'hydra', scale: 1.3, color: 0x6dffb0, life: 1.2, press: 1.2,
+    intro: 'Tres cabezas. Luego cinco. Luego no las cuentes.', phases: [['summon:hydrahead', 'slam'], ['beam', 'summon:hydrahead', 'slam'], ['split', 'beam', 'slam']], enrage: 150 },
+  { n: 650, id: 'primigenio', name: 'El Ser Primigenio', title: 'Del otro lado', base: 'voidling', scale: 3.2, color: 0x7a40ff, life: 1.2, press: 1.2,
+    intro: 'Aparece, desaparece, aparece dos veces. No sabes cuál es el de verdad.', phases: [['split', 'pull'], ['blackout', 'split', 'drain'], ['burrow', 'beam', 'split']], enrage: 150 },
+  { n: 700, id: 'coro', name: 'El Coro', title: 'La canción que rompe', base: 'choir', scale: 1.5, color: 0xd070ff, life: 1.3, press: 1.3,
+    intro: 'Primero oyes la música. Luego tus torretas empiezan a fallar al ritmo.', phases: [['pylons', 'storm'], ['shield', 'summon:acolyte', 'storm'], ['pylons', 'beam', 'storm']], enrage: 160 },
+  { n: 750, id: 'ariete', name: 'El Gran Ariete', title: 'Asedio', base: 'ram', scale: 2.6, color: 0xff7a2a, life: 1.3, press: 1.4,
+    intro: 'No busca tus torretas. Busca el reactor, en línea recta, y lo que haya en medio le da igual.', phases: [['charge', 'charge'], ['summon:ram', 'quake', 'charge'], ['charge', 'meteors', 'slam', 'charge']], enrage: 160 },
+  { n: 800, id: 'nigromante', name: 'El Nigromante', title: 'El que no deja morir', base: 'necro', scale: 2.4, color: 0x6dff9c, life: 1.3, press: 1.3,
+    intro: 'Lo que matas se vuelve a levantar. Y él se alimenta de tu reactor.', phases: [['summon:wraith', 'drain'], ['hack', 'crystal', 'summon:wraith'], ['split', 'drain', 'hack']], enrage: 160 },
+  { n: 850, id: 'heraldo', name: 'El Heraldo de las Estrellas', title: 'El cielo cae', base: 'herald', scale: 3.2, color: 0xffe066, life: 1.3, press: 1.4,
+    intro: 'VERA: «Lluvia de meteoritos… no, espera. Los está llamando él».', phases: [['meteors', 'storm'], ['meteors', 'beam', 'storm'], ['meteors', 'meteors', 'pull', 'beam']], enrage: 160 },
+  { n: 900, id: 'fauces', name: 'Las Fauces Estelares', title: 'El hambre', base: 'starmaw', scale: 1.3, color: 0x7a40ff, life: 1.4, press: 1.4,
+    intro: 'Una boca del tamaño de un hangar. Lo que se acerca, se lo come.', phases: [['pull', 'beam'], ['pull', 'drain', 'meteors'], ['pull', 'meteors', 'split', 'drain']], enrage: 170 },
+  { n: 950, id: 'prisma', name: 'El Prisma Roto', title: 'Mil reflejos', base: 'prism', scale: 2.4, color: 0xe8f1ff, life: 1.4, press: 1.4,
+    intro: 'Cada disparo que le das vuelve multiplicado. Y hay tres como él… o eso parece.', phases: [['beam', 'beam'], ['split', 'shield', 'beam'], ['beam', 'hack', 'crystal', 'split']], enrage: 170 },
+  { n: 1000, id: 'eco', name: 'El Eco', title: 'Todos vuelven', base: 'echo', scale: 1.7, color: 0xffffff, life: 1.6, press: 1.5,
+    intro: 'Mil oleadas. Todo lo que has vencido vuelve a la vez, dentro de una sola cosa.', phases: [['slam', 'eggs', 'hack'], ['burrow', 'beam', 'pylons'], ['drain', 'meteors', 'split', 'pull']], enrage: 180 },
+]);
+// Which set piece (if any) a wave brings: the twenty, and after 1000 they come back stronger («Retorno»), each with one
+// attack of the next one added to every phase.
+export function setPieceFor(n) {
+  if (!n || n % 50 || n < 50) return null;
+  const i = n / 50 - 1;
+  if (i < SETPIECES.length) return scaleSp({ ...SETPIECES[i], tier: 1 });
+  const base = SETPIECES[i % SETPIECES.length], next = SETPIECES[(i + 1) % SETPIECES.length], tier = 1 + Math.floor(i / SETPIECES.length);
+  const extra = next.phases[1][0];
+  return scaleSp({ ...base, n, tier, name: `${base.name} · Retorno ${tier > 2 ? tier - 1 : ''}`.trim(), title: `${base.title}, otra vez`, life: base.life + 0.15 * (tier - 1), press: base.press + 0.1 * (tier - 1),
+    phases: base.phases.map(ph => [...ph, extra]), intro: `Vuelve ${base.name}. Más fuerte, y ha aprendido algo nuevo.` });
+}
+// The listed life/press are relative weights; SP_K turns them into the real share (fitted with the simulator).
+export const SP_K = 0.5;
+const scaleSp = sp => ({ ...sp, life: sp.life * SP_K, press: sp.press * SP_K });
+export const nextSetPiece = n => { for (let k = Math.ceil(Math.max(1, n) / 50) * 50; k < n + 5000; k += 50) { const sp = setPieceFor(k); if (sp) return sp; } return null; };
+// The names of the attacks, for the cards and the boss bar.
+export const SP_ATTACKS = Object.freeze({
+  slam: 'Pisotón', quake: 'Derrumbe', charge: 'Embestida', beam: 'Rayo barredor', meteors: 'Lluvia de meteoritos', eggs: 'Puesta de huevos',
+  pylons: 'Pilares de cristal', hack: 'Pirateo', blackout: 'Apagón', drain: 'Drenaje del reactor', burrow: 'Bajo tierra', split: 'Reflejos',
+  shield: 'Cúpula', summon: 'Llamada', pull: 'Pozo de gravedad', crystal: 'Cristales malignos', storm: 'Tormenta',
+});
+export const spAttackName = id => SP_ATTACKS[id.split(':')[0]] || id;
