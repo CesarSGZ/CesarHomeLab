@@ -330,14 +330,74 @@ function human(armor, accent, kit, k = 1) {
 }
 // A generic crystal beast: body, legs, eyes and spikes from a few numbers. Used by the late monsters and bosses.
 function beast({ w, h, d, y, color, dark, glow, legs = 4, spikes = 0, eyes = 2, crown = 0, arms = 0, k = 1 }) {
-  const g = new THREE.Group(), b = pivot(g, 0, y * k, 0), p = { b, legs: [], arms: [] };
-  box(b, w * k, h * k, d * k, 0, 0, 0, color); box(b, w * 0.8 * k, 0.06 * k, d * 0.8 * k, 0, h * 0.52 * k, 0, dark);
-  for (let i = 0; i < eyes; i++) box(b, 0.06 * k, 0.06 * k, 0.03, (i - (eyes - 1) / 2) * 0.12 * k, h * 0.18 * k, d * 0.51 * k, glow, glow).userData.noFlash = true;
-  for (let i = 0; i < spikes; i++) { const a = (i / spikes) * Math.PI * 2; const sp = box(b, 0.07 * k, 0.32 * k, 0.07 * k, Math.cos(a) * w * 0.35 * k, h * 0.6 * k, Math.sin(a) * d * 0.35 * k, glow, glow); sp.rotation.z = Math.cos(a) * 0.4; sp.rotation.x = Math.sin(a) * 0.4; sp.userData.noFlash = true; }
-  for (let i = 0; i < crown; i++) { const a = (i / crown) * Math.PI * 2; box(b, 0.12 * k, 0.5 * k, 0.12 * k, Math.cos(a) * 0.35 * k, h * 0.75 * k, Math.sin(a) * 0.35 * k, glow, glow).userData.noFlash = true; }
-  for (let i = 0; i < legs; i++) { const sx = i % 2 ? 1 : -1, z = (Math.floor(i / 2) / Math.max(1, Math.ceil(legs / 2) - 1) - 0.5) * d * 0.8 * k; const l = pivot(b, sx * w * 0.5 * k, -h * 0.3 * k, legs > 2 ? z : 0); box(l, 0.08 * k, y * 1.1 * k, 0.08 * k, sx * 0.05 * k, -y * 0.45 * k, 0, dark).rotation.z = sx * 0.3; l.userData.ph = i * 1.3; p.legs.push(l); }
-  for (let i = 0; i < arms; i++) { const sx = i % 2 ? 1 : -1, a = pivot(b, sx * (w * 0.5 + 0.08) * k, 0, d * 0.3 * k); box(a, 0.12 * k, 0.12 * k, 0.6 * k, 0, 0, 0.28 * k, color); box(a, 0.18 * k, 0.18 * k, 0.12 * k, 0, 0, 0.6 * k, glow, glow).userData.noFlash = true; p.arms.push(a); }
+  // Rear and chest, a belly plate, armour plates down the back, glowing veins on the flanks, a head with a brow and a jaw that
+  // opens, crystal shards along the spine, two-part legs with glowing claws, and a tail on the long ones.
+  const g = new THREE.Group(), b = pivot(g, 0, y * k, 0), p = { b, legs: [], arms: [] }, W = w * k, H = h * k, D = d * k, K = k;
+  box(b, W, H, D * 0.62, 0, 0, -D * 0.16, color);
+  box(b, W * 0.86, H * 0.92, D * 0.5, 0, H * 0.04, D * 0.2, color);
+  box(b, W * 0.72, H * 0.22, D * 0.86, 0, -H * 0.42, 0, dark);
+  const plates = Math.max(2, Math.round(d * 4));
+  for (let i = 0; i < plates; i++) { const pl = box(b, W * 0.92, 0.07 * K, (D / plates) * 0.86, 0, H * 0.52, (-0.5 + (i + 0.5) / plates) * D * 0.92, dark); pl.rotation.x = (i % 2 ? 0.12 : -0.08); }
+  for (const sd of [-1, 1]) { const v = box(b, 0.03 * K, H * 0.1, D * 0.62, sd * W * 0.505, -H * 0.05, 0, glow, glow); v.userData.noFlash = true; }
+  p.head = pivot(b, 0, H * 0.08, D * 0.46);
+  box(p.head, W * 0.62, H * 0.52, D * 0.32, 0, 0, D * 0.12, color);
+  box(p.head, W * 0.66, 0.07 * K, D * 0.3, 0, H * 0.28, D * 0.13, dark);
+  for (let i = 0; i < eyes; i++) box(p.head, 0.07 * K, 0.07 * K, 0.03, (i - (eyes - 1) / 2) * Math.min(0.14, W * 0.25 / Math.max(1, eyes - 1) + 0.04) * K, H * 0.12, D * 0.29, glow, glow).userData.noFlash = true;
+  p.jaw = pivot(p.head, 0, -H * 0.2, D * 0.06);
+  box(p.jaw, W * 0.52, H * 0.14, D * 0.28, 0, -0.03 * K, D * 0.12, dark);
+  for (let i = 0; i < 4; i++) box(p.jaw, 0.035 * K, 0.08 * K, 0.035 * K, (i - 1.5) * W * 0.12, 0.05 * K, D * 0.25, 0xf4f0ff);
+  for (let i = 0; i < spikes; i++) {
+    const z = spikes > 1 ? (-0.42 + (i / (spikes - 1)) * 0.74) * D : 0, sz = 0.2 + 0.12 * ((i * 7) % 3);
+    const sp = shape(b, OCTA, [0.08 * K, sz * K, 0.08 * K], ((i % 2) - 0.5) * W * 0.25, H * 0.6 + sz * 0.4 * K, z, glow, glow); sp.rotation.x = -0.35; sp.userData.noFlash = true;
+  }
+  for (let i = 0; i < crown; i++) { const a = (i / crown) * Math.PI * 2; const c = shape(p.head, OCTA, [0.1 * K, 0.36 * K, 0.1 * K], Math.cos(a) * W * 0.25, H * 0.5, D * 0.1 + Math.sin(a) * D * 0.12, glow, glow); c.rotation.z = Math.cos(a) * 0.35; c.userData.noFlash = true; }
+  for (let i = 0; i < legs; i++) {
+    const sx = i % 2 ? 1 : -1, z = (Math.floor(i / 2) / Math.max(1, Math.ceil(legs / 2) - 1) - 0.5) * D * 0.8;
+    const hip = pivot(b, sx * W * 0.48, -H * 0.25, legs > 2 ? z : 0);
+    box(hip, 0.11 * K, y * 0.6 * k, 0.11 * K, sx * 0.06 * K, -y * 0.22 * k, 0, dark).rotation.z = sx * 0.45;
+    const knee = pivot(hip, sx * 0.13 * K, -y * 0.44 * k, 0);
+    box(knee, 0.08 * K, y * 0.62 * k, 0.08 * K, 0, -y * 0.28 * k, 0.02 * K, color).rotation.z = sx * -0.15;
+    box(knee, 0.12 * K, 0.05 * K, 0.16 * K, 0, -y * 0.58 * k, 0.05 * K, glow, glow).userData.noFlash = true;
+    hip.userData.ph = i * 1.3; p.legs.push(hip);
+  }
+  for (let i = 0; i < arms; i++) {
+    const sx = i % 2 ? 1 : -1, a = pivot(b, sx * (W * 0.5 + 0.08 * K), 0, D * 0.3);
+    box(a, 0.13 * K, 0.13 * K, 0.56 * K, 0, 0, 0.26 * K, color); box(a, 0.15 * K, 0.06 * K, 0.5 * K, 0, 0.08 * K, 0.24 * K, dark);
+    for (let c = 0; c < 3; c++) box(a, 0.04 * K, 0.04 * K, 0.22 * K, (c - 1) * 0.05 * K, 0, 0.62 * K, glow, glow).userData.noFlash = true;
+    p.arms.push(a);
+  }
+  if (d >= 0.6) { p.tail = pivot(b, 0, H * 0.05, -D * 0.48); const t2 = pivot(p.tail, 0, 0, -D * 0.28); box(p.tail, W * 0.32, H * 0.32, D * 0.32, 0, 0, -D * 0.14, color); box(t2, W * 0.2, H * 0.2, D * 0.3, 0, 0, -D * 0.14, dark); box(t2, 0.06 * K, 0.14 * K, 0.06 * K, 0, H * 0.12, -D * 0.28, glow, glow).userData.noFlash = true; p.tail2 = t2; }
   g.userData.parts = p; return g;
+}
+// Carroñero: a fast, low scavenger with saw claws and a green glow, built to rip mechanics apart.
+function scavenger() {
+  const g = new THREE.Group(), b = pivot(g, 0, 0.38, 0), p = { b, legs: [], arms: [], saws: [] };
+  box(b, 0.34, 0.2, 0.7, 0, 0, -0.05, 0x2e3a24); box(b, 0.36, 0.05, 0.6, 0, 0.12, -0.05, 0x4a5a30);
+  for (let i = 0; i < 4; i++) { const sp = shape(b, OCTA, [0.05, 0.16, 0.05], 0, 0.2, -0.3 + i * 0.15, 0xb0ff40, 0x608020); sp.rotation.x = -0.5; sp.userData.noFlash = true; }
+  p.head = pivot(b, 0, 0.04, 0.36); box(p.head, 0.24, 0.14, 0.22, 0, 0, 0.08, 0x2e3a24);
+  for (const sx of [-1, 1]) box(p.head, 0.05, 0.05, 0.03, sx * 0.07, 0.04, 0.2, 0xd0ff60, 0xb0ff40).userData.noFlash = true;
+  p.jaw = pivot(p.head, 0, -0.06, 0.08); box(p.jaw, 0.2, 0.05, 0.2, 0, 0, 0.06, 0x1a2414); for (let i = 0; i < 3; i++) box(p.jaw, 0.03, 0.06, 0.03, (i - 1) * 0.06, 0.04, 0.15, 0xf4f0ff);
+  for (const sx of [-1, 1]) { const a = pivot(b, sx * 0.2, 0, 0.2); box(a, 0.06, 0.06, 0.34, 0, 0, 0.16, 0x4a5a30); const saw = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 8), mat(0xc9d3e6, 0x304020)); saw.rotation.z = Math.PI / 2; saw.position.set(0, 0, 0.36); saw.castShadow = true; a.add(saw); p.saws.push(saw); p.arms.push(a); }
+  for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, z = i < 2 ? 0.12 : -0.22; const l = pivot(b, sx * 0.18, -0.06, z); box(l, 0.06, 0.36, 0.06, sx * 0.07, -0.14, 0, 0x1a2414).rotation.z = sx * 0.5; l.userData.ph = i * 1.6; p.legs.push(l); }
+  p.tail = pivot(b, 0, 0.02, -0.42); box(p.tail, 0.05, 0.05, 0.4, 0, 0, -0.2, 0x4a5a30); box(p.tail, 0.08, 0.08, 0.08, 0, 0, -0.42, 0xb0ff40, 0x608020).userData.noFlash = true;
+  g.userData.parts = p; return g;
+}
+// Interferidor: a floating jamming station, a dish and three rings that spin, crackling purple.
+function jammer() {
+  const g = new THREE.Group(), b = pivot(g, 0, 1.6, 0), p = { b, legs: [], arms: [], rings: [] };
+  shape(b, new THREE.IcosahedronGeometry(1, 1), [0.42, 0.36, 0.42], 0, 0, 0, 0x3a2a5a, 0x1a0a30);
+  for (let i = 0; i < 6; i++) { const a = i * 1.05; box(b, 0.08, 0.08, 0.08, Math.cos(a) * 0.4, Math.sin(i * 1.9) * 0.15, Math.sin(a) * 0.4, 0xb07aff, 0x7a40ff).userData.noFlash = true; }
+  box(b, 0.06, 0.5, 0.06, 0, 0.45, 0, 0x8796a8); p.orb = shape(b, OCTA, 0.14, 0, 0.75, 0, 0xe0c0ff, 0xb07aff); p.orb.userData.noFlash = true;
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.08, 0.12, 10), mat(0x6d7d91)); dish.position.y = -0.4; dish.rotation.x = Math.PI; b.add(dish);
+  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.62 + i * 0.16, 0.025, 4, 28), mat(0xb07aff, 0x7a40ff)); r.rotation.x = Math.PI / 2 + i * 0.5; r.userData.noFlash = true; b.add(r); p.rings.push(r); }
+  for (let i = 0; i < 4; i++) { const t = pivot(b, Math.cos(i * 1.57) * 0.25, -0.3, Math.sin(i * 1.57) * 0.25); box(t, 0.04, 0.5, 0.04, 0, -0.25, 0, 0x5a4a7a); t.userData.ph = i; p.legs.push(t); }
+  g.userData.parts = p; return g;
+}
+// Every boss carries a slow crown of crystal shards orbiting round it.
+export function bossCrown(g, color = 0xffffff, radius = 1.4) {
+  const crown = new THREE.Group(); crown.position.y = 1.6;
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, m = shape(crown, OCTA, [0.1, 0.32, 0.1], Math.cos(a) * radius, Math.sin(i * 2.3) * 0.25, Math.sin(a) * radius, color, color); m.userData.noFlash = true; }
+  g.add(crown); g.userData.crown = crown; return crown;
 }
 function webber() {
   const g = new THREE.Group(), b = pivot(g, 0, 0.4, 0), p = { b, legs: [] };
@@ -541,6 +601,8 @@ export function enemy(type) {
     case 'wraith': return wraith();
     case 'juggernaut': return juggernaut();
     case 'nest': return nest();
+    case 'scavenger': return scavenger();
+    case 'jammer': return jammer();
     case 'sp_egg': { const g = new THREE.Group(), b = pivot(g, 0, 0.55, 0); shape(b, new THREE.SphereGeometry(1, 10, 8), [0.5, 0.65, 0.5], 0, 0, 0, 0x6a2a58, 0x3a0a30); for (let i = 0; i < 5; i++) shape(b, ICO, 0.12, Math.cos(i * 1.3) * 0.42, (i % 3) * 0.2 - 0.2, Math.sin(i * 1.3) * 0.42, 0xff6fd8, 0xff3fb0); box(g, 1.1, 0.04, 1.1, 0, 0.02, 0, 0x2a1030); g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'sp_pylon': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); box(b, 0.9, 0.3, 0.9, 0, 0.15, 0, 0x2b3038); shape(b, OCTA, [0.35, 1.3, 0.35], 0, 1.5, 0, 0x9fe8ff, 0x3fa8d0); for (let i = 0; i < 4; i++) shape(b, OCTA, [0.1, 0.35, 0.1], Math.cos(i * 1.57) * 0.45, 0.6, Math.sin(i * 1.57) * 0.45, 0xe0faff, 0x55c8ff); g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'sp_crystal': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); for (let i = 0; i < 6; i++) { const m = shape(b, OCTA, [0.14, 0.5 + (i % 3) * 0.25, 0.14], Math.cos(i) * 0.28, 0.4, Math.sin(i) * 0.28, i % 2 ? 0xb0ff40 : 0x7a40ff, i % 2 ? 0x608020 : 0x4010a0); m.rotation.z = Math.cos(i) * 0.5; m.rotation.x = Math.sin(i) * 0.5; } g.userData.parts = { b, legs: [], arms: [] }; return g; }
@@ -555,6 +617,20 @@ export function enemy(type) {
   return moth();
 }
 export function animateEnemy(g, type, t, e) {
+  animateEnemyBase(g, type, t, e);
+  const p = g.userData.parts; if (!p) return;
+  // Shared life for the built creatures: the jaw snaps when they attack, the head looks around, the tail sways, saws and rings spin.
+  if (p.jaw) p.jaw.rotation.x = e.attacking ? 0.35 + Math.sin(t * 18 + e.seed * 5) * 0.3 : 0.06 + Math.sin(t * 2 + e.seed * 4) * 0.05;
+  if (p.head && !HUMAN_TYPES.has(type) && p.jaw) p.head.rotation.y = Math.sin(t * 1.3 + e.seed * 3) * 0.18;
+  if (p.tail) { p.tail.rotation.y = Math.sin(t * 3 + e.seed * 4) * 0.35; if (p.tail2) p.tail2.rotation.y = Math.sin(t * 3 + e.seed * 4 - 0.8) * 0.45; }
+  if (p.rings) p.rings.forEach((r, i) => { r.rotation.z = t * (1.5 + i) * (i % 2 ? -1 : 1); });
+  if (p.orb) p.orb.rotation.y = t * 4;
+  if (p.saws) for (const w of p.saws) w.rotation.x = t * 30;
+  if (type === 'scavenger') p.legs.forEach(l => { l.rotation.x = Math.sin(t * 22 + l.userData.ph) * 0.7; });
+  if (type === 'jammer') p.b.position.y = 1.6 + Math.sin(t * 2 + e.seed) * 0.12;
+  if (g.userData.crown) { g.userData.crown.rotation.y = t * 0.9; g.userData.crown.position.y = 1.6 + Math.sin(t * 1.5) * 0.15; }
+}
+function animateEnemyBase(g, type, t, e) {
   const p = g.userData.parts;
   if (HUMAN_TYPES.has(type)) { if (p.legL) animateMarine(g, t + e.seed * 5, true, e.attacking); return; }
   if (type === 'moth' || type === 'brood') {

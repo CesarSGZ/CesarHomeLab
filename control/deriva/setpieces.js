@@ -321,7 +321,10 @@ export class SetPieceRun {
   get bossLife() { return this.life || 0; }
   update(dt) {
     const g = this.g; this.t += dt;
-    if (!this.boss && !this.done && this.t >= this.arrive) this.enter();
+    if (!this.boss && !this.done && this.sp.irrupt && !this.irr && this.t >= this.arrive - 5) this.irr = irrupt(this.g, { title: `HITO · OLEADA ${this.n}`, onOpen: t => { if (!this.boss && !this.done) this.enter(t); } }) || { zone: null };
+    if (!this.boss && !this.done && (!this.sp.irrupt || (this.irr && !this.irr.zone)) && this.t >= this.arrive) this.enter();
+    // An irruption that never opened (the wave ended first) still lets the boss in by the door.
+    if (!this.boss && !this.done && this.sp.irrupt && this.irr?.zone && this.t >= this.arrive + 6) this.enter();
     const e = this.boss; if (!e) return;
     if (!g.enemies.includes(e)) return;
     // Phases by life: each one with a roar, new attacks and a bit more speed.
@@ -338,13 +341,13 @@ export class SetPieceRun {
     }
   }
   ctx() { return { g: this.g, e: this.boss, k: (this.fury ? 1.5 : 1) * (1 + 0.15 * (this.sp.tier - 1)), phase: this.phase, sp: this, color: this.color }; }
-  enter() {
-    const g = this.g, sp = this.sp, t = rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
+  enter(at = null) {
+    const g = this.g, sp = this.sp, t = at || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
     const e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)); this.boss = e;
     const ne = M.effWave(g.save, this.n);
     this.life = Math.max(e.maxHp * 4, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
     e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5; e.vis = 1; e.inv = 3.2; e.intro = 3.2; e.rise = 1;
-    e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color);
+    e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color); if (!e.mesh.userData.crown) V.bossCrown(e.mesh, this.color, (e.def.radius || 0.6) * 2.4); else e.mesh.userData.crown.children.forEach(c => { c.material = V.mat(this.color, this.color); });
     // Entrance: a column of light, the floor bursting, slow motion and the name card.
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     col.position.set(t.x, 15, t.z); g.scene.add(col);
@@ -422,4 +425,67 @@ export function bossSkill(g, e, dt) {
   const pool = e.enraged ? e.kit : e.kit.slice(0, 1), id = pool[(e.skN = (e.skN || 0) + 1) % pool.length];
   attack(id, { g, e, k: Math.min(0.5, 0.3 + 0.2 * (n - 20) / 80), phase: e.enraged ? 1 : 0, color: 0xff4a4a });
   return false;
+}
+
+// ---------------- Irruptions ----------------
+// Something smashes through the hull of one zone: five seconds of warning (the zone flashes red, the hull shakes), then a
+// chain of explosions sweeps the zone and wrecks everything built in it (wrecks you can repair, like any other), the robots
+// there are badly hurt and a breach stays open. Never the reactor's room nor the zone of the air purifier, never a machine.
+// Then the creature comes out of the crater: a milestone boss (opts.onOpen) or a big one of the wave (irruptEvent).
+export function irruptZone(g) {
+  const oxy = g.machines.find(m => m.id === 'oxigeno'), banned = new Set(['core', oxy ? g.zoneOf(oxy.x, oxy.z) : null]);
+  const zones = [...new Set([...g.floor.values()].map(t => t.area))].filter(z => z && !banned.has(z) && M.AREAS[z]?.wide && g.hull.some(h => g.zoneOf(h.x - h.nx, h.z - h.nz) === z));
+  if (!zones.length) return null;
+  const weight = z => 1 + g.structures.filter(s => !s.dead && g.zoneOf(s.x, s.z) === z).length;
+  let r = Math.random() * zones.reduce((t, z) => t + weight(z), 0);
+  for (const z of zones) { r -= weight(z); if (r <= 0) return z; }
+  return zones[0];
+}
+export function irrupt(g, { zone = irruptZone(g), onOpen = null, title = 'IRRUPCIÓN' } = {}) {
+  if (!zone) { onOpen?.(null); return null; }
+  const tiles = g.zoneTiles(zone).length ? g.zoneTiles(zone) : [...g.floor.values()].filter(t => t.area === zone);
+  const hull = g.hull.filter(h => g.zoneOf(h.x - h.nx, h.z - h.nz) === zone), hit = rnd(hull) || { x: tiles[0].x, z: tiles[0].z, nx: 0, nz: 0 };
+  const name = g.zoneName(zone), warn = 5;
+  // Warning: the zone flashes red, the hull groans, VERA shouts.
+  const glow = new THREE.Group(); for (const t of tiles) { const m = new THREE.Mesh(PLANE, flatMat(0xff2a2a, 0.0)); m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.18, t.z); glow.add(m); }
+  g.scene.add(glow);
+  g.whisper(`VERA: ¡Impacto inminente en ${name}! ¡Saca a tus robots de ahí!`); g.sound.alarm(); g.ping(hit.x, hit.z, '¡Impacto!', '#ff3a3a'); g.autoFocus(hit.x, hit.z, 2.5, true);
+  g.banner(`${title} EN ${name.toUpperCase()}`, 'Algo va a atravesar el casco. Lo que haya en esa zona va a saltar por los aires.', 'bad');
+  g.hz.custom((h) => {
+    const k = Math.min(1, h.t / warn); for (const m of glow.children) m.material.opacity = (0.12 + 0.25 * k) * (0.5 + 0.5 * Math.sin(h.t * (8 + 10 * k)));
+    g.addShake(0.08 + 0.3 * k * k); if (Math.random() < 0.3 + k) g.debris(hit.x + (Math.random() - 0.5) * 2, 0.4, hit.z + (Math.random() - 0.5) * 2, 0x6d7d91, 1, 2 + 3 * k);
+    if (h.t > warn) h.done = true;
+  }, [glow], () => {
+    if (!alive(g)) { onOpen?.(null); return; }
+    // The impact: a wave of explosions from the hull across the zone.
+    g.slowmo(0.3, 1.6); g.letterbox(2.6); g.flashScreen('#ffd0a0', 0.85); g.addShake(1.6); g.punch(0.4); g.sound.boom();
+    g.cinematic({ eyebrow: title, title: `${name.toUpperCase()} HA SALTADO POR LOS AIRES`, sub: 'Lo construido ahí está destrozado. Repáralo cuando puedas.', kind: 'boss', secs: 2.6 });
+    if (!g.holes.has(`${hit.x},${hit.z},${hit.nx},${hit.nz}`) && hit.nx !== undefined && (hit.nx || hit.nz)) g.addHole(hit.x, hit.z, hit.nx, hit.nz, true);
+    const order = tiles.slice().sort((a, b) => Math.hypot(a.x - hit.x, a.z - hit.z) - Math.hypot(b.x - hit.x, b.z - hit.z));
+    order.filter((_, i) => i % 3 === 0).forEach((t, i) => g.after(0.03 * i, () => { if (alive(g)) { g.explosionFx(t.x, t.z, 1.4 + Math.random(), i % 2 ? 0xff6a2a : 0xffb060, 0.4); g.debris(t.x, 0.3, t.z, 0x4a5566, 4, 5); } }));
+    let wrecked = 0;
+    // Under a shield tower things survive the blast, badly hurt (that is what shields are for).
+    let saved = 0;
+    for (const s of g.structures) if (!s.dead && g.zoneOf(s.x, s.z) === zone && !M.isCoreTile(s.x, s.z)) { if (g.shielded(s.x, s.z) < 1 && s.type !== 'wall') { s.hp = Math.min(s.hp, s.maxHp * 0.2); saved++; } else { g.killStructure(s); wrecked++; } }
+    if (saved) g.after(1.2, () => g.toast(`Los escudos han salvado ${saved} pieza${saved > 1 ? 's' : ''} de la irrupción.`));
+    for (const r of [...g.robots]) if (g.zoneOf(r.pos.x, r.pos.z) === zone) g.damageRobot(r, r.maxHp * 0.6, true);
+    for (const hch of g.hatches.values()) if (!hch.broken && g.zoneOf(hch.cx - hch.def.nx, hch.cz - hch.def.nz) === zone) g.damageHatch(hch, hch.maxHp * 2);
+    if (!g.player.dead && g.zoneOf(g.player.pos.x, g.player.pos.z) === zone) g.hurtPlayer(g.playerMax() * 0.35);
+    g.note(`Irrupción en ${name}: ${wrecked} piezas destrozadas`, 'bad');
+    const c = order[Math.min(order.length - 1, Math.floor(order.length * 0.25))] || hit;
+    g.after(0.9, () => { if (!alive(g)) { onOpen?.(null); return; } g.explosionFx(c.x, c.z, 3.5, 0xff4a2a, 0.6); g.ringFx(c.x, 0.2, c.z, 0xffffff, 6, 0.8); g.debris(c.x, 0.5, c.z, 0x3a3f4a, 40, 8); onOpen?.(c); });
+  });
+  return { zone };
+}
+// Between milestones: a big creature of the wave breaks in, with an escort.
+export function irruptEvent(g, type) {
+  irrupt(g, { title: 'IRRUPCIÓN', onOpen: (t) => {
+    if (!t || !alive(g)) return;
+    const def = M.ENEMIES[type] || M.ENEMIES.brute, e = g.spawn({ type: M.ENEMIES[type] ? type : 'brute', sp: true }, new THREE.Vector3(t.x, 0, t.z));
+    const life = (g.waveLife || 0) * 0.08; e.state = 'inside'; e.hp = e.maxHp = Math.max(e.maxHp * 6, life); e.dmg *= 2; e.rise = 1; e.baseScale = 1.8; e.mesh.scale.setScalar(1.8); e.irruptor = true;
+    V.eliteAura(e.mesh, (def.radius || 0.5) * 2, 0xff3a2a);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, x = t.x + Math.cos(a) * 1.8, z = t.z + Math.sin(a) * 1.8; if (!g.floor.has(M.tileKey(Math.round(x), Math.round(z)))) continue; const m = g.spawn({ type: 'brute', sp: true, hk: 0.5 }, new THREE.Vector3(x, 0, z)); m.state = 'inside'; m.rise = 0.8; }
+    g.cinematic({ eyebrow: 'IRRUPCIÓN', title: def.name.toUpperCase(), sub: 'Sale del cráter con su escolta.', kind: 'boss', secs: 2.2, focus: { x: t.x, z: t.z } });
+    g.sound.boss();
+  } });
 }
