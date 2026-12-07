@@ -110,14 +110,31 @@ function available(save, opt) {
 }
 
 // Base stats at level 1 for this wave (damage research, legacy, relics and momentum included); levels scale on top.
-function baseStats(save, p) {
+// The speciality a robot type is worth most with against this wave (a good player re-specialises as the waves change):
+// damage × rate, plus what splash and pierce give against swarms, slowing, and life/taunt for the tanks.
+export function bestSpec(id, w) {
+  const specs = M.ROBOT_SPECS[id]; if (!specs) return null;
+  const swarm = w ? w.share[0] : 0.3, heavy = w ? w.share[2] : 0.3, value = s => {
+    if (id === 'mechanic') return (s.heal || 1) * (s.half ? 1.25 : 1) * (s.speed || 1);
+    let v = (s.dmg || 1) * (s.rate || 1);
+    if (s.splash) v *= 1 + 0.6 * swarm * Math.min(1.6, s.splash);
+    if (s.pierce) v *= 1 + 0.7 * swarm;
+    if (s.slow) v *= 1.15;
+    if (s.hp || s.taunt) v *= (s.hp || 1) ** 0.35 * (s.taunt || 1) ** 0.25 * (1 + heavy * 0.3);
+    return v;
+  };
+  return Object.entries(specs).sort((a, b) => value(b[1]) - value(a[1]))[0][0];
+}
+function baseStats(save, p, w = null) {
   const out = {};
   for (const id of Object.keys(TURRETS)) out[id] = M.structureStats(id, 1, save.research, save);
   out.wall = M.structureStats('wall', 1, save.research, save);
   for (const id of Object.keys(SUPPORT)) out[id] = M.structureStats(id, 1, save.research, save);
   for (const id of Object.keys(ROBOT_TYPES)) {
-    const spec = p.specs ? ROBOT_TYPES[id].spec : null;
-    out['r:' + id] = M.robotStats(id, save.research, save, 1, null); out['r:' + id].specK = spec ? M.ROBOT_SPECS[id]?.[spec] || {} : {};
+    const spec = p.specs ? (w ? bestSpec(id, w) : ROBOT_TYPES[id].spec) : null;
+    out['r:' + id] = M.robotStats(id, save.research, save, 1, null); const sk = spec ? M.ROBOT_SPECS[id]?.[spec] || {} : {};
+    // splash, pierce and slowing count as damage against the swarms of this wave
+    const swarm = w ? w.share[0] : 0.3; out['r:' + id].specK = { ...sk, mult: (sk.splash ? 1 + 0.6 * swarm * Math.min(1.6, sk.splash) : 1) * (sk.pierce ? 1 + 0.7 * swarm : 1) * (sk.slow ? 1.15 : 1) }; out['r:' + id].spec = spec;
   }
   return out;
 }
@@ -153,12 +170,12 @@ export function evalWave(save, p, w, pool, weights, base) {
       for (let c = 0; c < 3; c++) dps[c] += one * live * seeK * T.vs[c];
       byId[id] = one * live * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
     } else {
-      const T = ROBOT_TYPES[id], spec = p.specs ? T.spec : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
+      const T = ROBOT_TYPES[id], spec = p.specs ? (base['r:' + id].spec || T.spec) : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
       if (R < 1) continue;
       const L = robotLevel(id, budget / R, rMax, spec), b = base['r:' + id], l = L - 1, sk = L >= M.ROBOT_SPEC_LEVEL ? b.specK : {};
       robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R; robotCount += R;
       if (T.heals) { mechs += R; mechRate = M.mechanicRate(L, L >= M.ROBOT_SPEC_LEVEL ? spec : null); continue; }
-      const one = b.dmg * Math.pow(1.4, l) * (sk.dmg || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
+      const one = b.dmg * Math.pow(1.4, l) * (sk.dmg || 1) * (sk.mult || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
       for (let c = 0; c < 3; c++) rdps[c] += one * learned(id) * T.vs[c];
       byId[id] = one * learned(id) * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
       if (T.taunt) taunt += T.taunt * R * (sk.taunt || 1);
@@ -294,7 +311,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
       }
     }
     // The defence for this wave: the clueless habit blended with the best answer, as far as the player's skill goes.
-    const base = baseStats(save, p);
+    const base = baseStats(save, p, w);
     if (p.search > 0) {
       const opt = bestMix(save, p, w, pool, mixes[n - 1] || { pulse: 1 }, base, 3);
       mixes[n] = opt; mix = {};
