@@ -288,6 +288,10 @@ export const ENEMIES = Object.freeze({
     text: 'No se para por nada: atraviesa compuertas y va directo al reactor, donde hace un daño brutal.' },
   mirror: { name: 'Espejo', hp: 420, speed: 1.5, dmg: 30, rate: 0.7, range: 1, radius: 0.5, scrap: 34, shard: 1, mirror: true, cost: 13, from: 150, weight: 0.9,
     text: 'Devuelve la mitad del daño de torretas y robots a quien le dispara. Mejor acabarlo con tu rifle o en área.' },
+  scavenger: { name: 'Carroñero', hp: 300, speed: 3.6, dmg: 60, rate: 1.3, range: 0.9, radius: 0.42, scrap: 16, shard: 0.4, mechhunter: true, ghost: true, armor: 0.1, cost: 7, from: 120, weight: 1.1,
+    text: 'Huele el aceite de los mecánicos y va directo a por ellos (y a por las torres de reparación): triple daño contra los que reparan. Atraviesa las compuertas.' },
+  jammer: { name: 'Interferidor', hp: 1600, speed: 1.2, dmg: 20, rate: 0.5, range: 1, radius: 0.55, air: true, jammer: true, scrap: 26, shard: 1, armor: 0.2, cost: 12, from: 170, weight: 0.55,
+    text: 'Emite una interferencia: mientras siga vivo, los mecánicos no arreglan nada a menos de 6 casillas de él. Las torres de reparación están blindadas y siguen funcionando.' },
   saboteur: { name: 'Saboteador', hp: 900, speed: 2.9, dmg: 160, rate: 1, range: 1, radius: 0.45, scrap: 50, shard: 2, saboteur: true, ghost: true, armor: 0.2, cost: 24, from: 115, weight: 0.6,
     text: 'Se cuela por los conductos y va a por tus máquinas: el purificador de oxígeno, la mina, la prensa y la pista. Deja torretas cerca de ellas.' },
   shredder: { name: 'Desguazador', hp: 1400, speed: 1.3, dmg: 80, rate: 0.7, range: 1.2, radius: 0.6, scrap: 60, shard: 2, breaker: true, shredder: true, armor: 0.4, cost: 22, from: 250, weight: 0.7,
@@ -420,10 +424,10 @@ export const STRUCTURES = Object.freeze({
   rail: { name: 'Cañón de riel', key: '7', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
   carrier: { name: 'Hangar de drones', key: '8', cost: 400, power: 4, hp: 220, range: 6, dmg: 18, rate: 3, drones: 3, research: 'hangar', seesStealth: true, text: 'Lanza tres drones que vuelan alrededor y acribillan lo que se acerque. Ven a los invisibles sin necesidad de focos. Desde la oleada 80.' },
   rocket: { name: 'Lanzacohetes', key: '', cost: 1500, power: 5, hp: 200, range: 10, dmg: 120, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
-  medbay: { name: 'Torre de reparación', key: '', cost: 900, power: 2, hp: 240, range: 3.5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 3,5 % de su vida por segundo, hasta un 6 % con niveles). Con mecánicos encima, nada se cura más de un 5 % por segundo. No levanta lo destruido.' },
+  medbay: { name: 'Torre de reparación', key: '', cost: 650, power: 1, hp: 240, range: 5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 4,5 % de su vida por segundo, hasta un 7 % con niveles). Está blindada: la interferencia no la para. Durante la oleada levanta lo destruido que tenga cerca (uno cada 6 s, pagando la reparación). Con mecánicos encima, nada se cura más de un 5 % por segundo. No levanta lo destruido.' },
   beacon: { name: 'Baliza táctica', key: '', cost: 1400, power: 3, hp: 240, range: 3, research: 'balizas', text: 'Las torretas y los robots a su alrededor disparan un 20 % más rápido y llegan un poco más lejos (más con cada nivel).' },
   portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
-  shield: { name: 'Escudo', key: '', cost: 450, power: 3, hp: 220, range: 3.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño. Desde la oleada 50.' },
+  shield: { name: 'Escudo', key: '', cost: 450, power: 3, hp: 220, range: 4.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño, y aguanta las irrupciones: lo que cubre queda tocado en vez de destrozado. Desde la oleada 50.' },
   amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Desde la oleada 500.' },
   singularity: { name: 'Singularidad', key: '', cost: 2500, power: 6, hp: 300, range: 5.5, dmg: 45, rate: 4, research: 'singularidad', text: 'Un agujero negro que arrastra y tritura. Desde la oleada 100.' },
   wall: { name: 'Barricada', key: '9', cost: 15, power: 0, hp: 300, text: 'Cierra el paso a los Vítreos; tú y tus robots la atravesáis.' },
@@ -436,7 +440,7 @@ export const UPGRADE_TIME = 3;
 export const ROBOTS = Object.freeze({
   soldier: { name: 'Soldado', cost: 160, power: 1, hp: 160, dmg: 10, rate: 3.5, range: 6.5, speed: 6.5, text: 'Corre a por lo que entra en su zona y lo acribilla.' },
   mechanic: { name: 'Mecánico', cost: 140, power: 1, hp: 120, heal: 40, range: 1.4, speed: 7, text: 'Repara lo de su zona (o lo que tengas cerca si te sigue), también a los demás robots. Desde el nivel 3 levanta torretas destruidas, compuertas rotas, agujeros y escombros (pagando).' },
-  bastion: { name: 'Bastión', cost: 260, power: 2, hp: 900, dmg: 24, rate: 1.2, range: 1.7, speed: 5, taunt: 3.5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos y los aplasta.' },
+  bastion: { name: 'Bastión', cost: 260, power: 2, hp: 1200, dmg: 24, rate: 1.2, range: 1.7, speed: 5, taunt: 5, research: 'bastion', text: 'Un muro con patas. Atrae a los Vítreos cercanos (también a los que cazan mecánicos) y los aplasta.' },
   sniper: { name: 'Tirador', cost: 380, power: 2, hp: 120, dmg: 70, rate: 0.7, range: 12, speed: 6, research: 'tirador', text: 'Dispara desde muy lejos y prioriza a los más duros. Desde la oleada 25.' },
   swarm: { name: 'Enjambre', cost: 450, power: 3, hp: 200, dmg: 9, rate: 8, range: 4.5, speed: 8, research: 'enjambre', text: 'Una nube de microdrones que vuela contigo y lo acribilla todo. Desde la oleada 50.' },
   aegis: { name: 'Guardián', cost: 1800, power: 3, hp: 600, range: 0, speed: 8, guard: true, research: 'guardian', text: 'Un dron escudo que va pegado a ti y se come la mitad del daño que recibes. Desde la oleada 250.' },
@@ -959,7 +963,7 @@ export function structureStats(type, level = 1, research = {}, save = null) {
     dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
     range: (s.range || 0) * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
-    heal: type === 'medbay' ? Math.min(0.06, 0.035 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
+    heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
 export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
   // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
@@ -1062,7 +1066,7 @@ const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(ju
 // costs him 25 pieces, ×4 / ×40 he holds by a hair (199 pieces and 35 robots lost), ×6 / ×60 he loses.
 // Knots [wave, life ×, damage ×], log-linear between them, and a gentle climb after the last one (fitted with the simulator
 // so that the optimal player without legacy walls at about half of what it used to).
-export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60], [500, 5.8, 58], [900, 9.3, 93]];
+export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60], [500, 5.8, 58], [900, 8.2, 82]];
 export const RAMP_AFTER = { hp: 1.0005, dmg: 1.0005 };
 const rampMemo = new Map();
 export function ramp(n) {
@@ -1550,6 +1554,8 @@ const TRAITS = [
   ['lighteater', 'Se come la luz', 'Apaga los focos: lleva bengalas y hangares de drones.'],
   ['latch', 'Se engancha', 'Se pega a tus robots y los va comiendo: los mecánicos ayudan.'],
   ['webber', 'Teje redes', 'Frena a los tuyos: torretas fijas y alcance.'],
+  ['mechhunter', 'Caza mecánicos', 'Va directo a por los que reparan: protégelos con torretas o con bastiones, que lo atraen.'],
+  ['jammer', 'Interferencia', 'Tus mecánicos no reparan cerca de él (las torres de reparación sí): mátalo primero o ten torres de reparación.'],
   ['saboteur', 'Va a por tus máquinas', 'Va a por tus máquinas (oxígeno, taller…): protégelas.'],
   ['meteorcall', 'Llama meteoritos', 'Hace caer rocas sobre tu estación.'],
   ['blackout', 'Apagón', 'Deja la estación a oscuras: focos y bengalas.'],
@@ -1581,7 +1587,8 @@ export function newsFor(save) {
   for (const [id, m] of Object.entries(MODULES)) if (m.unlock === n && n > 1) add(`module:${id}`, { kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Acóplalo desde la Estación (tecla M).` });
   for (const [id, t] of Object.entries(THEMES)) if (t.from === n) add(`theme:${id}`, { kind: 'theme', title: `Oleada temática: ${t.name}`, text: `${t.text || ''} Desde ahora puede tocar alguna oleada así.` });
   for (const e of ERAS) if (e.from === n && n > 1) add(`era:${e.from}`, { kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
-  const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
+  const ir = irruptionFor(n); if (ir?.kind === 'event') add(`irr:${n}`, { kind: 'event', title: '¡Irrupción!', text: `En esta oleada algo enorme (${ENEMIES[ir.creature]?.name || 'un bruto'}) atravesará el casco de una de tus zonas y arrasará todo lo que tengas construido ahí. Te avisará 5 s antes: saca a tus robots. Nunca toca el reactor ni la zona del purificador.` });
+  const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada${sp.irrupt ? ' reventando el casco de una de tus zonas (lo de esa zona salta por los aires)' : ''}. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
   const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
   return out;
 }
@@ -1594,17 +1601,17 @@ export function newsFor(save) {
 // meteors, eggs, pylons, hack, blackout, drain, burrow, split, shield, summon:<type>, pull, crystal, storm.
 export const SETPIECES = Object.freeze([
   { n: 50, id: 'colosorey', name: 'El Coloso Rey', title: 'El que abrió el casco', base: 'colossus', scale: 2.1, color: 0xf2c14e, life: 0.7, press: 0.6,
-    intro: 'El casco tiembla bajo algo enorme. VERA: «Eso no es un Coloso… es el que los manda».', phases: [['slam', 'quake'], ['charge', 'quake', 'summon:roller'], ['charge', 'slam', 'quake']], enrage: 110 },
+    irrupt: true, intro: 'El casco tiembla bajo algo enorme. VERA: «Eso no es un Coloso… es el que los manda».', phases: [['slam', 'quake'], ['charge', 'quake', 'summon:roller'], ['charge', 'slam', 'quake']], enrage: 110 },
   { n: 100, id: 'madre', name: 'La Madre del Enjambre', title: 'Reina de la colmena', base: 'mother', scale: 1.7, color: 0xff6fd8, life: 0.8, press: 0.7,
     intro: 'Algo pone huevos en tus hangares. Si eclosionan, la estación se llena de alas.', phases: [['eggs', 'summon:moth'], ['eggs', 'meteors'], ['eggs', 'pull', 'eggs']], enrage: 120 },
   { n: 150, id: 'garra', name: 'Capitán Garra', title: 'El pirata que no muere', base: 'captain', scale: 2.3, color: 0xff4a4a, life: 0.8, press: 0.8,
     intro: 'RADIO: «Lázaro, aquí el Capitán Garra. Vuestras torretas ahora son mías». Se ríe.', phases: [['hack', 'quake'], ['shield', 'summon:pirate', 'hack'], ['hack', 'charge', 'quake']], enrage: 120 },
   { n: 200, id: 'tirano', name: 'El Tirano', title: 'Bajo tus pies', base: 'tyrant', scale: 1.6, color: 0xd0a040, life: 0.9, press: 0.9,
-    intro: 'No viene por las compuertas. Viene por debajo del suelo.', phases: [['burrow', 'slam'], ['charge', 'burrow', 'quake'], ['pylons', 'burrow', 'slam']], enrage: 130 },
+    irrupt: true, intro: 'No viene por las compuertas. Viene por debajo del suelo.', phases: [['burrow', 'slam'], ['charge', 'burrow', 'quake'], ['pylons', 'burrow', 'slam']], enrage: 130 },
   { n: 250, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
   { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.7, color: 0x3a6aff, life: 1.1, press: 1.2,
-    intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
+    irrupt: true, intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
   { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'lightmaw', scale: 2.4, color: 0xffb060, life: 1, press: 1.1, dark: true,
     intro: 'Las luces se apagan una a una. Algo se las está comiendo.', phases: [['blackout', 'summon:stalker'], ['split', 'blackout'], ['drain', 'split', 'blackout']], enrage: 140 },
   { n: 400, id: 'eclipse', name: 'El Eclipse', title: 'Cuando se apaga el sol', base: 'eclipse', scale: 4, color: 0x7a40ff, life: 1, press: 1.1, dark: true,
@@ -1612,27 +1619,27 @@ export const SETPIECES = Object.freeze([
   { n: 450, id: 'arquitecta', name: 'La Arquitecta', title: 'Constructora de muros', base: 'architect', scale: 1.5, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Cristales que crecen solos, pilares que la protegen… está construyendo algo dentro de tu estación.', phases: [['crystal', 'meteors'], ['pylons', 'crystal'], ['meteors', 'hack', 'crystal']], enrage: 150 },
   { n: 500, id: 'abismo', name: 'El Guardián del Abismo', title: 'Lo que hay debajo', base: 'abyssal', scale: 1.6, color: 0x3a6aff, life: 1.2, press: 1.2,
-    intro: 'El suelo se abre. Del fondo sube algo que tira de todo hacia abajo.', phases: [['pull', 'summon:voidling'], ['drain', 'pull', 'quake'], ['burrow', 'drain', 'beam']], enrage: 150 },
+    irrupt: true, intro: 'El suelo se abre. Del fondo sube algo que tira de todo hacia abajo.', phases: [['pull', 'summon:voidling'], ['drain', 'pull', 'quake'], ['burrow', 'drain', 'beam']], enrage: 150 },
   { n: 550, id: 'plaga', name: 'La Colmena Madre', title: 'La plaga', base: 'swarmqueen', scale: 2.2, color: 0xb0ff40, life: 1.1, press: 1.2,
     intro: 'Huevos por todas partes y algo verde que se come las máquinas. Es una plaga.', phases: [['eggs', 'summon:parasite'], ['eggs', 'crystal'], ['eggs', 'hack', 'crystal']], enrage: 150 },
   { n: 600, id: 'hidra', name: 'La Hidra', title: 'Corta una, salen dos', base: 'hydra', scale: 1.3, color: 0x6dffb0, life: 1.2, press: 1.2,
-    intro: 'Tres cabezas. Luego cinco. Luego no las cuentes.', phases: [['summon:hydrahead', 'slam'], ['beam', 'summon:hydrahead', 'slam'], ['split', 'beam', 'slam']], enrage: 150 },
+    irrupt: true, intro: 'Tres cabezas. Luego cinco. Luego no las cuentes.', phases: [['summon:hydrahead', 'slam'], ['beam', 'summon:hydrahead', 'slam'], ['split', 'beam', 'slam']], enrage: 150 },
   { n: 650, id: 'primigenio', name: 'El Ser Primigenio', title: 'Del otro lado', base: 'voidling', scale: 3.2, color: 0x7a40ff, life: 1.2, press: 1.2,
     intro: 'Aparece, desaparece, aparece dos veces. No sabes cuál es el de verdad.', phases: [['split', 'pull'], ['blackout', 'split', 'drain'], ['burrow', 'beam', 'split']], enrage: 150 },
   { n: 700, id: 'coro', name: 'El Coro', title: 'La canción que rompe', base: 'choir', scale: 1.5, color: 0xd070ff, life: 1.3, press: 1.3,
     intro: 'Primero oyes la música. Luego tus torretas empiezan a fallar al ritmo.', phases: [['pylons', 'storm'], ['shield', 'summon:acolyte', 'storm'], ['pylons', 'beam', 'storm']], enrage: 160 },
   { n: 750, id: 'ariete', name: 'El Gran Ariete', title: 'Asedio', base: 'ram', scale: 2.6, color: 0xff7a2a, life: 1.3, press: 1.4,
-    intro: 'No busca tus torretas. Busca el reactor, en línea recta, y lo que haya en medio le da igual.', phases: [['charge', 'charge'], ['summon:ram', 'quake', 'charge'], ['charge', 'meteors', 'slam', 'charge']], enrage: 160 },
+    irrupt: true, intro: 'No busca tus torretas. Busca el reactor, en línea recta, y lo que haya en medio le da igual.', phases: [['charge', 'charge'], ['summon:ram', 'quake', 'charge'], ['charge', 'meteors', 'slam', 'charge']], enrage: 160 },
   { n: 800, id: 'nigromante', name: 'El Nigromante', title: 'El que no deja morir', base: 'necro', scale: 2.4, color: 0x6dff9c, life: 1.3, press: 1.3,
     intro: 'Lo que matas se vuelve a levantar. Y él se alimenta de tu reactor.', phases: [['summon:wraith', 'drain'], ['hack', 'crystal', 'summon:wraith'], ['split', 'drain', 'hack']], enrage: 160 },
   { n: 850, id: 'heraldo', name: 'El Heraldo de las Estrellas', title: 'El cielo cae', base: 'herald', scale: 3.2, color: 0xffe066, life: 1.3, press: 1.4,
     intro: 'VERA: «Lluvia de meteoritos… no, espera. Los está llamando él».', phases: [['meteors', 'storm'], ['meteors', 'beam', 'storm'], ['meteors', 'meteors', 'pull', 'beam']], enrage: 160 },
   { n: 900, id: 'fauces', name: 'Las Fauces Estelares', title: 'El hambre', base: 'starmaw', scale: 1.3, color: 0x7a40ff, life: 1.4, press: 1.4,
-    intro: 'Una boca del tamaño de un hangar. Lo que se acerca, se lo come.', phases: [['pull', 'beam'], ['pull', 'drain', 'meteors'], ['pull', 'meteors', 'split', 'drain']], enrage: 170 },
+    irrupt: true, intro: 'Una boca del tamaño de un hangar. Lo que se acerca, se lo come.', phases: [['pull', 'beam'], ['pull', 'drain', 'meteors'], ['pull', 'meteors', 'split', 'drain']], enrage: 170 },
   { n: 950, id: 'prisma', name: 'El Prisma Roto', title: 'Mil reflejos', base: 'prism', scale: 2.4, color: 0xe8f1ff, life: 1.4, press: 1.4,
     intro: 'Cada disparo que le das vuelve multiplicado. Y hay tres como él… o eso parece.', phases: [['beam', 'beam'], ['split', 'shield', 'beam'], ['beam', 'hack', 'crystal', 'split']], enrage: 170 },
   { n: 1000, id: 'eco', name: 'El Eco', title: 'Todos vuelven', base: 'echo', scale: 1.7, color: 0xffffff, life: 1.6, press: 1.5,
-    intro: 'Mil oleadas. Todo lo que has vencido vuelve a la vez, dentro de una sola cosa.', phases: [['slam', 'eggs', 'hack'], ['burrow', 'beam', 'pylons'], ['drain', 'meteors', 'split', 'pull']], enrage: 180 },
+    irrupt: true, intro: 'Mil oleadas. Todo lo que has vencido vuelve a la vez, dentro de una sola cosa.', phases: [['slam', 'eggs', 'hack'], ['burrow', 'beam', 'pylons'], ['drain', 'meteors', 'split', 'pull']], enrage: 180 },
 ]);
 // Which set piece (if any) a wave brings: the twenty, and after 1000 they come back stronger («Retorno»), each with one
 // attack of the next one added to every phase.
@@ -1646,8 +1653,18 @@ export function setPieceFor(n) {
     phases: base.phases.map(ph => [...ph, extra]), intro: `Vuelve ${base.name}. Más fuerte, y ha aprendido algo nuevo.` });
 }
 // The listed life/press are relative weights; SP_K turns them into the real share (fitted with the simulator).
-export const SP_K = 0.5;
+export const SP_K = 0.35;
 const scaleSp = sp => ({ ...sp, life: sp.life * SP_K, press: sp.press * SP_K });
+// Irruptions: something smashes through the hull of one zone and wrecks everything built in it (never the reactor's room nor the
+// zone of the air purifier), then comes out of the crater. Some milestone bosses enter like this, and from wave 110 there is one
+// every 20 waves between milestones (110, 130, 170, 190…) with a big creature that fits the wave.
+export const IRRUPT_FROM = 110;
+export function irruptionFor(n) {
+  const sp = setPieceFor(n); if (sp) return sp.irrupt ? { kind: 'boss', setpiece: sp.id } : null;
+  if (n < IRRUPT_FROM || n % 20 !== 10) return null;
+  const pool = ['brute', 'colossling', 'juggernaut', 'shredder', 'ram', 'carapace', 'abyssal'].filter(t => ENEMIES[t] && (ENEMIES[t].from || 1) <= n);
+  return { kind: 'event', creature: pool[Math.floor(n / 20) % pool.length] || 'brute' };
+}
 export const nextSetPiece = n => { for (let k = Math.ceil(Math.max(1, n) / 50) * 50; k < n + 5000; k += 50) { const sp = setPieceFor(k); if (sp) return sp; } return null; };
 // The names of the attacks, for the cards and the boss bar.
 export const SP_ATTACKS = Object.freeze({

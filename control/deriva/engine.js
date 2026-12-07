@@ -24,7 +24,7 @@ const ICON = {
   memory: '<svg class="ico" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#b7a6ff" stroke-width="1.4"/><circle cx="5" cy="5" r="1.6" fill="#b7a6ff"/></svg>',
 };
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { scavenger: 0xb0ff40, jammer: 0xb07aff, sp_egg: 0xff6fd8, sp_pylon: 0x9ff6ff, sp_crystal: 0xb0ff40, tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
@@ -636,7 +636,7 @@ class Game {
     for (const fx of [...this.effects, ...this.flares, ...this.strikes]) this.scene.remove(fx.obj);
     for (const a of [...this.allies, ...this.ships, ...this.pods, ...this.rifts]) this.scene.remove(a.mesh);
     this.allies = []; this.ships = []; this.pods = []; this.rifts = [];
-    this._hz?.clear(); this.spRun = null;
+    this._hz?.clear(); this.spRun = null; for (const d of this.dying || []) this.scene.remove(d.m); this.dying = [];
     for (const fr of this.frigates || []) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs || []) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     this.enemies = []; this.bullets = []; this.effects = []; this.structures = []; this.machines = []; this.robots = []; this.lamps = []; this.mines = []; this.flares = []; this.strikes = []; this.hatches.clear();
   }
@@ -1070,7 +1070,7 @@ class Game {
   // Repair towers heal everything around them a little every second (they never bring back what is destroyed).
   updateSupport(dt) {
     for (const m of this.structures) {
-      if (m.type !== 'medbay' || m.dead || m.build || m.off > 0) continue;
+      if (m.type !== 'medbay' || m.dead || m.build || m.off > 0) continue; // shielded against jammers
       const st = M.structureStats('medbay', m.lvl), r = st.range, k = st.heal * dt, near = (x, z) => Math.hypot(x - m.x, z - m.z) <= r;
       let healed = false; const cap = M.MECH_CAP * dt;
       const heal = (o, share) => { const used = this.healUsed?.get(o) || 0, f = Math.min(share, cap - used); if (f <= 0) return; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * f); this.healUsed?.set(o, used + f); healed = true; };
@@ -1079,6 +1079,8 @@ class Game {
       for (const h of this.hatches.values()) if (!h.broken && h.hp < h.maxHp && near(h.cx - h.def.nx, h.cz - h.def.nz)) heal(h, k * 0.5);
       for (const mc of this.machines) if (!mc.dead && mc.hp < mc.maxHp && near(mc.x, mc.z)) heal(mc, k);
       if (healed && Math.random() < dt * 6) this.burst(m.x + (Math.random() - 0.5) * r, 0.6, m.z + (Math.random() - 0.5) * r, 0x6dff9c, 2, 1);
+      // It also raises what was destroyed near it, one piece every 6 s, paying the repair like a mechanic would.
+      if (this.phase === 'wave' && (m.raiseT = (m.raiseT || 0) + dt) >= 6) { const w = this.structures.find(s => s.dead && near(s.x, s.z)); if (w) { m.raiseT = 0; const c = Math.ceil(this.repairCostOf({ kind: 'structure', ref: w })); if (this.save.scrap >= c) { this.save.scrap -= c; this.fix({ kind: 'structure', ref: w }); this.floatText(`-${fmt(c)}`, w.x, 1.2, w.z, 'scrap'); this.ringFx(w.x, 0.2, w.z, 0x6dff9c, 1.2, 0.5); this.lightning([new THREE.Vector3(m.x, 1.6, m.z), new THREE.Vector3(w.x, 0.6, w.z)], 0x6dff9c); } } else m.raiseT = 5; }
     }
   }
   powerUsed() { return this.structures.reduce((t, s) => t + M.STRUCTURES[s.type].power, 0) + this.robots.reduce((t, r) => t + M.ROBOTS[r.type].power, 0); }
@@ -1932,6 +1934,7 @@ class Game {
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
     this._hz?.clear(); this.spRun = this.mission ? null : (sp => (sp ? new SP.SetPieceRun(this, sp) : null))(M.setPieceFor(n));
+    { const ir = this.mission ? null : M.irruptionFor(n); if (ir?.kind === 'event') this.after(14 + Math.random() * 10, () => { if (this.phase === 'wave') SP.irruptEvent(this, ir.creature); }); }
     this.zoneHurt = {}; this.zoneKills = {}; this.squadT = 12 + Math.random() * 8; this.waveLostValue = 0; this.oxygen = 1; this.detachPlan = this.mission ? null : M.detachFor(n, this.save); this.detachAt = 20 + Math.random() * 15;
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
     if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
@@ -1970,6 +1973,8 @@ class Game {
     if (def.boss) { const k = M.bossK(ne), kh = M.bossHpK(ne, type); e.hp *= kh; e.maxHp *= kh; e.dmg *= k; e.evo = this.mission ? 0 : M.bossTier(type, n); e.shT = 8; e.prT = 6; e.onT = 9; }
     if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]);
     mesh.scale.setScalar(e.scale * (type === 'colossus' ? 1.3 : type === 'weaver' ? 1.25 : type === 'captain' ? 1.3 : type === 'inquisitor' ? 1.4 : type === 'raider' ? 1.15 : 1));
+    e.meshScale = mesh.scale.x; e.popT = item.sp || def.static ? 0 : 0.35;
+    if (def.boss) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2);
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
     if (!def.boss && def.radius < 0.5) mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
     const hatchList = [...this.hatches.values()];
@@ -2941,6 +2946,13 @@ class Game {
       for (const st of this.structures) { if (st.dead || st.off > 0 || st.type === 'wall') continue; const d = Math.hypot(st.x - e.pos.x, st.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'structure', ref: st, ranged: true }; } }
       if (best) return best;
     }
+    // Mechanic hunters: whoever is repairing (mechanics first, then repair towers), from far away.
+    if (def.mechhunter) {
+      let best = null, bd = 40;
+      for (const r of this.robots) { if (r.type !== 'mechanic') continue; const d = Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) * (r.working ? 0.6 : 1); if (d < bd) { bd = d; best = { kind: 'robot', ref: r, chase: true }; } }
+      if (!best) for (const s of this.structures) { if (s.dead || s.type !== 'medbay') continue; const d = Math.hypot(s.x - e.pos.x, s.z - e.pos.z); if (d < bd) { bd = d; best = { kind: 'structure', ref: s, chase: true, pos: s }; } }
+      if (best) return best;
+    }
     // Counter-enemies: some hunt your robots and marines, some go for your turrets.
     if (def.robothunter) {
       let best = null, bd = 16;
@@ -2997,7 +3009,10 @@ class Game {
     for (const f of this.flares) if (Math.hypot(f.x - x, f.z - z) < M.ABILITIES.flare.radius) return true;
     return false;
   }
+  // Jammers (def.jammer): no repairs within 6 tiles of a live one.
+  jammed(x, z) { for (const j of this.jammers || []) if (Math.hypot(j.pos.x - x, j.pos.z - z) < 6) return j; return null; }
   updateEnemies(dt) {
+    this.jammers = this.enemies.filter(e => e.def.jammer && e.hp > 0); for (const j of this.jammers) if (Math.random() < dt * 1.5) this.ringFx(j.pos.x, 0.3, j.pos.z, 0xb07aff, 6, 0.5);
     const list = this.enemies, p = this.player, optics = M.opticsK(this.save.research);
     const frozen = this.godFlag('freeze');
     for (const e of list) {
@@ -3116,7 +3131,7 @@ class Game {
     if ((e.cool -= dt) > 0) return;
     e.cool = 1 / e.def.rate;
     if (e.def.bloat) { this.explode(e); return; }
-    const dmg = (this.frenzy && Math.hypot(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1) * e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
+    const dmg = (this.frenzy && Math.hypot(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1) * e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.mechhunter && ((t.kind === 'robot' && t.ref.type === 'mechanic') || (t.kind === 'structure' && t.ref.type === 'medbay')) ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
     if (t.kind === 'player') this.hurtPlayer(dmg);
     else if (t.kind === 'core') { this.coreBlame = e.type; this.hurtCore(dmg, e.pos); }
     else if (t.kind === 'structure') { const w = t.ref.type === 'wall' && !t.ref.dead ? t.ref : null; if (this.damageStructure(t.ref, dmg)) this.feed(e); if (w) this.wallStrikeBack(w, e); }
@@ -3543,13 +3558,13 @@ class Game {
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
     if (by && e.def.mirror) { const back = Math.min(dealt * 0.5, (by.maxHp || 0) * M.MIRROR_BACK); if (this.structures.includes(by) && !by.dead) this.damageStructure(by, back, true); else if (this.robots.includes(by)) this.damageRobot(by, back, true); if (Math.random() < 0.2) this.burst(e.pos.x, 0.8, e.pos.z, 0xe8f1ff, 3, 2); }
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) by.kills = (by.kills || 0) + 1; }
-    e.hp -= dealt; e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true);
+    e.hp -= dealt; e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true); if (!(e.squash > 0)) e.squash = 0.14;
     if (e.def.boss && !e.sp && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
     if (e.hp <= 0) { if (this.zoneKills && this.phase === 'wave') { const z = this.zoneOf(e.pos.x, e.pos.z); if (z) this.zoneKills[z] = (this.zoneKills[z] || 0) + 1; } this.killEnemy(e, source); }
   }
   killEnemy(e, source) {
     if (!this.enemies.includes(e)) return;
-    this.enemies = this.enemies.filter(x => x !== e); this.scene.remove(e.mesh);
+    this.enemies = this.enemies.filter(x => x !== e); this.dieFx(e);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
     if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); if (e.fr) { this.scene.add(e.mesh); e.fr.phase = 'crash'; e.fr.t = 0; e.fr.e = null; } }
@@ -3880,10 +3895,12 @@ class Game {
     r.repair = best || null;
     if (!best) return r.post;
     if (Math.hypot(best.x - r.pos.x, best.z - r.pos.z) < 1.4 + (best.ref === this.reactor ? 1.2 : 0.6)) {
+      const jam = this.jammed(r.pos.x, r.pos.z) || this.jammed(best.x, best.z);
+      if (jam) { r.working = false; if (Math.random() < dt * 3) { this.burst(r.pos.x, 1, r.pos.z, 0xb07aff, 2, 1.2); if (Math.random() < 0.1) this.floatText('INTERFERENCIA', r.pos.x, 1.6, r.pos.z, 'count'); } return null; }
       r.working = true; r.dir = new THREE.Vector3(best.x - r.pos.x, 0, best.z - r.pos.z).normalize();
       if (Math.random() < dt * 14) this.burst(lerp(r.pos.x, best.x, 0.7), 0.6, lerp(r.pos.z, best.z, 0.7), 0x6dff9c, 1, 0.8);
       if (best.wreck) {
-        r.wreckT = (r.wreckT || 0) + dt * (M.mechanicRate(r.lvl, r.spec) / 0.02);
+        r.wreckT = (r.wreckT || 0) + dt * (best.wreck.kind === 'machine' ? 0.25 : M.mechanicRate(r.lvl, r.spec) / 0.02);
         if (r.wreckT >= 2.5) {
           r.wreckT = 0; const c = Math.ceil(this.repairCostOf(best.wreck) * (st.half ? 0.5 : 1));
           if (this.save.scrap >= c) { this.save.scrap -= c; this.fix(best.wreck); this.floatText(`-${fmt(c)}`, best.x, 1.2, best.z, 'scrap'); this.updateHud(true); }
@@ -3985,7 +4002,24 @@ class Game {
     this.addShake(0.12 + size * 0.18);
     if (size >= 2) this.punch(Math.min(0.35, size * 0.06));
   }
+  // A death you can see: a white flash, it swells, collapses and sinks (fliers drop), with shards of its colour.
+  dieFx(e) {
+    const m = e.mesh; this.dying ||= [];
+    if (this.dying.length > 50 || e.def.frigate || e.def.static) { this.scene.remove(m); return; }
+    V.flash(m, true); this.dying.push({ m, t: 0, s0: m.scale.x, y0: m.position.y, rz: (Math.random() - 0.5) * 1.6, air: e.def.air });
+    if ((e.def.radius || 0) >= 0.4 || e.elite) this.debris(e.pos.x, e.def.air ? 0.9 : 0.4, e.pos.z, ENEMY_COLOR[e.type] || 0x9ff6ff, e.def.boss ? 30 : 5, e.def.boss ? 7 : 3);
+  }
+  updateDying(dt) {
+    if (!this.dying?.length) return;
+    for (const d of this.dying) {
+      d.t += dt; const k = Math.min(1, d.t / 0.42); if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
+      d.m.scale.set(d.s0 * (1 + 0.3 * k), d.s0 * Math.max(0.02, 1 - k), d.s0 * (1 + 0.3 * k)); d.m.rotation.z = d.rz * k; d.m.position.y = d.air ? d.y0 - 1.4 * k * k : d.y0 - 0.15 * k;
+      if (k >= 1) { this.scene.remove(d.m); d.done = true; }
+    }
+    this.dying = this.dying.filter(d => !d.done);
+  }
   bossIntro(e) {
+    { const at = e.goal || e.pos; for (let i = 0; i < 4; i++) this.after(0.15 * i, () => { this.ringFx(at.x, 0.2, at.z, i % 2 ? 0xffffff : ENEMY_COLOR[e.type] || 0xff4a4a, 2 + i * 1.6, 0.6); this.debris(at.x, 0.4, at.z, 0x4a5566, 8, 5); }); this.explosionFx(at.x, at.z, 2.4, ENEMY_COLOR[e.type] || 0xff4a4a, 0.5); this.flashScreen('#ffffff', 0.45); }
     this.note(`Llega ${e.def.name}`, 'warn');
     const entry = e.goal || e.pos;
     this.cinematic({ title: e.def.name.toUpperCase(), sub: e.def.text, kind: 'boss', secs: 2.8, slow: 0.35, focus: { x: entry.x, z: entry.z } });
@@ -4056,6 +4090,7 @@ class Game {
   }
   project(pos) { const v = pos.clone().project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
   visuals(dt, real = dt) {
+    this.updateDying(dt);
     if (this.portraits) { const now = performance.now(); for (const p of this.portraits) p.tick(this.stage, now); }
     const t = this.animT, p = this.player, wave = this.phase === 'wave';
     this.dark = lerp(this.dark, wave && !this.godFlag('daylight') ? 1 : 0, dt * 1.5);
@@ -4102,6 +4137,13 @@ class Game {
       if (e.type === 'herald') e.mesh.userData.parts.pupil.position.x = clamp((p.pos.x - e.pos.x) * 0.03, -0.18, 0.18);
       V.animateEnemy(e.mesh, e.type, t, e);
       if (e.pulseT > 0) { e.pulseT -= dt; const k = 1 + Math.sin((1 - e.pulseT) * 18) * 0.18 * e.pulseT; e.mesh.scale.setScalar((e.baseScale || 1) * k); } else if (e.baseScale && e.mesh.scale.x !== e.baseScale) e.mesh.scale.setScalar(e.baseScale);
+      // Life: a pop when it arrives, a squash when hit, a bob and a lean when it walks.
+      { const s0 = e.baseScale || e.meshScale || 1;
+        if (e.popT > 0) { e.popT = Math.max(0, e.popT - dt); const k = 1 - e.popT / 0.35; e.mesh.scale.setScalar(s0 * (k < 0.7 ? 0.3 + k : 1 + Math.sin(((k - 0.7) / 0.3) * Math.PI) * 0.12)); }
+        else if (e.squash > 0 && !(e.pulseT > 0)) { e.squash = Math.max(0, e.squash - dt); const q = e.squash / 0.14; e.mesh.scale.set(s0 * (1 + 0.14 * q), s0 * (1 - 0.18 * q), s0 * (1 + 0.14 * q)); }
+        const mv = Math.hypot(e.pos.x - (e.lx ?? e.pos.x), e.pos.z - (e.lz ?? e.pos.z)); e.lx = e.pos.x; e.lz = e.pos.z;
+        if (!e.rise && !e.def.air && !e.def.static && mv > 0.002) e.mesh.position.y = Math.abs(Math.sin(t * 11 + e.seed * 7)) * 0.05 * s0;
+        if (!e.def.static) e.mesh.rotation.x += ((e.attacking ? 0.14 : mv > 0.002 && !e.def.air ? 0.07 : 0) - e.mesh.rotation.x) * Math.min(1, dt * 8); }
       if (e.rise > 0) { e.rise = Math.max(0, e.rise - dt * 1.2); e.mesh.position.y = -1.4 * ease(e.rise); if (Math.random() < dt * 30) this.burst(e.pos.x + (Math.random() - 0.5) * 1.5, 0.1, e.pos.z + (Math.random() - 0.5) * 1.5, 0x3a3f4a, 1, 2); }
       if (e.enraged && Math.random() < dt * 10) this.burst(e.pos.x, 1 + Math.random(), e.pos.z, 0xff3030, 1, 1.5);
       if (e.slow > 0 && Math.random() < dt * 4) this.burst(e.pos.x, 0.6, e.pos.z, 0xaee9ff, 1, 0.5);
