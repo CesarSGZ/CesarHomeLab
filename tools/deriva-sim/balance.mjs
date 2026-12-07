@@ -18,6 +18,12 @@ const pct = v => `${Math.round(v * 100)} %`;
 const ALL_IDS = ['pulse', 'flame', 'arc', 'cryo', 'mortar', 'laser', 'rail', 'carrier', 'rocket', 'singularity', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic', 'hatch', 'wall'];
 const g = (r, x, key = 'ratio') => { const v = []; for (let n = x - 15; n < x + 15; n++) if (r[key][n]) v.push(r[key][n]); v.sort((a, b) => a - b); return v[Math.floor(v.length * 0.1)] || 0; };
 const flags = [];
+// Repair is undervalued by the simulator (its optimal player kills so fast that it barely loses anything). Checked on the real
+// engine instead (Temporal/deriva-dev/runner.js): what removing them does to a real defence.
+const ENGINE_CHECKED = {
+  mechanic: 'sin mecánicos ni torres de reparación, Sepress en la 262 pierde 357 piezas y 16 compuertas en vez de 217 y 8 (diciembre de 2026)',
+  medbay: 'ídem: las torres de reparación son lo único que repara bajo un Interferidor y levantan lo destruido cerca',
+};
 
 log(`# DERIVA · informe de equilibrio · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`);
 // 1. Optimal player
@@ -42,6 +48,7 @@ for (const id of ALL_IDS) {
   const a150 = g(alone, 150) / g(full, 150), a500 = g(alone, 500) / g(full, 500), w150 = g(without, 150) / g(full, 150), w500 = g(without, 500) / g(full, 500);
   let verdict = 'bien';
   if (id !== 'pulse' && (a150 >= 0.7 || a500 >= 0.7)) { verdict = '**ROTO**: basta con eso'; flags.push(`${id}: jugando solo con eso se mantiene el ${pct(Math.max(a150, a500))} de la mezcla.`); }
+  else if (ENGINE_CHECKED[id] && (usedMax[id] || 0) < 0.03) verdict = `bien en el motor: ${ENGINE_CHECKED[id]}`;
   else if ((usedMax[id] || 0) < 0.03 && Math.min(w150, w500) > 0.98) { verdict = '**INÚTIL**: nadie lo necesita'; flags.push(`${id}: el óptimo nunca lo usa y quitarlo no cuesta nada.`); }
   log(`| ${id} | ${pct(usedMax[id] || 0)} | ${a150.toFixed(2)} / ${a500.toFixed(2)} | ${w150.toFixed(2)} / ${w500.toFixed(2)} | ${verdict} |`);
 }

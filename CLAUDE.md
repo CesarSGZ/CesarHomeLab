@@ -131,9 +131,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   investigación y legado. `evalWave`: la oleada dura lo que tardas en matar la clase en la que peor vas (media armónica) y mientras
   dura te rompen cosas. El óptimo rehace la defensa cada oleada (`bestMix`, búsqueda local que mira una oleada adelante para que no
   le aprendan ni se adapten). Un perfil de habilidad s (`profile(s)`) pierde (1 − s) del dinero en pulso y recoge, coloca, ilumina e investiga peor.
-  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Desde el apretón de diciembre de 2026: óptimo sin legado 850 (con legado 1211);
-  habilidad 0 → 26, 0,25 → 50, 0,45 → 90, 0,5 → 150, 0,7 → 227, 0,85 → 250 (con legado 408, 419, 456, 621: nunca 750), 0,9 → 250. Los hitos
-  cada 50 son muros: casi todos caen en uno. `tools/deriva-sim/players.mjs <saves.json>` dice qué perfil tiene cada jugador real. Estrategias de una sola cosa
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Con el apretón, las irrupciones y los cazamecánicos (diciembre de 2026):
+  óptimo sin legado 925; perfiles 0,5 → 143, 0,7 → 185, 0,85 → ~240; con legado el de la 250 hace 250 → 358 → 391. Los hitos son muros.
+  El simulador da **segundo intento** en cada oleada (como el juego: rehace la defensa buscando más a fondo) y su desgaste crece con
+  el apretón (`SQUEEZE_HITS` 0,6; más alto vuelve caótico al óptimo). Infravalora reparar: mecánicos y torres de reparación se validan
+  en el motor (`ENGINE_CHECKED` en `balance.mjs`). `tools/deriva-sim/players.mjs <saves.json>` dice qué perfil tiene cada jugador real.
   (`only` en el perfil): desde la 60 rinden menos de la mitad que la mezcla y desde la 150 menos de un tercio.
 - **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
   exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
@@ -154,6 +156,19 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   daño), bajo tierra, reflejos (uno es el de verdad), cúpula (solo tu rifle le hace daño completo), llamadas, pozo de gravedad,
   cristales que pudren y tormenta. Ningún golpe quita más de un 8 % del reactor. Vida del jefe = `life` × `SP_K` × la vida de la
   oleada; el simulador lo suma (`waveInfo`). Los jefes normales usan dos ataques según lo que son (`bossKit`, a la mitad).
+- **Irrupciones** (`irruptionFor`, `irrupt`, `irruptEvent` en `setpieces.js`): algo revienta el casco de una zona (nunca la del reactor
+  ni la del purificador, nunca una máquina): 5 s de aviso (zona en rojo, temblor, VERA), explosiones en cadena, todo lo construido
+  ahí queda destrozado (reparable), los robots muy tocados y un boquete abierto; lo que cubre un escudo queda tocado en vez de roto.
+  Entran así ocho hitos (`irrupt`: Coloso Rey, Tirano, Leviatán, Guardián del Abismo, Hidra, Ariete, Fauces, Eco) y, desde la 110,
+  cada 20 oleadas entre hitos un bicho grande con escolta (110, 130, 170, 190…). Tienen tarjeta de novedad.
+- **Contra los que reparan**: Carroñero (`scavenger`, 120, `mechhunter`: va a por mecánicos y torres de reparación, ×3 contra ellos)
+  e Interferidor (`jammer`, 170: ningún mecánico repara a menos de 6 casillas; las torres de reparación están blindadas). Levantar el
+  purificador lleva siempre 10 s. El bastión atrae a los cazamecánicos (taunt 5); la torre de reparación (650, energía 1, alcance 5)
+  además levanta lo destruido cerca (uno cada 6 s, pagando).
+- **Modelos y animaciones**: `beast()` (≈ 40 monstruos) con placas, cabeza y mandíbula, cresta de cristal, patas de dos tramos con
+  garras y cola; animación compartida (mandíbula, cabeza, cola). Todos los Vítreos aparecen con un salto, se aplastan al recibir,
+  se balancean al andar, se inclinan al atacar y al morir se hinchan, se derrumban y sueltan esquirlas (`dieFx`). Los jefes llevan una
+  corona de cristales que orbita (`bossCrown`) y entran con ondas y escombros.
 - **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
   vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja

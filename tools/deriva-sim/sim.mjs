@@ -51,13 +51,14 @@ const CLS = ['swarm', 'normal', 'heavy'];
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
 export const EXPOSURE = 0.01;
 export const REPAIR_EFF = +(process.env.REPAIR_EFF || 0.3);
+export const SQUEEZE_HITS = +(process.env.SQUEEZE_HITS || 0.6);
 
 // ---------- What a wave brings (independent of the player): cached ----------
 const waveCache = new Map();
 export function waveInfo(n) {
   if (waveCache.has(n)) return waveCache.get(n);
   const probe = M.newSave(); probe.wave = n - 1; probe.modules = { taller: 1, lab: 1, refineria: 1 };
-  const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0, groundHp = 0, groundPress = 0;
+  const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0, groundHp = 0, groundPress = 0, mh = 0, jam = 0;
   for (const e of M.waveSchedule(n, probe)) {
     const d = M.ENEMIES[e.type], armor = Math.min(0.8, (d.armor || 0) + (e.mutation === 'armored' ? 0.3 : 0));
     const hk = e.hk || 1, h = d.hp * M.hpScale(n) * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) * M.bossEvoK(e.type, n) : 1);
@@ -65,7 +66,7 @@ export function waveInfo(n) {
     hp[cls] += h; scrap += d.scrap * hk * (e.elite ? 3 : 1); shards += M.killShards(e.type, n, e.elite) * hk;
     if (e.mutation === 'turretproof') tp += h; if (e.mutation === 'botproof') bp += h;
     if (d.stalker) stealth += h; if (d.mirror) mirror += h;
-    if (d.sapper || d.breaker || d.shredder) breaks += h; if (d.robothunter) hunts += h;
+    if (d.sapper || d.breaker || d.shredder) breaks += h; if (d.robothunter) hunts += h; if (d.mechhunter) mh += h; if (d.jammer) jam += h;
     if (d.emp || d.disruptor || d.freezer || d.blackout) off += h;
     const pr = (d.dmg || 0) * (d.rate || 1) * M.dmgScale(n) * (e.elite ? 1.4 : 1) * (d.boss ? M.bossK(n) : 1) * (e.mutation === 'volatile' ? 1.3 : 1) * hk; press += pr;
     if (!d.air && !d.drill && e.breach !== 'rift') { groundHp += h; groundPress += pr; }
@@ -76,7 +77,7 @@ export function waveInfo(n) {
   if (sp) { const all = hp.swarm + hp.normal + hp.heavy; hp.heavy += all * sp.life; breaks += all * sp.life; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
   const info = { hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
-    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
+    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n)), ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
   waveCache.set(n, info); return info;
 }
 
@@ -200,21 +201,29 @@ export function evalWave(save, p, w, pool, weights, base) {
   // A breakaway wave: part of the defence is cut off from you and your robots for a while.
   const cut = M.detachFor(n, save) ? 0.92 : 1;
   const CAL = n <= 40 ? 0.26 : n >= 80 ? 0.45 : 0.26 + (0.19 * (n - 40)) / 40;
-  const offence = cut * CAL * (p.boost || 1) * leak * (1 + 0.5 * held * w.ground * (0.4 + 0.6 * p.place)) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
+  const offence = (w.irr ? 1 - 0.1 * (1 - 0.75 * (sup.shield ? cover('shield', 13) : 0)) : 1) * cut * CAL * (p.boost || 1) * leak * (1 + 0.5 * held * w.ground * (0.4 + 0.6 * p.place)) / Math.max(inv, 1e-300), ratio = offence / (w.hp / 90);
   // Attrition: what gets broken while the wave lasts (mirrors hit back), minus what is repaired on the spot.
   const T = Math.min(240, 90 / Math.max(ratio, 0.05)), hpAll = turretHp + robotHp + 1;
-  const shield = sup.shield ? 1 - 0.5 * cover('shield', 8) : 1, drawn = Math.min(0.7, (taunt * 5) / Math.max(4, turretCount + taunt * 5)); // a bastion draws the Vítreos around it off ~5 turrets
+  const shield = sup.shield ? 1 - 0.5 * cover('shield', 13) : 1, drawn = Math.min(0.7, (taunt * 7) / Math.max(4, turretCount + taunt * 7)); // a bastion draws the Vítreos around it off ~5 turrets
   // Mirrors hand back up to MIRROR_BACK of the shooter's life per hit, for the share of the fight spent shooting at them
   // (the rifle does not suffer it, so a good player hunts them himself).
   const onMirrors = Math.max(0, w.mirror - (pdps / Math.max(offence, 1)) * (0.2 + 0.8 * p.place));
   // Early waves barely break anything on the engine; from ~80 they do (measured with engine-bench.js).
-  const hits = (w.press * M.breakK(M.effWave(save, n)) * EXPOSURE * Math.min(1, Math.max(0.05, (n - 35) / 45)) * T * (1 + 1.5 * w.breaks + 2 * w.hunts) * (1 - 0.5 * drawn) * (1 - 0.5 * held * w.groundPress) + onMirrors * T * M.MIRROR_BACK * 2.5 * hpAll) * shield;
+  // Since the squeeze, attrition on the engine is far heavier than the old fit (Sepress at 262: ~300 pieces lost a wave with 26
+  // mechanics): SQUEEZE_HITS × the square root of the extra damage, measured with Temporal/deriva-dev/runner.js.
+  const hits = (w.press * M.breakK(M.effWave(save, n)) * EXPOSURE * Math.pow(M.ramp(n).dmg, SQUEEZE_HITS) * Math.min(1, Math.max(0.05, (n - 35) / 45)) * T * (1 + 1.5 * w.breaks + 2 * w.hunts) * (1 - 0.5 * drawn) * (1 - 0.5 * held * w.groundPress) + onMirrors * T * M.MIRROR_BACK * 2.5 * hpAll) * shield;
   // Mechanics fix a share of the life of one thing at a time (each target at most MECH_CAP/s), medbays a share of what is around them.
   const mechShare = Math.min(1, mechs / targets) * Math.min(M.MECH_CAP, mechRate);
-  const repair = (mechShare * hpAll * 0.6 + robotHp * M.robotRegen(save.research) * 0.6 + (sup.medbay ? cover('medbay', 6) * Math.min(0.06, 0.035 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
+  // Mechanic hunters and jammers (and the purifier that now takes 10 s to raise) cut what gets repaired during the wave.
+  // Bastions draw the hunters off the mechanics; medbays are shielded against jammers.
+  const repairK = Math.max(0.3, 1 - Math.min(0.5, w.jam * 4) - Math.min(0.3, w.mh * 3) * (1 - drawn));
+  const repair = (repairK * (mechShare * hpAll * 0.6 + robotHp * M.robotRegen(save.research) * 0.6) + (sup.medbay ? cover('medbay', 11) * Math.min(0.07, 0.045 * (1 + 0.08 * (sup.medbay.L - 1))) * turretHp : 0)) * T;
   // Damage lands focused on a few pieces (the front line, whoever the hunters pick) while repairs are spread: measured on the
   // engine, only about a third of the healing keeps something alive.
-  const loss = Math.max(0, hits - repair * REPAIR_EFF) / hpAll / (p.boost || 1);
+  // An irruption wrecks one zone's worth of the defence (about an eighth) before the fight: it costs offence and repairs.
+  const irr = w.irr ? 0.12 * (1 - 0.75 * (sup.shield ? cover('shield', 13) : 0)) * (1 - 0.5 * (sup.medbay ? cover('medbay', 11) : 0)) : 0;
+  // Medbays also raise what falls near them (one piece every 6 s): a share of the losses comes back during the wave.
+  const loss = (Math.max(0, hits - repair * REPAIR_EFF) / hpAll / (p.boost || 1)) * (1 - 0.35 * (sup.medbay ? cover('medbay', 11) : 0)) + irr;
   const eff = ratio * (1 - 0.5 * Math.min(1, loss));
   return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T, byId, robotShare: robotHp / hpAll };
 }
@@ -293,7 +302,14 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
       for (const [id, v] of Object.entries(opt)) mix[id] = s * v / ow;
       if (s < 1) mix.pulse = (mix.pulse || 0) + (1 - s);
     }
-    const r = evalWave(save, p, w, pool, mix, base);
+    let r = evalWave(save, p, w, pool, mix, base);
+    // Second try (the engine gives two per wave, M.MAX_TRIES): after losing it, a player rethinks the defence. The deeper search
+    // stands for that; it is what a good player does at a milestone they did not see coming.
+    if ((r.ratio < 0.6 || r.loss > 2) && p.search > 0 && !noWall) {
+      const opt2 = bestMix(save, p, w, pool, { ...(mixes[n] || mix) }, base, 8), s2 = p.search, ow = Object.values(opt2).reduce((t, v) => t + v, 0) || 1, mix2 = {};
+      for (const [id, v] of Object.entries(opt2)) mix2[id] = s2 * v / ow; if (s2 < 1) mix2.pulse = (mix2.pulse || 0) + (1 - s2);
+      const r2 = evalWave(save, p, w, pool, mix2, base); if (r2.ratio > r.ratio) { r = r2; mix = mix2; mixes[n] = opt2; }
+    }
     if (p.probe?.[n]) p.probeOut = Object.fromEntries(Object.entries(p.probe[n]).map(([k, m]) => { const e = evalWave(save, p, w, pool * (p.probeK?.[k] ?? 1), m, base); return [k, { raw: e.raw, offence: (e.raw * w.hp) / 90, loss: e.loss }]; }));
     if (p.snap && p.snap.includes(n)) (p.snaps ||= {})[n] = { pool, research: { ...research }, reactor: save.reactor, modules: { ...save.modules }, ratio: r.ratio, raw: r.raw, mix: { ...mix }, hp: w.hp, offence: r.raw * w.hp / 90 };
     ratio[n] = r.ratio; losses[n] = r.loss; gross[n] = r.gross; raws[n] = r.raw;
