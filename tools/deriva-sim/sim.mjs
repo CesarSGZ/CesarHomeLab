@@ -70,6 +70,10 @@ export function waveInfo(n) {
     const pr = (d.dmg || 0) * (d.rate || 1) * M.dmgScale(n) * (e.elite ? 1.4 : 1) * (d.boss ? M.bossK(n) : 1) * (e.mutation === 'volatile' ? 1.3 : 1) * hk; press += pr;
     if (!d.air && !d.drill && e.breach !== 'rift') { groundHp += h; groundPress += pr; }
   }
+  // Milestone set piece (M.setPieceFor): a boss worth `life` × the wave's life on top, and attacks that press harder (and,
+  // aimed at your defences, break more) while it lasts.
+  const sp = M.setPieceFor(n);
+  if (sp) { const all = hp.swarm + hp.normal + hp.heavy; hp.heavy += all * sp.life; breaks += all * sp.life; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
   const info = { hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
     stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
@@ -322,7 +326,7 @@ export function optimise(cap = 3000) {
 }
 
 // The skill ladder: the skill each target wave needs (binary search on s), and how far legacy takes each.
-export const LADDER = [25, 50, 100, 200, 300, 500, 1000, 1500];
+export const LADDER = [25, 50, 100, 150, 200, 250, 300];
 export function skillFor(target, cap = 3000) {
   let lo = 0, hi = 1;
   for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (simulateRun(profile(mid), {}, { cap }).wall >= target) hi = mid; else lo = mid; }

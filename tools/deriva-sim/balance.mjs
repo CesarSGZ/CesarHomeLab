@@ -2,8 +2,8 @@
 //   node tools/deriva-sim/balance.mjs                  full report (≈ 5 min), written to Escritorio/Claude/Datos/deriva/
 //   node tools/deriva-sim/balance.mjs --players FILE   also checks the real players' saves (JSON from `wrangler d1 execute … --json`)
 // What it checks, and what it flags:
-//   · the optimal player: wall without legacy (must pass 1500) and what it uses at each stage;
-//   · the skill ladder (worst → 25 … → 1500) and the automatic legacy (each profile ≈ +50 waves);
+//   · the optimal player: wall without legacy (since the squeeze of December 2026, between 700 and 1100) and what it uses;
+//   · the skill ladder (worst → 25 … → 300) and the automatic legacy;
 //   · every piece (turret, robot, support, hatches, walls): ROTO if playing only with it (plus basic pulse) keeps ≥ 70 % of the
 //     full mix after wave 150, INÚTIL if the optimal player never gives it ≥ 3 % and removing it costs < 2 % of margin;
 //   · one-thing strategies (only turrets, only robots, only one family): from wave 60 they must fall well behind the mix;
@@ -23,9 +23,9 @@ log(`# DERIVA · informe de equilibrio · ${new Date().toISOString().slice(0, 16
 // 1. Optimal player
 const opt = S.simulateRun(S.OPTIMAL, {}, {});
 log(`\n## Jugador óptimo\nSin legado llega a la **oleada ${opt.wall}**.`);
-if (opt.wall < 1500) flags.push(`El óptimo no pasa de la 1500 (${opt.wall}).`);
+if (opt.wall < 700 || opt.wall > 1100) flags.push(`El óptimo sin legado debería quedarse entre la 700 y la 1100 (llega a la ${opt.wall}).`);
 const stage = (a, b) => { const t = {}; let k = 0; for (let n = a; n < b && opt.mixes[n]; n++) { const m = opt.mixes[n], s = Object.values(m).reduce((x, y) => x + y, 0); for (const [id, v] of Object.entries(m)) t[id] = (t[id] || 0) + v / s; k++; } return Object.entries(t).map(([id, v]) => [id, v / k]).filter(([, v]) => v > 0.03).sort((x, y) => y[1] - x[1]).map(([id, v]) => `${id} ${pct(v)}`).join(', '); };
-for (const [a, b] of [[1, 30], [30, 80], [80, 200], [200, 600], [600, 1200], [1200, opt.wall]]) log(`- ${a}–${b}: ${stage(a, b)}`);
+for (const [a, b] of [[1, 30], [30, 80], [80, 200], [200, 400], [400, 700], [700, opt.wall]]) log(`- ${a}–${b}: ${stage(a, b)}`);
 const usedMax = {}; for (const m of Object.values(opt.mixes)) { const s = Object.values(m).reduce((x, y) => x + y, 0); for (const [id, v] of Object.entries(m)) usedMax[id] = Math.max(usedMax[id] || 0, v / s); }
 
 // 2. Ladder and legacy
