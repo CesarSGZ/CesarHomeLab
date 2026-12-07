@@ -756,6 +756,7 @@
       ${paintHero(rows, first)}
       ${paintStale()}
       ${paintHabits()}
+      ${paintDurations()}
       ${paintYear()}
       <h3 class="tl-section">Por músculo, desde el principio</h3>
       <div class="tl-chips" role="group" aria-label="Músculo">${groups.map(g => `<button type="button" data-muscle="${g.id}" aria-pressed="${g.id === S.muscle}">${E(g.name)}</button>`).join('')}${extra.map(([id, label]) => `<button type="button" data-muscle="${id}" aria-pressed="${S.muscle === id}">${label}</button>`).join('')}</div>
@@ -820,6 +821,26 @@
     ];
     return `<section class="tl-habits"><h3 class="tl-section">Tus series, últimas 4 semanas</h3><div class="tl-habits-bar"><i style="width:${share}%"></i></div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></section>`;
   }
+  // How long workouts last: by routine day (bar: usual, tick: longest) and the last ones as columns.
+  const clock = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
+  function paintDurations() {
+    const list = model.sessionDurations(S.filas);
+    if (list.length < 2) return '';
+    const dayName = dia => S.rutina.find(r => String(r.dia) === dia)?.nombre;
+    const kinds = [...new Set(list.map(x => x.dia))].map(dia => {
+      const d = list.filter(x => x.dia === dia);
+      return { dia, label: dia && dayName(dia) ? `Día ${dia} · ${dayName(dia)}` : dia ? `Día ${dia}` : 'Otros', n: d.length, avg: Math.round(d.reduce((a, x) => a + x.minutes, 0) / d.length), max: Math.max(...d.map(x => x.minutes)) };
+    }).sort((a, b) => b.avg - a.avg);
+    const top = Math.max(...kinds.map(k => k.max)), last = list.slice(-16), high = Math.max(...last.map(x => x.minutes));
+    const month = list.filter(x => x.fecha >= new Date(Date.parse(`${today()}T12:00:00Z`) - 29 * 864e5).toISOString().slice(0, 10)).reduce((a, x) => a + x.minutes, 0);
+    const avg = Math.round(list.reduce((a, x) => a + x.minutes, 0) / list.length);
+    return `<section class="tl-dur"><h3 class="tl-section">Lo que duran tus entrenos</h3>
+      <div class="tl-dur-kpis"><span><b>${clock(avg)}</b>de media</span><span><b>${clock(month)}</b>entrenando, 30 días</span><span><b>${list.length}</b>entrenos medidos</span></div>
+      <ul class="tl-dur-kinds">${kinds.map(k => `<li><span>${E(k.label)}<small>${k.n} ${k.n === 1 ? 'vez' : 'veces'}</small></span><div><i style="width:${(k.avg / top * 100).toFixed(1)}%"></i><em style="left:${(k.max / top * 100).toFixed(1)}%"></em></div><b>${clock(k.avg)}</b></li>`).join('')}</ul>
+      <p class="tl-note">Barra: lo normal. Rayita: el más largo. Sale de la hora de cada serie, también en los entrenos antiguos apuntados aquí.</p>
+      <div class="tl-dur-cols" role="img" aria-label="Minutos de tus últimos entrenos">${last.map(x => `<div title="${dateLabel(x.fecha)}: ${clock(x.minutes)}"><b>${x.minutes}</b><i style="height:${Math.max(6, x.minutes / high * 100).toFixed(0)}%"></i><small>${+x.fecha.slice(8)}</small></div>`).join('')}</div>
+    </section>`;
+  }
   // Which muscles have waited longest: tap one to open its chart below.
   function paintStale() {
     const list = model.staleMuscles(S.filas, today()).slice(0, 6);
@@ -864,10 +885,11 @@
     const dates = [...new Set(S.filas.map(f => f[F.FECHA]))].sort().reverse().slice(0, S.recentMore ? 12 : 4);
     if (!dates.length) return '';
     const dayName = dia => S.rutina.find(r => r.dia === +dia)?.nombre;
+    const lasted = new Map(model.sessionDurations(S.filas).map(x => [x.fecha, x.minutes]));
     return `<section class="tl-recent"><h3 class="tl-section">Últimos entrenos</h3>${dates.map(fecha => {
       const rows = S.filas.filter(f => f[F.FECHA] === fecha), dia = rows.find(f => f[F.DIA] !== '' && !model.isWalk(f))?.[F.DIA];
       const names = [...new Set(rows.map(f => f[F.EJ]))];
-      return `<article><h4>${dateLabel(fecha)}${dia && dayName(dia) ? `<small>Día ${E(dia)} · ${E(dayName(dia))}</small>` : ''}</h4><table><tbody>${names.map(n => {
+      return `<article><h4>${dateLabel(fecha)}${dia && dayName(dia) ? `<small>Día ${E(dia)} · ${E(dayName(dia))}${lasted.has(fecha) ? ` · ${clock(lasted.get(fecha))}` : ''}</small>` : lasted.has(fecha) ? `<small>${clock(lasted.get(fecha))}</small>` : ''}</h4><table><tbody>${names.map(n => {
         const series = rows.filter(f => f[F.EJ] === n).sort((a, b) => a[F.SERIE] - b[F.SERIE]);
         const text = n === model.WALK ? series.map(f => { const w = model.walkOf(f); return `${N(w.min)} min a ${N(w.vel)} km/h, ${N(w.inc)}°`; }).join(' + ') : setsText(series);
         return `<tr><td>${E(n)}</td><td>${E(text)}</td></tr>`;
@@ -1008,7 +1030,7 @@
   window.TrainingLab = { async initialise(token) {
     csrf = token;
     try {
-      model = await import('./training-model.js?v=20261121libre'); F = model.F;
+      model = await import('./training-model.js?v=20261207dur'); F = model.F;
       S.queue = read('queue', []); S.plan = read('plan', null); S.measures = read('measures', {}); S.swaps = read('cambios', {});
       // Swaps used to last one day: today's carry on.
       if (S.plan?.fecha === today() && Object.keys(S.plan.cambios || {}).length) { S.swaps = { ...S.plan.cambios, ...S.swaps }; S.plan.cambios = {}; saveSwaps(); savePlan(); }

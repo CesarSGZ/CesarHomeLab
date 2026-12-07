@@ -313,3 +313,13 @@ test('free weights decide the muscle; machines alone are an estimate that never 
   assert.equal(liftPercentile('Bench Press · Barra Olímpica 20kg',200,85).pct>75,true);
   assert.ok(back.every(x=>!x.rated||x.rated.estimate||x.rated.tests.some(t=>t.reliability==='alta')));
 });
+
+test('Workout length comes from the set ids, keeps the main sitting and skips what cannot be a workout',async()=>{
+  const {sessionDurations}=await import('../control/training-model.js');
+  const at=(fecha,h,m,ej='A',dia=1)=>{const r=row(fecha,ej,1,5,100);r[1]=dia;r[F.ID]='a'+Date.parse(`${fecha}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00Z`).toString(36)+'xxxxx';return r;};
+  const rows=[at('2026-03-02',18,0),at('2026-03-02',18,30),at('2026-03-02',19,10),
+    at('2026-03-03',9,0),at('2026-03-03',9,5),at('2026-03-03',18,0),at('2026-03-03',18,20),at('2026-03-03',18,40),
+    at('2026-03-04',10,0),at('2026-03-04',10,3),
+    row('2026-03-05','A',1,5,100)];
+  assert.deepEqual(sessionDurations(rows),[{fecha:'2026-03-02',dia:'1',minutes:72,sets:3},{fecha:'2026-03-03',dia:'1',minutes:42,sets:3}]);
+});

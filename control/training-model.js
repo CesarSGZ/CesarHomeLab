@@ -124,6 +124,32 @@ export function workoutReport(rows, fecha, planned = {}) {
   return { ...summary(rows, fecha), records, previous: previous?.tonnes ? previous : null, minutes: minutes && minutes <= 300 ? minutes : null, muscles,
     extra: sets.filter(x => x.planned && x.work > x.planned), short: sets.filter(x => x.planned && x.work < x.planned - 1), drops: sets.filter(x => x.drops) };
 }
+// How long each workout lasted, for every day logged in the app, old ones too: from the first set's time to the last
+// (both inside their ids), plus 2 minutes for the first set. A gap over 75 minutes splits the day in two sittings
+// (morning and evening): the one with more sets is the workout. Fewer than 3 sets, under 8 minutes or over 5 hours is not measured.
+export function sessionDurations(rows) {
+  const byDate = new Map();
+  for (const r of rows) {
+    const t = loggedAt(r[F.ID]);
+    if (!t) continue;
+    if (!byDate.has(r[F.FECHA])) byDate.set(r[F.FECHA], []);
+    byDate.get(r[F.FECHA]).push({ t, r });
+  }
+  const out = [];
+  for (const [fecha, list] of byDate) {
+    list.sort((a, b) => a.t - b.t);
+    const sittings = [[list[0]]];
+    for (let i = 1; i < list.length; i++) {
+      if (list[i].t - list[i - 1].t > 75 * 6e4) sittings.push([]);
+      sittings.at(-1).push(list[i]);
+    }
+    const s = sittings.sort((a, b) => b.length - a.length)[0], minutes = Math.round((s.at(-1).t - s[0].t) / 6e4) + 2;
+    if (s.length < 3 || minutes < 8 || minutes > 300) continue;
+    const lifted = s.find(x => x.r[F.DIA] !== '' && x.r[F.EJ] !== WALK);
+    out.push({ fecha, dia: lifted ? String(lifted.r[F.DIA]) : '', minutes, sets: s.length });
+  }
+  return out.sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+}
 // Muscle groups as the Sheet names them (Pecho, Hombros, Espalda...), trained in the last half year, the longest without a session first.
 // `open` is the group's most trained fine muscle, so a tap can show its chart.
 export function staleMuscles(rows, today, horizon = 182) {
