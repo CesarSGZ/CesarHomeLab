@@ -251,14 +251,14 @@ test('rescue missions: every allied station is playable and pays well', () => {
 
 // Whole games, wave by wave (tools/deriva-sim/sim.mjs): the best known play, a ladder of players from the worst to the
 // best, and careers of several runs spending the legacy. `node tools/deriva-sim/sim.mjs` prints the full ladder.
-test('balance: a top player reaches 1500+ without legacy using everything, each profile stalls further, legacy adds ~50', () => {
+test('balance: a top player reaches about 850 without legacy (half of what it used to), each profile stalls further, legacy helps', () => {
   const opt = simulateRun(OPTIMAL);
-  assert.ok(opt.wall >= 1500 && opt.wall <= 2300, `playing as well as possible gets past wave 1500 without legacy (got ${opt.wall})`);
+  assert.ok(opt.wall >= 700 && opt.wall <= 1100, `playing as well as possible gets to about wave 850 without legacy (got ${opt.wall})`);
   // The best answer changes with the waves: the optimal player uses many different pieces over a run.
   const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
   assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
-  // The skill ladder (skills found with skillFor): worst → 25, then roughly 50, 100, 200, 300, 500, 1000 and 1500.
-  const ladder = [[0, 20, 40], [0.25, 40, 70], [0.35, 50, 120], [0.45, 130, 260], [0.55, 400, 700], [0.7, 650, 1000], [0.9, 1000, 1700]];
+  // The skill ladder since the squeeze (December 2026): even a very good player stalls round the milestones of 200-300.
+  const ladder = [[0, 20, 40], [0.25, 40, 70], [0.35, 50, 120], [0.45, 70, 160], [0.55, 120, 220], [0.7, 180, 300], [0.9, 220, 350]];
   let last = 0;
   for (const [s, lo, hi] of ladder) {
     const w = simulateRun(profile(s)).wall;
@@ -633,4 +633,23 @@ test('news cards explain each new thing once, and old saves are not flooded', ()
   assert.ok(cards.some(c => c.kind === 'era') && cards.some(c => c.kind === 'hatch'), 'what starts at wave 25 is announced');
   assert.ok(M.enemyTraits(M.ENEMIES.stalker).some(t => t.label === 'Invisible'));
   assert.deepEqual(M.normaliseSave({ ...M.normaliseSave({}), known: ['enemy:moth', 'enemy:moth', 5] }).known, ['enemy:moth']);
+});
+
+
+test('the squeeze and the milestones: harder from 80, a set piece every 50 waves, and a normal player never sees 750', async () => {
+  assert.deepEqual(M.ramp(80), { hp: 1, dmg: 1 }, 'the first 80 waves are as they were');
+  assert.ok(Math.abs(M.ramp(262).dmg - 40) < 1e-6 && Math.abs(M.ramp(300).hp - 6) < 1e-6, 'the knots measured on the engine with a real save');
+  assert.ok(M.coreRampK(262) > 6 && M.coreRampK(262) < 7, 'the reactor only feels the square root of the squeeze');
+  for (let n = 50; n <= 1000; n += 50) { const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
+  assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(1300).name.includes('Retorno'), 'after 1000 they come back stronger');
+  assert.ok(M.setPieceFor(1300).life > M.setPieceFor(300).life);
+  for (const t of ['sp_egg', 'sp_pylon', 'sp_crystal']) assert.ok(M.ENEMIES[t] && !M.ENEMIES[t].weight && !M.ENEMIES[t].from, `${t} never comes in a normal wave`);
+  for (let n = 1; n < 400; n++) assert.ok(M.waveSchedule(n, M.normaliseSave({})).every(e => !M.ENEMIES[e.type].spRole));
+  const s = M.normaliseSave({}); Object.assign(s, { wave: 299, seen: Object.keys(M.ENEMIES) });
+  assert.ok(M.newsFor(s).some(c => c.kind === 'hito' && c.title === 'El Leviatán'), 'the coming milestone gets its card');
+  assert.equal(M.nextSetPiece(262).n, 300);
+  // A player with Sepress's economy (the simulated 0.85 profile) stalls round 250-300 and, even with legacy, stays far from 750.
+  const c = simulateCareer(profile(0.85), 3);
+  assert.ok(c.walls[0] >= 200 && c.walls[0] <= 330, `a normal good player hits the wall round 300 (${c.walls.join(' → ')})`);
+  assert.ok(Math.max(...c.walls) < 750, `and does not reach 750 with three runs of legacy (${c.walls.join(' → ')})`);
 });
