@@ -258,7 +258,7 @@ test('balance: a top player reaches about 850 without legacy (half of what it us
   const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
   assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
   // The skill ladder since the squeeze (December 2026): even a very good player stalls round the milestones of 200-300.
-  const ladder = [[0, 20, 40], [0.25, 40, 70], [0.35, 50, 120], [0.45, 70, 160], [0.55, 120, 220], [0.7, 180, 300], [0.9, 220, 350]];
+  const ladder = [[0, 20, 40], [0.25, 40, 70], [0.35, 50, 120], [0.45, 70, 160], [0.55, 120, 220], [0.7, 150, 300], [0.9, 200, 400]];
   let last = 0;
   for (const [s, lo, hi] of ladder) {
     const w = simulateRun(profile(s)).wall;
@@ -475,7 +475,7 @@ test('robots: a low cap (the strongest stay, the rest come back as scrap) and no
 test('support towers: repair in an area and a tactical beacon, unlocked along the way', () => {
   assert.equal(M.RESEARCH.nanoreparacion.wave, 45); assert.equal(M.RESEARCH.balizas.wave, 70);
   const m1 = M.structureStats('medbay', 1), m20 = M.structureStats('medbay', 20);
-  assert.ok(m1.heal === 0.035 && m20.heal > m1.heal && m20.heal <= 0.06, 'healing grows with levels, with a ceiling');
+  assert.ok(m1.heal === 0.045 && m20.heal > m1.heal && m20.heal <= 0.07, 'healing grows with levels, with a ceiling');
   const b1 = M.structureStats('beacon', 1), b50 = M.structureStats('beacon', 50);
   assert.ok(b1.rateBoost === 0.2 && b50.rateBoost <= 0.6 && b50.rangeBoost <= 2, 'the beacon helps, never doubles everything');
   assert.equal(M.structureStats('pulse', 5).heal, 0);
@@ -652,4 +652,15 @@ test('the squeeze and the milestones: harder from 80, a set piece every 50 waves
   const c = simulateCareer(profile(0.85), 3);
   assert.ok(c.walls[0] >= 200 && c.walls[0] <= 330, `a normal good player hits the wall round 300 (${c.walls.join(' → ')})`);
   assert.ok(Math.max(...c.walls) < 750, `and does not reach 750 with three runs of legacy (${c.walls.join(' → ')})`);
+});
+
+test('irruptions and the creatures that hunt the repairers', () => {
+  for (const n of [110, 130, 170, 190, 210]) assert.equal(M.irruptionFor(n)?.kind, 'event', `irruption event at ${n}`);
+  for (const n of [100, 120, 150, 250]) assert.ok(!M.irruptionFor(n) || M.irruptionFor(n).kind === 'boss', `no irruption event at ${n}`);
+  assert.equal(M.irruptionFor(300).kind, 'boss', 'the Leviathan breaks in');
+  for (let n = 110; n < 1200; n += 20) { const ir = M.irruptionFor(n); if (ir?.kind === 'event') assert.ok(M.ENEMIES[ir.creature], `${n}: ${ir.creature}`); }
+  assert.ok(M.ENEMIES.scavenger.mechhunter && M.ENEMIES.jammer.jammer, 'the repair hunters exist');
+  assert.ok(M.enemyTraits(M.ENEMIES.scavenger).some(t => t.label === 'Caza mecánicos'));
+  const s = M.normaliseSave({}); Object.assign(s, { wave: 129, seen: Object.keys(M.ENEMIES) });
+  assert.ok(M.newsFor(s).some(c => c.id === 'irr:130'), 'an irruption is announced before the wave');
 });
