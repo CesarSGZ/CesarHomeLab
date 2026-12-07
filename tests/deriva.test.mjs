@@ -664,3 +664,13 @@ test('irruptions and the creatures that hunt the repairers', () => {
   const s = M.normaliseSave({}); Object.assign(s, { wave: 129, seen: Object.keys(M.ENEMIES) });
   assert.ok(M.newsFor(s).some(c => c.id === 'irr:130'), 'an irruption is announced before the wave');
 });
+
+test('wave 300 (the Leviathan) is a wall only perfect play gets through', async () => {
+  const { bestSpec, waveInfo } = await import('../tools/deriva-sim/sim.mjs');
+  const r300 = p => simulateRun(p, {}, { cap: 301, noWall: true }).ratio[300];
+  const sep = profile(0.85), good = { ...OPTIMAL, eff: sep.eff, split: sep.split, missions: 0.7, place: 0.85, search: 0.85 };
+  assert.ok(r300(OPTIMAL) >= 0.6, `perfect play gets through (${r300(OPTIMAL).toFixed(2)})`);
+  assert.ok(r300(good) < 0.6, `a good but not perfect player with Sepress's economy does not (${r300(good).toFixed(2)})`);
+  assert.ok(r300(sep) < 0.6, `nor Sepress as he plays (${r300(sep).toFixed(2)})`);
+  assert.ok(['asalto', 'pesado'].includes(bestSpec('soldier', waveInfo(262))), 'robots are specialised against the wave they face');
+});

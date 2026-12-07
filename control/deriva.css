@@ -637,3 +637,15 @@
 .dv-wrivals p{margin:2px 0 0;font-size:13.5px;font-style:italic;color:#ffd0f0}
 @keyframes dvWelcome{from{opacity:0;transform:translateY(14px) scale(.98)}}
 @media (max-width:620px){.dv-wbig{grid-template-columns:repeat(2,1fr)}.dv-wrival{grid-template-columns:90px 1fr 48px}}
+
+/* Kill streaks */
+.dv-streak{position:absolute;right:18px;top:118px;display:grid;justify-items:end;pointer-events:none;opacity:0;transition:opacity .5s;z-index:4;text-shadow:0 2px 0 #000,0 0 14px rgba(255,150,60,.5)}
+.dv-streak small{font:700 13px var(--dv-head);letter-spacing:.3em;color:#ffd060}
+.dv-streak b{font:700 34px var(--dv-head);color:#fff;line-height:1}
+.dv-streak[data-tier="CARNICERÍA"] small{color:#ff9a3c}.dv-streak[data-tier="MASACRE"] small{color:#ff5a3a}
+.dv-streak[data-tier="EXTERMINIO"] small,.dv-streak[data-tier="APOCALIPSIS"] small{color:#ff3aa0}
+.dv-streak[data-tier="EXTERMINIO"] b,.dv-streak[data-tier="APOCALIPSIS"] b{font-size:44px;color:#ffe0f0}
+.dv-streak.pop{animation:dvStreak .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dvStreak{from{transform:scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.dv-streak.pop{animation:none}}
+.dv-stage.is-touch .dv-streak{top:auto;bottom:220px;right:10px}.dv-stage.is-touch .dv-streak b{font-size:24px}

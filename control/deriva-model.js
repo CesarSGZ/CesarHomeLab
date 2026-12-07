@@ -1066,7 +1066,7 @@ const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(ju
 // costs him 25 pieces, ×4 / ×40 he holds by a hair (199 pieces and 35 robots lost), ×6 / ×60 he loses.
 // Knots [wave, life ×, damage ×], log-linear between them, and a gentle climb after the last one (fitted with the simulator
 // so that the optimal player without legacy walls at about half of what it used to).
-export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60], [500, 5.8, 58], [900, 8.2, 82]];
+export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60], [500, 4.8, 48], [900, 8.2, 82]];
 export const RAMP_AFTER = { hp: 1.0005, dmg: 1.0005 };
 const rampMemo = new Map();
 export function ramp(n) {
@@ -1610,7 +1610,7 @@ export const SETPIECES = Object.freeze([
     irrupt: true, intro: 'No viene por las compuertas. Viene por debajo del suelo.', phases: [['burrow', 'slam'], ['charge', 'burrow', 'quake'], ['pylons', 'burrow', 'slam']], enrage: 130 },
   { n: 250, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
-  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.7, color: 0x3a6aff, life: 1.1, press: 1.2,
+  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 4, press: 2.3,
     irrupt: true, intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
   { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'lightmaw', scale: 2.4, color: 0xffb060, life: 1, press: 1.1, dark: true,
     intro: 'Las luces se apagan una a una. Algo se las está comiendo.', phases: [['blackout', 'summon:stalker'], ['split', 'blackout'], ['drain', 'split', 'blackout']], enrage: 140 },

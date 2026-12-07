@@ -2038,6 +2038,8 @@ class Game {
     for (const f of this.flares) { this.scene.remove(f.pool); this.scene.remove(f.obj); } this.flares = [];
     for (const k of Object.keys(this.cool)) this.cool[k] = 0;
     this.recordWave(true); this.undoDetach(); this.phase = 'build'; this.sound.setTension(0); this.lastZoneHurt = this.zoneHurt || {}; this.lastZoneKills = this.zoneKills || {}; this.persist(true);
+    for (let i = 0; i < 4; i++) this.after(0.18 * i, () => { this.ringFx(0, 0.3, 0, i % 2 ? 0xffffff : 0x3ff0d0, 3 + i * 3, 0.9); this.burst(0, 2.4, 0, 0x3ff0d0, 24, 5); });
+    this.flashLight.position.set(0, 3, 0); this.flashLight.color.set(0x3ff0d0); this.flashLight.intensity = 40;
     this.banner(`OLEADA ${n} SUPERADA`, `+${fmt(reward.scrap)} chatarra · +${reward.shards} esquirlas · +${reward.memory} recuerdos`);
     const unlocked = Object.entries(M.MODULES).find(([, m]) => m.unlock === n);
     if (!this.mission && this.stationSignature() !== this.stationSig) { this.buildStation(); this.evictFromFrost(); }
@@ -2936,7 +2938,33 @@ class Game {
     for (const f of this.flares) { const d = Math.hypot(f.x - e.pos.x, f.z - e.pos.z); if (d < bd) { bd = d; best = { x: f.x, z: f.z }; } }
     return best;
   }
+  // Chasing something specific (a robot, a turret, a machine): straight at it when the way is clear, otherwise along the real
+  // corridors (a distance map from the target's tile, shared and kept 1.5 s), so nobody presses itself against a wall.
+  clearLine(a, b) {
+    const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.4);
+    for (let i = 1; i < n; i++) { const x = Math.round(a.x + ((b.x - a.x) * i) / n), z = Math.round(a.z + ((b.z - a.z) * i) / n), k = M.tileKey(x, z); if (!this.floor.has(k) || this.decor.has(k)) return false; }
+    return true;
+  }
+  chaseStep(e, pos) {
+    const tx = Math.round(pos.x), tz = Math.round(pos.z), key = M.tileKey(tx, tz); this.chaseFields ||= new Map();
+    let f = this.chaseFields.get(key);
+    if (!f || this.time - f.t > 1.5) {
+      const d = new Map(), q = [key]; d.set(key, 0);
+      for (let i = 0; i < q.length; i++) { const k = q[i], t = this.floor.get(k), dist = d.get(k); if (!t || dist > 70) continue; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = M.tileKey(t.x + dx, t.z + dz); if (d.has(nk) || !this.floor.has(nk) || this.decor.has(nk) || this.detachKeys?.has(nk)) continue; d.set(nk, dist + 1); q.push(nk); } }
+      f = { t: this.time, d }; this.chaseFields.set(key, f); if (this.chaseFields.size > 80) this.chaseFields.delete(this.chaseFields.keys().next().value);
+    }
+    const ex = Math.round(e.pos.x), ez = Math.round(e.pos.z), here = f.d.get(M.tileKey(ex, ez));
+    if (here === undefined) return null;
+    let best = null, bd = here;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (!dx && !dz) continue; const v = f.d.get(M.tileKey(ex + dx, ez + dz)); if (v === undefined || v >= bd) continue;
+      if (dx && dz && (!f.d.has(M.tileKey(ex + dx, ez)) || !f.d.has(M.tileKey(ex, ez + dz)))) continue; // no corner cutting
+      bd = v; best = { x: ex + dx, z: ez + dz };
+    }
+    return best || pos;
+  }
   pickTarget(e) {
+    if (e.noChase > 0) return null;
     const p = this.player, def = e.def, reach = def.range + def.radius * e.scale;
     if (!def.boss) for (const r of this.robots) { const taunt = M.ROBOTS[r.type].taunt && this.robotStatsOf(r).taunt; if (taunt && Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < taunt) return { kind: 'robot', ref: r, chase: true }; }
     const lure = this.lured(e); if (lure) return { kind: 'lure', at: lure };
@@ -3080,8 +3108,7 @@ class Game {
           if ((p.dead && t.kind === 'hunt') || (t.chase && (t.kind === 'robot' ? !this.robots.includes(t.ref) : t.ref.dead))) e.target = null;
           else if (d < def.range + def.radius * e.scale + 0.3) { if (def.latch && (t.kind === 'robot' || t.kind === 'ally')) { e.pos.x = pos.x + Math.sin(e.seed * 9) * 0.25; e.pos.z = pos.z + Math.cos(e.seed * 9) * 0.25; e.jumpY = 0.5; } this.enemyAttack(e, t.kind === 'hunt' ? { kind: 'player' } : t, dt); }
           else {
-            const step = new THREE.Vector3(pos.x - e.pos.x, 0, pos.z - e.pos.z).normalize().multiplyScalar(0.6).add(e.pos);
-            goal = this.floor.has(M.tileKey(Math.round(step.x), Math.round(step.z))) && !this.decor.has(M.tileKey(Math.round(step.x), Math.round(step.z))) ? pos : (this.stepAlong(e, this.airField) || pos);
+            goal = e.float ? pos : this.clearLine(e.pos, pos) ? pos : (this.chaseStep(e, pos) || this.stepAlong(e, this.airField) || pos);
           }
         } else if (t) this.enemyAttack(e, t, dt);
         else {
@@ -3115,7 +3142,12 @@ class Game {
       if (e.state === 'inside' && goal && !e.attacking) {
         if (Math.hypot(e.pos.x - bx, e.pos.z - bz) < speed * dt * 0.2) { if ((e.stuckT = (e.stuckT || 0) + dt) > 1.2) { e.stuckT = 0; this.unstick(e, goal); } }
         else e.stuckT = Math.max(0, (e.stuckT || 0) - dt);
+        // Last resort: 4 s without really getting anywhere, it drops what it was after and follows the way to the reactor for a while.
+        const anc = e.anchor ||= { x: e.pos.x, z: e.pos.z, t: 0 };
+        if (Math.hypot(e.pos.x - anc.x, e.pos.z - anc.z) > 0.6) { anc.x = e.pos.x; anc.z = e.pos.z; anc.t = 0; }
+        else if ((anc.t += dt) > 4) { anc.t = 0; e.target = null; e.noChase = 4; this.unstick(e, { x: 0, z: 0 }); }
       }
+      if (e.noChase > 0) e.noChase -= dt;
       e.unfold = lerp(e.unfold, e.attacking ? 1 : 0, dt * 8);
       if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false);
     }
@@ -3564,6 +3596,7 @@ class Game {
   }
   killEnemy(e, source) {
     if (!this.enemies.includes(e)) return;
+    if (this.phase === 'wave' && source !== 'god' && source !== 'self') this.streakAdd(e.def.boss ? 10 : 1);
     this.enemies = this.enemies.filter(x => x !== e); this.dieFx(e);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
@@ -3598,6 +3631,8 @@ class Game {
     const mesh = new THREE.Mesh(V.BOX, V.mat(color, color));
     const big = source === 'enemy' || source === 'web' || extra.shell; mesh.scale.set(big ? 0.22 : 0.07, big ? 0.22 : 0.07, big ? 0.22 : 0.42);
     mesh.position.copy(from); mesh.rotation.y = Math.atan2(vel.x, vel.z); this.scene.add(mesh);
+    // A soft glow round every shot, so the fire reads as light (one shared material per colour).
+    if (this.bullets.length < 260) { const glow = new THREE.Mesh(V.BOX, V.mat(color, color, 0.32)); glow.scale.set(2.6, 2.6, big ? 2.6 : 1.8); glow.userData.noFlash = true; mesh.add(glow); }
     this.bullets.push({ mesh, pos: from.clone(), vel, dmg, source, life, max: life, color, by: (source === 'turret' || source === 'robot') ? this.by : null, ...extra });
   }
   updateBullets(dt) {
@@ -3641,7 +3676,7 @@ class Game {
           if (!hit && wall && (b.out = (b.out || 0) + b.vel.length() * dt) > 1.6) hit = true;
         }
       }
-      if (hit || b.life <= 0) { this.scene.remove(b.mesh); if (hit && !b.shell) this.burst(b.pos.x, b.pos.y, b.pos.z, b.color, 3, 1.5); }
+      if (hit || b.life <= 0) { this.scene.remove(b.mesh); if (hit && !b.shell) { this.burst(b.pos.x, b.pos.y, b.pos.z, b.color, 3, 1.6); this.burst(b.pos.x, b.pos.y, b.pos.z, 0xffffff, 1, 2.2); } }
       else keep.push(b);
     }
     this.bullets = keep;
@@ -3710,7 +3745,7 @@ class Game {
       if (s.type === 'laser') { if (target !== s.beam) { s.beam = target; s.rampK = 1; } else s.rampK = Math.min(st.ramp, (s.rampK || 1) + dt * 0.8); }
       if (!target) s.beam = null;
       if ((s.cool -= dt) > 0 || !target) continue;
-      s.cool = 1 / st.rate; s.fired = 0.08;
+      s.cool = 1 / st.rate; s.fired = 0.08; if (Math.random() < 0.6) this.burst(s.x + Math.sin(s.aim || 0) * 0.5, 0.95, s.z + Math.cos(s.aim || 0) * 0.5, 0xfff0c0, 2, 1.2);
       if (s.type === 'laser') { this.hitEnemy(target, st.dmg * s.rampK, 'turret'); continue; }
       if (s.type === 'carrier') {
         const ds = s.mesh.userData.parts.drones; s.drones = ds.map((d, i) => true);
@@ -4002,6 +4037,19 @@ class Game {
     this.addShake(0.12 + size * 0.18);
     if (size >= 2) this.punch(Math.min(0.35, size * 0.06));
   }
+  // Kill streaks: kills close together build a counter on screen that grows and changes name; it fades a moment after the last.
+  streakAdd(k) {
+    const st = this.streak ||= { n: 0, t: 0, best: 0, shown: 0 }; st.n += k; st.t = 1.6;
+    if (st.n < 10) return;
+    let el = this.stage.querySelector('.dv-streak'); if (!el) { el = document.createElement('div'); el.className = 'dv-streak'; this.stage.querySelector('.dv-hud').append(el); }
+    const name = st.n >= 500 ? 'APOCALIPSIS' : st.n >= 200 ? 'EXTERMINIO' : st.n >= 100 ? 'MASACRE' : st.n >= 40 ? 'CARNICERÍA' : 'RACHA';
+    if (name !== st.name) { st.name = name; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); if (st.n >= 40) { this.punch(0.12); this.sound.ui(); } }
+    el.dataset.tier = name; el.innerHTML = `<small>${name}</small><b>×${st.n.toLocaleString('es-ES')}</b>`; el.style.opacity = 1;
+  }
+  updateStreak(real) {
+    const st = this.streak; if (!st || st.t <= 0) return;
+    if ((st.t -= real) <= 0) { st.n = 0; st.name = null; const el = this.stage.querySelector('.dv-streak'); if (el) el.style.opacity = 0; }
+  }
   // A death you can see: a white flash, it swells, collapses and sinks (fliers drop), with shards of its colour.
   dieFx(e) {
     const m = e.mesh; this.dying ||= [];
@@ -4090,7 +4138,7 @@ class Game {
   }
   project(pos) { const v = pos.clone().project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
   visuals(dt, real = dt) {
-    this.updateDying(dt);
+    this.updateDying(dt); this.updateStreak(real);
     if (this.portraits) { const now = performance.now(); for (const p of this.portraits) p.tick(this.stage, now); }
     const t = this.animT, p = this.player, wave = this.phase === 'wave';
     this.dark = lerp(this.dark, wave && !this.godFlag('daylight') ? 1 : 0, dt * 1.5);
