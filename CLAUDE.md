@@ -169,6 +169,17 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   garras y cola; animación compartida (mandíbula, cabeza, cola). Todos los Vítreos aparecen con un salto, se aplastan al recibir,
   se balancean al andar, se inclinan al atacar y al morir se hinchan, se derrumban y sueltan esquirlas (`dieFx`). Los jefes llevan una
   corona de cristales que orbita (`bossCrown`) y entran con ondas y escombros.
+- **La 300 es el gran muro** (Leviatán, `life` 4): en el simulador, el óptimo la pasa justo (margen ≈ 0,9), un Sepress que juegue
+  perfecto también (≈ 0,8) y uno bueno pero no perfecto (colocar y elegir al 85 %) o tal como juega hoy, no (≈ 0,4). En el motor, con
+  su defensa de hoy, cae a los 56 s con el Leviatán intacto. El test «wave 300…» lo vigila.
+- **IA sin atascos**: quien persigue algo concreto va recto si la línea está libre y, si no, por los pasillos (`clearLine`,
+  `chaseStep`: mapa de distancias desde el objetivo, compartido 1,5 s); 4 s sin avanzar y suelta el objetivo (`noChase`). Medido con
+  `watchStuck` (`Temporal/deriva-dev/runner.js`): de 19 bichos atascados por oleada a 0 en tres partidas reales.
+- **El simulador especializa los robots** contra cada oleada (`bestSpec`: daño × cadencia, área y perforación contra enjambres,
+  vida y provocación para los tanques).
+- **Efectos**: estela en los disparos, chispas al impactar, fogonazo y retroceso en las torretas, cristales en el lomo de los
+  modelos antiguos (`crystalize`), contador de rachas (`streakAdd`: RACHA, CARNICERÍA, MASACRE, EXTERMINIO, APOCALIPSIS) y destello
+  del reactor al superar una oleada.
 - **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
   vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja

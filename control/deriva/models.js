@@ -530,6 +530,23 @@ export function eliteAura(g, radius, color = 0xff2a2a) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; g.add(ring);
 }
 export function enemy(type) {
+  const g = enemyBase(type);
+  if (!NO_CRYSTALS.has(type)) crystalize(g, CRYSTAL_TINT[type] || 0x9ff6ff);
+  return g;
+}
+// The Vítreos are crystal: a few glowing shards grow on the back of the older models too (sized to the creature).
+const NO_CRYSTALS = new Set(['stalker', 'eclipse', 'frigate', 'sentry', 'nest', 'sp_egg', 'sp_pylon', 'sp_crystal', 'pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor', 'jelly', 'herald', 'moth', 'brood', 'wasp']);
+const CRYSTAL_TINT = { roller: 0x6ff3ff, glutton: 0xff9a3c, bloater: 0xd7ff5a, drill: 0xffb020, leaper: 0x9ff6c8, hunter: 0xff6060, sapper: 0xffe066, lancer: 0x55c8ff, weaver: 0xff6fd8 };
+function crystalize(g, color) {
+  if (g.userData.crystals || g.userData.parts?.jaw || g.userData.human) return; // the built beasts already have their crest
+  const box3 = new THREE.Box3().setFromObject(g), size = box3.getSize(new THREE.Vector3()), top = box3.max.y, c = box3.getCenter(new THREE.Vector3());
+  if (!isFinite(top) || size.y <= 0) return;
+  const n = size.x * size.z > 0.6 ? 4 : 3, s = Math.max(0.04, Math.min(0.09, Math.min(size.x, size.z) * 0.07));
+  const host = g.userData.parts?.b || g, hp = host === g ? new THREE.Vector3() : host.getWorldPosition(new THREE.Vector3());
+  for (let i = 0; i < n; i++) { const m = shape(host, OCTA, [s, s * (1.8 + 0.6 * (i % 2)), s], c.x - hp.x + (i - (n - 1) / 2) * size.x * 0.18, top - hp.y - s * 0.4, c.z - hp.z + ((i % 2) - 0.5) * size.z * 0.2, color, color); m.rotation.z = (i - (n - 1) / 2) * 0.35; m.userData.noFlash = true; }
+  g.userData.crystals = true;
+}
+function enemyBase(type) {
   switch (type) {
     case 'stalker': return stalker();
     case 'drill': return drill();
@@ -869,6 +886,8 @@ export function setLevel(g, level) {
 }
 export function animateStructure(g, type, t, s) {
   const p = g.userData.parts;
+  // Recoil: the gun kicks back a little on every shot.
+  if (p.head && s && type !== 'medbay' && type !== 'beacon') { const k = (s.fired || 0) / 0.08; p.head.scale.set(1 + 0.08 * k, 1 - 0.1 * k, 1 + 0.08 * k); }
   if (p.tier) { p.tier.rotation.z = t * 1.5; p.tier.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
   if (type === 'arc') { p.sparks.rotation.y = t * 4; p.orb.scale.setScalar(0.17 + Math.sin(t * 9) * 0.02 + (s.fired > 0 ? 0.06 : 0)); }
   if (type === 'cryo') rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1);
