@@ -131,13 +131,31 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   investigación y legado. `evalWave`: la oleada dura lo que tardas en matar la clase en la que peor vas (media armónica) y mientras
   dura te rompen cosas. El óptimo rehace la defensa cada oleada (`bestMix`, búsqueda local que mira una oleada adelante para que no
   le aprendan ni se adapten). Un perfil de habilidad s (`profile(s)`) pierde (1 − s) del dinero en pulso y recoge, coloca, ilumina e investiga peor.
-  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Hoy, sin legado → con 5 partidas: óptimo 1755 (al final Halcón, tiradores,
-  amplificadores, láser, cohetes, soldados, crio, balizas y compuertas); habilidad 0 → 27 (61), 0,142 → 50 (98), 0,197 → 143 (184),
-  0,281 → 250 (293), 0,329 → 402 (453), 0,367 → 550 (598), 0,641 → 1065 (1175), 0,875 → 1510 (1577). Hay un muro grande hacia la 1170. Estrategias de una sola cosa
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Desde el apretón de diciembre de 2026: óptimo sin legado 850 (con legado 1211);
+  habilidad 0 → 26, 0,25 → 50, 0,45 → 90, 0,5 → 150, 0,7 → 227, 0,85 → 250 (con legado 408, 419, 456, 621: nunca 750), 0,9 → 250. Los hitos
+  cada 50 son muros: casi todos caen en uno. `tools/deriva-sim/players.mjs <saves.json>` dice qué perfil tiene cada jugador real. Estrategias de una sola cosa
   (`only` en el perfil): desde la 60 rinden menos de la mitad que la mezcla y desde la 150 menos de un tercio.
 - **Sin máximos absolutos**: reactor, módulos, investigación, robots, legado y cargas de fragata no tienen techo; los precios
   exponenciales limitan. El tope de cada investigación depende del laboratorio y de la oleada (`researchCap`). Donde un valor sin
   límite rompería el juego hay rendimientos decrecientes (`playerSpeedK`, `opticsK`, conversiones ×0,8 por nivel).
+- **El apretón** (`RAMP`, `ramp(n)`, `RAMP_AFTER`, diciembre de 2026): Sepress llegó a la 262 en una sola partida con una defensa que
+  en el motor real aguantaba **40× la vida** de los Vítreos sin perder nada (313 barricadas, compuertas 35, 26 mecánicos: nada se rompía).
+  Lo que decide es su **daño** frente a tus reparaciones. Desde la 80, vida y daño suben sobre la curva: ×4/×40 en la 262, ×6/×60 en la
+  300, se aplana hasta la 500 y vuelve a subir hacia la 900 (óptimo ≈ 850). Medido con su partida (`Temporal/deriva-dev/runner.js`,
+  `go(K, D)` y `step`): en la 262 gana perdiendo 236 piezas y 25 robots; en la 300 (Leviatán) pierde. El reactor solo nota la raíz del
+  daño extra (`coreRampK`): se pierde porque se rompe la defensa, no por un bicho que se cuela.
+- **Hitos cada 50 oleadas** (`SETPIECES`, `setPieceFor`, `control/deriva/setpieces.js`): 20 encuentros del 50 al 1000 (Coloso Rey, Madre
+  del Enjambre, Capitán Garra, Tirano, Ojo de la Tormenta, Leviatán, Devorador de Luz, Eclipse, Arquitecta, Guardián del Abismo,
+  Colmena Madre, Hidra, Ser Primigenio, Coro, Gran Ariete, Nigromante, Heraldo de las Estrellas, Fauces Estelares, Prisma Roto, Eco);
+  después vuelven («Retorno») más fuertes y con un ataque más. Cada uno: aviso, entrada de cine (columna de luz, «HITO · OLEADA N»),
+  tres fases por vida con rugido, furia final si tardas (`enrage`), muerte larga y logro `hito_<id>`. Ataques avisados en el suelo
+  (círculo o línea roja que se llena, `Hazards`): pisotón, derrumbe, embestida, rayo barredor, meteoritos, huevos que eclosionan,
+  pilares que lo hacen invulnerable, pirateo de torretas (núcleo rojo encima), apagón de zona, drenaje del reactor (se rompe haciéndole
+  daño), bajo tierra, reflejos (uno es el de verdad), cúpula (solo tu rifle le hace daño completo), llamadas, pozo de gravedad,
+  cristales que pudren y tormenta. Ningún golpe quita más de un 8 % del reactor. Vida del jefe = `life` × `SP_K` × la vida de la
+  oleada; el simulador lo suma (`waveInfo`). Los jefes normales usan dos ataques según lo que son (`bossKit`, a la mitad).
+- **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
+  vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja
   igual (×0,82 cada 100 oleadas) y desde la 2100 la cola infinita sigue bajando parecido. Jefes: daño con `bossK` (1 + n/500) y vida
   con `bossHpK` (los gigantes, comprimidos con exponente 0,85 hacia `BOSS_REF`), para que una oleada de jefes sea un muro parecido
