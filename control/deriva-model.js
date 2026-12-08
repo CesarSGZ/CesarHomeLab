@@ -1744,6 +1744,9 @@ export function normaliseWaveLog(input = {}) {
       hatchLvl: Math.round(num(input.build?.hatchLvl, 0, 1e5) * 10) / 10, reactor: Math.round(num(input.build?.reactor, 0, 1e5)),
     },
     eco: { scrap: num(input.eco?.scrap, 0, 1e300), shards: num(input.eco?.shards, 0, 1e300), research: Math.round(num(input.eco?.research, 0, 1e7)) },
+    units: normaliseUnits(input.units || {}, num),
+    research: Object.fromEntries(Object.entries(input.research || {}).filter(([k]) => RESEARCH[k]).map(([k, v]) => [k, Math.round(num(v, 0, 1e6))])),
+    modules: Object.fromEntries(Object.entries(input.modules || {}).filter(([k]) => MODULES[k]).map(([k, v]) => [k, Math.round(num(v, 0, 1e6))])),
   };
 }
 
@@ -1802,3 +1805,19 @@ export function variantFor(n) {
 }
 // The abilities an «Anomalía» (or a variant) takes, as def fields.
 export const anomalyFlags = (seed, count = 3) => { const r = rng(seed), out = {}; while (Object.keys(out).length < count) { const f = VARIANT_FLAGS[Math.floor(r() * VARIANT_FLAGS.length)]; out[f] = f === 'splits' ? 'swarmer' : true; } return out; };
+
+// The unit-by-unit part of a wave record: positions, levels and what each piece did. Clamped and capped (a big station is still
+// a few tens of kilobytes).
+function normaliseUnits(u, num) {
+  const arr = (a, max) => (Array.isArray(a) ? a.slice(0, max) : []), str = (v, n = 24) => String(v ?? '').slice(0, n), int = (v, hi = 1e15) => Math.round(num(v, -1e6, hi));
+  return {
+    turrets: arr(u.turrets, 600).filter(t => Array.isArray(t) && STRUCTURES[t[0]]).map(t => [t[0], int(t[1], 999), int(t[2], 999), int(t[3], 1e5), int(t[4]), int(t[5], 1e9), t[6] ? 1 : 0, str(t[7])]),
+    walls: arr(u.walls, 1500).filter(Array.isArray).map(t => [int(t[0], 999), int(t[1], 999), int(t[2], 1e5), t[3] ? 1 : 0]),
+    robots: arr(u.robots, 80).filter(t => Array.isArray(t) && ROBOTS[t[0]]).map(t => [t[0], int(t[1], 1e5), str(t[2]), str(t[3]), int(t[4]), int(t[5], 1e9), int(t[6])]),
+    fallen: arr(u.fallen, 80).map(x => str(x, 40)),
+    hatches: arr(u.hatches, 60).filter(Array.isArray).map(t => [str(t[0]), int(t[1], 1e5), t[2] ? 1 : 0]),
+    machines: arr(u.machines, 20).filter(Array.isArray).map(t => [str(t[0]), Math.round(num(t[1], 0, 1) * 100) / 100]),
+    allies: { landed: int(u.allies?.landed, 1e6), squads: int(u.allies?.squads, 1e6), dmg: int(u.allies?.dmg) },
+    player: { dmg: int(u.player?.dmg), dead: u.player?.dead ? 1 : 0 },
+  };
+}

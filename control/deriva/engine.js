@@ -1742,7 +1742,7 @@ class Game {
     const sq = typeof k === 'object' ? k : null; if (sq) k = 2;
     const st = M.allyStats(this.save, this.save.wave + 1), mesh = V.marine(k > 1 ? 0x3a5a8a : 0x5a7a6a, k > 1 ? 0xf2c14e : 0x55c8ff); mesh.position.set(x, 0, z); this.scene.add(mesh); if (k > 1) mesh.scale.setScalar(1.15);
     const a = { pos: new THREE.Vector3(x, 0, z), home: { x, z }, hp: sq ? sq.hp : st.hp * k, maxHp: sq ? sq.hp : st.hp * k, dmg: sq ? sq.dmg : st.dmg * k, rate: st.rate, range: st.range, speed: st.speed, cool: Math.random(), mesh, dir: new THREE.Vector3(0, 0, 1), seed: Math.random(), moving: false, firing: false, flashT: 0 };
-    this.allies.push(a); return a;
+    this.allies.push(a); if (this.allyStats) { this.allyStats.landed++; if (sq) this.allyStats.squads++; } return a;
   }
   damageAlly(a, dmg) {
     a.hp -= dmg; a.flashT = 0.07; V.flash(a.mesh, true);
@@ -1929,7 +1929,8 @@ class Game {
     this.eclipse = !this.mission && ev.eclipse; this.stormT = 15 + Math.random() * 10; this.storm = null;
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
     this.schedule = M.waveSchedule(n, this.save); this.waveLife = M.waveLife(this.schedule, n); this.spawnIdx = 0; this.waveT = 0;
-    for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; }
+    for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; x.wkills = 0; }
+    this.allyStats = { landed: 0, squads: 0 };
     if (!this.mission && M.frigateArrives(this.save, n)) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
@@ -2121,7 +2122,19 @@ class Game {
       this.api.log?.({ ...this.lastbbMem, dmg: Object.fromEntries(Object.entries(b.dmg || {}).map(([k, v]) => [k, v / tot])), attempt: this.save.tries?.wave === b.n ? this.save.tries.count : 1,
         ver: this.api.version || '', sp: M.setPieceFor(b.n)?.id || null, irr: Boolean(M.irruptionFor(b.n)), god: Boolean(this.god && Object.values(this.godOn || {}).some(Boolean)),
         build: { turrets: tur, robots: rob, walls: this.structures.length - live.length, lvl: live.length ? live.reduce((t, s) => t + s.lvl, 0) / live.length : 0, hatchLvl: hs.length ? hs.reduce((t, h) => t + h.lvl, 0) / hs.length : 0, reactor: this.save.reactor },
-        eco: { scrap: this.save.scrap, shards: this.save.shards, research: Object.values(this.save.research).reduce((t, v) => t + v, 0) } });
+        eco: { scrap: this.save.scrap, shards: this.save.shards, research: Object.values(this.save.research).reduce((t, v) => t + v, 0) },
+        // Unit by unit: where everything stood, its level, what it did this wave, and whether it ended the wave alive.
+        units: {
+          turrets: live.map(s => [s.type, s.x, s.z, s.lvl, Math.round(s.wdmg || 0), s.wkills || 0, s.dead ? 0 : 1, this.zoneOf(s.x, s.z) || '']),
+          walls: this.structures.filter(s => s.type === 'wall').map(s => [s.x, s.z, s.lvl, s.dead ? 0 : 1]),
+          robots: this.robots.map(r => [r.type, r.lvl, r.spec || '', r.mode === 'patrol' ? r.zone || '' : r.mode, Math.round(r.wdmg || 0), r.wkills || 0, Math.round(r.wrep || 0)]),
+          fallen: (b.robots || []).slice(0, 60),
+          hatches: hs.map(h => [h.def.id, h.lvl, h.broken ? 0 : 1]),
+          machines: this.machines.map(m => [m.id, m.dead ? 0 : Math.round((m.hp / m.maxHp) * 100) / 100]),
+          allies: { ...(this.allyStats || {}), dmg: Math.round(b.dmg?.ally || 0) },
+          player: { dmg: Math.round(b.dmg?.player || 0), dead: this.player.dead ? 1 : 0 },
+        },
+        research: { ...this.save.research }, modules: { ...this.save.modules } });
     } catch {}
   }
   // Tutorial (first run only): a card with the step, the buttons to press glowing, and a ring where to build first.
@@ -2562,7 +2575,7 @@ class Game {
   openPanel(name) {
     const keepScroll = name && name === this.panel ? this.el.panel.scrollTop : 0;
     this.panel = name; const el = this.el.panel, s = this.save; this.panelAt = performance.now();
-    this.stage.classList.toggle('has-panel', Boolean(name)); this.el.panel.classList.toggle('wide', name === 'mando' || name === 'lab' || name === 'fragatas' || name === 'station' || name === 'taller' || name === 'radio');
+    this.stage.classList.toggle('has-panel', Boolean(name)); this.el.panel.dataset.name = name || ''; this.stage.classList.toggle('has-sheet', ['build', 'dozer', 'select'].includes(name)); if (name !== this.panel) this.el.panel.scrollTop = 0; this.el.panel.classList.toggle('wide', name === 'mando' || name === 'lab' || name === 'fragatas' || name === 'station' || name === 'taller' || name === 'radio');
     if (name !== 'select') for (const r of this.robots) r.selected = false;
     if (!name) { el.hidden = true; el.innerHTML = ''; this.renderTools(); return; }
     el.hidden = false;
@@ -3609,7 +3622,7 @@ class Game {
     if ((e.mut === 'turretproof' && source === 'turret') || (e.mut === 'botproof' && source === 'robot')) { dmg *= 0.2; if (Math.random() < 0.08) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR[e.mut], 2, 1.5); }
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
     if (by && e.def.mirror) { const back = Math.min(dealt * 0.5, (by.maxHp || 0) * M.MIRROR_BACK); if (this.structures.includes(by) && !by.dead) this.damageStructure(by, back, true); else if (this.robots.includes(by)) this.damageRobot(by, back, true); if (Math.random() < 0.2) this.burst(e.pos.x, 0.8, e.pos.z, 0xe8f1ff, 3, 2); }
-    if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) by.kills = (by.kills || 0) + 1; }
+    if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) { by.kills = (by.kills || 0) + 1; by.wkills = (by.wkills || 0) + 1; } }
     e.hp -= dealt; e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true); if (!(e.squash > 0)) e.squash = 0.14;
     if (e.def.boss && !e.sp && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
     if (e.hp <= 0) { if (this.zoneKills && this.phase === 'wave') { const z = this.zoneOf(e.pos.x, e.pos.z); if (z) this.zoneKills[z] = (this.zoneKills[z] || 0) + 1; } this.killEnemy(e, source); }
@@ -3967,7 +3980,7 @@ class Game {
         // A share of the target's life, and never more than MECH_CAP per second on one target however many mechanics work on it.
         const max = best.ref === this.reactor ? this.coreMax : best.ref.maxHp || 0, rate = M.mechanicRate(r.lvl, r.spec), used = this.healUsed.get(best.ref) || 0;
         const amount = Math.max(0, Math.min(rate * dt, M.MECH_CAP * dt - used)) * max;
-        if (amount > 0) { best.heal(amount); this.healUsed.set(best.ref, used + amount / Math.max(1e-9, max)); r.repaired = (r.repaired || 0) + amount; }
+        if (amount > 0) { best.heal(amount); this.healUsed.set(best.ref, used + amount / Math.max(1e-9, max)); r.repaired = (r.repaired || 0) + amount; r.wrep = (r.wrep || 0) + amount; }
       }
       if (st.half) for (const o of this.robots) if (o !== r && o.hp < o.maxHp && Math.hypot(o.pos.x - r.pos.x, o.pos.z - r.pos.z) < 2.5) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * M.mechanicRate(r.lvl, r.spec) * 0.3 * dt);
       return null;
