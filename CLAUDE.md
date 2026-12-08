@@ -248,6 +248,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   de un jugador top sea constante. Los espejos devuelven la mitad de cada impacto, pero como mucho `MIRROR_BACK` (2 %) de la vida de
   quien dispara (antes borraban cualquier defensa en segundos). Explosivos (+10 %) sustituye a Balística en morteros, minas y cohetes
   (antes se sumaban y los morteros lo dominaban todo).
+- **El guardado no tira nada** (`SAVE_CAPS`: 5000 construcciones, 2000 focos y 2000 minas; niveles sin techo práctico): hasta diciembre de
+  2026 `normaliseSave` se quedaba con las 400 primeras construcciones, focos y minas a 200 y torretas a nivel 500, y el servidor cortaba
+  a 64 KB; Sepress, con 400, perdía al recargar todo lo que colocaba. Ahora lo que pase de los topes se devuelve en chatarra (solo lo
+  válido, nunca lo falsificado), los niveles de robot por encima del taller también, `POST /save` acepta 900 KB y responde `kept`
+  (cuántas construcciones guardó de las enviadas): si guarda menos, la página avisa. Test «saving never drops what you built».
 - **El avance de los jugadores nunca se borra.** Si cambias el formato del guardado, sube `SAVE_VERSION` y añade el paso en
   `migrate()` de `control/deriva-model.js` (lo que ya no encaje se devuelve como chatarra, como al pasar de v2 a v3). Los logros
   conservan su `id`: no renombres ni quites ids de `ACHIEVEMENTS`. El test «old saves are migrated, never wiped» lo vigila.
