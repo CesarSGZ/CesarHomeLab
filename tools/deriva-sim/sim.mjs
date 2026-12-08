@@ -276,12 +276,15 @@ function bestMix(save, p, w, pool, start, base, steps = 2) {
 }
 
 // ---------- A whole run ----------
-export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = false } = {}) {
+export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = false, heir = null } = {}) {
   const save = M.newSave(perks); save.best = best; save.modules = { taller: 1, lab: 1, refineria: 1 };
-  const research = {}; save.research = research;
+  const research = { ...(heir?.research || {}) }; save.research = research;
   let pool = save.scrap, reactor = 0, modules = 0, shards = save.shards, memory = 0, mix = p.only ? { [p.only[0]]: 1 } : { ...WORST_MIX };
+  // Rebirth (M.rebirthKit): the new run starts REBIRTH_BACK waves before the last one with the research, modules and reactor
+  // of the old run and part of its wealth.
+  if (heir) { save.wave = heir.wave; save.modules = { ...save.modules, ...heir.modules }; save.reactor = heir.reactor; pool += heir.scrap; shards += heir.shards; }
   const ratio = {}, losses = {}, mixes = {}, gross = {}, raws = {};
-  for (let n = 1; n <= cap; n++) {
+  for (let n = (heir?.wave || 0) + 1; n <= cap; n++) {
     save.wave = n - 1;
     const ne = M.effWave(save, n), w = waveInfo(ne), mo = M.momentum(save);
     const killK = M.lootScale(ne) * (1 + 0.1 * (research.reciclaje || 0)) * M.legacyK('chatarrero', perks.chatarrero) * M.relicK(save, 'scrap') * mo.loot;
@@ -336,17 +339,19 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
     // Repairs are paid in scrap (mechanics and medbays already fixed what they could during the wave).
     pool -= pool * 0.25 * Math.min(1, r.loss) * (1 - r.robotShare * (1 - M.rebuildK(research))) * (1 - 0.5 * M.salvageK(save));
     save.adapt = M.adaptation(n, r.tEff, r.rEff); save.learn = M.learnUpdate(save.learn, r.byId);
-    if ((r.ratio < 0.6 || r.loss > 2) && !noWall) return { wall: n, memory, ratio, losses, gross, raws, save, mixes };
+    if ((r.ratio < 0.6 || r.loss > 2) && !noWall) return { wall: n, memory, ratio, losses, gross, raws, save, mixes, pool: pool + reactor + modules, shards };
     memory += M.memoryFor(n); save.best = Math.max(save.best, n);
   }
-  return { wall: cap, memory, ratio, losses, gross, raws, save, mixes };
+  return { wall: cap, memory, ratio, losses, gross, raws, save, mixes, pool: pool + reactor + modules, shards };
 }
 
-export function simulateCareer(p, runs = 4, cap = 3000) {
-  // The legacy applies itself from the record of previous runs (M.legacyPerks): nothing to buy.
-  let perks = {}, best = 0; const walls = [];
+export function simulateCareer(p, runs = 4, cap = 3000, keep = M.REBIRTH_KEEP, back = M.REBIRTH_BACK) {
+  // The legacy applies itself from the record of previous runs (M.legacyPerks): nothing to buy. And every new run is a rebirth:
+  // REBIRTH_BACK waves before where the last one ended, with its research, modules, reactor and part of its wealth.
+  let perks = {}, best = 0, heir = null; const walls = [];
   for (let i = 0; i < runs; i++) {
-    const r = simulateRun(p, perks, { best, cap }); walls.push(r.wall); best = Math.max(best, r.wall - 1); perks = M.legacyPerks(best);
+    const r = simulateRun(p, perks, { best, cap, heir }); walls.push(r.wall); best = Math.max(best, r.wall - 1); perks = M.legacyPerks(best);
+    heir = M.rebirthFrom({ wave: r.wall - 1, research: r.save.research, modules: r.save.modules, reactor: r.save.reactor, worth: r.pool, shards: r.shards }, keep, back);
   }
   return { walls, perks };
 }
