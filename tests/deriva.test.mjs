@@ -690,6 +690,8 @@ test('wave log: one clean row per wave played, by account, never flooded', async
 
 test('a soundtrack per era, every pattern well formed', async () => {
   const A = await import('../control/deriva/audio.js');
+  // No state field may shadow a sound the engine calls (a `boss` flag once hid boss() and every boss entrance threw).
+  const snd = new A.Sound(); for (const fx of ['shot', 'kill', 'hit', 'build', 'boom', 'alarm', 'hurt', 'ui', 'boss', 'drill', 'stinger', 'setWave', 'setBoss', 'setTension']) assert.equal(typeof snd[fx], 'function', `sound.${fx}() is callable`);
   const seen = new Set(); for (let n = 1; n <= 1200; n += 7) seen.add(A.trackFor(n));
   assert.ok(seen.size >= 9, `nine eras of music (${[...seen].join(', ')})`);
   for (const [id, T] of Object.entries(A.TRACKS)) {
