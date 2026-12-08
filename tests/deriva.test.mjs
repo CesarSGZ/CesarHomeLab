@@ -770,3 +770,29 @@ test('rebirth keeping the station: everything built stays, repaired, and for 5 w
   n.wave = 166; assert.ok(!M.freeSell(n) && M.sellValue(broken, n) < M.invested('pulse', 10) && M.moveCost('pulse', 10, n) > 0, 'the window closes after 5 waves');
   assert.equal(M.normaliseSave({ ...n, wave: 163 }).freeSell, 166, 'it survives saving'); assert.equal(M.normaliseSave({ ...n, wave: 170 }).freeSell, undefined);
 });
+
+test('saving never drops what you built: hundreds of pieces, focos and mines survive a reload, the rest comes back as scrap', async () => {
+  const s = M.newSave(); s.wave = 261; s.modules = { taller: 20, lab: 20, refineria: 20, radio: 10 }; s.research = { ingenieria: 10 }; s.scrap = 0;
+  const areas = M.builtAreas(s), deco = M.decorTiles(areas, s.wave), foot = M.machineFootprint(s), machines = new Set(M.machineTiles(s).map(m => M.tileKey(m.x, m.z)));
+  const free = [...M.floorTiles(areas).values()].filter(t => !deco.has(M.tileKey(t.x, t.z)) && !foot.has(M.tileKey(t.x, t.z)) && !machines.has(M.tileKey(t.x, t.z)) && !M.isCoreTile(t.x, t.z));
+  assert.ok(free.length > 650, `room for many (${free.length})`);
+  s.structures = free.slice(0, 650).map((t, i) => ({ type: i % 5 ? 'wall' : 'pulse', x: t.x, z: t.z, lvl: i % 5 ? 3 : 600, hp: 1 }));
+  const back = M.normaliseSave(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.structures.length, 650, 'all 650 kept (only 400 were, before December 2026)');
+  assert.equal(back.structures.find(x => x.type === 'pulse').lvl, 600, 'levels over 500 are kept');
+  assert.equal(back.scrap, 0, 'nothing refunded when everything fits');
+  // Over the caps: kept up to SAVE_CAPS, the rest paid back, never lost.
+  const over = { ...s, structures: [...s.structures, ...Array.from({ length: M.SAVE_CAPS.structures }, () => ({ type: 'wall', x: 0, z: 3, lvl: 1, hp: 1 }))] };
+  assert.ok(M.normaliseSave(JSON.parse(JSON.stringify(over))).scrap >= M.STRUCTURES.wall.cost * 650, 'what is over the cap comes back as scrap');
+  // Focos and mines past the old 200.
+  const lit = { ...s, structures: [], lamps: free.slice(0, 300).map(t => [t.x, t.z]), mines: free.slice(300, 560).map(t => [t.x, t.z]) };
+  const lb = M.normaliseSave(JSON.parse(JSON.stringify(lit)));
+  assert.deepEqual([lb.lamps.length, lb.mines.length], [300, 260]);
+  // The server takes a station that size (the body limit was 64 KB).
+  const { onRequest } = await import('../functions/control/api/deriva/save.js');
+  const { env } = database(), user = { id: 'u9', username: 'Sepress' };
+  const big = JSON.stringify({ version: 0, save: { ...s, known: Array.from({ length: 1400 }, (_, i) => `enemy:${'x'.repeat(40)}${i}`) } });
+  assert.ok(big.length > 64 * 1024, `the body is over the old 64 KB limit (${big.length})`);
+  const r = await onRequest({ env, data: { session: { user, csrfToken: 'c' } }, request: new Request('https://example.test/control/api/deriva/save', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'c' }, body: big }) });
+  const out = await r.json(); assert.equal(out.ok, true, JSON.stringify(out)); assert.deepEqual(out.kept, { structures: 650, sent: 650 });
+});

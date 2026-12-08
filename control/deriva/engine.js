@@ -590,7 +590,15 @@ class Game {
       try { loaded = JSON.parse(localStorage.getItem(`deriva:backup:${this.user?.id}`) || 'null'); } catch {}
       this.toast('Sin conexión con el servidor: se usará la copia de este navegador.');
     }
+    // One-off rescue (December 2026): the server used to keep only the first 400 pieces. If this browser's copy is of the same wave
+    // and has more, what was cut is taken from it (the next save keeps everything now).
+    let rescued = 0;
+    try {
+      const local = JSON.parse(localStorage.getItem(`deriva:backup:${this.user?.id}`) || 'null');
+      if (loaded && local && (loaded.structures?.length || 0) === 400 && local.wave === loaded.wave && (local.structures?.length || 0) > 400) { rescued = local.structures.length - 400; loaded = { ...loaded, structures: local.structures }; }
+    } catch {}
     if (loaded) { try { this.migrated = loaded.v !== M.SAVE_VERSION; this.save = M.normaliseSave(loaded); } catch { this.save = M.newSave(); } }
+    if (rescued > 0) setTimeout(() => { this.toast(`Recuperadas ${rescued} construcciones que no se habían guardado.`); this.persist(true); }, 2500);
     const gone = (loaded?.robots?.length || 0) - this.save.robots.length;
     if (loaded && gone > 0) setTimeout(() => this.toast(`Ahora hay un tope de ${M.robotCap(this.save)} robots: ${gone} se han desmontado y te devuelvo lo que costaron en chatarra.`), 2500);
     if (this.god) { try { this.godOn = JSON.parse(localStorage.getItem(`deriva:god:${this.user?.id}`) || '{}'); } catch { this.godOn = {}; } this.root.querySelector('.dv-god').hidden = false; }
@@ -622,7 +630,12 @@ class Game {
     if (this.godFlag('money') && this.godOn.bank) Object.assign(copy, this.godOn.bank);
     try { localStorage.setItem(`deriva:backup:${this.user?.id}`, JSON.stringify(copy)); } catch {}
     const attempt = async retry => {
-      try { const r = await this.api.store(copy, this.version); this.version = r.version; }
+      try {
+        const r = await this.api.store(copy, this.version); this.version = r.version;
+        // The server keeps the normalised save: if it had to leave something out (a tile that frost took, a machine on top…), say
+        // so now instead of letting it vanish at the next reload.
+        if (r.kept && r.kept.structures < r.kept.sent && !this.keptWarned) { this.keptWarned = true; this.toast(`${r.kept.sent - r.kept.structures} construcciones no caben donde están: al recargar se te devuelven en chatarra.`); }
+      }
       catch (e) {
         if (e.status === 409 && retry && Number.isInteger(e.version)) { this.version = e.version; return attempt(false); }
         if (e.status !== 409) this.toast('No se pudo guardar en el servidor. Lo reintento en la próxima.');
