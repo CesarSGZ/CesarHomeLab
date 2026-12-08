@@ -435,7 +435,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(arg === 'rebirth' ? 'rebirth' : 0),
+      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(arg === 'rebirth' || arg === 'rebirth-keep' ? arg : 0),
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
       nextmin: () => { this.nextMin = !this.nextMin; try { localStorage.setItem('deriva:nextmin', this.nextMin ? '1' : '0'); } catch {} this.renderNext(); },
       close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(),
@@ -719,7 +719,7 @@ class Game {
   }
   confirmNew() {
     const gain = this.runMemory();
-    this.overlay(`<div class="dv-card"><h2>¿Volver a empezar?</h2><p>Lo construido se desmonta. Se quedan los logros, el récord, las estadísticas y tu <b>legado</b>; si renaces, también la investigación, los módulos, el reactor y lo que valía tu estación. Empezar de cero lo pierde todo menos el legado.</p>
+    this.overlay(`<div class="dv-card"><h2>¿Volver a empezar?</h2><p>Se quedan los logros, el récord, las estadísticas y tu <b>legado</b>. Si renaces, también la investigación, los módulos y el reactor, y eliges si conservas la estación tal cual o la vendes entera. Empezar de cero lo pierde todo menos el legado.</p>
       <p>Tienes ${ICON.memory} ${fmt(this.save.memory)} recuerdos para gastar en el legado (tecla K), que te hace más fuerte en cada partida nueva.</p>
       ${this.rebirthHtml()}
       <div class="dv-actions">${this.restartButtons()}<button type="button" class="dv-btn" data-act="title">Volver</button></div></div>`);
@@ -727,19 +727,23 @@ class Game {
   }
   runMemory() { return 0; }
   // Rebirth: what the new run keeps (M.rebirthKit). Counted on the real money, never on God mode's.
-  rebirthKit() { const s = this.godFlag('money') && this.godOn.bank ? { ...this.save, ...this.godOn.bank } : this.save; return M.rebirthKit(s); }
+  rebirthBase() { return this.godFlag('money') && this.godOn.bank ? { ...this.save, ...this.godOn.bank } : this.save; }
+  rebirthKit(keep = false) { return keep ? M.rebirthKeepKit(this.rebirthBase()) : M.rebirthKit(this.rebirthBase()); }
   rebirthHtml() {
-    const k = this.rebirthKit(), res = Object.values(k.research).reduce((t, v) => t + v, 0), mods = Object.keys(k.modules).length;
-    return `<div class="dv-rebirth"><b>Renacer</b><p>Vuelves ${M.REBIRTH_BACK} oleadas atrás, a la <b>oleada ${k.wave + 1}</b>, y te lo llevas todo: ${res ? `<b>${fmt(res)} niveles de investigación</b> (no hay que volver a investigar nada), ` : ''}${mods ? `${mods} módulos acoplados, ` : ''}el reactor a nivel ${k.reactor} y <b>${fmt(k.scrap)} de chatarra</b> (lo que valía tu estación) y ${fmt(k.shards)} esquirlas. Solo hay que volver a construir la defensa.</p><p class="dv-meta">Además siguen el legado del récord y su ímpetu: por debajo de tu récord todo lo tuyo pega y aguanta mucho más.</p></div>`;
+    const k = this.rebirthKit(), kk = this.rebirthKit(true), res = Object.values(k.research).reduce((t, v) => t + v, 0), mods = Object.keys(k.modules).length;
+    return `<div class="dv-rebirth"><b>Renacer</b><p>Vuelves ${M.REBIRTH_BACK} oleadas atrás, a la <b>oleada ${k.wave + 1}</b>. Pase lo que pase te quedas ${res ? `<b>${fmt(res)} niveles de investigación</b> (no hay que volver a investigar nada), ` : ''}${mods ? `${mods} módulos acoplados, ` : ''}el reactor a nivel ${k.reactor} y ${fmt(k.shards)} esquirlas. Y eliges qué hacer con lo construido:</p>
+      <div class="dv-rebirth-opts"><div><h4>Conservar la estación</h4><p>Todo sigue donde está, reparado: ${kk.structures.length} construcciones, ${kk.robots.length} robots y tus compuertas, y ${fmt(kk.scrap)} de chatarra. Durante <b>${M.FREE_SELL_WAVES} oleadas</b> vender devuelve el 100 % y mover es gratis: rehazla a tu ritmo.</p></div>
+      <div><h4>Venderlo todo</h4><p>Lo construido se vende por lo que costó: empiezas con la estación vacía y <b>${fmt(k.scrap)} de chatarra</b> para colocarlo todo de cero.</p></div></div>
+      <p class="dv-meta">Además siguen el legado del récord y su ímpetu: por debajo de tu récord todo lo tuyo pega y aguanta mucho más.</p></div>`;
   }
   restartButtons() {
     const k = this.rebirthKit();
-    return `<button type="button" class="dv-btn primary" data-act="reallynew" data-arg="rebirth">Renacer en la oleada ${k.wave + 1}</button><button type="button" class="dv-btn danger" data-act="reallynew" data-arg="0">Empezar de cero</button>`;
+    return `<button type="button" class="dv-btn primary" data-act="reallynew" data-arg="rebirth-keep">Renacer conservando la estación</button><button type="button" class="dv-btn primary" data-act="reallynew" data-arg="rebirth">Renacer y venderlo todo</button><button type="button" class="dv-btn danger" data-act="reallynew" data-arg="0">Empezar de cero</button>`;
   }
   newRun(start = 0) {
     this.fallen = [];
     const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, known: s.known, memory: s.memory, legacy };
-    const kit = start === 'rebirth' ? this.rebirthKit() : null;
+    const kit = start === 'rebirth' || start === 'rebirth-keep' ? this.rebirthKit(start === 'rebirth-keep') : null;
     s.perks = M.mergePerks(s.perks, legacy);
     this.save = Object.assign(M.newSave(s.perks), keep);
     if (this.godOn?.bank) delete this.godOn.bank;
@@ -747,12 +751,14 @@ class Game {
       const n = this.save; this.unlock('renacer');
       n.wave = kit.wave; n.research = { ...n.research, ...kit.research }; n.reactor = kit.reactor; n.scrap += kit.scrap; n.shards += kit.shards;
       for (const [id, l] of Object.entries(kit.modules)) { n.modules[id] = l; n.machines[id] = 1; }
+      if (kit.keep) { n.structures = kit.structures; n.robots = kit.robots.concat(n.robots.filter(() => !kit.robots.length)); n.hatches = kit.hatches; n.lamps = kit.lamps; n.mines = kit.mines; n.freeSell = kit.freeSell; }
       // The rebirth itself: a column of light on the reactor, rings, and the card.
       setTimeout(() => {
         this.flashScreen('#e8fbff', 0.9); this.addShake(0.6); this.sound.stinger?.('era'); this.letterbox(3);
         for (let i = 0; i < 6; i++) this.after(i * 0.18, () => this.ringFx(0, 0.3, 0, i % 2 ? 0xffffff : 0x3ff0d0, 2 + i * 2.2, 0.9));
         this.burst(0, 1.5, 0, 0x3ff0d0, 60, 6); this.explosionFx(0, 0, 3, 0x3ff0d0, 1);
-        this.cinematic({ eyebrow: 'RENACER', title: `OLEADA ${kit.wave + 1}`, sub: `Toda tu investigación, ${Object.keys(kit.modules).length} módulos y ${fmt(kit.scrap)} de chatarra para reconstruir.`, kind: 'era', secs: 3.6, slow: 0.3 });
+        this.cinematic({ eyebrow: 'RENACER', title: `OLEADA ${kit.wave + 1}`, sub: kit.keep ? `Tu estación tal cual, reparada. ${M.FREE_SELL_WAVES} oleadas para vender al 100 % y mover gratis.` : `Toda tu investigación, ${Object.keys(kit.modules).length} módulos y ${fmt(kit.scrap)} de chatarra para reconstruir.`, kind: 'era', secs: 3.6, slow: 0.3 });
+        if (kit.keep) for (const st of this.structures) { st.levelFx = 0.6 + Math.random() * 0.6; }
       }, 900);
     }
     this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
@@ -1170,7 +1176,7 @@ class Game {
   }
   startMove() {
     const s = this.selected?.ref; if (!s || this.selected.kind !== 'structure' || s.dead) return;
-    const c = M.moveCost(s.type, s.lvl); if (this.save.scrap < c) { this.toast('Te falta chatarra para moverla.'); return; }
+    const c = M.moveCost(s.type, s.lvl, this.save); if (this.save.scrap < c) { this.toast('Te falta chatarra para moverla.'); return; }
     this.moving = s; this.tool = null; this.selected = null; this.openPanel(null); this.updateGhostRange(M.structureStats(s.type, s.lvl, this.save.research).range);
     this.toast(this.touch ? `Toca donde quieras moverla (${fmt(c)} de chatarra).` : `Haz clic donde quieras moverla (${fmt(c)} de chatarra). Clic derecho o Esc para cancelar.`);
   }
@@ -1179,7 +1185,7 @@ class Game {
     const s = this.moving, t = this.hoverTile();
     if (!this.placeable(t, s, s.type)) { this.toast('Ahí no se puede colocar.'); return; }
     if (t.x === s.x && t.z === s.z) { this.cancelMove(); this.select({ kind: 'structure', ref: s }); return; }
-    const c = M.moveCost(s.type, s.lvl); if (this.save.scrap < c) { this.toast('Te falta chatarra para moverla.'); this.cancelMove(); return; }
+    const c = M.moveCost(s.type, s.lvl, this.save); if (this.save.scrap < c) { this.toast('Te falta chatarra para moverla.'); this.cancelMove(); return; }
     this.save.scrap -= c; this.updateHud(true);
     s.x = t.x; s.z = t.z; s.mesh.position.set(t.x, 0, t.z);
     this.startBuild(s, 1); this.moving = null; this.fieldsDirty = true; this.sound.build(); this.persist();
@@ -1404,7 +1410,7 @@ class Game {
       return value;
     }
     const s = sel.ref; if (sel.kind !== 'structure') return 0;
-    const value = s.garrison ? 0 : M.sellValue({ type: s.type, lvl: s.lvl, hp: s.dead ? 0 : s.hp / s.maxHp });
+    const value = s.garrison ? 0 : M.sellValue({ type: s.type, lvl: s.lvl, hp: s.dead ? 0 : s.hp / s.maxHp }, this.save);
     this.save.scrap += value; this.scene.remove(s.mesh); if (s.scaf) this.scene.remove(s.scaf); if (s.beamLine) this.scene.remove(s.beamLine); this.structures = this.structures.filter(x => x !== s);
     this.burst(s.x, 0.3, s.z, 0x8796a8, quiet ? 6 : 12, 2); if (value) this.floatText(`+${fmt(value)}`, s.x, 1, s.z, 'scrap');
     if (this.selected?.ref === s) this.selected = null;
@@ -1610,7 +1616,7 @@ class Game {
   }
   dismantleRobot() {
     const r = this.selected?.ref; if (!r || this.selected.kind !== 'robot') return;
-    const value = Math.floor(M.robotInvested(r.type, r.lvl, r.spec) * (r.hp / r.maxHp));
+    const value = Math.floor(M.robotInvested(r.type, r.lvl, r.spec) * (M.freeSell(this.save) ? 1 : r.hp / r.maxHp));
     this.save.scrap += value; this.scene.remove(r.mesh); this.robots = this.robots.filter(x => x !== r);
     this.floatText(`+${fmt(value)}`, r.pos.x, 1, r.pos.z, 'scrap'); this.selected = null; this.openPanel(null); this.updateHud(true); this.persist();
   }
@@ -2612,12 +2618,12 @@ class Game {
       const repairBtn = rc ? btn('repair', kind === 'hole' ? 'Soldar' : 'Reparar', cost(rc), s.scrap >= rc) : '';
       if (kind === 'structure') {
         const d = M.STRUCTURES[ref.type], st = M.structureStats(ref.type, ref.lvl, s.research, s), max = this.maxLvl(), uc = M.upgradeCost(ref.type, ref.lvl), nx = M.structureStats(ref.type, ref.lvl + 1, s.research, s);
-        const value = M.sellValue({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp }), inv = M.invested(ref.type, ref.lvl);
+        const value = M.sellValue({ type: ref.type, lvl: ref.lvl, hp: ref.dead ? 0 : ref.hp / ref.maxHp }, this.save), inv = M.invested(ref.type, ref.lvl);
         const up = ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
         el.innerHTML = head(d.name, ref.type === 'wall' ? `BARRICADA · NIVEL ${ref.lvl} DE ${max}` : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
           ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
           <p class="dv-meta">Energía ${d.power} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
-          <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl)), s.scrap >= M.moveCost(ref.type, ref.lvl)) : ''}
+          <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl, this.save)), s.scrap >= M.moveCost(ref.type, ref.lvl, this.save)) : ''}
           ${btn('sell', ref.dead ? 'Retirar los restos' : 'Vender', value ? `+${cost(value)}` : '', true, 'danger')}</div>
           <p class="dv-meta">Invertido: ${fmt(inv)}. Al venderla entera recuperas todo; si está dañada, la parte que le queda. Moverla cuesta el 8 % de lo invertido.</p>`;
       } else if (kind === 'lamp' || kind === 'mine') {
@@ -2775,7 +2781,7 @@ class Game {
     set(this.el.wave, this.phase === 'wave' ? `OLEADA ${s.wave + 1}` : `OLEADA ${s.wave}`);
     set(this.el.best, `RÉCORD ${s.best}`);
     const left = this.phase === 'wave' ? this.enemies.length + (this.schedule.length - this.spawnIdx) : 0;
-    set(this.el.status, this.phase === 'wave' ? (this.mission?.plan?.kind === 'aguante' ? `Aguanta: ${Math.max(0, Math.ceil(this.mission.plan.secs - this.mission.t))} s` : `${left} Vítreos por eliminar`) : this.mission ? `Misión: refuerza con el presupuesto de la estación (${fmt(this.save.scrap)})` : 'Preparación: construye, mejora y repara');
+    set(this.el.status, this.phase === 'wave' ? (this.mission?.plan?.kind === 'aguante' ? `Aguanta: ${Math.max(0, Math.ceil(this.mission.plan.secs - this.mission.t))} s` : `${left} Vítreos por eliminar`) : this.mission ? `Misión: refuerza con el presupuesto de la estación (${fmt(this.save.scrap)})` : M.freeSell(this.save) ? `Venta al 100 % y mover gratis: ${M.freeSellLeft(this.save) > 1 ? `${M.freeSellLeft(this.save)} oleadas más` : 'última oleada'}` : 'Preparación: construye, mejora y repara');
     this.el.hp.style.width = `${clamp(p.hp / this.playerMax(), 0, 1) * 100}%`;
     this.el.core.style.width = `${clamp(this.coreHp / this.coreMax, 0, 1) * 100}%`;
     { const o = this.oxygen ?? 1, show = this.phase === 'wave' && o < 1; if (this.el.oxyBar.hidden === show) this.el.oxyBar.hidden = !show; if (show) { this.el.oxy.style.width = `${o * 100}%`; this.el.oxyBar.classList.toggle('empty', o <= 0); } }
@@ -4340,7 +4346,7 @@ class Game {
       if (tile) {
         this.ghost.visible = true; this.ghost.position.set(tile.x, 0, tile.z); this.ghostRing.visible = false;
         const col = hit ? 0xff4a4a : 0x8796a8; this.ghostBox.material = V.mat(col, col, 0.5);
-        const r = hit?.ref, v = !hit ? 0 : hit.kind === 'structure' ? M.sellValue({ type: r.type, lvl: r.lvl, hp: r.dead ? 0 : r.hp / r.maxHp }) : M.STRUCTURES[hit.kind].cost;
+        const r = hit?.ref, v = !hit ? 0 : hit.kind === 'structure' ? M.sellValue({ type: r.type, lvl: r.lvl, hp: r.dead ? 0 : r.hp / r.maxHp }, this.save) : M.STRUCTURES[hit.kind].cost;
         const tip = `<b>Desmontar</b>${hit ? `<span>${esc(M.STRUCTURES[hit.kind === 'structure' ? r.type : hit.kind].name)}${hit.kind === 'structure' ? ` · nivel ${r.lvl}` : ''} · +${fmt(v)}</span>` : '<span>Arrastra por encima de lo que quieras quitar</span>'}`;
         if (this.el.tip.innerHTML !== tip) this.el.tip.innerHTML = tip;
         this.el.tip.hidden = false; this.el.tip.style.transform = `translate(${this.mouse.cx + 18}px, ${this.mouse.cy + 14}px)`;
@@ -4352,7 +4358,7 @@ class Game {
         const problem = this.moving ? (this.placeable(tile, this.moving, this.moving.type) ? '' : 'Aquí no se puede') : this.placeProblem(tile), col = problem ? 0xff4a4a : 0x55f0ff;
         this.ghostBox.material = V.mat(col, col, 0.5); this.ghostRing.material.color.set(col);
         const d = M.STRUCTURES[this.moving ? this.moving.type : this.tool];
-        const tip = `<b>${esc(d.name)}${!this.moving && this.toolLevel() > 1 ? ` · nivel ${this.toolLevel()}` : ''}</b>${this.moving ? `<span>Mover: ${cost(M.moveCost(this.moving.type, this.moving.lvl))}</span>` : `<span>${cost(this.toolCost(), 0, d.power)}</span>`}${problem ? `<em>${problem}</em>` : ''}`;
+        const tip = `<b>${esc(d.name)}${!this.moving && this.toolLevel() > 1 ? ` · nivel ${this.toolLevel()}` : ''}</b>${this.moving ? `<span>Mover: ${cost(M.moveCost(this.moving.type, this.moving.lvl, this.save))}</span>` : `<span>${cost(this.toolCost(), 0, d.power)}</span>`}${problem ? `<em>${problem}</em>` : ''}`;
         if (this.el.tip.innerHTML !== tip) this.el.tip.innerHTML = tip;
         this.el.tip.hidden = false; this.el.tip.style.transform = `translate(${this.mouse.cx + 18}px, ${this.mouse.cy + 14}px)`;
       }
