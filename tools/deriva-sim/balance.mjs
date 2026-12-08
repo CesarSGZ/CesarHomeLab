@@ -2,7 +2,7 @@
 //   node tools/deriva-sim/balance.mjs                  full report (≈ 5 min), written to Escritorio/Claude/Datos/deriva/
 //   node tools/deriva-sim/balance.mjs --players FILE   also checks the real players' saves (JSON from `wrangler d1 execute … --json`)
 // What it checks, and what it flags:
-//   · the optimal player: wall without legacy (since the squeeze of December 2026, between 700 and 1100) and what it uses;
+//   · the optimal player: wall without legacy (since the exponential climb after 300, December 2026, between 300 and 500);
 //   · the skill ladder (worst → 25 … → 300) and the automatic legacy;
 //   · every piece (turret, robot, support, hatches, walls): ROTO if playing only with it (plus basic pulse) keeps ≥ 70 % of the
 //     full mix after wave 150, INÚTIL if the optimal player never gives it ≥ 3 % and removing it costs < 2 % of margin;
@@ -29,10 +29,13 @@ log(`# DERIVA · informe de equilibrio · ${new Date().toISOString().slice(0, 16
 // 1. Optimal player
 const opt = S.simulateRun(S.OPTIMAL, {}, {});
 log(`\n## Jugador óptimo\nSin legado llega a la **oleada ${opt.wall}**.`);
-if (opt.wall < 700 || opt.wall > 1100) flags.push(`El óptimo sin legado debería quedarse entre la 700 y la 1100 (llega a la ${opt.wall}).`);
+if (opt.wall < 300 || opt.wall > 500) flags.push(`El óptimo sin legado debería quedarse entre la 300 y la 500 (llega a la ${opt.wall}).`);
 const stage = (a, b) => { const t = {}; let k = 0; for (let n = a; n < b && opt.mixes[n]; n++) { const m = opt.mixes[n], s = Object.values(m).reduce((x, y) => x + y, 0); for (const [id, v] of Object.entries(m)) t[id] = (t[id] || 0) + v / s; k++; } return Object.entries(t).map(([id, v]) => [id, v / k]).filter(([, v]) => v > 0.03).sort((x, y) => y[1] - x[1]).map(([id, v]) => `${id} ${pct(v)}`).join(', '); };
 for (const [a, b] of [[1, 30], [30, 80], [80, 200], [200, 400], [400, 700], [700, opt.wall]]) log(`- ${a}–${b}: ${stage(a, b)}`);
-const usedMax = {}; for (const m of Object.values(opt.mixes)) { const s = Object.values(m).reduce((x, y) => x + y, 0); for (const [id, v] of Object.entries(m)) usedMax[id] = Math.max(usedMax[id] || 0, v / s); }
+// What the optimal player ever uses: over the whole run past its wall (noWall, up to 1000), since with the rebirth players reach
+// what unlocks after the optimal's own wall (350 since December 2026).
+const reach = S.simulateRun(S.OPTIMAL, {}, { cap: 1000, noWall: true });
+const usedMax = {}; for (const m of Object.values(reach.mixes)) { const s = Object.values(m).reduce((x, y) => x + y, 0); for (const [id, v] of Object.entries(m)) usedMax[id] = Math.max(usedMax[id] || 0, v / s); }
 
 // 2. Ladder and legacy
 log('\n## Escalera de perfiles (sin legado → con el legado automático, 4 partidas)');
@@ -76,7 +79,10 @@ if (pi > 0 && process.argv[pi + 1]) {
     for (const h of Object.values(s.hatches || {})) worth += M.hatchInvested(h.lvl || 1);
     // The profile whose economy at that wave matches theirs.
     let best = null; for (const sk of [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1]) { const p = { ...(sk === 1 ? S.OPTIMAL : S.profile(sk)), snap: [Math.max(1, s.wave)] }; S.simulateRun(p, {}, { cap: Math.max(1, s.wave), noWall: true }); const sn = p.snaps[Math.max(1, s.wave)]; if (sn) { const d = Math.abs(Math.log((sn.pool + 1) / (worth + 1))); if (!best || d < best.d) best = { sk, d, raw: sn.raw, pool: sn.pool }; } }
-    log(`- ${row.username}: oleada ${s.wave} (récord ${s.best}), patrimonio ${Math.round(worth).toLocaleString('es-ES')} → como el perfil ${best?.sk}; margen del simulador en su oleada ${best ? best.raw.toFixed(2) : '?'}${s.stats?.god ? ' (usa God mode: tomar con pinzas)' : ''}`);
+    // Money alone underestimates good players: reaching wave N without losing and without legacy needs at least skillFor(N).
+    const reach = !s.legacy && (s.best || 0) >= 10 ? S.skillFor(s.best) : 0;
+    log(`- ${row.username}: oleada ${s.wave} (récord ${s.best}), patrimonio ${Math.round(worth).toLocaleString('es-ES')} → por su dinero como el perfil ${best?.sk} (margen ${best ? best.raw.toFixed(2) : '?'}); por dónde ha llegado, habilidad ≥ ${reach.toFixed(2)}${s.stats?.god ? ' (usa God mode: tomar con pinzas)' : ''}`);
+    if (best && reach > best.sk + 0.1) log(`  · juega mejor de lo que dice su dinero: tómalo como habilidad ${reach.toFixed(2)}.`);
   }
 }
 

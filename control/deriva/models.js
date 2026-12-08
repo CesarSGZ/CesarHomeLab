@@ -394,6 +394,32 @@ function jammer() {
   for (let i = 0; i < 4; i++) { const t = pivot(b, Math.cos(i * 1.57) * 0.25, -0.3, Math.sin(i * 1.57) * 0.25); box(t, 0.04, 0.5, 0.04, 0, -0.25, 0, 0x5a4a7a); t.userData.ph = i; p.legs.push(t); }
   g.userData.parts = p; return g;
 }
+// El Peregrino (the solo boss): a hunched giant in a hood, a cloak of hanging crystal shards, a golden heart that beats in its
+// chest, a staff with a crystal lantern and a halo behind its head. It walks to the reactor and nothing else matters to it.
+function pilgrim() {
+  const g = beast({ w: 0.78, h: 0.95, d: 0.55, y: 1.2, color: 0x5a3f78, dark: 0x2e2142, glow: 0xffc860, legs: 2, spikes: 5, eyes: 1, arms: 2 });
+  const p = g.userData.parts, b = p.b, HOOD = 0x3c2a52, GOLD = 0xd8a640;
+  b.rotation.x = 0.2; // hunched
+  box(p.head, 0.6, 0.16, 0.56, 0, 0.34, 0.06, HOOD); box(p.head, 0.66, 0.1, 0.12, 0, 0.3, 0.33, HOOD);
+  for (const sx of [-1, 1]) box(p.head, 0.08, 0.46, 0.56, sx * 0.32, 0.12, 0.06, HOOD);
+  box(b, 0.92, 0.9, 0.08, 0, 0.05, -0.32, HOOD); // the cloak's back
+  // Gold trim on the hood and down the back, so it reads from the camera above.
+  box(p.head, 0.64, 0.05, 0.6, 0, 0.43, 0.06, GOLD, 0x6a4a10); box(p.head, 0.05, 0.05, 0.6, 0, 0.47, 0.06, 0xffe6a0, 0xffc860).userData.noFlash = true;
+  for (const sx of [-1, 1]) box(b, 0.06, 0.06, 0.62, sx * 0.4, 0.5, -0.02, GOLD, 0x6a4a10);
+  for (let i = 0; i < 3; i++) shape(b, OCTA, [0.09, 0.09, 0.09], 0, 0.52, -0.25 + i * 0.2, 0xffe6a0, 0xffc860).userData.noFlash = true;
+  p.heart = shape(b, ICO, 0.16, 0, 0.08, 0.31, 0xfff0c0, 0xffc860); p.heart.userData.noFlash = true; p.heart.userData.s0 = 0.16;
+  p.heartRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.02, 6, 24), mat(0xffc860, 0xffc860)); p.heartRing.position.set(0, 0.08, 0.31); p.heartRing.userData.noFlash = true; b.add(p.heartRing);
+  p.cloak = [];
+  for (let i = 0; i < 9; i++) { const c = pivot(b, -0.42 + i * 0.105, 0.42, -0.36); const m = shape(c, OCTA, [0.05, 0.42 + (i % 3) * 0.12, 0.05], 0, -0.4 - (i % 3) * 0.06, 0, 0x7a5a2a, 0xb08030); m.userData.noFlash = true; c.userData.ph = i * 0.7; p.cloak.push(c); }
+  const hand = pivot(p.arms[1], 0, -0.05, 0.62); p.staff = hand;
+  box(hand, 0.07, 2.3, 0.07, 0, 0.45, 0, 0x3a2a1a); box(hand, 0.14, 0.08, 0.14, 0, 1.55, 0, 0xc9a050);
+  p.lantern = shape(hand, OCTA, [0.2, 0.34, 0.2], 0, 1.85, 0, 0xfff4d0, 0xffd27a); p.lantern.userData.noFlash = true;
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; box(hand, 0.03, 0.5, 0.03, Math.cos(a) * 0.2, 1.85, Math.sin(a) * 0.2, 0xc9a050); }
+  // The halo floats flat above its head (seen from above it is a ring of light), with shards round it.
+  p.halo = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 6, 36), mat(0xffe6a0, 0xffc860)); p.halo.position.set(0, 0.85, -0.05); p.halo.rotation.x = Math.PI / 2; p.halo.userData.noFlash = true; p.head.add(p.halo);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, sp = shape(p.halo, OCTA, [0.04, 0.12, 0.04], Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0, 0xffe6a0, 0xffc860); sp.rotation.z = a - Math.PI / 2; sp.userData.noFlash = true; }
+  g.userData.crystals = true; return g;
+}
 // Every boss carries a slow crown of crystal shards orbiting round it.
 export function bossCrown(g, color = 0xffffff, radius = 1.4) {
   const crown = new THREE.Group(); crown.position.y = 1.6;
@@ -621,6 +647,7 @@ function enemyBase(type) {
     case 'juggernaut': return juggernaut();
     case 'nest': return nest();
     case 'scavenger': return scavenger();
+    case 'pilgrim': return pilgrim();
     case 'kamikaze': return beast({ w: 0.36, h: 0.3, d: 0.5, y: 0.9, color: 0x5a3a1a, dark: 0x2a1a0a, glow: 0xffb030, legs: 0, spikes: 3, eyes: 2, wings: 1.1 });
     case 'quartz': return beast({ w: 1.2, h: 0.8, d: 1.3, y: 0.45, color: 0xb0c8d8, dark: 0x5a6a7a, glow: 0x9ff6ff, legs: 4, spikes: 9, eyes: 2, k: 1.05 });
     case 'mimic': return beast({ w: 0.5, h: 0.55, d: 0.6, y: 0.55, color: 0x2a2a3a, dark: 0x14141e, glow: 0xff3b3b, legs: 4, spikes: 2, eyes: 4, arms: 2 });
@@ -667,6 +694,16 @@ export function animateEnemy(g, type, t, e) {
   if (p.wings) { p.wings.forEach(w => { w.rotation.z = w.userData.side * (0.2 + Math.sin(t * 14 + e.seed * 7) * 0.6); }); if (p.b) p.b.position.y = (p.b.userData.y0 ??= p.b.position.y) + Math.sin(t * 3 + e.seed * 5) * 0.12; }
   if (p.jaw && p.legs?.length && !p.wings && !BEAST_ANIMATED.has(type)) p.legs.forEach(l => { l.rotation.x = Math.sin(t * 8 + (l.userData.ph || 0) + e.seed * 4) * 0.5; });
   if (type === 'jammer') p.b.position.y = 1.6 + Math.sin(t * 2 + e.seed) * 0.12;
+  if (type === 'pilgrim') {
+    // The heart beats (twice, then rest), the halo turns, the cloak sways, the lantern spins; a slow, heavy stride.
+    const ph = (t * 1.1) % 1, beat = Math.exp(-Math.pow((ph - 0.1) * 18, 2)) + 0.7 * Math.exp(-Math.pow((ph - 0.28) * 18, 2));
+    p.heart.scale.setScalar(p.heart.userData.s0 * (1 + beat * 0.7)); p.heartRing.scale.setScalar(1 + beat * 0.5); p.heartRing.rotation.z = t;
+    p.halo.rotation.z = t * 0.6; p.lantern.rotation.y = t * 2.2;
+    p.cloak.forEach(c => { c.rotation.x = 0.1 + Math.sin(t * 2.4 + c.userData.ph) * 0.14; c.rotation.z = Math.sin(t * 1.7 + c.userData.ph) * 0.06; });
+    const slowK = e.speedNow ?? 1; p.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 4.5 * Math.max(0.2, slowK) + i * Math.PI) * 0.55; });
+    if (p.arms[0]) p.arms[0].rotation.x = e.attacking ? -0.9 + Math.sin(t * 6) * 0.3 : Math.sin(t * 2.2) * 0.25;
+    if (p.staff) p.staff.rotation.x = Math.sin(t * 2.2 + 1) * 0.12;
+  }
   if (g.userData.crown) { g.userData.crown.rotation.y = t * 0.9; g.userData.crown.position.y = 1.6 + Math.sin(t * 1.5) * 0.15; }
 }
 function animateEnemyBase(g, type, t, e) {

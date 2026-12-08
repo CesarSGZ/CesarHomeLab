@@ -251,9 +251,11 @@ test('rescue missions: every allied station is playable and pays well', () => {
 
 // Whole games, wave by wave (tools/deriva-sim/sim.mjs): the best known play, a ladder of players from the worst to the
 // best, and careers of several runs spending the legacy. `node tools/deriva-sim/sim.mjs` prints the full ladder.
-test('balance: a top player reaches about 850 without legacy (half of what it used to), each profile stalls further, legacy helps', () => {
+test('balance: difficulty climbs exponentially; even playing perfectly walls around 350 without legacy, each profile stalls further, legacy helps', () => {
   const opt = simulateRun(OPTIMAL);
-  assert.ok(opt.wall >= 700 && opt.wall <= 1100, `playing as well as possible gets to about wave 850 without legacy (got ${opt.wall})`);
+  assert.ok(opt.wall >= 300 && opt.wall <= 500, `playing as well as possible gets to about wave 350 without legacy (got ${opt.wall})`);
+  // Past 300 nothing goes flat any more: life and damage keep climbing on top of the curve.
+  for (const n of [320, 450, 700, 1200]) assert.ok(M.hpScale(n + 50) / M.hpScale(n) > 1.8, `×1.8 or more every 50 waves after 300 (${n})`);
   // The best answer changes with the waves: the optimal player uses many different pieces over a run.
   const used = new Set(); for (const m of Object.values(opt.mixes)) { const t = Object.values(m).reduce((a, v) => a + v, 0); for (const [id, v] of Object.entries(m)) if (v / t > 0.05) used.add(id); }
   assert.ok(used.size >= 8, `the best play mixes turrets, robots and support (${[...used].join(', ')})`);
@@ -425,11 +427,12 @@ test('rebirth: a new run starts 100 waves back with all the research, modules, r
   assert.equal(k.scrap, Math.round(worth * M.REBIRTH_KEEP)); assert.equal(k.shards, Math.round(50 * M.REBIRTH_KEEP));
   assert.notEqual(k.research, s.research, 'a copy, not the same object');
   s.wave = 40; assert.equal(M.rebirthKit(s).wave, 0, 'early on it goes back to the start, still with everything');
-  // Tuned so a player who keeps playing as before (Sepress, profile 0.85) goes ~50 waves further with each rebirth.
+  // Tuned so a player who keeps playing as Sepress does (skill ≈ 0.93: no losses until ~300) goes ~50 waves further with
+  // each rebirth, and never hundreds at once.
   const { simulateCareer, profile } = await import('../tools/deriva-sim/sim.mjs');
-  const w = simulateCareer(profile(0.85), 5).walls, gains = w.slice(2).map((x, i) => x - w[i + 1]);
-  assert.ok(gains.every(g => g >= 25) && gains.reduce((a, b) => a + b, 0) / gains.length >= 35, `each rebirth goes further (${w.join(' → ')})`);
-  assert.ok(w.at(-1) < 900, `but it does not fly off (${w.at(-1)})`);
+  const w = simulateCareer(profile(0.93), 5).walls, gains = w.slice(1).map((x, i) => x - w[i]);
+  assert.ok(w[0] >= 230 && w[0] <= 330, `he walls around 300 without legacy (${w.join(' → ')})`);
+  assert.ok(gains.every(g => g >= 0 && g <= 160) && gains.reduce((a, b) => a + b, 0) / gains.length >= 35, `each rebirth goes ~50 further on average, never hundreds at once (${w.join(' → ')})`);
 });
 
 test('a wave can be retried once; the attempt count and a lost run survive saving', () => {
@@ -727,7 +730,7 @@ test('something new all the way to 1000, and forever after', () => {
   // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
   for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
   for (let n = 205; n < 1200; n++) if (n % 50 === 0) assert.equal(M.stationEventsFor(n).length, 0, `no event on milestone ${n}`);
-  for (let n = 1001; n < 1100; n++) if (n % 50) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
+  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
   // A new creature every few dozen waves between 200 and 1000, each with its text and a weight in the waves.
   const late = Object.entries(M.ENEMIES).filter(([, e]) => e.from >= 200 && e.from <= 1000 && e.weight && !e.boss);
   assert.ok(late.length >= 25, `plenty of new creatures between 200 and 1000 (${late.length})`);
@@ -740,3 +743,17 @@ test('something new all the way to 1000, and forever after', () => {
   assert.ok(M.unlocksAt(DETACH()).includes('Desacoples de módulos'), 'the detaching modules are announced');
 });
 function DETACH() { return M.DETACH_WAVE + 15; }
+
+test('El Peregrino: alone in its wave, every 100 from 280, never on a milestone; only chill slows it', () => {
+  assert.equal(M.soloBossFor(279), null); for (const n of [280, 380, 480, 1080]) assert.ok(M.soloBossFor(n), `solo boss on ${n}`);
+  for (let n = 1; n < 3000; n++) if (M.soloBossFor(n)) {
+    assert.ok(n % 50, `never on a milestone (${n})`); assert.equal(M.setPieceFor(n), null);
+    assert.equal(M.waveSchedule(n, M.newSave()).length, 0, 'nothing else in the wave'); assert.ok(M.waveSchedule(n, { ...M.newSave(), noSolo: true }).length > 0);
+    assert.equal(M.stationEventsFor(n).length, 0); assert.equal(M.variantFor(n), null); assert.equal(M.irruptionFor(n), null); assert.equal(M.boardingsFor(n).length, 0);
+  }
+  assert.ok(M.soloSpeedK(0) === 1 && M.soloSpeedK(20) < 0.3 && M.soloSpeedK(1e6) >= M.SOLO_CHILL.min, 'chill slows it down to a floor');
+  const s = M.newSave(); s.wave = 279; assert.ok(M.soloLife(280, s) > 0 && M.soloLoot(280, s).scrap > 0);
+  assert.ok(M.newsFor(s).some(c => c.id === 'solo:280' && c.type === 'pilgrim'), 'announced in the preparation');
+  assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_peregrino') && M.ACHIEVEMENTS.some(a => a.id === 'peregrino_lejos'));
+  assert.equal(M.normaliseWaveLog({ n: 280, sp: 'peregrino' }).sp, 'peregrino');
+});

@@ -58,6 +58,7 @@ const waveCache = new Map();
 export function waveInfo(n) {
   if (waveCache.has(n)) return waveCache.get(n);
   const probe = M.newSave(); probe.wave = n - 1; probe.modules = { taller: 1, lab: 1, refineria: 1 };
+  const sb = M.soloBossFor(n); if (sb) probe.noSolo = true; // a solo wave: the wave it replaces gives its life and loot
   const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0, groundHp = 0, groundPress = 0, mh = 0, jam = 0;
   for (const e of M.waveSchedule(n, probe)) {
     const d = M.ENEMIES[e.type], armor = Math.min(0.8, (d.armor || 0) + (e.mutation === 'armored' ? 0.3 : 0));
@@ -77,6 +78,12 @@ export function waveInfo(n) {
   let evOff = 0, evLoss = 0; for (const ev of M.stationEventsFor(n)) { press *= 1 + (ev.sim.press || 0); evOff += ev.sim.off || 0; evLoss += ev.sim.loss || 0; }
   if (M.variantFor(n)) { hp.heavy *= 1.15; hp.normal *= 1.15; }
   const sp = M.setPieceFor(n);
+  // El Peregrino alone: one heavy target worth `life` × that life, that breaks what is round it and walks to the reactor
+  // (nothing holds it, no leaks to stop: what matters is how long you keep it in your fire, see the chill in evalWave).
+  if (sb) {
+    const all = hp.swarm + hp.normal + hp.heavy, info = { hp: all * sb.life * SOLO_FOCUS, share: [0, 0, 1], scrap, shards, tp: 0, bp: 0, stealth: 0, mirror: 0, breaks: 1, hunts: 0, off: 0, press: press * sb.press, mh: 0, jam: 0, irr: false, evOff: 0, evLoss: 0, ground: 1, groundPress: 1, solo: sb };
+    waveCache.set(n, info); return info;
+  }
   if (sp) { const all = hp.swarm + hp.normal + hp.heavy; hp.heavy += all * sp.life; breaks += all * sp.life; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
   const info = { hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
@@ -84,6 +91,10 @@ export function waveInfo(n) {
   waveCache.set(n, info); return info;
 }
 
+const SOLO_REF = 5;
+// A single target gets none of what splash, pierce and chains do against a horde: on the engine Sepress's defence does ~1/60 of
+// its horde damage to El Peregrino (Temporal/deriva-dev, December 2026). The simulator's classes do not see that, so it is here.
+const SOLO_FOCUS = 87;
 // ---------- Habits ----------
 // The optimal player's long-term habits (scrap split between permanent upgrades and the defence), found with optimise().
 export const OPTIMAL = { eff: 1, place: 1, lamps: 1, split: { reactor: 0.14, modules: 0.14 }, research: 'all', shardUse: 1, specs: true, missions: 1, search: 1, legacy: ['veterano', 'casco', 'chatarrero'] };
@@ -122,7 +133,7 @@ export function bestSpec(id, w) {
     let v = (s.dmg || 1) * (s.rate || 1);
     if (s.splash) v *= 1 + 0.6 * swarm * Math.min(1.6, s.splash);
     if (s.pierce) v *= 1 + 0.7 * swarm;
-    if (s.slow) v *= 1.15;
+    if (s.slow) v *= w?.solo ? 8 : 1.15;
     if (s.hp || s.taunt) v *= (s.hp || 1) ** 0.35 * (s.taunt || 1) ** 0.25 * (1 + heavy * 0.3);
     return v;
   };
@@ -147,7 +158,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   const wsum = Object.values(weights).reduce((t, v) => t + v, 0) || 1;
   let robotW = 0; for (const [id, v] of Object.entries(weights)) if (ROBOT_TYPES[id]) robotW += v;
   const place = 0.25 + 0.5 * p.place;                               // share of a turret's time with something in range
-  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, wallL = 1, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
+  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0, chillBots = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, wallL = 1, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
   const th = M.waveTheme(n), learned = id => M.learnResist(save, id, n);
   for (const [id, v] of Object.entries(weights)) {
     if (v <= 0) continue;
@@ -178,6 +189,7 @@ export function evalWave(save, p, w, pool, weights, base) {
       const L = robotLevel(id, budget / R, rMax, spec), b = base['r:' + id], l = L - 1, sk = L >= M.ROBOT_SPEC_LEVEL ? b.specK : {};
       robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R; robotCount += R;
       if (T.heals) { mechs += R; mechRate = M.mechanicRate(L, L >= M.ROBOT_SPEC_LEVEL ? spec : null); continue; }
+      if (sk.slow) chillBots += R * b.rate * (sk.rate || 1);
       const one = b.dmg * Math.pow(1.4, l) * (sk.dmg || 1) * (sk.mult || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
       for (let c = 0; c < 3; c++) rdps[c] += one * learned(id) * T.vs[c];
       byId[id] = one * learned(id) * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
@@ -197,7 +209,11 @@ export function evalWave(save, p, w, pool, weights, base) {
   // Against this wave: life split by class, turret/robot-proof Vítreos, invisibles without focos, things switched off.
   const vis = 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps));
   const adapt = save.adapt?.wave === n ? save.adapt : null;
-  const tK = (1 - (w.evOff || 0)) * beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
+  // El Peregrino: the time it spends in your fire is what you kill it with. Each slowing hit adds chill (M.soloSpeedK); cryo
+  // along its path and Escarcha swarms near it. SOLO_REF: the chill at which it is as exposed as a normal wave is. Its shock
+  // waves knock robots out (they lose a share of their fire).
+  const soloK = w.solo ? (1 / M.soloSpeedK((cryo * 1.5 * 0.35 * (0.4 + 0.6 * p.place) + chillBots * 0.6 * (0.5 + 0.5 * p.place)) / M.SOLO_CHILL.fade)) / SOLO_REF : 1;
+  const tK = (1 - (w.evOff || 0)) * beacon * amp * (w.solo ? soloK : slow) * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * (w.solo ? soloK * 0.8 : slow) * vis * (adapt?.robot || 1);
   // Fleet squads from the comms tower (M.squadSize/squadK): marines that land every ~30 s and fight until they fall (≈ half the wave).
   const ally = save.modules.radio && !process.env.NOSQUAD ? M.allyStats(save, n) : null, squad = ally ? Math.max(ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save), (M.squadShare(save) * w.hp) / 90) * 0.5 * (0.5 + 0.5 * p.place) : 0;
   const pdps = M.playerDamage(save) * M.rifleK(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
@@ -213,10 +229,10 @@ export function evalWave(save, p, w, pool, weights, base) {
   const targets = Math.max(1, turretCount + robotCount + wallCount);
   const gPress = Math.max(1e-300, w.press * w.groundPress * 0.3), hatchHeal = hatchHp * Math.min(M.MECH_CAP, (mechs / Math.max(1, hatches + targets)) * mechRate * 2);
   const hold = hatchHp / Math.max(gPress * 0.1, gPress - hatchHeal) + wallHp / (gPress * M.breakK(M.effWave(save, n)));
-  const held = Number.isFinite(hold) ? hold / (hold + 30) : 1;
+  const held = w.solo ? 0 : Number.isFinite(hold) ? hold / (hold + 30) : 1;
   // Leaks: Vítreos that run for the reactor slip past robots (they move with you or with their zone); only turrets round the
   // reactor stop them. Measured on the engine: robots alone kill 99.9 % of a wave and still lose the reactor.
-  const coverT = (tEff + pdps * 0.3) / Math.max(1e-300, tEff + rEff + pdps), leakRamp = Math.min(1, Math.max(0, (n - 40) / 30)), leak = 1 - leakRamp * (1 - Math.min(1, 0.02 + (0.98 * coverT) / 0.3));
+  const coverT = (tEff + pdps * 0.3) / Math.max(1e-300, tEff + rEff + pdps), leakRamp = w.solo ? 0 : Math.min(1, Math.max(0, (n - 40) / 30)), leak = 1 - leakRamp * (1 - Math.min(1, 0.02 + (0.98 * coverT) / 0.3));
   // CAL: the real engine against the simulator, measured with engine-bench.js (≈ 1/3.8 at wave 40, ≈ 1/2.2 from 80 on).
   // A breakaway wave: part of the defence is cut off from you and your robots for a while.
   const cut = M.detachFor(n, save) ? 0.92 : 1;
