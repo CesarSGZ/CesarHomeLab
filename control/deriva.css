@@ -649,3 +649,26 @@
 @keyframes dvStreak{from{transform:scale(1.6)}}
 @media (prefers-reduced-motion:reduce){.dv-streak.pop{animation:none}}
 .dv-stage.is-touch .dv-streak{top:auto;bottom:220px;right:10px}.dv-stage.is-touch .dv-streak b{font-size:24px}
+
+/* Panels: the header (title and close) stays put while the content scrolls */
+.dv-panel header{position:sticky;top:-12px;z-index:3;margin:-12px -14px 6px;padding:12px 14px 8px;background:#0b1424;border-bottom:1px solid var(--dv-line)}
+.dv-x{min-width:32px;min-height:32px;display:grid;place-items:center}
+.dv-x:hover{color:#fff}
+/* Phones: big panels take the whole screen above everything (joystick and bars hide), the close button is finger-sized;
+   the panels that need the map (build, dismantle, the selected unit) stay as a short sheet at the bottom. */
+.dv-stage.is-touch .dv-overlay{z-index:60}
+.dv-stage.is-touch .dv-panel{z-index:40}
+.dv-stage.is-touch.has-panel:not(.has-sheet) .dv-panel{left:0;right:0;top:44px;bottom:0;width:auto;max-height:none;min-height:0;border-left:0;border-right:0;border-bottom:0;padding-bottom:24px}
+.dv-stage.is-touch.has-panel:not(.has-sheet) :is(.dv-stick,.dv-abilities,.dv-rail,.dv-tools,.dv-next,.dv-zoom,.dv-bars,.dv-news,.dv-tut,.dv-streak){display:none!important}
+.dv-stage.is-touch.has-sheet .dv-panel{left:6px;right:6px;bottom:132px;top:auto;max-height:42%;width:auto}
+.dv-stage.is-touch.has-sheet :is(.dv-stick,.dv-abilities){display:none!important}
+.dv-stage.is-touch .dv-x{min-width:44px;min-height:44px;font-size:22px;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--dv-line);border-radius:4px;margin:-4px -4px 0 8px}
+.dv-stage.is-touch .dv-panel h3{font-size:19px}
+.dv-stage.is-touch .dv-panel .dv-btn{min-height:40px}
+.dv-stage.is-touch .dv-mtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+.dv-stage.is-touch .dv-mtabs button{flex:0 0 auto;min-height:38px}
+@media (max-width:760px){
+  .dv-stage.is-touch .dv-tl{max-width:38%}
+  .dv-stage.is-touch .dv-next{width:min(168px,44%)}
+  .dv-stage.is-touch .dv-panel.wide{width:auto}
+}

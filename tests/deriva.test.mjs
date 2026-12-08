@@ -686,6 +686,15 @@ test('wave log: one clean row per wave played, by account, never flooded', async
   assert.equal((await (await send({ n: 300, won: false })).json()).skipped, true, 'the same wave twice in a row within 20 s is ignored');
   const row = sqlite.prepare('SELECT username, wave, won, record_json FROM deriva_waves').get(), rec = JSON.parse(row.record_json);
   assert.deepEqual([row.username, row.wave, row.won, rec.core, rec.sp, Object.keys(rec.build.turrets)], ['Supersanti86', 300, 0, 1, 'leviatan', ['pulse']]);
+  // Every unit, with position, level and what it did (for internal analysis), cleaned and capped.
+  const units = { turrets: [['pulse', 10, -4, 40, 6.2e12, 18, 1, 'hangar'], ['bogus', 1, 1, 1, 1, 1, 1, 'x'], 'junk'], walls: [[1, 2, 7, 0]], robots: [['soldier', 12, 'asalto', 'patrol:hangar', 1e9, 40, 0], ['nope']], fallen: ['Rex'], hatches: [['h1', 30, 1]], machines: [['oxygen', 0.42]], allies: { landed: 8, squads: 2, dmg: 5e8 }, player: { dmg: 3e9, dead: true } };
+  assert.equal((await (await send({ n: 301, won: true, units, research: { balistica: 9 }, modules: { taller: 4 } })).json()).ok, true);
+  const u = JSON.parse(sqlite.prepare('SELECT record_json FROM deriva_waves WHERE wave = 301').get().record_json);
+  assert.deepEqual(u.units.turrets, [['pulse', 10, -4, 40, 6.2e12, 18, 1, 'hangar']], 'only real turrets');
+  assert.deepEqual(u.units.robots.map(r => r[0]), ['soldier']);
+  assert.deepEqual([u.units.walls.length, u.units.allies.squads, u.units.player.dead, u.units.machines[0][1], u.research.balistica, u.modules.taller], [1, 2, 1, 0.42, 9, 4]);
+  const big = M.normaliseWaveLog({ n: 50, units: { turrets: Array.from({ length: 2000 }, (_, i) => ['pulse', i, i, 1, 1, 1, 1, 'z']) } });
+  assert.equal(big.units.turrets.length, 600, 'capped');
 });
 
 test('a soundtrack per era, every pattern well formed', async () => {
