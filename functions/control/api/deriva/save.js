@@ -31,7 +31,8 @@ export async function onRequest({ request, env, data }) {
   }
   if (!validCsrf(request, session)) return json({ ok: false, error: 'Sesión de seguridad caducada. Recarga la página.' }, { status: 403 });
   let input;
-  try { input = await readJson(request, 64 * 1024); } catch { return json({ ok: false, error: 'Partida demasiado grande.' }, { status: 413 }); }
+  // A big station is ~60 bytes per piece: 900 KB holds far more than SAVE_CAPS (64 KB used to cut saves of ~900 pieces).
+  try { input = await readJson(request, 900 * 1024); } catch { return json({ ok: false, error: 'Partida demasiado grande.' }, { status: 413 }); }
   const current = row ? row.version : 0;
   if (!Number.isInteger(input.version) || input.version !== current) {
     return json({ ok: false, error: 'La partida ha cambiado en otra pestaña.', version: current }, { status: 409 });
@@ -49,5 +50,7 @@ export async function onRequest({ request, env, data }) {
     await db.prepare('INSERT INTO deriva_saves (user_id, username, state_json, wave, version, updated_at) VALUES (?, ?, ?, ?, 1, ?)')
       .bind(userId, session.user.username, text, save.wave, now).run();
   }
-  return json({ ok: true, version: current + 1, updatedAt: now });
+  // What was kept, so the page can tell if anything did not fit (it never should: whatever is over the caps is paid back).
+  const sent = Array.isArray(input.save?.structures) ? input.save.structures.length : 0;
+  return json({ ok: true, version: current + 1, updatedAt: now, kept: { structures: save.structures.length, sent } });
 }

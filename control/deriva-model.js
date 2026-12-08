@@ -108,6 +108,8 @@ export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'radio'
 
 // No absolute ceilings: prices grow exponentially, so the economy is what limits you. These are only overflow guards.
 export const MODULE_MAX = 1e6;
+// How much of each thing a save keeps (far more than the station's floor holds); whatever is over goes back as scrap.
+export const SAVE_CAPS = Object.freeze({ structures: 5000, points: 2000 });
 export const REACTOR_MAX = 1e6;
 
 // Hatches: reinforced doors in the hull. `from` = wave where the hull gives way there; `blockedBy` = closed when that module docks.
@@ -1526,9 +1528,16 @@ export function normaliseSave(input) {
   const rubbleKeys = new Set(save.rubble.flatMap(id => rubbleTiles(id).map(([x, z]) => tileKey(x, z))));
   save.structures = [];
   let refund = 0;
-  for (const s of (Array.isArray(input.structures) ? input.structures : []).slice(0, 400)) {
+  // Valid, distinct focos and mines are kept up to the cap; only valid ones over it are paid back (forged or duplicated ones are not).
+  const pts = (list, cost) => { const valid = points(list, open, 1e6); refund += Math.max(0, valid.length - SAVE_CAPS.points) * cost; return valid.slice(0, SAVE_CAPS.points); };
+  const open = new Map([...floor].filter(([k, t]) => !deco.has(k) && !isCoreTile(t.x, t.z)));
+  // Nothing a player built is ever dropped: over SAVE_CAPS (far more than fits in the station) it goes back as scrap. Until
+  // December 2026 only the first 400 were kept and the rest vanished on reload (Sepress had 400).
+  const inStructs = Array.isArray(input.structures) ? input.structures : [];
+  for (const s of inStructs.slice(SAVE_CAPS.structures)) if (s && STRUCTURES[s.type] && !STRUCTURES[s.type].free) refund += invested(s.type, int(s.lvl, 1, 1e6, 1)) * frac(s.hp);
+  for (const s of inStructs.slice(0, SAVE_CAPS.structures)) {
     if (!s || !STRUCTURES[s.type] || STRUCTURES[s.type].free) continue;
-    const x = int(s.x, -GRID, GRID), z = int(s.z, -GRID, GRID), key = tileKey(x, z), lvl = int(s.lvl, 1, 500, 1), hp = frac(s.hp);
+    const x = int(s.x, -GRID, GRID), z = int(s.z, -GRID, GRID), key = tileKey(x, z), lvl = int(s.lvl, 1, 1e6, 1), hp = frac(s.hp);
     // A tile that frost has taken gives its turret back as scrap: nothing is ever lost.
     if (!floor.has(key) || isCoreTile(x, z)) continue;
     if (deco.has(key)) { refund += invested(s.type, lvl) * hp; continue; }
@@ -1540,10 +1549,9 @@ export function normaliseSave(input) {
   }
   // Under a machine (a facility that came later): moved to the nearest free tile, or paid back in full.
   for (const m of moved) { const t = freeTileNear(save, m.x, m.z, taken); if (t) { taken.add(tileKey(t.x, t.z)); save.structures.push({ type: m.type, x: t.x, z: t.z, lvl: m.lvl, hp: m.hp, ...m.rec }); } else refund += invested(m.type, m.lvl); }
+  save.lamps = pts(input.lamps, STRUCTURES.lamp.cost);
+  { const taken2 = new Set(save.structures.map(s => tileKey(s.x, s.z))); save.mines = pts(input.mines, STRUCTURES.mine.cost).filter(([x, z]) => !taken2.has(tileKey(x, z))); }
   save.scrap += Math.floor(refund);
-  const open = new Map([...floor].filter(([k, t]) => !deco.has(k) && !isCoreTile(t.x, t.z)));
-  save.lamps = points(input.lamps, open, 200);
-  save.mines = points(input.mines, open, 200).filter(([x, z]) => !save.structures.some(s => s.x === x && s.z === z));
   save.robots = [];
   // Robots over the cap (old saves had up to 2 per workshop level) go back as scrap: the strongest ones stay.
   const allRobots = (Array.isArray(input.robots) ? input.robots : []).filter(r => r && ROBOTS[r.type]);
@@ -1553,7 +1561,8 @@ export function normaliseSave(input) {
   for (const [r, i] of ranked) if (!kept.has(i)) save.scrap += Math.floor(worth(r) * frac(r.hp));
   for (const r of allRobots.filter((_, i) => kept.has(i))) {
     const x = Number(r.x), z = Number(r.z);
-    const lvl = Math.max(1, Math.min(robotMaxLevel(moduleLevel(save, 'taller'), save.research || input.research), Math.floor(Number(r.lvl) || 1))), spec = lvl >= ROBOT_SPEC_LEVEL && ROBOT_SPECS[r.type]?.[r.spec] ? r.spec : null;
+    const want = Math.max(1, Math.floor(Number(r.lvl) || 1)), lvl = Math.max(1, Math.min(robotMaxLevel(moduleLevel(save, 'taller'), save.research || input.research), want)), spec = lvl >= ROBOT_SPEC_LEVEL && ROBOT_SPECS[r.type]?.[r.spec] ? r.spec : null;
+    if (want > lvl && want < 1e5) save.scrap += Math.floor(robotInvested(r.type, want) - robotInvested(r.type, lvl)); // levels over the workshop's cap come back as scrap
     const zone = typeof r.zone === 'string' && AREAS[r.zone] ? r.zone : null, mode = r.mode === 'guard' ? 'guard' : r.mode === 'patrol' && zone ? 'patrol' : 'follow';
     const name = cleanName(r.name);
     save.robots.push({ type: r.type, x: Number.isFinite(x) ? Math.round(x * 10) / 10 : 0, z: Number.isFinite(z) ? Math.round(z * 10) / 10 : 3, mode, hp: frac(r.hp), lvl, spec, zone: mode === 'patrol' ? zone : null, ...(name ? { name } : {}), ...record(r) });
