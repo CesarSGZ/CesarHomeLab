@@ -400,6 +400,7 @@ export class SetPieceRun {
       g.debris(x, 1.2, z, this.color, 60, 10); for (let i = 0; i < 5; i++) g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : this.color, 4 + i * 3, 1);
       const r = M.waveReward(this.n, g.save), shards = Math.round(r.shards * 0.6);
       g.save.shards += shards; g.floatText(`+${shards}`, x, 2, z, 'shard');
+      g.sound.stinger?.('victory');
       g.cinematic({ eyebrow: `HITO · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${shards.toLocaleString('es-ES')} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
       g.unlock?.(`hito_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
     });

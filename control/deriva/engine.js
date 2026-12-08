@@ -1948,7 +1948,7 @@ class Game {
       for (let i = 0; i < ev.nests; i++) { const tiles = [...this.floor.values()].filter(t => M.AREAS[t.area]?.wide && !this.decor.has(M.tileKey(t.x, t.z)) && !this.structAt?.has(M.tileKey(t.x, t.z))); const t = tiles[Math.floor(Math.random() * tiles.length)]; if (t) { this.spawn({ type: 'nest' }, new THREE.Vector3(t.x, 0, t.z)); this.burst(t.x, 0.5, t.z, 0xff6fd8, 30, 3); } }
       if (ev.allies) setTimeout(() => { if (this.phase === 'wave') this.sendShip(false); }, 12000);
       if (M.isThreatJump(M.effWave(this.save, n)) && !this.mission) this.after(0.2, () => this.cinematic({ title: 'SALTO DE AMENAZA', sub: `Nivel ${M.threatLevel(M.effWave(this.save, n))}: desde ahora los Vítreos son mucho más duros`, kind: 'boss', secs: 3, slow: 0.3 }));
-      const era = M.ERAS.find(e => e.from === n); if (era && n > 1) this.cinematic({ title: era.name.toUpperCase(), sub: era.text, kind: 'era', secs: 3.6, slow: 0.25 });
+      const era = M.ERAS.find(e => e.from === n); if (era && n > 1) this.sound.stinger?.('era'); if (era && n > 1) this.cinematic({ title: era.name.toUpperCase(), sub: era.text, kind: 'era', secs: 3.6, slow: 0.25 });
       const th = M.waveTheme(n);
       if (th) {
         this.after(era ? 3.8 : 0.4, () => this.banner(th.name.toUpperCase(), th.storm ? `${M.STRUCTURES[th.family].name}: sin energía toda la oleada` : th.text, th.good ? 'ok' : 'boss'));
@@ -2107,6 +2107,16 @@ class Game {
       coreBy: Object.entries(b.coreBy || {}).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([t, v]) => [t, Math.round((v / coreTot) * 100) / 100]),
       lost: Object.values(b.lost || {}).reduce((t, v) => t + v, 0), robots: (b.robots || []).length, hatches: (b.hatches || []).length };
     this.save.lastbb = this.lastbbMem;
+    // The wave log (server side, for tuning): the result, who did the damage, and what the defence looked like.
+    try {
+      const tot = Object.values(b.dmg || {}).reduce((t, v) => t + v, 0) || 1, live = this.structures.filter(s => s.type !== 'wall'), tur = {}, rob = {};
+      for (const s of live) tur[s.type] = (tur[s.type] || 0) + 1; for (const r of this.robots) rob[r.type] = (rob[r.type] || 0) + 1;
+      const hs = [...this.hatches.values()];
+      this.api.log?.({ ...this.lastbbMem, dmg: Object.fromEntries(Object.entries(b.dmg || {}).map(([k, v]) => [k, v / tot])), attempt: this.save.tries?.wave === b.n ? this.save.tries.count : 1,
+        ver: this.api.version || '', sp: M.setPieceFor(b.n)?.id || null, irr: Boolean(M.irruptionFor(b.n)), god: Boolean(this.god && Object.values(this.godOn || {}).some(Boolean)),
+        build: { turrets: tur, robots: rob, walls: this.structures.length - live.length, lvl: live.length ? live.reduce((t, s) => t + s.lvl, 0) / live.length : 0, hatchLvl: hs.length ? hs.reduce((t, h) => t + h.lvl, 0) / hs.length : 0, reactor: this.save.reactor },
+        eco: { scrap: this.save.scrap, shards: this.save.shards, research: Object.values(this.save.research).reduce((t, v) => t + v, 0) } });
+    } catch {}
   }
   // Tutorial (first run only): a card with the step, the buttons to press glowing, and a ring where to build first.
   renderTutorial(force = false) {
@@ -2497,6 +2507,7 @@ class Game {
   renderNext() {
     const s = this.save, n = s.wave + 1;
     if (this.phase === 'build') this.queueNews();
+    this.sound.setWave(this.mission ? Math.max(1, n) : n);
     if (this.phase === 'wave') { this.el.next.innerHTML = ''; this.el.next.hidden = true; return; }
     this.el.next.hidden = false;
     const sched = M.waveSchedule(n, s), counts = {}; sched.forEach(e => { counts[e.type] = (counts[e.type] || 0) + 1; });
@@ -2821,7 +2832,7 @@ class Game {
     }
     this.shields = this.structures.filter(s => s.type === 'shield' && !s.dead && !s.build && s.off <= 0);
     this.boostMap();
-    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateFrigates(dt); this.updateFx(dt); this.hz.update(dt); this.spRun?.update(dt); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
+    this.updateEnemies(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.updateAllies(dt); this.updateFleet(dt); this.updateFrigates(dt); this.updateFx(dt); this.hz.update(dt); this.spRun?.update(dt); this.sound.setBoss(Boolean(this.spRun?.boss && this.enemies.includes(this.spRun.boss))); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
     this.barrier = Math.max(0, this.barrier - dt);
     if (this.phase === 'wave') this.waveStats.minCore = Math.min(this.waveStats.minCore, this.coreHp / this.coreMax);
     if (this.phase === 'wave' && this.bb && (this.bb.sampleT -= dt) <= 0) { this.bb.sampleT = 0.5; if (this.bb.curve.length < 600) this.bb.curve.push([this.waveT, Math.max(0, this.coreHp / this.coreMax), this.enemies.length]); this.bb.maxAlive = Math.max(this.bb.maxAlive, this.enemies.length); }
