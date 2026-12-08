@@ -672,3 +672,6 @@
   .dv-stage.is-touch .dv-next{width:min(168px,44%)}
   .dv-stage.is-touch .dv-panel.wide{width:auto}
 }
+.dv-rebirth{margin:10px 0;padding:10px 12px;border:1px solid rgba(120,220,255,.45);border-radius:10px;background:linear-gradient(135deg,rgba(40,120,170,.22),rgba(20,40,70,.35))}
+.dv-rebirth>b{display:block;color:#8fe3ff;letter-spacing:.08em;text-transform:uppercase;font-size:12px;margin-bottom:4px}
+.dv-rebirth p{margin:4px 0}
