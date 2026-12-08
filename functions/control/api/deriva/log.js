@@ -24,7 +24,7 @@ export async function onRequest({ request, env, data }) {
   if (request.method !== 'POST') return methodNotAllowed(['POST']);
   if (!validCsrf(request, session)) return json({ ok: false, error: 'Sesión de seguridad caducada. Recarga la página.' }, { status: 403 });
   let input;
-  try { input = await readJson(request, 16 * 1024); } catch { return json({ ok: false, error: 'Registro demasiado grande.' }, { status: 413 }); }
+  try { input = await readJson(request, 128 * 1024); } catch { return json({ ok: false, error: 'Registro demasiado grande.' }, { status: 413 }); }
   let rec;
   try { rec = normaliseWaveLog(input); } catch (error) { return json({ ok: false, error: error.message }, { status: 400 }); }
   await ensureLogSchema(env.CONTROL_DB);
