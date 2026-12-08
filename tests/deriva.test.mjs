@@ -690,6 +690,8 @@ test('wave log: one clean row per wave played, by account, never flooded', async
 
 test('a soundtrack per era, every pattern well formed', async () => {
   const A = await import('../control/deriva/audio.js');
+  // No state field may shadow a sound the engine calls (a `boss` flag once hid boss() and every boss entrance threw).
+  const snd = new A.Sound(); for (const fx of ['shot', 'kill', 'hit', 'build', 'boom', 'alarm', 'hurt', 'ui', 'boss', 'drill', 'stinger', 'setWave', 'setBoss', 'setTension']) assert.equal(typeof snd[fx], 'function', `sound.${fx}() is callable`);
   const seen = new Set(); for (let n = 1; n <= 1200; n += 7) seen.add(A.trackFor(n));
   assert.ok(seen.size >= 9, `nine eras of music (${[...seen].join(', ')})`);
   for (const [id, T] of Object.entries(A.TRACKS)) {
@@ -698,3 +700,21 @@ test('a soundtrack per era, every pattern well formed', async () => {
     assert.equal(T.lead.length, 32, `${id}: two bars of melody`);
   }
 });
+
+test('something new all the way to 1000, and forever after', () => {
+  // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
+  for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
+  for (let n = 205; n < 1200; n++) if (n % 50 === 0) assert.equal(M.stationEventsFor(n).length, 0, `no event on milestone ${n}`);
+  for (let n = 1001; n < 1100; n++) if (n % 50) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
+  // A new creature every few dozen waves between 200 and 1000, each with its text and a weight in the waves.
+  const late = Object.entries(M.ENEMIES).filter(([, e]) => e.from >= 200 && e.from <= 1000 && e.weight && !e.boss);
+  assert.ok(late.length >= 25, `plenty of new creatures between 200 and 1000 (${late.length})`);
+  // Something new (enemy, event, milestone, theme, research, mechanic) at least every 20 waves up to 1000.
+  let gap = 0, worst = 0; for (let n = 200; n <= 1000; n++) { const fresh = M.unlocksAt(n).filter(x => !x.startsWith('Reliquia')).length; gap = fresh ? 0 : gap + 1; worst = Math.max(worst, gap); }
+  assert.ok(worst < 20, `never 20 waves without something new before 1000 (longest gap ${worst})`);
+  // After 1000: a generated variant every 10 waves, always the same for everyone, with a name that agrees.
+  for (const n of [1010, 1020, 1130, 2470]) { const v = M.variantFor(n); assert.ok(v && M.ENEMIES[v.base] && v.flags.length === 3 && v.name.length > 3, `variant at ${n}`); assert.deepEqual(M.variantFor(n), v); }
+  assert.equal(M.variantFor(1050), null, 'milestones keep their boss');
+  assert.ok(M.unlocksAt(DETACH()).includes('Desacoples de módulos'), 'the detaching modules are announced');
+});
+function DETACH() { return M.DETACH_WAVE + 15; }
