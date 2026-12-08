@@ -1673,3 +1673,26 @@ export const SP_ATTACKS = Object.freeze({
   shield: 'Cúpula', summon: 'Llamada', pull: 'Pozo de gravedad', crystal: 'Cristales malignos', storm: 'Tormenta',
 });
 export const spAttackName = id => SP_ATTACKS[id.split(':')[0]] || id;
+
+// ---------- Wave log (what each player did on each wave, for tuning) ----------
+// The page sends one record when a wave ends; the server keeps only these numbers, clamped.
+export function normaliseWaveLog(input = {}) {
+  const num = (v, lo, hi, d = 0) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
+  const counts = (o, keys) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => keys(k)).slice(0, 40).map(([k, v]) => [k, Math.round(num(v, 0, 1e6))]));
+  if (!(Number(input.n) >= 1)) throw new Error('Oleada no válida.');
+  const n = Math.round(num(input.n, 1, 1e7));
+  const share = o => Object.fromEntries(['turret', 'robot', 'player', 'ally'].map(k => [k, Math.round(num(o?.[k], 0, 1) * 1000) / 1000]));
+  return {
+    n, won: Boolean(input.won), secs: Math.round(num(input.secs, 0, 3600)), core: Math.round(num(input.core, 0, 1) * 1000) / 1000,
+    lost: Math.round(num(input.lost, 0, 1e5)), robots: Math.round(num(input.robots, 0, 1e4)), hatches: Math.round(num(input.hatches, 0, 1e3)),
+    attempt: Math.round(num(input.attempt, 1, 9, 1)), ver: String(input.ver || '').slice(0, 20), sp: input.sp && SETPIECES.some(s => s.id === input.sp) ? input.sp : null,
+    irr: Boolean(input.irr), god: Boolean(input.god), dmg: share(input.dmg),
+    coreBy: (Array.isArray(input.coreBy) ? input.coreBy : []).filter(x => Array.isArray(x) && ENEMIES[x[0]]).slice(0, 4).map(([t, v]) => [t, Math.round(num(v, 0, 1) * 100) / 100]),
+    build: {
+      turrets: counts(input.build?.turrets, k => STRUCTURES[k] && k !== 'wall'), robots: counts(input.build?.robots, k => ROBOTS[k]),
+      walls: Math.round(num(input.build?.walls, 0, 1e5)), lvl: Math.round(num(input.build?.lvl, 0, 1e5) * 10) / 10,
+      hatchLvl: Math.round(num(input.build?.hatchLvl, 0, 1e5) * 10) / 10, reactor: Math.round(num(input.build?.reactor, 0, 1e5)),
+    },
+    eco: { scrap: num(input.eco?.scrap, 0, 1e300), shards: num(input.eco?.shards, 0, 1e300), research: Math.round(num(input.eco?.research, 0, 1e7)) },
+  };
+}

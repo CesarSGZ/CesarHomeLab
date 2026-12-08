@@ -674,3 +674,27 @@ test('wave 300 (the Leviathan) is a wall only perfect play gets through', async 
   assert.ok(r300(sep) < 0.6, `nor Sepress as he plays (${r300(sep).toFixed(2)})`);
   assert.ok(['asalto', 'pesado'].includes(bestSpec('soldier', waveInfo(262))), 'robots are specialised against the wave they face');
 });
+
+test('wave log: one clean row per wave played, by account, never flooded', async () => {
+  const { onRequest: logApi } = await import('../functions/control/api/deriva/log.js');
+  const { env, sqlite } = database();
+  const santi = { id: 'u2', username: 'Supersanti86' };
+  const send = (body, token = 'csrf') => logApi({ env, data: { session: { user: santi, csrfToken: 'csrf' } }, request: new Request('https://example.test/control/api/deriva/log', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': token }, body: JSON.stringify(body) }) });
+  assert.equal((await send({ n: 5 }, 'bad')).status, 403);
+  assert.equal((await send({ n: 0 })).status, 400);
+  assert.equal((await (await send({ n: 300, won: false, core: 2, sp: 'leviatan', build: { turrets: { pulse: 3, fake: 9 } }, dmg: { turret: 0.9 } })).json()).ok, true);
+  assert.equal((await (await send({ n: 300, won: false })).json()).skipped, true, 'the same wave twice in a row within 20 s is ignored');
+  const row = sqlite.prepare('SELECT username, wave, won, record_json FROM deriva_waves').get(), rec = JSON.parse(row.record_json);
+  assert.deepEqual([row.username, row.wave, row.won, rec.core, rec.sp, Object.keys(rec.build.turrets)], ['Supersanti86', 300, 0, 1, 'leviatan', ['pulse']]);
+});
+
+test('a soundtrack per era, every pattern well formed', async () => {
+  const A = await import('../control/deriva/audio.js');
+  const seen = new Set(); for (let n = 1; n <= 1200; n += 7) seen.add(A.trackFor(n));
+  assert.ok(seen.size >= 9, `nine eras of music (${[...seen].join(', ')})`);
+  for (const [id, T] of Object.entries(A.TRACKS)) {
+    assert.ok(T.name && T.prog.length && T.bpm[1] > T.bpm[0], id);
+    for (const mode of ['build', 'wave']) for (const k of ['k', 's', 'h', 'p', 'b']) assert.equal(T[mode][k].length, 16, `${id}.${mode}.${k}`);
+    assert.equal(T.lead.length, 32, `${id}: two bars of melody`);
+  }
+});

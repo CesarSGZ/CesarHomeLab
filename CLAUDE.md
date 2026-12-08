@@ -104,6 +104,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
   propios). Durante la misión no se guarda nada; al volver se restaura la Lázaro, se devuelve lo construido allí y se paga la recompensa.
 - **Equilibrio — regla de trabajo (lo pidió César): en CADA cambio de DERIVA, antes de fusionar:**
+  0. **Mira lo que han jugado** (lo pidió César: se recopila para hacer el juego mejor): exporta las oleadas jugadas
+     (`npx wrangler d1 execute cesar-mission-control --remote --json --command "SELECT username, wave, won, created_at, record_json FROM deriva_waves" > Datos/deriva/waves-AAAAMMDD.json`)
+     y pasa `node tools/deriva-sim/telemetry.mjs` sobre ese fichero (ritmo, derrotas y destrozos por tramo, hitos, qué mata el reactor,
+     de qué está hecha cada defensa) y `tools/deriva-sim/players.mjs` sobre las partidas. Usa eso para decidir qué ajustar.
   1. `node tools/deriva-sim/balance.mjs --players <copia de deriva_saves>` (≈ 5 min): óptimo, escalera, legado, cada pieza (marca
      ROTO si sola rinde ≥ 70 % de la mezcla, INÚTIL si nadie la usa y quitarla no cuesta), estrategias de una sola cosa y jugadores
      reales. Informe en `Escritorio/Claude/Datos/deriva/equilibrio-*.md`. La copia de las partidas:
@@ -180,6 +184,16 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Efectos**: estela en los disparos, chispas al impactar, fogonazo y retroceso en las torretas, cristales en el lomo de los
   modelos antiguos (`crystalize`), contador de rachas (`streakAdd`: RACHA, CARNICERÍA, MASACRE, EXTERMINIO, APOCALIPSIS) y destello
   del reactor al superar una oleada.
+- **Registro de oleadas** (`deriva_waves`, `POST /control/api/deriva/log`, `normaliseWaveLog`): al acabar cada oleada (ganada o
+  perdida) la página manda una fila: resultado, duración, reactor, pérdidas, intento, hito o irrupción, reparto del daño, qué mató el
+  reactor, la defensa (torretas por tipo, nivel medio, robots, barricadas, compuertas, reactor) y los ahorros. Solo números de juego;
+  una fila por oleada cada 20 s como mucho. `tools/deriva-sim/telemetry.mjs` lo resume en `Datos/deriva/jugado-AAAA-MM-DD.md`.
+- **Música por eras** (`control/deriva/audio.js`, `TRACKS`, `trackFor`): La Lázaro (1, La menor), El casco cede (25, frigio
+  industrial con golpes metálicos), El Anillo (100, dórico synthwave), La Escarcha (200, medio tiempo de cristal), El Leviatán (300,
+  menor armónica con coro y tambores), El Eclipse (400, locrio oscuro), El Abismo (500, húngara y reese a 172), El Coro (700, frigio
+  dominante con taikos y coro) y Más allá (1000, lidio con arpegios de tres contra cuatro). Cada una con su batería, bajo, pad, arpegio y
+  una melodía que entra cuando la oleada se calienta. Los hitos tienen tema propio (taikos, metales, coro) y hay ráfagas al llegar un
+  hito, al vencerlo y al empezar una era. Se cambia en el compás siguiente con un barrido.
 - **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
   vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja
