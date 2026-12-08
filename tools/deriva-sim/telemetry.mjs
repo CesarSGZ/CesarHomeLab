@@ -30,6 +30,21 @@ for (const [name, list] of by) {
     out.push(`Defensa en la ${last.n}: torretas ${t || 'ninguna'} (nivel medio ${last.build.lvl}), ${last.build.walls} barricadas, compuertas nivel ${last.build.hatchLvl}, reactor ${last.build.reactor}; robots ${ro || 'ninguno'}.`);
     out.push(`Daño en la última: torretas ${pct(last.dmg.turret)}, robots ${pct(last.dmg.robot)}, él ${pct(last.dmg.player)}, aliados ${pct(last.dmg.ally)}. Ahorros: ${last.eco.scrap.toExponential(2)} de chatarra, ${last.eco.shards.toExponential(2)} esquirlas.`);
   }
+  // Unit by unit (rows written since the units were added): who does the work, where, and what dies.
+  const lu = [...real].reverse().find(r => r.rec.units?.turrets?.length || r.rec.units?.robots?.length)?.rec;
+  if (lu) {
+    const U = lu.units, e = v => Number(v).toExponential(1);
+    const total = U.turrets.reduce((t, x) => t + x[4], 0) + U.robots.reduce((t, x) => t + x[4], 0) + (U.allies?.dmg || 0) + (U.player?.dmg || 0) || 1;
+    const per = {}; for (const [type, , , lvl, dmg, kills, alive] of U.turrets) { const p = per[type] ||= { n: 0, lvl: 0, dmg: 0, kills: 0, dead: 0 }; p.n++; p.lvl += lvl; p.dmg += dmg; p.kills += kills; p.dead += alive ? 0 : 1; }
+    out.push(`\nUnidad a unidad en la ${lu.n} (${U.turrets.length} torretas, ${U.walls.length} barricadas, ${U.robots.length} robots, ${U.fallen.length} caídos):`);
+    out.push('| torreta | cuántas | nivel medio | daño (% del total) | daño por unidad | bajas | destruidas |\n|---|---|---|---|---|---|---|');
+    for (const [t, p] of Object.entries(per).sort((a, b) => b[1].dmg - a[1].dmg)) out.push(`| ${t} | ${p.n} | ${Math.round(p.lvl / p.n)} | ${pct(p.dmg / total)} | ${e(p.dmg / p.n)} | ${p.kills} | ${p.dead} |`);
+    const zones = {}; for (const t of U.turrets) { const z = zones[t[7] || '?'] ||= { n: 0, dmg: 0 }; z.n++; z.dmg += t[4]; }
+    out.push(`Por zona: ${Object.entries(zones).sort((a, b) => b[1].dmg - a[1].dmg).map(([z, v]) => `${z} ${v.n} torretas, ${pct(v.dmg / total)}`).join(' · ')}.`);
+    const idle = U.turrets.filter(t => t[6] && !t[4]).length; if (idle) out.push(`${idle} torretas vivas no dispararon nada.`);
+    if (U.robots.length) out.push(`Robots: ${U.robots.slice().sort((a, b) => b[4] - a[4]).slice(0, 8).map(r => `${r[0]} nv ${r[1]}${r[2] ? ` ${r[2]}` : ''} (${r[3] || 'libre'}): ${pct(r[4] / total)}${r[6] ? `, reparó ${e(r[6])}` : ''}`).join(' · ')}.`);
+    out.push(`Marines aliados: ${U.allies.landed} (${U.allies.squads} escuadrones), ${pct(U.allies.dmg / total)}. Él: ${pct(U.player.dmg / total)}${U.player.dead ? ', cayó' : ''}. Compuertas: ${U.hatches.map(h => `${h[0]} ${h[1]}${h[2] ? '' : ' rota'}`).join(', ')}.`);
+  }
 }
 const text = out.join('\n'); console.log(text);
 const dir = 'C:/Users/cesar/Desktop/Claude/Datos/deriva';

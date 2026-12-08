@@ -200,8 +200,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
     con nombre, color y tres habilidades prestadas, igual para todos (semilla de la oleada). Con tarjeta de novedad.
 - **Registro de oleadas** (`deriva_waves`, `POST /control/api/deriva/log`, `normaliseWaveLog`): al acabar cada oleada (ganada o
   perdida) la página manda una fila: resultado, duración, reactor, pérdidas, intento, hito o irrupción, reparto del daño, qué mató el
-  reactor, la defensa (torretas por tipo, nivel medio, robots, barricadas, compuertas, reactor) y los ahorros. Solo números de juego;
-  una fila por oleada cada 20 s como mucho. `tools/deriva-sim/telemetry.mjs` lo resume en `Datos/deriva/jugado-AAAA-MM-DD.md`.
+  reactor, la defensa (torretas por tipo, nivel medio, robots, barricadas, compuertas, reactor) y los ahorros. Además, unidad a unidad
+  (`units`, `normaliseUnits`): cada torreta [tipo, x, z, nivel, daño, bajas, viva, zona], cada barricada, cada robot [tipo, nivel,
+  especialidad, zona, daño, bajas, reparado], caídos, compuertas, máquinas, marines aliados y el jugador; más investigación y módulos.
+  Los contadores por oleada (`wdmg`, `wkills`, `wrep`) se ponen a cero al empezar cada una. Solo números de juego; una fila por oleada
+  cada 20 s como mucho (hasta 128 KB). `tools/deriva-sim/telemetry.mjs` lo resume en `Datos/deriva/jugado-AAAA-MM-DD.md`.
 - **Música por eras** (`control/deriva/audio.js`, `TRACKS`, `trackFor`): La Lázaro (1, La menor), El casco cede (25, frigio
   industrial con golpes metálicos), El Anillo (100, dórico synthwave), La Escarcha (200, medio tiempo de cristal), El Leviatán (300,
   menor armónica con coro y tambores), El Eclipse (400, locrio oscuro), El Abismo (500, húngara y reese a 172), El Coro (700, frigio
@@ -275,7 +278,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   Medido en el motor (oleada 150): mismo presupuesto mínimo que sin hordas; el área y el tirador ganan algo, láser y
   lanzallamas pierden algo. `waveSchedule` se cachea (devuelve copias) y `waveLife` cuenta `hk`.
 - **Móvil**: la tarjeta de la próxima oleada sale plegada, los paneles llevan símbolos (`RAIL_GLYPH`) en vez de letras del
-  teclado y la cabecera es compacta (CSS bajo `.dv-stage.is-touch`, `max-width:760px`).
+  teclado y la cabecera es compacta (CSS bajo `.dv-stage.is-touch`, `max-width:760px`). Los paneles grandes (mando, investigación, taller…) ocupan
+  toda la pantalla bajo la cabecera y esconden joystick y barras; los de construir, desmontar y seleccionar son una hoja baja
+  (`.has-sheet`) que deja ver el mapa. La X es de 44 px y la cabecera del panel se queda fija al hacer scroll (`data-name` del panel).
 - **Instalaciones** (`FACILITIES`, `facilityOn`): en la zona amplia de cada módulo. **Purificador de oxígeno** desde que acoplas
   el laboratorio: si lo rompen, el aire dura `OXYGEN_SECS` (75 s); sin aire (`noAir`) no puedes disparar ni usar habilidades, los
   robots se apagan (menos los mecánicos) y los marines aliados pierden `SUFFOCATE` (1,5 %/s); tú no mueres. Se repara siempre (×1,5),
