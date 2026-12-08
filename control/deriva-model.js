@@ -311,6 +311,43 @@ export const ENEMIES = Object.freeze({
     text: 'Mientras quede uno en pie, el jefe es invulnerable. Están repartidos por la estación: hay que ir a por ellos.' },
   sp_crystal: { name: 'Cristal maligno', hp: 1100, speed: 0, dmg: 40, rate: 0.5, range: 2.4, radius: 0.55, static: true, spRole: 'crystal', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
     text: 'Brota del suelo y va pudriendo todo lo que tiene alrededor hasta que lo rompes.' },
+  // ---- From 200 to 1000: a new creature every few dozen waves (December 2026). Models in models.js (beastSpec). ----
+  kamikaze: { name: 'Kamikaze de cristal', hp: 260, speed: 3.8, dmg: 220, rate: 1, range: 0.9, radius: 0.4, air: true, bloat: true, sapper: true, scrap: 14, shard: 0.3, cost: 6, from: 210, weight: 1,
+    text: 'Vuela directo a tus torretas y revienta contra ellas. Mátalo antes de que llegue.' },
+  quartz: { name: 'Tortuga de cuarzo', hp: 9000, speed: 0.6, dmg: 140, rate: 0.5, range: 1.3, radius: 0.85, armor: 0.55, noslow: true, slam: true, breaker: true, scrap: 160, shard: 5, cost: 48, from: 230, weight: 0.4,
+    text: 'Un caparazón casi impenetrable. Lenta, pero lo que pisa se rompe: daño concentrado (raíl, láser, tiradores).' },
+  mimic: { name: 'Mimético', hp: 700, speed: 2.4, dmg: 90, rate: 1, range: 0.9, radius: 0.45, stalker: true, blink: true, scrap: 28, shard: 1, cost: 12, from: 260, weight: 0.7,
+    text: 'Invisible y salta de un sitio a otro. Solo lo ves con luz, y nunca está donde lo esperas.' },
+  splitter: { name: 'Escindido', hp: 1800, speed: 1.3, dmg: 70, rate: 0.8, range: 1, radius: 0.6, splits: 'swarmer', scrap: 40, shard: 1, cost: 16, from: 280, weight: 0.8,
+    text: 'Al morir se parte en un puñado de crías. Daño en área para limpiar lo que deja.' },
+  harpooner: { name: 'Arponero', hp: 1200, speed: 1.4, dmg: 60, rate: 0.6, range: 7, radius: 0.5, lancer: true, pull: true, scrap: 36, shard: 1, cost: 15, from: 320, weight: 0.6,
+    text: 'Te lanza un arpón desde lejos y te arrastra hacia la horda. No te quedes a su alcance.' },
+  shieldbearer: { name: 'Escudero', hp: 2600, speed: 1.1, dmg: 50, rate: 0.7, range: 1.1, radius: 0.65, shieldaura: true, armor: 0.3, scrap: 60, shard: 2, cost: 22, from: 340, weight: 0.5,
+    text: 'Proyecta un escudo: los Vítreos a su alrededor reciben la mitad de daño. Mátalo el primero.' },
+  voidhopper: { name: 'Saltavacío', hp: 900, speed: 3.4, dmg: 160, rate: 1, range: 0.9, radius: 0.45, blink: true, corerunner: true, ghost: true, scrap: 30, shard: 1, cost: 14, from: 380, weight: 0.6,
+    text: 'Salta a través del vacío directo al reactor. Necesitas fuego cerca del núcleo.' },
+  frostwing: { name: 'Ala gélida', hp: 1400, speed: 2.2, dmg: 60, rate: 0.7, range: 1, radius: 0.55, air: true, freezer: true, scrap: 40, shard: 1, cost: 18, from: 420, weight: 0.5,
+    text: 'Vuela sobre tus torretas y las deja congeladas un rato.' },
+  crystaltitan: { name: 'Titán de cristal', hp: 22000, speed: 0.55, dmg: 260, rate: 0.45, range: 1.8, radius: 1.05, armor: 0.4, slam: true, spawns: 'swarmer', noslow: true, breaker: true, scrap: 400, shard: 12, cost: 90, from: 460, weight: 0.25,
+    text: 'Un gigante que va soltando crías mientras camina. Lento, enorme y muy duro.' },
+  blacksiren: { name: 'Sirena negra', hp: 1600, speed: 1.5, dmg: 50, rate: 0.6, range: 1, radius: 0.5, air: true, singer: true, converts: true, scrap: 45, shard: 2, cost: 20, from: 520, weight: 0.45,
+    text: 'Su canto cura a los suyos y pone a tus robots de su parte.' },
+  hullworm: { name: 'Gusano de casco', hp: 6000, speed: 2.2, dmg: 200, rate: 0.8, range: 1.2, radius: 0.7, drill: true, charge: true, shredder: true, breaker: true, scrap: 140, shard: 4, cost: 40, from: 560, weight: 0.35,
+    text: 'Taladra el casco y embiste en línea recta destrozando todo lo que pilla.' },
+  lesserhydra: { name: 'Hidra menor', hp: 4500, speed: 1, dmg: 110, rate: 0.7, range: 1.3, radius: 0.75, splits: 'hydrahead', slam: true, scrap: 110, shard: 3, cost: 36, from: 620, weight: 0.35,
+    text: 'Cuando cae, le salen cabezas que siguen peleando.' },
+  plasmaghost: { name: 'Espectro de plasma', hp: 1300, speed: 2.8, dmg: 120, rate: 0.9, range: 0.9, radius: 0.45, air: true, ghost: true, blink: true, bloat: true, scrap: 36, shard: 1, cost: 16, from: 680, weight: 0.5,
+    text: 'Atraviesa paredes, salta y revienta en una bola de plasma.' },
+  voidcolossus: { name: 'Coloso del vacío', hp: 26000, speed: 0.6, dmg: 300, rate: 0.45, range: 1.8, radius: 1.1, pull: true, slam: true, armor: 0.45, noslow: true, breaker: true, scrap: 450, shard: 14, cost: 95, from: 740, weight: 0.22,
+    text: 'Tira de todo hacia él y lo aplasta. Mantén las distancias y concentra el fuego.' },
+  crystalangel: { name: 'Ángel de cristal', hp: 2400, speed: 2, dmg: 70, rate: 0.7, range: 1, radius: 0.55, air: true, singer: true, mirror: true, shieldaura: true, scrap: 60, shard: 2, cost: 24, from: 800, weight: 0.4,
+    text: 'Protege y cura a los suyos y devuelve parte del daño. Rifle y robots, no solo torretas.' },
+  starcaller: { name: 'Llamaestrellas', hp: 3600, speed: 1.2, dmg: 80, rate: 0.6, range: 1.2, radius: 0.6, air: true, meteorcall: true, scrap: 90, shard: 3, cost: 32, from: 860, weight: 0.3,
+    text: 'Hace caer meteoritos sobre tu defensa mientras siga vivo.' },
+  nullmaw: { name: 'Fauces nulas', hp: 5200, speed: 1.6, dmg: 180, rate: 0.8, range: 1.2, radius: 0.7, lighteater: true, corerunner: true, blackout: true, scrap: 130, shard: 4, cost: 42, from: 920, weight: 0.3,
+    text: 'Apaga la luz a su paso y va a por el reactor. La estación entera se queda a oscuras cuando llega.' },
+  anomaly: { name: 'Anomalía', hp: 3000, speed: 1.8, dmg: 120, rate: 0.8, range: 1, radius: 0.6, anomaly: true, scrap: 80, shard: 3, cost: 30, from: 980, weight: 0.35,
+    text: 'Cada una es distinta: al aparecer toma tres habilidades al azar de otros Vítreos.' },
   nest: { name: 'Nido', hp: 1500, speed: 0, dmg: 0, rate: 0.25, range: 0, radius: 0.8, scrap: 60, shard: 3, static: true, cost: 0, from: 150, weight: 0,
     text: 'Crece dentro de la estación al empezar la oleada y no para de soltar crías hasta que lo destruyes.' },
   crystallizer: { name: 'Cristalizador', hp: 400, speed: 1.1, dmg: 20, rate: 0.6, range: 1, radius: 0.55, scrap: 30, shard: 1, breaker: true, freezer: true, cost: 14, from: 200, weight: 0.9,
@@ -1178,6 +1215,12 @@ export function unlocksAt(n) {
   for (const [, m] of Object.entries(MODULES)) if (m.unlock === n && n > 5) out.push(`Módulo: ${m.name}`);
   for (const e of ERAS) if (e.from === n && n > 1) out.push(`Era: ${e.name}`);
   if (FROST_TIERS.includes(n) && n > 200) out.push('La escarcha avanza');
+  for (const e of STATION_EVENTS) if (e.from === n) out.push(`Suceso: ${e.name}`);
+  for (const [, t] of Object.entries(THEMES)) if (t.from === n) out.push(`Oleada temática: ${t.name}`);
+  if (n === DETACH_WAVE + 15) out.push('Desacoples de módulos');
+  if (n === IRRUPT_FROM) out.push('Irrupciones');
+  const sp = setPieceFor(n); if (sp) out.push(`Hito: ${sp.name}`);
+  const va = variantFor(n); if (va) out.push(`Variante: ${va.name}`);
   return out;
 }
 export const milestones = () => [...new Set([...Object.values(RESEARCH).map(r => r.wave), ...Object.values(ENEMIES).map(e => e.from), ...MUTATIONS.map(m => m.from), ...HATCHES.map(h => h.from),
@@ -1560,6 +1603,9 @@ const TRAITS = [
   ['meteorcall', 'Llama meteoritos', 'Hace caer rocas sobre tu estación.'],
   ['blackout', 'Apagón', 'Deja la estación a oscuras: focos y bengalas.'],
   ['summonboss', 'Invoca jefes', 'Trae a otros jefes a la pelea.'],
+  ['splits', 'Se parte', 'Al morir suelta más criaturas: daño en área para limpiar.'],
+  ['shieldaura', 'Escudo de grupo', 'Los Vítreos a su alrededor reciben la mitad de daño: mátalo el primero.'],
+  ['anomaly', 'Anomalía', 'Cada una tiene tres habilidades al azar de otros Vítreos: mírala bien antes de decidir.'],
   ['human', 'Humano', 'Entra por un boquete en el casco, no por las compuertas.'],
 ];
 export const enemyTraits = def => TRAITS.filter(([k]) => def?.[k]).map(([, label, tip]) => ({ label, tip }));
@@ -1587,6 +1633,10 @@ export function newsFor(save) {
   for (const [id, m] of Object.entries(MODULES)) if (m.unlock === n && n > 1) add(`module:${id}`, { kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Acóplalo desde la Estación (tecla M).` });
   for (const [id, t] of Object.entries(THEMES)) if (t.from === n) add(`theme:${id}`, { kind: 'theme', title: `Oleada temática: ${t.name}`, text: `${t.text || ''} Desde ahora puede tocar alguna oleada así.` });
   for (const e of ERAS) if (e.from === n && n > 1) add(`era:${e.from}`, { kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
+  for (const e of stationEventsFor(n)) if (e.from === n) add(`ev:${e.id}`, { kind: 'event', title: `Suceso nuevo: ${e.name}`, text: `${e.text} Pasa en esta oleada y, desde ahora, volverá de vez en cuando.` });
+  if (n === DETACH_WAVE + 15) add('detach', { kind: 'event', title: 'Desacoples de módulos', text: 'Desde esta oleada, cada 20, a mitad de oleada uno de tus módulos se suelta de la estación: su pasillo se abre al vacío y solo llegas con portales. Lo de dentro tiene que aguantar solo; si cae, los Vítreos cruzan flotando hacia el reactor. Al acabar se vuelve a acoplar.' });
+  if (n === IRRUPT_FROM) add('irrupciones', { kind: 'event', title: 'Irrupciones', text: 'Desde ahora, cada 20 oleadas algo enorme revienta el casco de una de tus zonas y arrasa lo que hay. Los escudos protegen.' });
+  const va = variantFor(n); if (va) add(`var:${n}`, { kind: 'enemy', type: va.base, title: va.name, text: `Una variante nueva de ${ENEMIES[va.base].name}, más dura y con habilidades que no tenía.`, traits: enemyTraits(Object.fromEntries(va.flags.map(f => [f, true]))), count: 0 });
   const ir = irruptionFor(n); if (ir?.kind === 'event') add(`irr:${n}`, { kind: 'event', title: '¡Irrupción!', text: `En esta oleada algo enorme (${ENEMIES[ir.creature]?.name || 'un bruto'}) atravesará el casco de una de tus zonas y arrasará todo lo que tengas construido ahí. Te avisará 5 s antes: saca a tus robots. Nunca toca el reactor ni la zona del purificador.` });
   const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada${sp.irrupt ? ' reventando el casco de una de tus zonas (lo de esa zona salta por los aires)' : ''}. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
   const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
@@ -1696,3 +1746,59 @@ export function normaliseWaveLog(input = {}) {
     eco: { scrap: num(input.eco?.scrap, 0, 1e300), shards: num(input.eco?.shards, 0, 1e300), research: Math.round(num(input.eco?.research, 0, 1e7)) },
   };
 }
+
+// ---------- Station events (sucesos), from wave 205 ----------
+// Something happens in the station during the wave: each one debuts on its wave (it is announced the wave before) and then comes
+// back now and then, mixed with the others. Never on a milestone wave. After 1000, two at a time. `sim` is what the simulator
+// adds: extra pressure on your defence, share of your fire lost, and losses.
+export const STATION_EVENTS = Object.freeze([
+  { id: 'cristales', from: 205, name: 'Lluvia de cristal', text: 'Del techo caen esquirlas gigantes. Mira el suelo: donde sale un círculo, cae una.', sim: { press: 0.15 } },
+  { id: 'gravedad', from: 225, name: 'Fallo de gravedad', text: 'La gravedad falla un rato: tú, tus robots y los Vítreos os movéis a cámara lenta, y los escombros flotan.', sim: { off: 0.05 } },
+  { id: 'plasma', from: 245, name: 'Fuga de plasma', text: 'Una zona se inunda de plasma: quema lo tuyo y lo suyo. Saca a tus robots en cuanto se ponga naranja.', sim: { press: 0.2, loss: 0.03 } },
+  { id: 'nube', from: 265, name: 'Nube negra', text: 'Una nube de enjambre cruza la estación: la oscurece por donde pasa y va soltando crías.', sim: { press: 0.15, off: 0.04 } },
+  { id: 'sobrecarga', from: 285, name: 'Sobrecarga', text: 'Unas cuantas torretas se sobrecargan: echan chispas y revientan. Las de alrededor salen tocadas.', sim: { loss: 0.06 } },
+  { id: 'grietas', from: 305, name: 'Grietas vítreas', text: 'Se abren grietas en tus zonas y salen Vítreos de ellas hasta que las cierras a tiros.', sim: { press: 0.25 } },
+  { id: 'acido', from: 325, name: 'Marea ácida', text: 'El ácido sube en una zona: frena a todos y corroe tus torretas mientras dura.', sim: { loss: 0.05, off: 0.03 } },
+  { id: 'solar', from: 345, name: 'Tormenta solar', text: 'Fogonazos que ciegan, escudos sin energía y llamaradas que caen sobre la estación.', sim: { press: 0.15, off: 0.06 } },
+  { id: 'reactor', from: 365, name: 'Reactor inestable', text: 'El reactor late y suelta ondas: fríe a los Vítreos cercanos… y también lo tuyo que esté cerca.', sim: { loss: 0.03 } },
+  { id: 'ecos', from: 385, name: 'Ecos', text: 'Algunos Vítreos muertos vuelven como espectros durante la oleada.', sim: { press: 0.2 } },
+  { id: 'apagon', from: 445, name: 'Apagón general', text: 'Se va la luz en toda la estación un rato: solo ves lo que alumbres.', sim: { off: 0.06 } },
+  { id: 'meteoro', from: 505, name: 'Meteoro gigante', text: 'Un meteoro enorme viene directo a tu defensa. El círculo avisa seis segundos antes: lo que quede dentro, se rompe.', sim: { loss: 0.08 } },
+  { id: 'interferencia', from: 545, name: 'Interferencia total', text: 'Una tormenta de estática: ningún mecánico repara durante un rato (las torres de reparación sí).', sim: { loss: 0.05 } },
+  { id: 'cielo', from: 595, name: 'Cielo abierto', text: 'Se abre el techo: un enjambre de voladores cae sobre la estación.', sim: { press: 0.25 } },
+  { id: 'sangre', from: 645, name: 'Sed de sangre', text: 'Los Vítreos se curan solos mientras dura. Hay que matarlos rápido.', sim: { press: 0.25 } },
+  { id: 'temblor', from: 695, name: 'Terremoto', text: 'La estación tiembla: cada pocos segundos se resienten piezas por todas partes.', sim: { loss: 0.06 } },
+  { id: 'chatarra', from: 425, name: 'Lluvia de chatarra', text: 'Caen pecios de la flota: hacen daño donde caen, pero cada uno trae chatarra. Arriesga o aparta.', sim: { press: 0.05 } },
+  { id: 'magnetico', from: 465, name: 'Campo magnético', text: 'Las torretas disparan más lentas y los robots más rápidos. Mezclar paga.', sim: { off: 0.1 } },
+  { id: 'hambre', from: 525, name: 'Hambre del cristal', text: 'Brotan cristales malignos junto a tus torretas por toda la estación.', sim: { loss: 0.05 } },
+  { id: 'eclipserojo', from: 575, name: 'Eclipse rojo', text: 'Todo se tiñe de rojo y los Vítreos entran en frenesí: más rápidos y más fuertes.', sim: { press: 0.3 } },
+  { id: 'pozos', from: 625, name: 'Pozos del vacío', text: 'Se abren pozos de gravedad por la estación que lo arrastran todo.', sim: { off: 0.06, loss: 0.03 } },
+  { id: 'corrupto', from: 675, name: 'Suelo corrupto', text: 'El suelo se corrompe en manchas moradas: los Vítreos que pisan ahí se curan.', sim: { press: 0.2 } },
+  { id: 'orbital', from: 725, name: 'Láser orbital', text: 'Algo desde órbita barre la estación con un rayo. La línea roja avisa por dónde pasará.', sim: { loss: 0.06 } },
+  { id: 'avalancha', from: 775, name: 'Avalancha', text: 'Todas las brechas se abren a la vez y entra un torrente de enjambres.', sim: { press: 0.35 } },
+]);
+// Which station events a wave brings: the one that debuts on it, or (from 205) one of the unlocked ones three waves out of
+// five; after 1000, two. Never on a milestone wave (those are the boss's).
+export function stationEventsFor(n) {
+  if (n < 205 || n % 50 === 0) return [];
+  const open = STATION_EVENTS.filter(e => e.from <= n); if (!open.length) return [];
+  const debut = open.find(e => e.from === n); if (debut) return [debut];
+  const r = rng(n * 7919 + 13), out = [];
+  if (n > 1000) { const a = Math.floor(r() * open.length); out.push(open[a], open[(a + 1 + Math.floor(r() * (open.length - 1))) % open.length]); }
+  else if (r() < 0.6) out.push(open[Math.floor(r() * open.length)]);
+  return out;
+}
+// From VARIANT_FROM (310), a new variant every 10 waves (not on milestones): an existing creature with a new name, colour and three borrowed
+// abilities, generated from the wave number (the same for everyone).
+const VARIANT_FLAGS = ['air', 'ghost', 'blink', 'bloat', 'breaker', 'noslow', 'slam', 'charge', 'mirror', 'singer', 'pull', 'freezer', 'corerunner', 'shieldaura', 'splits', 'robothunter', 'mechhunter', 'sapper', 'stalker'];
+const VARIANT_WORDS = [['Abisal', 0x3a6aff], ['de Fuego', 0xff6a2a], ['Espectral', 0x9ff6ff], ['Carmesí', 0xff2a4a], ['de Oro', 0xffd060], ['de Sombra', 0x7a40ff], ['de Ácido', 0xb0ff40], ['Glacial', 0xd0faff], ['Estelar', 0xff6fd8], ['de Hierro', 0x9aa6b4]];
+export const VARIANT_FROM = 310;
+export function variantFor(n) {
+  if (n < VARIANT_FROM || n % 10 || n % 50 === 0) return null;
+  const r = rng(n * 104729 + 7), pool = Object.entries(ENEMIES).filter(([, e]) => e.from && e.from <= n && e.weight && !e.boss && !e.static && !e.human && !e.anomaly);
+  const [base, def] = pool[Math.floor(r() * pool.length)], [word, color] = VARIANT_WORDS[Math.floor(r() * VARIANT_WORDS.length)];
+  const flags = []; while (flags.length < 3) { const f = VARIANT_FLAGS[Math.floor(r() * VARIANT_FLAGS.length)]; if (!flags.includes(f) && !def[f]) flags.push(f); }
+  return { n, base, name: `${def.name} ${word}`, color, flags, hp: 1.6 + r(), share: 0.5 };
+}
+// The abilities an «Anomalía» (or a variant) takes, as def fields.
+export const anomalyFlags = (seed, count = 3) => { const r = rng(seed), out = {}; while (Object.keys(out).length < count) { const f = VARIANT_FLAGS[Math.floor(r() * VARIANT_FLAGS.length)]; out[f] = f === 'splits' ? 'swarmer' : true; } return out; };
