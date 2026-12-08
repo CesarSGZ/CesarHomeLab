@@ -757,3 +757,16 @@ test('El Peregrino: alone in its wave, every 100 from 280, never on a milestone;
   assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_peregrino') && M.ACHIEVEMENTS.some(a => a.id === 'peregrino_lejos'));
   assert.equal(M.normaliseWaveLog({ n: 280, sp: 'peregrino' }).sp, 'peregrino');
 });
+
+test('rebirth keeping the station: everything built stays, repaired, and for 5 waves selling gives 100 % and moving is free', () => {
+  const s = M.newSave(); s.wave = 261; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9 }; s.research = { balistica: 40 };
+  s.structures = [{ type: 'pulse', x: 2, z: 2, lvl: 10, hp: 0.3 }]; s.robots = [{ type: 'soldier', lvl: 5, hp: 0.5 }]; s.hatches = { h1: { lvl: 3, hp: 0.2 } }; s.lamps = [[1, 1]];
+  const k = M.rebirthKeepKit(s);
+  assert.deepEqual([k.wave, k.keep, k.scrap, k.reactor, k.research.balistica, k.freeSell], [161, true, 1000, 30, 40, 161 + M.FREE_SELL_WAVES]);
+  assert.deepEqual([k.structures[0].hp, k.robots[0].hp, k.hatches.h1.hp, k.lamps.length], [1, 1, 1, 1], 'repaired');
+  assert.ok(M.rebirthKit(s).scrap > k.scrap, 'selling it all turns what was built into scrap instead');
+  const n = { ...M.newSave(), wave: 161, freeSell: k.freeSell }, broken = { type: 'pulse', lvl: 10, hp: 0.3 };
+  assert.equal(M.sellValue(broken, n), M.invested('pulse', 10)); assert.equal(M.moveCost('pulse', 10, n), 0); assert.equal(M.freeSellLeft(n), 5);
+  n.wave = 166; assert.ok(!M.freeSell(n) && M.sellValue(broken, n) < M.invested('pulse', 10) && M.moveCost('pulse', 10, n) > 0, 'the window closes after 5 waves');
+  assert.equal(M.normaliseSave({ ...n, wave: 163 }).freeSell, 166, 'it survives saving'); assert.equal(M.normaliseSave({ ...n, wave: 170 }).freeSell, undefined);
+});

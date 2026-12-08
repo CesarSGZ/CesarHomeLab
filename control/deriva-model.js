@@ -690,6 +690,17 @@ export function saveWorth(save) {
   return worth;
 }
 export const rebirthKit = save => rebirthFrom({ wave: save.wave || 0, research: save.research, modules: save.modules, reactor: save.reactor, worth: saveWorth(save), shards: save.shards });
+// The other way to be reborn (César, December 2026): keep the station exactly as it is (everything built, robots, hatches, focos
+// and mines, repaired) and only the scrap in hand; for FREE_SELL_WAVES waves selling gives back 100 % and moving is free, so you can
+// rebuild it bit by bit. Research, modules and reactor are kept either way. The simulator treats both the same (same worth).
+export const FREE_SELL_WAVES = 5;
+export const freeSell = save => Boolean(save && !save.mission && save.freeSell && (save.wave || 0) < save.freeSell);
+export const freeSellLeft = save => (freeSell(save) ? save.freeSell - (save.wave || 0) : 0);
+export function rebirthKeepKit(save) {
+  const k = rebirthKit(save), full = o => ({ ...o, hp: 1 });
+  return { ...k, keep: true, scrap: Math.round(Math.max(0, save.scrap || 0) * REBIRTH_KEEP), structures: (save.structures || []).map(full), robots: (save.robots || []).map(r => ({ ...full(r), dead: undefined })),
+    hatches: Object.fromEntries(Object.entries(save.hatches || {}).map(([id, h]) => [id, { ...h, hp: 1 }])), lamps: (save.lamps || []).map(l => [...l]), mines: (save.mines || []).map(m => [...m]), freeSell: k.wave + FREE_SELL_WAVES };
+}
 export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.45, level));
 // Memories grow exponentially with the wave: a deeper run buys much more legacy, and the legacy is what gets you further next time.
 export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor((n * n) / 4000);
@@ -1003,10 +1014,11 @@ export const upgradeCost = (type, level) => Math.round(STRUCTURES[type].cost * 1
 export const invested = (type, level) => { let t = STRUCTURES[type].cost; for (let l = 1; l < level; l++) t += upgradeCost(type, l); return t; };
 // Selling or moving never loses money: you get everything back, minus whatever is still broken.
 // Moving costs a little (8 % of what it is worth), so rearranging is a choice and not a free trick.
-export const moveCost = (type, level) => (STRUCTURES[type].free ? 0 : Math.max(5, Math.round(invested(type, level) * 0.08)));
+export const moveCost = (type, level, save = null) => (STRUCTURES[type].free || freeSell(save) ? 0 : Math.max(5, Math.round(invested(type, level) * 0.08)));
 // Building straight at a level costs exactly what building it and upgrading would.
 export const buyCost = (type, level) => invested(type, level);
-export const sellValue = s => Math.floor(invested(s.type, s.lvl) * Math.max(0, Math.min(1, s.hp)));
+// During the free-sell window after a rebirth (freeSell) selling gives back everything, broken or not, and moving is free.
+export const sellValue = (s, save = null) => Math.floor(invested(s.type, s.lvl) * (freeSell(save) ? 1 : Math.max(0, Math.min(1, s.hp))));
 export const repairCost = s => Math.ceil(invested(s.type, s.lvl) * 0.4 * (1 - Math.max(0, Math.min(1, s.hp))));
 const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
 export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco');
@@ -1493,6 +1505,7 @@ export function normaliseSave(input) {
   // v3 and v4 share the same shape; v4 only adds favour, radio and new content.
   save.perks = mergePerks(perks, save.legacy); save.memory = num(input.memory, 0, BIG);
   save.wave = int(input.wave, 0, 1e7); save.best = Math.max(save.best, save.wave);
+  { const fs = int(input.freeSell, 0, 1e7, 0); if (fs > save.wave) save.freeSell = fs; } // the free-sell window of a rebirth
   // Each wave can be tried twice (the first go and one retry); losing the second time ends the run.
   const tries = input.tries && typeof input.tries === 'object' ? input.tries : null;
   if (tries && int(tries.wave, 1, 1e9, 0) === save.wave + 1) save.tries = { wave: save.wave + 1, count: int(tries.count, 0, MAX_TRIES, 0) };
