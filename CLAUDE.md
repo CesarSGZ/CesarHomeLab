@@ -173,9 +173,35 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   garras y cola; animación compartida (mandíbula, cabeza, cola). Todos los Vítreos aparecen con un salto, se aplastan al recibir,
   se balancean al andar, se inclinan al atacar y al morir se hinchan, se derrumban y sueltan esquirlas (`dieFx`). Los jefes llevan una
   corona de cristales que orbita (`bossCrown`) y entran con ondas y escombros.
-- **La 300 es el gran muro** (Leviatán, `life` 4): en el simulador, el óptimo la pasa justo (margen ≈ 0,9), un Sepress que juegue
-  perfecto también (≈ 0,8) y uno bueno pero no perfecto (colocar y elegir al 85 %) o tal como juega hoy, no (≈ 0,4). En el motor, con
-  su defensa de hoy, cae a los 56 s con el Leviatán intacto. El test «wave 300…» lo vigila.
+- **La 300 es el gran muro** (Leviatán, `life` 4): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
+  bueno pero no perfecto o tal como juega hoy, no. El test «wave 300…» lo vigila. (Las medidas de motor de antes del 8 de diciembre de
+  2026 valen poco para los hitos: la invulnerabilidad de entrada de sus jefes no se gastaba nunca, ver «Jefe solitario».)
+- **No infravalores a los jugadores** (lo pidió César): el dinero solo dice poco; quien ha llegado a la N sin perder y sin legado juega
+  al menos como `skillFor(N)`. `players.mjs` y `balance.mjs` dan las dos cosas y se quedan con la mayor. Sepress (261 sin perder) es
+  habilidad ≈ 0,93, no el 0,6-0,7 que decía su dinero; CesarVapor ≈ 0,69, SuperSanti86 ≈ 0,42.
+- **Curva exponencial sin mesetas** (`RAMP` acaba en la 300 y luego `RAMP_AFTER` +0,8 % de vida y daño por oleada, ×2,2 cada 100):
+  hasta diciembre de 2026 la curva se aplanaba entre la 300 y la 600 y quien pasaba al Leviatán volaba hasta la ~750. Ahora un
+  jugador como Sepress se para hacia la 300 sin legado y renaciendo avanza ≈ 50 por partida (255 → 338 → 414 → 449…); el óptimo
+  sin legado se queda hacia la 350 (`balance.mjs` avisa fuera de 300-500).
+- **Jefe solitario: El Peregrino** (`pilgrim`, `SOLO`, `soloBossFor`, `SoloRun` en `setpieces.js`; lo pidió César): en la 280 y cada
+  100 (380, 480…, nunca en un hito) viene él solo: ni sucesos, ni variantes, ni meteoritos, ni nidos, ni fragatas, ni abordajes
+  (`waveSchedule` vacío; `noSolo` da la oleada que sustituye). Entrada larga: «UNA SOLA FIRMA», latidos que hacen temblar la estación,
+  la compuerta por la que entra se pone al rojo y revienta, columna de luz y su nombre. Va recto al reactor atravesando lo construido
+  (`def.solo`), cada 1,5 s suelta una onda (`shock`) que aparta, aturde (`r.stunT`) y daña robots, marines y a ti, y revienta
+  barricadas y daña torretas a su alrededor; ataques: Paso del Peregrino (`stride`), derrumbe y meteoritos. Solo el frío lo frena:
+  cada golpe que ralentiza le suma frío (`chill`, crio, balas con Escarcha de los enjambres, barricadas eléctricas) y su velocidad es
+  `soloSpeedK(chill)` (la barra del jefe la enseña). En el reactor le pega un ~5 % cada 1,6 s y mientras lo toca no se puede reparar.
+  Habla (subtítulos dorados `PEREGRINO:`). Al morir, su corazón sube como una luz y revienta; deja el botín de la oleada
+  (`soloLoot`); logros `hito_peregrino` y `peregrino_lejos` (sin tocar el reactor). Vida = `SOLO.life` (0,046) × la oleada que
+  sustituye (`soloLife`): medido en el motor con la partida de Sepress en la 280, jugando como hoy pierde (llega al reactor con ~80 %
+  de vida) y con sus soldados cambiados por enjambres con Escarcha gana con el reactor tocado. Un solo objetivo no recibe nada del
+  daño en área: el simulador lo cuenta con `SOLO_FOCUS` y el frío con `SOLO_REF`. Arreglado de paso: la invulnerabilidad de entrada
+  y de fase de los jefes de hito no se gastaba nunca (solo lo hacía `bossEvo`), así que eran intocables.
+- **Multitudes** (`MAX_ALIVE` 520, antes 320): lo que queda fuera de cámara ni se anima ni se recalcula (`offscreen`,
+  `matrixWorldAutoUpdate`); con más de 220 vivos, como mucho `DETAIL_MAX` (140) se dibujan enteros y el resto son cristales de su
+  color en un único `InstancedMesh` (`impostors`), y en multitud los Vítreos normales no hacen sombra. Rejilla de vecinos
+  (`buildGrid`, `near`) para empujarse y para los impactos de bala; los robots eligen objetivo cada 0,2-0,3 s. Medido: 478 Vítreos
+  amontonados en pantalla, de 42 a 28 ms por fotograma; 300 repartidos, ~7 ms.
 - **IA sin atascos**: quien persigue algo concreto va recto si la línea está libre y, si no, por los pasillos (`clearLine`,
   `chaseStep`: mapa de distancias desde el objetivo, compartido 1,5 s); 4 s sin avanzar y suelta el objetivo (`noChase`). Medido con
   `watchStuck` (`Temporal/deriva-dev/runner.js`): de 19 bichos atascados por oleada a 0 en tres partidas reales.
@@ -378,8 +404,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   empieza `REBIRTH_BACK` (100) oleadas antes de donde acabó la anterior con toda su investigación, sus módulos y su reactor, y
   `REBIRTH_KEEP` (100 %) de lo que valía la estación (`saveWorth`: chatarra + lo invertido en lo construido, robots y compuertas) y
   sus esquirlas (`rebirthKit`, `newRun('rebirth')`). Solo hay que volver a construir la defensa. «Empezar de cero» sigue existiendo.
-  Ajustado con `simulateCareer` (cada partida renace de la anterior): un jugador como Sepress gana ≈ +50 oleadas por partida
-  (308 → 362 → 416 → 456 → 621 → 706 → 770); entre la 450 y la 600 sube más porque la curva se aplana ahí. El test «rebirth…» lo vigila.
+  Ajustado con `simulateCareer` (cada partida renace de la anterior): un jugador como Sepress (habilidad 0,93) gana ≈ +50 oleadas
+  por partida de media (255 → 338 → 414 → 449 → 451; algún renacer se estrella contra un hito). El renacer tiene su animación
+  (columna de luz en el reactor y la tarjeta «RENACER · OLEADA N»). El test «rebirth…» lo vigila.
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). El servidor lo dice en `GET /save` (`god: true`);
   nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Con dinero infinito todo es gratis, pero lo que se guarda en el servidor
   es siempre el dinero real (`godOn.bank`), que vuelve al quitarlo.
