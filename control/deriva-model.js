@@ -9,7 +9,9 @@ export const CORE_HP = 900;
 export const MACHINE_HP = 400;
 // Module machines and area facilities grow tougher with the wave (they used to fall to a single late hit): ~30 average hits.
 export const machineHp = n => Math.round(Math.max(MACHINE_HP, 30 * 25 * (typeof dmgScale === 'function' ? dmgScale(n) : 1)));
-export const MAX_ALIVE = 320;
+// How many Vítreos can be alive at once (the rest wait their turn). 520 since December 2026: what is off camera is not animated
+// nor drawn (engine.js, visuals), so it costs about what 320 did.
+export const MAX_ALIVE = 520;
 
 // ---------- Eras: what the station and the creatures become as waves go by ----------
 export const ERAS = Object.freeze([
@@ -365,6 +367,10 @@ export const ENEMIES = Object.freeze({
     text: 'Un cangrejo de cristal del tamaño de un módulo. Aplasta todo a su alrededor y aguanta muchísimo.' },
   mother: { name: 'La Madre del Enjambre', hp: 9000, speed: 0.5, dmg: 40, rate: 0.5, range: 1.8, radius: 1.3, air: true, ghost: true, scrap: 700, shard: 25, boss: true, from: 100, spawns: 'wasp',
     text: 'Una colmena viva que vuela. Escupe aguijones sin parar.' },
+  // The solo boss (SOLO, soloBossFor): alone in its wave, it walks straight to the reactor, flinging and blowing up what is round
+  // it. Fast; only chill stops it (each slowing hit adds chill, `soloSpeedK`): Escarcha swarms and cryo, as many as you can.
+  pilgrim: { name: 'El Peregrino', hp: 30000, speed: 2.1, dmg: 300, rate: 0.6, range: 2.4, radius: 1.5, scrap: 0, shard: 0, boss: true, solo: true, breaker: true, from: 280, weight: 0,
+    text: 'Viene solo, en línea recta hacia el reactor, y aparta y revienta todo lo que tiene alrededor. Es rápido: frénalo con todo (enjambres con Escarcha, proyectores crio) o llegará al corazón.' },
   leviathan: { name: 'El Leviatán', hp: 20000, speed: 0.9, dmg: 120, rate: 0.6, range: 2, radius: 1.3, scrap: 1500, shard: 40, breaker: true, boss: true, armor: 0.3, noslow: true, from: 300, charge: true, slam: true,
     text: 'Una serpiente de cristal que embiste en línea recta y lo arrasa todo a su paso.' },
   choir: { name: 'El Coro', hp: 45000, speed: 0.45, dmg: 60, rate: 0.5, range: 2, radius: 1.4, air: true, ghost: true, scrap: 3000, shard: 80, boss: true, from: 700, singer: true, volley: true,
@@ -740,7 +746,8 @@ const WAVE_NAMES = { 5: 'Superviviente', 10: 'Veterano del casco', 15: 'Sigues a
 const SETPIECE_ACH = [['colosorey', 'El Coloso Rey'], ['madre', 'La Madre del Enjambre'], ['garra', 'Capitán Garra'], ['tirano', 'El Tirano'], ['tormenta', 'El Ojo de la Tormenta'],
   ['leviatan', 'El Leviatán'], ['devoraluz', 'El Devorador de Luz'], ['eclipse', 'El Eclipse'], ['arquitecta', 'La Arquitecta'], ['abismo', 'El Guardián del Abismo'], ['plaga', 'La Colmena Madre'],
   ['hidra', 'La Hidra'], ['primigenio', 'El Ser Primigenio'], ['coro', 'El Coro'], ['ariete', 'El Gran Ariete'], ['nigromante', 'El Nigromante'], ['heraldo', 'El Heraldo de las Estrellas'],
-  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco']].map(([id, name], i) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name} en la oleada ${(i + 1) * 50}.` }));
+  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco']].map(([id, name], i) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name} en la oleada ${(i + 1) * 50}.` }))
+  .concat([{ id: 'hito_peregrino', name: 'El último paso', text: 'Detén al Peregrino, que viene solo a por el corazón de la estación.' }, { id: 'peregrino_lejos', name: 'Ni un paso más', text: 'Mata al Peregrino sin que llegue a tocar el reactor.' }]);
 export const ACHIEVEMENTS = Object.freeze([
   { id: 'primer', name: 'Primer contacto', text: 'Elimina a tu primer Vítreo.' },
   ...WAVE_MARKS.map(n => ({ id: `oleada${n}`, name: WAVE_NAMES[n], text: `Supera la oleada ${n}.` })),
@@ -1113,10 +1120,13 @@ const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(ju
 // repaired everything faster than the Vítreos could hit. What decides a fight late on is their damage against your repairs,
 // so from wave 80 both climb on top of the fitted curve. Measured on the engine with his save at 262: life ×3 / damage ×20
 // costs him 25 pieces, ×4 / ×40 he holds by a hair (199 pieces and 35 robots lost), ×6 / ×60 he loses.
-// Knots [wave, life ×, damage ×], log-linear between them, and a gentle climb after the last one (fitted with the simulator
-// so that the optimal player without legacy walls at about half of what it used to).
-export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60], [500, 4.8, 48], [900, 8.2, 82]];
-export const RAMP_AFTER = { hp: 1.0005, dmg: 1.0005 };
+// Knots [wave, life ×, damage ×], log-linear between them, and after the last one an exponential climb that never stops
+// (+0,8 % life and damage per wave, ×2,2 every 100 waves on top of the curve). Until December 2026 the curve went flat
+// between 300 and 600: past the Leviatán a good player was never in danger again until ~750. Now a player like Sepress
+// (skill ≈ 0,93) walls around 300 and each rebirth takes him ~50 waves further (fitted with simulateCareer); the optimal
+// player without legacy walls around 350.
+export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60]];
+export const RAMP_AFTER = { hp: 1.008, dmg: 1.008 };
 const rampMemo = new Map();
 export function ramp(n) {
   if (n <= RAMP[0][0]) return { hp: 1, dmg: 1 };
@@ -1232,6 +1242,7 @@ export function unlocksAt(n) {
   if (n === DETACH_WAVE + 15) out.push('Desacoples de módulos');
   if (n === IRRUPT_FROM) out.push('Irrupciones');
   const sp = setPieceFor(n); if (sp) out.push(`Hito: ${sp.name}`);
+  const sb = soloBossFor(n); if (sb) out.push(`Solo él: ${sb.name}`);
   const va = variantFor(n); if (va) out.push(`Variante: ${va.name}`);
   return out;
 }
@@ -1265,6 +1276,7 @@ export function rubbleTiles(id) {
 // ---------- Boardings ----------
 // Pirates (from 150) and the Church of the Crystal (from 300) dock against the hull, blow a hole and send a squad in.
 export function boardingsFor(n, save = null) {
+  if (soloBossFor(n)) return [];
   const out = [], walls = Math.min(3, (save?.research?.mamparos || 0)), grow = Math.floor(n / 150);
   if (n >= 150 && n % 10 === 3) for (let i = 0; i < 1 + Math.floor((n - 150) / 250); i++) out.push({ faction: 'pirates', squad: [...Array(Math.max(2, 4 + grow - walls)).fill('pirate'), 'raider', ...(n % 40 === 3 && i === 0 ? ['captain'] : [])] });
   if (n >= 300 && n % 15 === 8) for (let i = 0; i < 1 + Math.floor((n - 300) / 300); i++) out.push({ faction: 'church', squad: [...Array(Math.max(2, 3 + grow - walls)).fill('zealot'), 'acolyte', 'acolyte', ...(n % 45 === 8 && i === 0 ? ['inquisitor'] : [])] });
@@ -1313,7 +1325,7 @@ export function raidReward(cost, result) {
 export const raidLoot = (cost, scrap, shards) => ({ scrap: Math.max(0, Math.min(Math.floor(0.2 * scrap), Math.round(3 * cost))), shards: Math.max(0, Math.floor(0.15 * shards)) });
 // One frigate per wave of a player, and only on the first attempt: the retry is always frigate-free.
 export const RAID_PER_WAVE = 1;
-export const frigateArrives = (save, n) => !save.mission && (save.tries?.wave !== n || save.tries.count <= 1);
+export const frigateArrives = (save, n) => !save.mission && !soloBossFor(n) && (save.tries?.wave !== n || save.tries.count <= 1);
 // ---------- Adaptation ----------
 // From wave 30, if one kind of defence did more than 70 % of the damage in a wave, the next wave resists it (−40 %).
 export const ADAPT_WAVE = 30, ADAPT_SHARE = 0.7, ADAPT_K = 0.6;
@@ -1368,6 +1380,7 @@ export function adaptation(n, turretDmg, robotDmg) {
 export const meteorsFor = n => (n >= 30 && n % 5 === 0 ? 1 + Math.floor((n - 30) / 150) : 0);
 export const rubbleCost = save => Math.ceil(90 * lootScale(save.wave + 1));
 export function waveEvents(n) {
+  if (soloBossFor(n)) return { boardings: 0, meteors: 0, nests: 0, storms: false, eclipse: false, rifts: false, allies: n % 10 === 0, corruption: corruption(n), solo: true };
   return { boardings: boardingsFor(n).length, meteors: meteorsFor(n), nests: n >= 150 ? Math.min(8, 1 + Math.floor((n - 150) / 120)) : 0, storms: n >= 250, eclipse: n >= 400 && n % 4 === 0, rifts: n >= 500, allies: n >= 20 && n % 10 === 0, corruption: corruption(n) };
 }
 export function waveBreaches(n, save) {
@@ -1385,7 +1398,7 @@ export const HORDE_FROM = 60, HORDE_EXP = 1.43;
 export const horde = n => (n <= HORDE_FROM ? 1 : Math.pow(n / HORDE_FROM, HORDE_EXP));
 const schedCache = new Map();
 export function waveSchedule(n, save) {
-  const key = `${n}|${save.mission || ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
+  const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
   if (schedCache.has(key)) return schedCache.get(key).map(e => ({ ...e }));
   const out = buildSchedule(n, save);
   if (schedCache.size > 40) schedCache.delete(schedCache.keys().next().value);
@@ -1393,7 +1406,7 @@ export function waveSchedule(n, save) {
 }
 function buildSchedule(n, save) {
   const breaches = waveBreaches(n, save), random = rng(n * 7919 + 17 + (save.mission ? 3 : 0)), list = [];
-  if (!breaches.length) return [];
+  if (!breaches.length || (!save.mission && !save.noSolo && soloBossFor(n))) return [];
   const bosses = bossesFor(n), ev = waveEvents(n);
   let budget = (10 + 7 * n + 0.4 * n * Math.min(n, 300)) * (n >= 6 ? 1.25 : 1) * (bosses.length ? 0.7 : 1) * (save.mission ? 0.8 : 1);
   const pool = Object.entries(ENEMIES).filter(([, e]) => e.from && e.from <= n && e.weight);
@@ -1578,6 +1591,7 @@ export const fillName = (text, name) => String(text).replaceAll('{name}', name |
 // ---------- What is new (cards that explain each new thing when it arrives) ----------
 // Each trait of a creature, with how to deal with it, for the «new enemy» card.
 const TRAITS = [
+  ['solo', 'Solo él, a por el corazón', 'Camina en línea recta al reactor a través de lo que hayas construido. Solo el frío lo frena: enjambres con Escarcha y proyectores crio, cuantos más mejor. Si lo toca, el reactor no se puede reparar.'],
   ['boss', 'Jefe', 'Mucha vida y habilidades propias. Concentra el fuego: láser, raíl y tiradores.'],
   ['air', 'Vuela', 'Pasa por encima de barricadas y compuertas: pon torretas a lo largo de su camino.'],
   ['ghost', 'Atraviesa compuertas', 'Las compuertas cerradas no lo paran: cubre también lo que hay detrás.'],
@@ -1650,6 +1664,7 @@ export function newsFor(save) {
   if (n === IRRUPT_FROM) add('irrupciones', { kind: 'event', title: 'Irrupciones', text: 'Desde ahora, cada 20 oleadas algo enorme revienta el casco de una de tus zonas y arrasa lo que hay. Los escudos protegen.' });
   const va = variantFor(n); if (va) add(`var:${n}`, { kind: 'enemy', type: va.base, title: va.name, text: `Una variante nueva de ${ENEMIES[va.base].name}, más dura y con habilidades que no tenía.`, traits: enemyTraits(Object.fromEntries(va.flags.map(f => [f, true]))), count: 0 });
   const ir = irruptionFor(n); if (ir?.kind === 'event') add(`irr:${n}`, { kind: 'event', title: '¡Irrupción!', text: `En esta oleada algo enorme (${ENEMIES[ir.creature]?.name || 'un bruto'}) atravesará el casco de una de tus zonas y arrasará todo lo que tengas construido ahí. Te avisará 5 s antes: saca a tus robots. Nunca toca el reactor ni la zona del purificador.` });
+  const sb = soloBossFor(n); if (sb) add(`solo:${n}`, { kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} En esta oleada no viene nada más: solo él. Es rápido y camina en línea recta hacia el reactor, apartando y reventando lo que tenga cerca (robots incluidos: que disparen desde lejos). Cada golpe que lo frena le cuesta: con enjambres con Escarcha y proyectores crio a tope irá a paso de tortuga; sin frío llegará al corazón.`, attacks: ['Onda de choque', 'Paso del Peregrino', 'Derrumbe', 'Lluvia de meteoritos', 'Golpe al corazón'] });
   const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada${sp.irrupt ? ' reventando el casco de una de tus zonas (lo de esa zona salta por los aires)' : ''}. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
   const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
   return out;
@@ -1717,11 +1732,35 @@ export function setPieceFor(n) {
 // The listed life/press are relative weights; SP_K turns them into the real share (fitted with the simulator).
 export const SP_K = 0.35;
 const scaleSp = sp => ({ ...sp, life: sp.life * SP_K, press: sp.press * SP_K });
+// ---------- The solo boss: one creature, the whole wave ----------
+// From SOLO_FROM, every SOLO_EVERY waves (280, 380, 480…, never on a milestone): El Peregrino comes alone. Nothing else in the
+// wave (no events, variants, meteors, nests, frigates). Its life is `life` × what the wave would have been (soloLife); it walks
+// straight to the reactor (through what you built), and only chill slows it. The engine plays it (setpieces.js, SoloRun).
+export const SOLO_FROM = 280, SOLO_EVERY = 100;
+export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.046, press: 1.4,
+  intro: 'Los sensores solo marcan una firma. Una. No viene a por tus torretas: viene a por el reactor.',
+  phases: [['stride'], ['stride', 'quake'], ['stride', 'quake', 'meteors']] });
+export function soloBossFor(n) {
+  if (!n || n < SOLO_FROM || (n - SOLO_FROM) % SOLO_EVERY || n % 50 === 0) return null;
+  const tier = 1 + (n - SOLO_FROM) / SOLO_EVERY;
+  return { ...SOLO, solo: true, n, tier, life: SOLO.life * (1 + 0.1 * (tier - 1)), name: tier > 1 ? `${SOLO.name} · ${['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][tier - 1] || tier}` : SOLO.name };
+}
+// Chill: every slowing hit adds 1 (cryo, Escarcha bullets, electrified walls), it fades by itself, and the more there is the slower.
+export const SOLO_CHILL = { fade: 0.8, k: 0.15, min: 0.1, max: 400 };
+export const soloSpeedK = chill => Math.max(SOLO_CHILL.min, 1 / (1 + SOLO_CHILL.k * Math.max(0, chill || 0)));
+// What it leaves when it falls: the kill loot of the wave it replaces.
+export const soloLoot = (n, save) => { let scrap = 0, shards = 0; for (const e of waveSchedule(n, { ...save, noSolo: true })) { const k = e.hk || 1; scrap += killScrap(e.type, n, save, e.elite) * k; shards += killShards(e.type, n, e.elite) * k; } return { scrap, shards }; };
+// What the boss is worth: `life` × the life of the wave it replaces. Small, because a single target gets none of what area weapons
+// do against a horde: measured on the engine with Sepress's save at 280 (December 2026), 0.046 makes him lose as he plays (it
+// reaches the reactor with most of its life) and win, with the reactor in tatters, only if he slows it hard.
+
+export const soloLife = (n, save) => { const sb = soloBossFor(n); return sb ? sb.life * waveLife(waveSchedule(n, { ...save, noSolo: true }), effWave(save, n)) : 0; };
 // Irruptions: something smashes through the hull of one zone and wrecks everything built in it (never the reactor's room nor the
 // zone of the air purifier), then comes out of the crater. Some milestone bosses enter like this, and from wave 110 there is one
 // every 20 waves between milestones (110, 130, 170, 190…) with a big creature that fits the wave.
 export const IRRUPT_FROM = 110;
 export function irruptionFor(n) {
+  if (soloBossFor(n)) return null;
   const sp = setPieceFor(n); if (sp) return sp.irrupt ? { kind: 'boss', setpiece: sp.id } : null;
   if (n < IRRUPT_FROM || n % 20 !== 10) return null;
   const pool = ['brute', 'colossling', 'juggernaut', 'shredder', 'ram', 'carapace', 'abyssal'].filter(t => ENEMIES[t] && (ENEMIES[t].from || 1) <= n);
@@ -1747,7 +1786,7 @@ export function normaliseWaveLog(input = {}) {
   return {
     n, won: Boolean(input.won), secs: Math.round(num(input.secs, 0, 3600)), core: Math.round(num(input.core, 0, 1) * 1000) / 1000,
     lost: Math.round(num(input.lost, 0, 1e5)), robots: Math.round(num(input.robots, 0, 1e4)), hatches: Math.round(num(input.hatches, 0, 1e3)),
-    attempt: Math.round(num(input.attempt, 1, 9, 1)), ver: String(input.ver || '').slice(0, 20), sp: input.sp && SETPIECES.some(s => s.id === input.sp) ? input.sp : null,
+    attempt: Math.round(num(input.attempt, 1, 9, 1)), ver: String(input.ver || '').slice(0, 20), sp: input.sp && (SETPIECES.some(s => s.id === input.sp) || input.sp === SOLO.id) ? input.sp : null,
     irr: Boolean(input.irr), god: Boolean(input.god), dmg: share(input.dmg),
     coreBy: (Array.isArray(input.coreBy) ? input.coreBy : []).filter(x => Array.isArray(x) && ENEMIES[x[0]]).slice(0, 4).map(([t, v]) => [t, Math.round(num(v, 0, 1) * 100) / 100]),
     build: {
@@ -1795,7 +1834,7 @@ export const STATION_EVENTS = Object.freeze([
 // Which station events a wave brings: the one that debuts on it, or (from 205) one of the unlocked ones three waves out of
 // five; after 1000, two. Never on a milestone wave (those are the boss's).
 export function stationEventsFor(n) {
-  if (n < 205 || n % 50 === 0) return [];
+  if (n < 205 || n % 50 === 0 || soloBossFor(n)) return [];
   const open = STATION_EVENTS.filter(e => e.from <= n); if (!open.length) return [];
   const debut = open.find(e => e.from === n); if (debut) return [debut];
   const r = rng(n * 7919 + 13), out = [];
@@ -1809,7 +1848,7 @@ const VARIANT_FLAGS = ['air', 'ghost', 'blink', 'bloat', 'breaker', 'noslow', 's
 const VARIANT_WORDS = [['Abisal', 0x3a6aff], ['de Fuego', 0xff6a2a], ['Espectral', 0x9ff6ff], ['Carmesí', 0xff2a4a], ['de Oro', 0xffd060], ['de Sombra', 0x7a40ff], ['de Ácido', 0xb0ff40], ['Glacial', 0xd0faff], ['Estelar', 0xff6fd8], ['de Hierro', 0x9aa6b4]];
 export const VARIANT_FROM = 310;
 export function variantFor(n) {
-  if (n < VARIANT_FROM || n % 10 || n % 50 === 0) return null;
+  if (n < VARIANT_FROM || n % 10 || n % 50 === 0 || soloBossFor(n)) return null;
   const r = rng(n * 104729 + 7), pool = Object.entries(ENEMIES).filter(([, e]) => e.from && e.from <= n && e.weight && !e.boss && !e.static && !e.human && !e.anomaly);
   const [base, def] = pool[Math.floor(r() * pool.length)], [word, color] = VARIANT_WORDS[Math.floor(r() * VARIANT_WORDS.length)];
   const flags = []; while (flags.length < 3) { const f = VARIANT_FLAGS[Math.floor(r() * VARIANT_FLAGS.length)]; if (!flags.includes(f) && !def[f]) flags.push(f); }

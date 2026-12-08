@@ -13,7 +13,7 @@ import * as V from './models.js';
 const ease = t => 1 - Math.pow(1 - t, 3);
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const flatMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
-const DISC = new THREE.CircleGeometry(1, 40), RING = new THREE.RingGeometry(0.93, 1, 48), PLANE = new THREE.PlaneGeometry(1, 1);
+const ICOSA = new THREE.IcosahedronGeometry(1, 1), DISC = new THREE.CircleGeometry(1, 40), RING = new THREE.RingGeometry(0.93, 1, 48), PLANE = new THREE.PlaneGeometry(1, 1);
 
 // ---------------- Hazards on the field ----------------
 export class Hazards {
@@ -266,6 +266,19 @@ export const ATTACKS = {
     }
     g.banner('CRISTALES MALIGNOS', 'Brotan junto a tus torretas y las van pudriendo. Rómpelos.', 'bad'); return true;
   },
+  // El Peregrino's big step: a wide golden circle round it; when it fills, it stamps and everything inside flies away.
+  stride(c) {
+    const { g, e } = c, x = e.pos.x, z = e.pos.z, r = 4.6 + c.phase * 0.6, col = c.color || 0xffc860;
+    g.hz.circle(x, z, r, 1.25 - c.phase * 0.12, () => {
+      if (!alive(g) || !g.enemies.includes(e)) return;
+      g.explosionFx(x, z, 3.4, col, 0.3); g.flashScreen('#ffe0a0', 0.35); g.addShake(1.3); g.punch(0.25); g.sound.boom();
+      for (let i = 0; i < 4; i++) g.after(i * 0.08, () => g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : col, r * (0.5 + i * 0.25), 0.7));
+      g.debris(x, 0.4, z, 0x4a3a2a, 36, 8);
+      shock(g, e, x, z, r, 0.35, 3.6, 1.6); for (const s of turrets(g)) if (Math.hypot(s.x - x, s.z - z) < r) g.damageStructure(s, s.maxHp * 0.45, true);
+      for (const s of g.structures) if (!s.dead && s.type === 'wall' && Math.hypot(s.x - x, s.z - z) < r) g.killStructure(s);
+    }, col);
+    e.holdT = 1.3; return true;
+  },
   storm(c) {
     const { g, e } = c, n = 6 + c.phase * 3, pool = [...turrets(g), ...g.robots.map(r => ({ x: r.pos.x, z: r.pos.z }))]; if (!g.player.dead) pool.push({ x: g.player.pos.x, z: g.player.pos.z });
     if (!pool.length) return false;
@@ -315,6 +328,7 @@ export class SetPieceRun {
     this.g = g; this.sp = sp; this.t = 0; this.boss = null; this.phase = 0; this.cool = 6; this.next = 0; this.done = false; this.fury = false;
     this.n = g.save.wave + 1; this.color = sp.color || 0xff4a4a;
     this.arrive = 9;
+    if (sp.solo) return;
     g.after(1.5, () => { if (alive(g)) g.whisper(`VERA: ${sp.intro}`); });
     g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`HITO · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
   }
@@ -327,6 +341,8 @@ export class SetPieceRun {
     if (!this.boss && !this.done && this.sp.irrupt && this.irr?.zone && this.t >= this.arrive + 6) this.enter();
     const e = this.boss; if (!e) return;
     if (!g.enemies.includes(e)) return;
+    // Entrance and phase invulnerability wear off (until December 2026 they never did: milestone bosses stayed untouchable).
+    if (e.inv > 0) { e.inv -= dt; if (Math.random() < dt * 10) g.burst(e.pos.x, 1.4, e.pos.z, 0x9ff6ff, 1, 1.2); }
     // Phases by life: each one with a roar, new attacks and a bit more speed.
     const ph = e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 2;
     if (ph > this.phase) this.phaseUp(ph);
@@ -366,8 +382,9 @@ export class SetPieceRun {
     g.cinematic({ eyebrow: this.sp.name.toUpperCase(), title: PHASE_NAMES[ph], sub: news, kind: 'boss hito', secs: 2.2, slow: 0.35, focus: { x: e.pos.x, z: e.pos.z } });
     g.explosionFx(e.pos.x, e.pos.z, 2.8, this.color, 1); for (let i = 0; i < 4; i++) g.after(i * 0.15, () => g.ringFx(e.pos.x, 0.3, e.pos.z, this.color, 3 + i * 2.5, 0.6));
     g.flashScreen(`#${this.color.toString(16).padStart(6, '0')}`, 0.35); g.addShake(1.2); g.sound.boss();
-    // Every phase change also sends a wave of its creatures at you.
-    ATTACKS.summon(this.ctx(), ph === 2 ? 'brute' : 'swarmer');
+    // Every phase change also sends a wave of its creatures at you (not El Peregrino: it always comes alone).
+    if (!this.sp.solo) ATTACKS.summon(this.ctx(), ph === 2 ? 'brute' : 'swarmer');
+    else g.after(1.2, () => this.g.whisper(`PEREGRINO: ${ph === 1 ? '…duele… pero camino…' : '…tan cerca… su luz…'}`));
   }
   finalFury() {
     const g = this.g, e = this.boss; this.fury = true; e.speedK = (e.speedK || 1) * 1.3;
@@ -406,6 +423,101 @@ export class SetPieceRun {
     });
   }
   clear() { this.done = true; this.boss = null; }
+}
+
+// ---------------- The solo boss (M.SOLO): one creature, the whole wave ----------------
+// A long build-up (one signature on the sensors, a heartbeat that shakes the station, a hatch that glows gold and bursts), then
+// El Peregrino walks in and goes straight for the reactor. Every second it sends out a shock wave that throws back and knocks
+// out robots, marines and you, and blows up what is built round it. Only chill slows it (M.soloSpeedK): the boss bar shows
+// its speed. At the reactor it beats on it until one of the two falls. It talks (a little).
+const SOLO_LINES = {
+  enter: '…el corazón… canta… lo oigo desde el vacío…', cold: '…frío… el frío no me detendrá…', core: '…por fin… el corazón…', death: '…tan… cerca…', crawl: '…un paso… otro paso…',
+};
+// A shock wave: throws back and knocks out robots, marines and you; damage as a share of their life.
+function shock(g, e, x, z, r, share, push, stun) {
+  const away = (p, k) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1; for (let s = k; s > 0.2; s -= 0.4) { const nx = p.x + (dx / d) * s, nz = p.z + (dz / d) * s; if (g.walkable(Math.round(nx), Math.round(nz))) { p.x = nx; p.z = nz; return; } } };
+  for (const rb of [...g.robots]) { const d = Math.hypot(rb.pos.x - x, rb.pos.z - z); if (d > r) continue; away(rb.pos, push * (1 - d / r * 0.5)); rb.stunT = Math.max(rb.stunT || 0, stun); g.damageRobot(rb, rb.maxHp * share * 0.5, true); g.burst(rb.pos.x, 1, rb.pos.z, 0xffe6a0, 6, 2.5); }
+  for (const a of [...g.allies]) { const d = Math.hypot(a.pos.x - x, a.pos.z - z); if (d > r) continue; away(a.pos, push); g.damageAlly(a, a.maxHp * share); }
+  if (!g.player.dead) { const d = Math.hypot(g.player.pos.x - x, g.player.pos.z - z); if (d < r) { away(g.player.pos, push); g.hurtPlayer(g.playerMax() * share * 0.25); g.addShake(0.5); } }
+}
+export class SoloRun extends SetPieceRun {
+  constructor(g, sb) {
+    super(g, sb); this.solo = true; this.arrive = 10; this.aura = 1.5; this.said = {}; this.touched = false; this.coreT = 0; this.step = 0;
+    const col = `#${this.color.toString(16).padStart(6, '0')}`;
+    g.after(0.6, () => { if (!alive(g)) return; g.sound.stinger?.('hito'); g.letterbox(2.4); g.cinematic({ eyebrow: `OLEADA ${this.n}`, title: 'UNA SOLA FIRMA', sub: 'Los sensores marcan una cosa. Solo una.', kind: 'boss hito', secs: 2.6 }); });
+    g.after(2.4, () => { if (alive(g)) g.whisper(`VERA: ${sb.intro}`); });
+    // The heartbeat: the whole station shakes with it, louder and louder.
+    for (let i = 0; i < 5; i++) for (const dt of [0, 0.28]) g.after(3.2 + i * 1.15 + dt, () => { if (!alive(g)) return; const k = (i + 1) / 5; g.addShake(0.12 + 0.35 * k * (dt ? 0.6 : 1)); g.vignette('255,190,80', 0.2 + 0.35 * k); g.sound.boom(); g.flashLight.position.set(0, 2, 0); g.flashLight.color.set(this.color); g.flashLight.intensity = 14 + 30 * k; g.ringFx(0, 0.3, 0, this.color, 3 + 4 * k, 0.6); });
+    // The hatch it will come through glows gold and starts to give.
+    const hs = M.waveBreaches(this.n, g.save), h = g.hatches.get(hs[0]?.id) || [...g.hatches.values()][0];
+    this.door = h;
+    if (h) g.after(4.4, () => {
+      if (!alive(g)) return; const [tx, tz] = h.def.tiles[0], x = tx - h.def.nx, z = tz - h.def.nz;
+      g.banner('VIENE POR AQUÍ', 'La compuerta se pone al rojo. Lo que haya cerca va a saltar por los aires.', 'bad'); g.ping(x, z, 'El Peregrino', col); g.autoFocus(x, z, 2.5, true);
+      const glow = new THREE.Mesh(DISC, flatMat(this.color, 0)); glow.rotation.x = -Math.PI / 2; glow.position.set(x, 0.2, z); glow.scale.setScalar(3);
+      g.hz.custom((hh) => { const k = Math.min(1, hh.t / 5.4); glow.material.opacity = (0.15 + 0.45 * k) * (0.6 + 0.4 * Math.sin(hh.t * (6 + 14 * k))); g.addShake(0.05 + 0.25 * k * k); if (Math.random() < 0.4 + k) g.debris(x + (Math.random() - 0.5) * 2, 0.4, z + (Math.random() - 0.5) * 2, 0xffc860, 1, 2 + 4 * k); if (hh.t > 5.4 || this.boss) hh.done = true; }, [glow]);
+    });
+  }
+  enter() {
+    const g = this.g, sp = this.sp, h = this.door;
+    let t = null;
+    if (h) {
+      const [tx, tz] = h.def.tiles[Math.floor(h.def.tiles.length / 2)]; t = { x: tx - h.def.nx * 1.5, z: tz - h.def.nz * 1.5 };
+      if (!h.broken) g.damageHatch(h, h.maxHp * 50);
+      for (let i = 0; i < 8; i++) g.after(i * 0.06, () => { g.explosionFx(tx + (Math.random() - 0.5) * 3, tz + (Math.random() - 0.5) * 3, 1.6 + Math.random(), i % 2 ? 0xffc860 : 0xff7a2a, 0.6); g.debris(tx, 0.6, tz, 0x6d7d91, 10, 9); });
+    }
+    if (!t || !g.floor.has(M.tileKey(Math.round(t.x), Math.round(t.z)))) t = rnd(wideTiles(g, { x: 0, z: 0 }, 12)) || { x: 0, z: -12 };
+    if (!g.save.seen.includes(sp.base)) g.save.seen.push(sp.base); // its card came in the preparation
+    super.enter(t);
+    const e = this.boss; if (!e) return;
+    // Its life: what the wave it replaces would have been (M.soloLife), never less than a big boss.
+    this.life = M.soloLife(this.n, g.save) || e.maxHp; e.hp = e.maxHp = this.life; e.chill = 0; e.solo = true; e.inv = 4; e.intro = 4;
+    g.cinematic({ eyebrow: `SOLO ÉL · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 4, slow: 0.25, focus: { x: t.x, z: t.z } });
+    g.after(3.6, () => this.say('enter'));
+    g.after(6, () => { if (g.enemies.includes(e)) g.whisper('VERA: ¡Frénalo! Enjambres con Escarcha y proyectores crio: cuanto más frío, más lento. Y que tus robots no se le acerquen.'); });
+  }
+  say(id) { if (this.said[id] || !this.boss) return; this.said[id] = true; this.g.whisper(`PEREGRINO: ${SOLO_LINES[id]}`); }
+  update(dt) {
+    super.update(dt);
+    const g = this.g, e = this.boss; if (this.atCore > 0) this.atCore -= dt; if (!e || !g.enemies.includes(e) || e.intro > 0) return;
+    // Chill fades by itself; its speed is what the chill leaves (shown on the boss bar).
+    e.chill = (e.chill || 0) * Math.exp(-M.SOLO_CHILL.fade * dt); e.speedNow = M.soloSpeedK(e.chill);
+    if (e.speedNow < 0.35) { this.say('cold'); if (Math.random() < dt * 14) g.burst(e.pos.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 2, e.pos.z + (Math.random() - 0.5) * 2, 0xaee9ff, 1, 0.6); }
+    if (e.speedNow < 0.15) this.say('crawl');
+    // Footsteps: dust and a shake that grows as it gets close to you.
+    this.step += dt * 2.2 * e.speedNow * (e.speedK || 1);
+    if (this.step >= 1) { this.step = 0; const d = g.player.dead ? 20 : Math.hypot(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z); g.addShake(Math.max(0.05, 0.6 - d * 0.03)); g.ringFx(e.pos.x, 0.15, e.pos.z, 0x8a7a5a, 2.2, 0.5); g.debris(e.pos.x, 0.2, e.pos.z, 0x5a4a3a, 6, 3); }
+    if (Math.random() < dt * 10) g.burst(e.pos.x, 2.2 * (e.baseScale || 1), e.pos.z, this.color, 1, 0.8);
+    // The aura: a shock wave every 1.5 s (faster in its last phases).
+    if ((this.aura -= dt) <= 0 && e.holdT <= 0) {
+      this.aura = 1.5 - this.phase * 0.2;
+      const x = e.pos.x, z = e.pos.z, r = 3.4 + this.phase * 0.4;
+      g.ringFx(x, 0.25, z, this.color, r, 0.45); g.ringFx(x, 0.5, z, 0xffffff, r * 0.7, 0.3);
+      shock(g, e, x, z, r, 0.14, 2.2, 0.9);
+      let n = 0; for (const s of g.structures) if (!s.dead && Math.hypot(s.x - x, s.z - z) < r) { n++; if (s.type === 'wall') { g.killStructure(s); g.explosionFx(s.x, s.z, 0.9, 0xffb060, 0.4); } else if (!g.damageStructure(s, s.maxHp * 0.18, true) && Math.random() < 0.5) g.explosionFx(s.x, s.z, 0.8, this.color, 0.7); }
+      if (n) g.addShake(0.25);
+    }
+  }
+  // At the reactor it beats on it: a golden blow every 1.6 s, ~5 % of the reactor each (about 30 s from full).
+  coreHit(e, dt) {
+    // While it touches the reactor nothing can repair it: the heart is in its hands.
+    const g = this.g; e.attacking = true; this.touched = true; this.say('core'); if (!(this.atCore > 0)) g.banner('¡TIENE EL CORAZÓN!', 'Mientras lo toque, el reactor no se puede reparar. Mátalo ya.', 'bad'); this.atCore = 0.6;
+    if ((this.coreT -= dt) > 0) return; this.coreT = 1.6;
+    g.lightning([new THREE.Vector3(e.pos.x, 3, e.pos.z), new THREE.Vector3(0, 1.4, 0)], this.color); g.explosionFx(e.pos.x * 0.3, e.pos.z * 0.3, 2, this.color, 1.2);
+    g.flashScreen('#ffd27a', 0.3); g.addShake(0.9); g.sound.boom(); g.ringFx(0, 0.4, 0, this.color, 5, 0.6);
+    g.coreBlame = e.type; g.hurtCore(coreCap(g) * 0.65);
+  }
+  bossDown(e) {
+    super.bossDown(e); const g = this.g, x = e.pos.x, z = e.pos.z;
+    g.whisper(`PEREGRINO: ${SOLO_LINES.death}`);
+    // The heart rises out of it as a light and bursts into shards.
+    const orb = new THREE.Mesh(ICOSA, new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 1 })); orb.position.set(x, 2, z); orb.scale.setScalar(0.5); g.scene.add(orb);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.4, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); beam.position.set(x, 20, z); g.scene.add(beam);
+    g.hz.custom((h) => { const k = Math.min(1, h.t / 2.2); orb.position.y = 2 + k * 5; orb.scale.setScalar(0.5 + k * 1.4 + Math.sin(h.t * 20) * 0.1); beam.material.opacity = 0.6 * Math.sin(k * Math.PI); if (k >= 1) { h.done = true; g.explosionFx(x, z, 4, 0xfff0c0, 7); g.debris(x, 7, z, this.color, 50, 9); g.flashScreen('#fff4d0', 0.9); } }, [orb, beam]);
+    const loot = M.soloLoot(this.n, g.save); g.save.scrap += loot.scrap; g.save.shards += loot.shards;
+    g.after(2.4, () => { g.floatText(`+${Math.round(loot.scrap).toLocaleString('es-ES')}`, x, 2.4, z, 'scrap'); g.toast(`El Peregrino deja ${Math.round(loot.scrap).toLocaleString('es-ES')} de chatarra y ${Math.round(loot.shards).toLocaleString('es-ES')} esquirlas.`); });
+    if (!this.touched) g.after(3.4, () => { g.unlock?.('peregrino_lejos'); g.banner('NI UN PASO MÁS', 'No ha llegado a tocar el reactor.', 'good'); });
+  }
 }
 
 // ---------------- Ordinary bosses ----------------
