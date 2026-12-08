@@ -664,14 +664,26 @@ export function momentum(save) {
   const value = f ? { dmg: Math.pow(ratio, 0.5 * f), hp: Math.pow(ratio, 0.4 * f), loot: 1 + 0.3 * f, f } : NO_MOMENTUM;
   momentumMemo = { key, value }; return value;
 }
-// Where a new run can start: from scratch, or further ahead the higher your record (never past 70 % of it).
-export const startWaves = best => [...new Set([0, ...[0.25, 0.5, 0.7].map(k => Math.floor((best * k) / 10) * 10).filter(w => w >= 10)])];
-// What you get for the waves you skip: enough scrap and shards to rebuild fast (no memories: those are earned by playing).
-export function startKit(wave, perks = {}) {
-  const probe = newSave(perks); let scrap = 0, shards = 0;
-  for (let i = 1; i <= wave; i++) { probe.wave = i - 1; const r = waveReward(i, probe); scrap += r.scrap * 4; shards += r.shards * 2; }
-  return { scrap: Math.round(scrap), shards: Math.round(shards) };
+// ---------- Rebirth (part of the legacy) ----------
+// A new run does not start from nothing: it starts REBIRTH_BACK waves before where the last one ended, with all its research,
+// its modules and its reactor (nothing to research or dock again), and REBIRTH_KEEP of what it was worth (scrap in hand plus
+// everything built, robots and hatches, and the shards left). Tuned with the simulator so a player who keeps playing as well
+// as before goes ~50 waves further with each rebirth (tools/deriva-sim/sim.mjs, simulateCareer).
+export const REBIRTH_BACK = 100;
+export const REBIRTH_KEEP = 1;
+export function rebirthFrom({ wave = 0, research = {}, modules = {}, reactor = 1, worth = 0, shards = 0 }, keep = REBIRTH_KEEP, back = REBIRTH_BACK) {
+  return { wave: Math.max(0, Math.floor(wave) - back), research: { ...research }, modules: { ...modules }, reactor: Math.max(1, reactor || 1),
+    scrap: Math.round(Math.max(0, worth) * keep), shards: Math.round(Math.max(0, shards) * keep) };
 }
+// What a save is worth for the rebirth: scrap plus what everything built cost (what selling it would give back, broken or not).
+export function saveWorth(save) {
+  let worth = save.scrap || 0;
+  for (const st of save.structures || []) if (STRUCTURES[st.type]) worth += invested(st.type, st.lvl || 1);
+  for (const rb of save.robots || []) if (ROBOTS[rb.type]) worth += robotInvested(rb.type, rb.lvl || 1, rb.spec);
+  for (const h of Object.values(save.hatches || {})) worth += hatchInvested(h.lvl || 1);
+  return worth;
+}
+export const rebirthKit = save => rebirthFrom({ wave: save.wave || 0, research: save.research, modules: save.modules, reactor: save.reactor, worth: saveWorth(save), shards: save.shards });
 export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.45, level));
 // Memories grow exponentially with the wave: a deeper run buys much more legacy, and the legacy is what gets you further next time.
 export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor((n * n) / 4000);
@@ -769,7 +781,7 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'muro', name: 'Por encima del muro', text: 'Supera el cuarto salto de amenaza (oleada 100).' },
   { id: 'herencia', name: 'Herencia pesada', text: 'Ten 25 niveles de legado en total.' },
   { id: 'almando', name: 'Al mando', text: 'Usa el puesto de mando para mejorar en masa.' },
-  { id: 'renacer', name: 'Renacer', text: 'Empieza una partida nueva más adelante gracias a tu récord.' },
+  { id: 'renacer', name: 'Renacer', text: 'Renace: vuelve atrás con toda tu investigación y lo que valía tu estación.' },
   { id: 'ultimointento', name: 'Al límite', text: 'Supera una oleada en su último intento.' },
   { id: 'sinrobots', name: 'A la antigua', text: 'Supera una oleada de la 50 en adelante sin ningún robot.' },
   { id: 'tirano', name: 'Regicida', text: 'Derrota al Tirano.' },

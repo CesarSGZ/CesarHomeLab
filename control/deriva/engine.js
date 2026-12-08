@@ -434,7 +434,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(Number(arg) || 0),
+      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(arg === 'rebirth' ? 'rebirth' : 0),
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
       nextmin: () => { this.nextMin = !this.nextMin; try { localStorage.setItem('deriva:nextmin', this.nextMin ? '1' : '0'); } catch {} this.renderNext(); },
       close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(),
@@ -718,20 +718,37 @@ class Game {
   }
   confirmNew() {
     const gain = this.runMemory();
-    this.overlay(`<div class="dv-card"><h2>¿Empezar de cero?</h2><p>Pierdes la estación, las mejoras y la oleada a la que has llegado. Se quedan los logros, el récord, las estadísticas y tu <b>legado</b>.</p>
+    this.overlay(`<div class="dv-card"><h2>¿Volver a empezar?</h2><p>Lo construido se desmonta. Se quedan los logros, el récord, las estadísticas y tu <b>legado</b>; si renaces, también la investigación, los módulos, el reactor y lo que valía tu estación. Empezar de cero lo pierde todo menos el legado.</p>
       <p>Tienes ${ICON.memory} ${fmt(this.save.memory)} recuerdos para gastar en el legado (tecla K), que te hace más fuerte en cada partida nueva.</p>
-      ${this.save.best >= 10 ? `<p><b>Ímpetu del récord:</b> hasta acercarte a tu récord (oleada ${fmt(this.save.best)}) todo lo tuyo pega, aguanta y gana muchísimo más, así que volverás a esa altura enseguida. También puedes empezar más adelante con la chatarra y las esquirlas de las oleadas que te saltas.</p>` : ''}
-      <div class="dv-actions">${M.startWaves(this.save.best).map(w => `<button type="button" class="dv-btn ${w ? '' : 'danger'}" data-act="reallynew" data-arg="${w}">${w ? `Empezar en la oleada ${w + 1}` : 'Empezar desde la oleada 1'}</button>`).join('')}<button type="button" class="dv-btn" data-act="title">Volver</button></div></div>`);
+      ${this.rebirthHtml()}
+      <div class="dv-actions">${this.restartButtons()}<button type="button" class="dv-btn" data-act="title">Volver</button></div></div>`);
     return gain;
   }
   runMemory() { return 0; }
+  // Rebirth: what the new run keeps (M.rebirthKit). Counted on the real money, never on God mode's.
+  rebirthKit() { const s = this.godFlag('money') && this.godOn.bank ? { ...this.save, ...this.godOn.bank } : this.save; return M.rebirthKit(s); }
+  rebirthHtml() {
+    const k = this.rebirthKit(), res = Object.values(k.research).reduce((t, v) => t + v, 0), mods = Object.keys(k.modules).length;
+    return `<div class="dv-rebirth"><b>Renacer</b><p>Vuelves ${M.REBIRTH_BACK} oleadas atrás, a la <b>oleada ${k.wave + 1}</b>, y te lo llevas todo: ${res ? `<b>${fmt(res)} niveles de investigación</b> (no hay que volver a investigar nada), ` : ''}${mods ? `${mods} módulos acoplados, ` : ''}el reactor a nivel ${k.reactor} y <b>${fmt(k.scrap)} de chatarra</b> (lo que valía tu estación) y ${fmt(k.shards)} esquirlas. Solo hay que volver a construir la defensa.</p><p class="dv-meta">Además siguen el legado del récord y su ímpetu: por debajo de tu récord todo lo tuyo pega y aguanta mucho más.</p></div>`;
+  }
+  restartButtons() {
+    const k = this.rebirthKit();
+    return `<button type="button" class="dv-btn primary" data-act="reallynew" data-arg="rebirth">Renacer en la oleada ${k.wave + 1}</button><button type="button" class="dv-btn danger" data-act="reallynew" data-arg="0">Empezar de cero</button>`;
+  }
   newRun(start = 0) {
     this.fallen = [];
-    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, memory: s.memory, legacy };
+    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, known: s.known, memory: s.memory, legacy };
+    const kit = start === 'rebirth' ? this.rebirthKit() : null;
     s.perks = M.mergePerks(s.perks, legacy);
-    const wave = M.startWaves(s.best).includes(start) ? start : 0;
     this.save = Object.assign(M.newSave(s.perks), keep);
-    if (wave) { this.unlock('renacer'); const kit = M.startKit(wave, s.perks); this.save.wave = wave; this.save.scrap += kit.scrap; this.save.shards += kit.shards; setTimeout(() => this.toast(`Empiezas en la oleada ${wave + 1} con ${fmt(kit.scrap)} de chatarra y ${fmt(kit.shards)} esquirlas.`), 1500); } this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
+    if (this.godOn?.bank) delete this.godOn.bank;
+    if (kit) {
+      const n = this.save; this.unlock('renacer');
+      n.wave = kit.wave; n.research = { ...n.research, ...kit.research }; n.reactor = kit.reactor; n.scrap += kit.scrap; n.shards += kit.shards;
+      for (const [id, l] of Object.entries(kit.modules)) { n.modules[id] = l; n.machines[id] = 1; }
+      setTimeout(() => this.toast(`Renaces en la oleada ${kit.wave + 1} con toda tu investigación y ${fmt(kit.scrap)} de chatarra.`), 1500);
+    }
+    this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
   }
   enterGame() {
     this.loadRaids();
@@ -2206,9 +2223,9 @@ class Game {
   // Second loss of the same wave: the run is over, only a new one (helped by the record) is left.
   gameOver() {
     const s = this.save; this.phase = 'failed';
-    this.overlay(`<div class="dv-card"><small>OLEADA ${s.wave + 1} · SEGUNDO INTENTO</small><h2>La Lázaro ha caído</h2><p>No quedan intentos para esta oleada. Empiezas de nuevo, pero conservas los logros, el récord, las reliquias y el legado (${ICON.memory} ${fmt(s.memory)} recuerdos para gastar con la tecla K).</p>
-      ${s.best >= 10 ? `<p>El ímpetu del récord te llevará rápido otra vez hasta cerca de la oleada ${fmt(s.best)}.</p>` : ''}
-      <div class="dv-actions">${M.startWaves(s.best).map(w => `<button type="button" class="dv-btn ${w ? '' : 'primary'}" data-act="reallynew" data-arg="${w}">${w ? `Empezar en la oleada ${w + 1}` : 'Empezar desde la oleada 1'}</button>`).join('')}</div>
+    this.overlay(`<div class="dv-card"><small>OLEADA ${s.wave + 1} · SEGUNDO INTENTO</small><h2>La Lázaro ha caído</h2><p>No quedan intentos para esta oleada. Toca renacer: conservas los logros, el récord, las reliquias y el legado (${ICON.memory} ${fmt(s.memory)} recuerdos para gastar con la tecla K).</p>
+      ${this.rebirthHtml()}
+      <div class="dv-actions">${this.restartButtons()}</div>
       <p class="dv-meta">Récord: oleada ${s.best}</p>${this.reportHtml()}</div>`);
     this.root.querySelector('.dv-card')?.classList.add('wide');
   }

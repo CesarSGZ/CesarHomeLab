@@ -373,8 +373,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   (`portal`, por parejas en orden de construcción) los usan el jugador, los robots y los marines (BFS con aristas de portal).
 - **Reliquias**: una cada 10 oleadas del récord, para siempre (`RELICS`, `relicAt`, `relicK`); bonos pequeños que se acumulan.
 - **Ímpetu del récord** (legado): por debajo del récord todo lo del jugador pega, aguanta y gana mucho más (`momentum`), enorme al
-  empezar y nulo entre el 80 y el 95 % del récord. Una partida nueva puede empezar más adelante (`startWaves`, hasta el 70 % del
-  récord) con la chatarra y esquirlas de lo saltado (`startKit`, sin recuerdos).
+  empezar y nulo entre el 80 y el 95 % del récord.
+- **Renacer** (lo pidió César, diciembre de 2026: «que no haya que volver a investigarlo todo, que es un coñazo»): una partida nueva
+  empieza `REBIRTH_BACK` (100) oleadas antes de donde acabó la anterior con toda su investigación, sus módulos y su reactor, y
+  `REBIRTH_KEEP` (100 %) de lo que valía la estación (`saveWorth`: chatarra + lo invertido en lo construido, robots y compuertas) y
+  sus esquirlas (`rebirthKit`, `newRun('rebirth')`). Solo hay que volver a construir la defensa. «Empezar de cero» sigue existiendo.
+  Ajustado con `simulateCareer` (cada partida renace de la anterior): un jugador como Sepress gana ≈ +50 oleadas por partida
+  (308 → 362 → 416 → 456 → 621 → 706 → 770); entre la 450 y la 600 sube más porque la curva se aplana ahí. El test «rebirth…» lo vigila.
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). El servidor lo dice en `GET /save` (`god: true`);
   nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Con dinero infinito todo es gratis, pero lo que se guarda en el servidor
   es siempre el dinero real (`godOn.bank`), que vuelve al quitarlo.
