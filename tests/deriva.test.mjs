@@ -415,8 +415,21 @@ test('the record carries a new run: huge momentum early, gone near the record, a
   s.wave = 0; s.mission = 'vega'; assert.equal(M.momentum(s).dmg, 1, 'missions are not affected'); delete s.mission;
   const fresh = M.newSave(); assert.equal(M.momentum(fresh).dmg, 1);
   s.wave = 50; assert.ok(M.structureStats('pulse', 1, {}, s).dmg > M.structureStats('pulse', 1, {}, { ...s, best: 0 }).dmg * 100);
-  assert.deepEqual(M.startWaves(300), [0, 70, 150, 210]); assert.deepEqual(M.startWaves(8), [0]);
-  const kit = M.startKit(70); assert.ok(kit.scrap > 1e5 && kit.shards > 100);
+});
+
+test('rebirth: a new run starts 100 waves back with all the research, modules, reactor and what the station was worth', async () => {
+  const s = M.newSave(); s.wave = 261; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9, taller: 7 }; s.research = { balistica: 40, crio: 1 };
+  s.structures = [{ type: 'pulse', x: 2, z: 2, lvl: 10 }]; s.robots = [{ type: 'soldier', lvl: 5 }]; s.hatches = { h1: { lvl: 3 } };
+  const k = M.rebirthKit(s), worth = 1000 + M.invested('pulse', 10) + M.robotInvested('soldier', 5) + M.hatchInvested(3);
+  assert.equal(k.wave, 161); assert.deepEqual(k.research, s.research); assert.deepEqual(k.modules, s.modules); assert.equal(k.reactor, 30);
+  assert.equal(k.scrap, Math.round(worth * M.REBIRTH_KEEP)); assert.equal(k.shards, Math.round(50 * M.REBIRTH_KEEP));
+  assert.notEqual(k.research, s.research, 'a copy, not the same object');
+  s.wave = 40; assert.equal(M.rebirthKit(s).wave, 0, 'early on it goes back to the start, still with everything');
+  // Tuned so a player who keeps playing as before (Sepress, profile 0.85) goes ~50 waves further with each rebirth.
+  const { simulateCareer, profile } = await import('../tools/deriva-sim/sim.mjs');
+  const w = simulateCareer(profile(0.85), 5).walls, gains = w.slice(2).map((x, i) => x - w[i + 1]);
+  assert.ok(gains.every(g => g >= 25) && gains.reduce((a, b) => a + b, 0) / gains.length >= 35, `each rebirth goes further (${w.join(' → ')})`);
+  assert.ok(w.at(-1) < 900, `but it does not fly off (${w.at(-1)})`);
 });
 
 test('a wave can be retried once; the attempt count and a lost run survive saving', () => {
