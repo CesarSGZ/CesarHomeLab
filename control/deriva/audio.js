@@ -56,7 +56,7 @@ export const trackFor = n => (n < 25 ? 'lazaro' : n < 100 ? 'casco' : n < 200 ? 
 
 export class Sound {
   constructor() {
-    this.ctx = null; this.tension = 0; this.lastShot = 0; this.track = TRACKS.lazaro; this.trackId = 'lazaro'; this.boss = false; this.bar = 0; this.chordIdx = 0;
+    this.ctx = null; this.tension = 0; this.lastShot = 0; this.track = TRACKS.lazaro; this.trackId = 'lazaro'; this.bossOn = false; this.bar = 0; this.chordIdx = 0;
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem('deriva:audio') || '{}'); } catch {}
     this.music = Number.isFinite(saved.music) ? saved.music : 0.5;
@@ -118,13 +118,13 @@ export class Sound {
   setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }
   // The soundtrack for a wave (changes at the next bar, with a short riser) and whether a milestone boss is on.
   setWave(n) { const id = trackFor(n); if (id !== this.trackId && id !== this.pending) { this.pending = id; if (this.ctx) this.riser(); } }
-  setBoss(on) { if (on === this.boss) return; this.boss = on; if (this.ctx) { this.applyTrack(this.trackId); if (on) this.stinger('hito'); } }
+  setBoss(on) { if (on === this.bossOn) return; this.bossOn = on; if (this.ctx) { this.applyTrack(this.trackId); if (on) this.stinger('hito'); } }
   applyTrack(id, first = false) {
     const T = TRACKS[id] || TRACKS.lazaro, now = this.ctx.currentTime; this.trackId = id; this.track = T; this.pending = null;
-    const P = this.boss ? HITO : T;
+    const P = this.bossOn ? HITO : T;
     for (const v of this.voices) for (const o of v.oscs) o.type = P.pad || T.pad;
     this.choirGain.gain.setTargetAtTime((P.choir ?? T.choir ?? 0) * 0.5, now, first ? 0.01 : 1.2);
-    this.delay.delayTime.setTargetAtTime(60 / (this.boss ? HITO.bpm[0] : T.bpm[0]) * 0.75, now, 0.5);
+    this.delay.delayTime.setTargetAtTime(60 / (this.bossOn ? HITO.bpm[0] : T.bpm[0]) * 0.75, now, 0.5);
   }
   chordNotes() {
     const T = this.track, sc = SCALES[T.scale], deg = T.prog[this.chordIdx % T.prog.length];
@@ -133,16 +133,16 @@ export class Sound {
   }
   scaleNote(d, oct = 0) { const T = this.track, sc = SCALES[T.scale]; return T.root + 12 * oct + sc[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); }
   tick() {
-    const ctx = this.ctx, now = ctx.currentTime, k = this.tension, T = this.track, P = this.boss ? HITO : T;
+    const ctx = this.ctx, now = ctx.currentTime, k = this.tension, T = this.track, P = this.bossOn ? HITO : T;
     this.filter.frequency.setTargetAtTime((P.cut || T.cut) * (1 - 0.35 * k), now, 1.5);
-    this.subGain.gain.setTargetAtTime(0.02 + 0.06 * k + (this.boss ? 0.05 : 0), now, 1);
+    this.subGain.gain.setTargetAtTime(0.02 + 0.06 * k + (this.bossOn ? 0.05 : 0), now, 1);
     this.windGain.gain.setTargetAtTime(0.004 + 0.03 * k, now, 1.5);
     this.wind.frequency.setTargetAtTime(300 + Math.sin(now * 0.3) * 150, now, 1);
     this.arpFilter.frequency.setTargetAtTime(1100 + 2600 * k, now, 0.8);
-    this.drums.gain.setTargetAtTime(1 + 0.6 * k + (this.boss ? 0.3 : 0), now, 0.6); // the fight is louder than the calm
-    this.voices.forEach((v, i) => v.g.gain.setTargetAtTime((i === 3 ? 0.025 : 0.05) - 0.015 * k + (this.boss ? 0.01 : 0), now, 1));
+    this.drums.gain.setTargetAtTime(1 + 0.6 * k + (this.bossOn ? 0.3 : 0), now, 0.6); // the fight is louder than the calm
+    this.voices.forEach((v, i) => v.g.gain.setTargetAtTime((i === 3 ? 0.025 : 0.05) - 0.015 * k + (this.bossOn ? 0.01 : 0), now, 1));
     if (now > this.nextBell) { this.nextBell = now + 5 + Math.random() * 8; if (k < 0.5 && T.bell) this.bell(hz(this.scaleNote(Math.floor(Math.random() * 7) + 7, 2)), 0.03, T.bell); }
-    const bpm = this.boss ? HITO.bpm[0] + (HITO.bpm[1] - HITO.bpm[0]) * k : T.bpm[0] + (T.bpm[1] - T.bpm[0]) * k, dur = 60 / bpm / 4;
+    const bpm = this.bossOn ? HITO.bpm[0] + (HITO.bpm[1] - HITO.bpm[0]) * k : T.bpm[0] + (T.bpm[1] - T.bpm[0]) * k, dur = 60 / bpm / 4;
     if (this.nextStep < now - 0.5) this.nextStep = now + 0.05;
     while (this.nextStep < now + 0.25) {
       const swing = this.step % 2 ? (P.swing ?? T.swing ?? 0) * dur : 0;
@@ -150,7 +150,7 @@ export class Sound {
     }
   }
   playStep(i, t, k) {
-    const s = i % 16, T = this.track, hot = k > 0.15, boss = this.boss, P = boss ? HITO : T;
+    const s = i % 16, T = this.track, hot = k > 0.15, boss = this.bossOn, P = boss ? HITO : T;
     if (s === 0) {
       this.bar++;
       if (this.pending) this.applyTrack(this.pending);

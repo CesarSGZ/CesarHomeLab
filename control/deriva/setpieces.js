@@ -490,3 +490,78 @@ export function irruptEvent(g, type) {
     g.sound.boss();
   } });
 }
+
+// ---------------- Station events (M.STATION_EVENTS) ----------------
+// Each one starts with a banner and its own animation, and lasts a while (or until the wave ends). The engine keeps a few
+// flags they set (gravK, magnet, solarOff, echoes, corrupt) and clears them with the wave.
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const evDmg = g => M.dmgScale(M.effWave(g.save, g.save.wave + 1)) * 60;
+function rainAt(g, x, z, dmg, color = 0x9ff6ff, r = 1.6, delay = 1.6, onLand = null) {
+  g.hz.circle(x, z, r, delay, () => {}, color);
+  g.after(Math.max(0.05, delay - 0.5), () => { if (alive(g)) g.hz.fall(x, z, 0.5, rock(color, 0.4), () => { if (!alive(g)) return; boom(g, x, z, r, dmg, 'event', color, 1.2); onLand?.(); }, color); });
+}
+function busyZone(g, avoidOxygen = true) {
+  const oxy = g.machines.find(m => m.id === 'oxigeno'), counts = new Map();
+  for (const s of g.structures) if (!s.dead) { const z = g.zoneOf(s.x, s.z); if (z && z !== 'core' && !(avoidOxygen && oxy && z === g.zoneOf(oxy.x, oxy.z))) counts.set(z, (counts.get(z) || 0) + 1); }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0])[Math.floor(Math.random() * Math.min(3, counts.size))] || null;
+}
+function zoneFloor(g, zone, color, opacity = 0.35) {
+  const grp = new THREE.Group(); for (const t of g.zoneTiles(zone)) { const m = new THREE.Mesh(PLANE, flatMat(color, opacity)); m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.2, t.z); grp.add(m); }
+  g.scene.add(grp); return grp;
+}
+const targetsIn = (g, zone) => ({ s: g.structures.filter(s => !s.dead && g.zoneOf(s.x, s.z) === zone), r: g.robots.filter(r => g.zoneOf(r.pos.x, r.pos.z) === zone), e: g.enemies.filter(e => e.state === 'inside' && g.zoneOf(e.pos.x, e.pos.z) === zone) });
+export const EVENT_RUN = {
+  cristales(g) { let n = 0; g.hz.custom((h, dt) => { if ((h.k = (h.k || 0) - dt) <= 0) { h.k = 5; n++; const pool = [...turrets(g), ...g.robots.map(r => r.pos)]; for (let i = 0; i < 4 && pool.length; i++) { const p = pick(pool); rainAt(g, p.x + (Math.random() - 0.5) * 2, p.z + (Math.random() - 0.5) * 2, evDmg(g) * 2, 0x9ff6ff); } } if (h.t > 40 || !alive(g)) h.done = true; }); },
+  gravedad(g) { g.gravK = 0.55; g.vignette('120,170,255', 0.5); g.hz.custom((h, dt) => { if (Math.random() < dt * 40) { const p = g.player.pos; g.debris(p.x + (Math.random() - 0.5) * 18, 0.2, p.z + (Math.random() - 0.5) * 12, 0x8796a8, 1, 1.5); } if (h.t > 18 || !alive(g)) h.done = true; }, [], () => { g.gravK = 1; if (alive(g)) g.toast('La gravedad vuelve.'); }); },
+  plasma(g) {
+    const zone = busyZone(g); if (!zone) return; const floor = zoneFloor(g, zone, 0xff7a2a, 0); g.ping(g.zoneTiles(zone)[0]?.x || 0, g.zoneTiles(zone)[0]?.z || 0, 'Plasma', '#ff7a2a');
+    g.whisper(`VERA: ¡Fuga de plasma en ${g.zoneName(zone)}! Saca a tus robots de ahí.`);
+    g.hz.custom((h, dt) => {
+      const hot = h.t > 3; for (const m of floor.children) m.material.opacity = hot ? 0.35 + Math.sin(h.t * 10) * 0.1 : 0.15 + 0.15 * Math.sin(h.t * 14);
+      if (hot && (h.k = (h.k || 0) - dt) <= 0) { h.k = 1; const T = targetsIn(g, zone); for (const s of T.s) g.damageStructure(s, s.maxHp * 0.035, true); for (const r of T.r) g.damageRobot(r, r.maxHp * 0.04, true); for (const e of T.e) g.hitEnemy(e, e.maxHp * 0.03, 'event'); if (!g.player.dead && g.zoneOf(g.player.pos.x, g.player.pos.z) === zone) g.hurtPlayer(g.playerMax() * 0.04); const t = pick(g.zoneTiles(zone)); if (t) g.burst(t.x, 0.3, t.z, 0xff9a3c, 6, 2); }
+      if (h.t > 21 || !alive(g)) h.done = true;
+    }, [floor]);
+  },
+  nube(g) {
+    const tiles = wideTiles(g); if (!tiles.length) return; const a = pick(tiles), b = tiles.reduce((m, t) => (Math.hypot(t.x - a.x, t.z - a.z) > Math.hypot(m.x - a.x, m.z - a.z) ? t : m), a);
+    const cloud = new THREE.Mesh(DISC, flatMat(0x05030a, 0.6)); cloud.rotation.x = -Math.PI / 2; cloud.scale.setScalar(5); g.scene.add(cloud);
+    g.hz.custom((h, dt) => { const k = Math.min(1, h.t / 22), x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; cloud.position.set(x, 0.25, z); cloud.material.opacity = 0.5 + Math.sin(h.t * 3) * 0.1;
+      if (Math.random() < dt * 30) g.burst(x + (Math.random() - 0.5) * 8, 0.8 + Math.random(), z + (Math.random() - 0.5) * 8, 0x2a1a3a, 1, 1);
+      if ((h.k = (h.k || 0) - dt) <= 0 && g.enemies.length < M.MAX_ALIVE) { h.k = 1.4; for (let i = 0; i < 3; i++) { const m = g.spawn({ type: 'swarmer', sp: true, hk: 0.5 }, new THREE.Vector3(x + (Math.random() - 0.5) * 3, 0, z + (Math.random() - 0.5) * 3)); if (!g.floor.has(M.tileKey(Math.round(m.pos.x), Math.round(m.pos.z)))) m.pos.set(Math.round(x), 0, Math.round(z)); m.state = 'inside'; } }
+      if (k >= 1 || !alive(g)) h.done = true; }, [cloud]);
+  },
+  sobrecarga(g) {
+    const list = turrets(g).sort(() => Math.random() - 0.5).slice(0, 3 + Math.floor(Math.random() * 4));
+    for (const s of list) g.hz.circle(s.x, s.z, 1.7, 3, () => { if (!alive(g) || s.dead) return; g.explosionFx(s.x, s.z, 1.6, 0xffe066, 0.8); g.lightning([new THREE.Vector3(s.x, 3, s.z), new THREE.Vector3(s.x, 0.5, s.z)], 0xffe066); g.damageStructure(s, s.maxHp * 0.6, true); for (const o of g.structures) if (o !== s && !o.dead && Math.hypot(o.x - s.x, o.z - s.z) < 1.7) g.damageStructure(o, o.maxHp * 0.2, true); }, 0xffe066);
+    for (const s of list) g.burst(s.x, 1, s.z, 0xffe066, 10, 2);
+  },
+  grietas(g) { for (const t of spread(g, 3, null)) { const n = g.spawn({ type: 'nest', sp: true }, new THREE.Vector3(t.x, 0, t.z)); n.state = 'inside'; n.rise = 1; g.explosionFx(t.x, t.z, 1.8, 0xff6fd8, 0.3); g.ringFx(t.x, 0.2, t.z, 0xff6fd8, 3, 0.7); g.ping(t.x, t.z, 'Grieta', '#ff6fd8'); } },
+  acido(g) {
+    const zone = busyZone(g); if (!zone) return; const floor = zoneFloor(g, zone, 0xb0ff40, 0);
+    g.hz.custom((h, dt) => { const k = Math.min(1, h.t / 3); for (const m of floor.children) m.material.opacity = 0.32 * k + Math.sin(h.t * 4 + m.position.x) * 0.05;
+      if (k >= 1 && (h.k = (h.k || 0) - dt) <= 0) { h.k = 1; const T = targetsIn(g, zone); for (const s of T.s) g.damageStructure(s, s.maxHp * 0.015, true); for (const e of T.e) e.slow = Math.max(e.slow, 1.2); const t = pick(g.zoneTiles(zone)); if (t) g.burst(t.x, 0.3, t.z, 0xb0ff40, 4, 1.2); }
+      if (h.t > 26 || !alive(g)) h.done = true; }, [floor]);
+  },
+  solar(g) { g.solarOff = true; g.hz.custom((h, dt) => { if ((h.k = (h.k || 0) - dt) <= 0) { h.k = 3; g.flashScreen('#fff4d0', 0.55); g.addShake(0.3); const pool = turrets(g); for (let i = 0; i < 2 && pool.length; i++) { const s = pick(pool); rainAt(g, s.x, s.z, evDmg(g) * 2.5, 0xffd060, 1.4, 1.2); } } if (h.t > 21 || !alive(g)) h.done = true; }, [], () => { g.solarOff = false; }); },
+  reactor(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 2) - dt) <= 0) { h.k = 4; g.ringFx(0, 0.4, 0, 0x3ff0d0, 6.5, 0.7); g.flashLight.position.set(0, 2, 0); g.flashLight.color.set(0x3ff0d0); g.flashLight.intensity = 40; g.addShake(0.3); for (const e of [...g.enemies]) if (e.state === 'inside' && Math.hypot(e.pos.x, e.pos.z) < 6.5) g.hitEnemy(e, e.maxHp * 0.08 + evDmg(g), 'event'); for (const s of g.structures) if (!s.dead && Math.hypot(s.x, s.z) < 6.5) g.damageStructure(s, s.maxHp * 0.04, true); } if (h.t > 22 || !alive(g)) h.done = true; }); },
+  ecos(g) { g.echoes = true; },
+  chatarra(g) { const tiles = wideTiles(g); const reward = Math.round(M.waveReward(g.save.wave + 1, g.save).scrap * 0.03); for (let i = 0; i < 8 && tiles.length; i++) { const t = pick(tiles); g.after(i * 0.6, () => { if (alive(g)) rainAt(g, t.x, t.z, evDmg(g) * 1.5, 0xf2c14e, 1.6, 2, () => { g.save.scrap += reward; g.floatText(`+${reward}`, t.x, 1.4, t.z, 'scrap'); g.burst(t.x, 0.6, t.z, 0xf2c14e, 14, 3); }); }); } },
+  magnetico(g) { g.magnet = true; g.vignette('180,120,255', 0.35); g.hz.custom((h) => { if (Math.random() < 0.05) for (const s of turrets(g).slice(0, 6)) g.burst(s.x, 1.2, s.z, 0xb07aff, 1, 1); if (h.t > 22 || !alive(g)) h.done = true; }, [], () => { g.magnet = false; }); },
+  hambre(g) { ATTACKS.crystal({ g, e: { dmg: evDmg(g), pos: { x: 0, z: 0 } }, k: 1, phase: 2, color: 0xb0ff40 }); },
+  eclipserojo(g) { const prev = g.frenzy; g.frenzy = { x: 0, z: 0, radius: 999, k: 1.3 }; g.vignette('255,20,40', 0.7); g.hz.custom((h) => { if (Math.random() < 0.05) g.vignette('255,20,40', 0.4); if (h.t > 20 || !alive(g)) h.done = true; }, [], () => { if (g.frenzy?.radius === 999) g.frenzy = prev || null; }); },
+  pozos(g) { for (const t of spread(g, 3, null)) { const x = t.x, z = t.z; g.hz.custom((h, dt) => { const pullTo = (p, k) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d > 0.6 && d < 7) { const nx = p.x + (dx / d) * k * dt, nz = p.z + (dz / d) * k * dt; if (g.walkable(Math.round(nx), Math.round(nz))) { p.x = nx; p.z = nz; } } }; if (!g.player.dead) pullTo(g.player.pos, 2.2); for (const r of g.robots) pullTo(r.pos, 2); for (const e of g.enemies) if (e.state === 'inside' && !e.def.static) pullTo(e.pos, 1.5); if (Math.random() < 0.4) g.ringFx(x, 0.15, z, 0x7a40ff, 5 - (h.t % 1) * 4, 0.3); if (h.t > 14 || !alive(g)) { h.done = true; boom(g, x, z, 2.5, evDmg(g) * 2, 'event', 0x7a40ff, 1.8); } }); } },
+  corrupto(g) { const spots = spread(g, 5, null); const discs = spots.map(t => { const m = new THREE.Mesh(DISC, flatMat(0x7a40ff, 0.3)); m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.2, t.z); m.scale.setScalar(2.5); g.scene.add(m); return m; }); g.corrupt = spots.map(t => ({ x: t.x, z: t.z })); g.hz.custom((h) => { for (const m of discs) m.material.opacity = 0.25 + Math.sin(h.t * 3) * 0.08; if (h.t > 25 || !alive(g)) h.done = true; }, discs, () => { g.corrupt = null; }); },
+  orbital(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 1) - dt) <= 0) { h.k = 8; const c = densest(g, null), a = Math.random() * Math.PI, L = 26, x0 = c.x - Math.sin(a) * L / 2, z0 = c.z - Math.cos(a) * L / 2; g.hz.line(x0, z0, a, L, 1.6, 1.8, () => { if (!alive(g)) return; for (let s = 0; s < L; s += 1) { const x = x0 + Math.sin(a) * s, z = z0 + Math.cos(a) * s; g.after(s * 0.02, () => { if (alive(g)) { area(g, x, z, 1, evDmg(g) * 3, 'event'); g.burst(x, 0.5, z, 0xff4a4a, 3, 3); g.lightning([new THREE.Vector3(x, 14, z), new THREE.Vector3(x, 0.2, z)], 0xff8a8a); } }); } g.addShake(0.6); g.sound.boom(); }, 0xff2a2a); } if (h.t > 25 || !alive(g)) h.done = true; }); },
+  apagon(g) { const was = g.eclipse; g.eclipse = true; for (const l of g.lamps) { l.off = true; l.pool.visible = false; } g.sound.boom(); g.hz.custom((h) => { if (Math.random() < 0.03) for (const l of g.lamps) if (Math.random() < 0.2) { l.pool.visible = !l.pool.visible; } if (h.t > 15 || !alive(g)) h.done = true; }, [], () => { g.eclipse = was; for (const l of g.lamps) { l.off = false; l.pool.visible = true; } }); },
+  meteoro(g) { const c = densest(g, null, 5); g.whisper('VERA: ¡Meteoro gigante! ¡Fuera del círculo!'); g.autoFocus(c.x, c.z, 2, true); g.hz.circle(c.x, c.z, 5, 6, () => {}, 0xff5a2a); g.after(5.2, () => { if (!alive(g)) return; const m = rock(0xff6a2a, 1.6); g.hz.fall(c.x, c.z, 0.8, m, () => { if (!alive(g)) return; g.explosionFx(c.x, c.z, 5, 0xff6a2a, 0.6); g.flashScreen('#ffd0a0', 0.8); g.addShake(1.6); g.sound.boom(); g.debris(c.x, 0.5, c.z, 0x4a3a2a, 50, 9); for (const s of g.structures) if (!s.dead && Math.hypot(s.x - c.x, s.z - c.z) < 5) g.damageStructure(s, s.maxHp * 0.7, true); for (const r of [...g.robots]) if (Math.hypot(r.pos.x - c.x, r.pos.z - c.z) < 5) g.damageRobot(r, r.maxHp * 0.7, true); area(g, c.x, c.z, 5, evDmg(g) * 4, 'event'); }, 0xff6a2a); }); },
+  interferencia(g) { g.jamAll = true; g.vignette('176,122,255', 0.4); g.hz.custom((h) => { if (Math.random() < 0.3) { const r = pick(g.robots); if (r) g.burst(r.pos.x, 1, r.pos.z, 0xb07aff, 2, 1.5); } if (h.t > 16 || !alive(g)) h.done = true; }, [], () => { g.jamAll = false; }); },
+  cielo(g) { const tiles = wideTiles(g); for (let i = 0; i < 28; i++) g.after(i * 0.25, () => { if (!alive(g) || !tiles.length || g.enemies.length > M.MAX_ALIVE + 60) return; const t = pick(tiles), m = g.spawn({ type: Math.random() < 0.5 ? 'wasp' : 'moth', sp: true, hk: 0.5 }, new THREE.Vector3(t.x, 0, t.z)); m.state = 'inside'; m.popT = 0.35; g.burst(t.x, 2.5, t.z, 0xffd060, 4, 2); }); },
+  sangre(g) { g.bloodK = 0.02; g.vignette('180,0,30', 0.5); g.hz.custom((h) => { if (Math.random() < 0.08) { const e = pick(g.enemies); if (e) g.burst(e.pos.x, 1, e.pos.z, 0xff2040, 2, 1); } if (h.t > 20 || !alive(g)) h.done = true; }, [], () => { g.bloodK = 0; }); },
+  temblor(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 1) - dt) <= 0) { h.k = 3; g.addShake(0.9); g.sound.boom(); for (const s of turrets(g).sort(() => Math.random() - 0.5).slice(0, 5)) { g.damageStructure(s, s.maxHp * 0.15, true); g.debris(s.x, 0.3, s.z, 0x6a5a4a, 6, 3); } } if (h.t > 20 || !alive(g)) h.done = true; }); },
+  avalancha(g) { const hs = M.waveBreaches(g.save.wave + 1, g.save); g.banner('¡AVALANCHA!', 'Todas las brechas a la vez.', 'bad'); for (let i = 0; i < 30; i++) g.after(i * 0.2, () => { if (!alive(g) || g.enemies.length > M.MAX_ALIVE + 80) return; const h = pick(hs); if (!h) return; const [x, z] = pick(h.tiles); const m = g.spawn({ type: 'swarmer', sp: true, hk: 0.4 }, new THREE.Vector3(x - h.nx, 0, z - h.nz)); m.state = 'inside'; }); },
+};
+export function runEvent(g, ev) {
+  if (!alive(g) || !EVENT_RUN[ev.id]) return;
+  g.banner(ev.name.toUpperCase(), ev.text, 'bad'); g.sound.alarm(); g.note(`Suceso: ${ev.name}`, 'warn');
+  try { EVENT_RUN[ev.id](g); } catch (err) { console.error(err); }
+}

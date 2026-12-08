@@ -24,7 +24,7 @@ const ICON = {
   memory: '<svg class="ico" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="#b7a6ff" stroke-width="1.4"/><circle cx="5" cy="5" r="1.6" fill="#b7a6ff"/></svg>',
 };
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { scavenger: 0xb0ff40, jammer: 0xb07aff, sp_egg: 0xff6fd8, sp_pylon: 0x9ff6ff, sp_crystal: 0xb0ff40, tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { kamikaze: 0xffb030, quartz: 0x9ff6ff, mimic: 0xff3b3b, splitter: 0xff9aff, harpooner: 0x55c8ff, shieldbearer: 0x9fe8ff, voidhopper: 0x7a40ff, frostwing: 0xd0faff, crystaltitan: 0x9ff6ff, blacksiren: 0xd070ff, hullworm: 0xffb020, lesserhydra: 0x6dffb0, plasmaghost: 0x9ff6ff, voidcolossus: 0x7a40ff, crystalangel: 0xffffff, starcaller: 0xffe066, nullmaw: 0xffb060, anomaly: 0xff6fd8, scavenger: 0xb0ff40, jammer: 0xb07aff, sp_egg: 0xff6fd8, sp_pylon: 0x9ff6ff, sp_crystal: 0xb0ff40, tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
 const OWN_MATS = new Set(['stalker', 'eclipse']);
@@ -1934,6 +1934,8 @@ class Game {
     if (!this.mission) M.boardingsFor(n, this.save).forEach((b, i) => this.after(9 + i * 11 + Math.random() * 4, () => { if (this.phase === 'wave') this.boardingShip(b); }));
     if (!this.mission) { const free = Object.keys(M.CORRIDORS).filter(id => M.builtAreas(this.save).includes(id) && !this.rubble.has(id)).sort(() => Math.random() - 0.5); free.slice(0, ev.meteors).forEach((id, i) => this.after(6 + i * 9 + Math.random() * 6, () => { if (this.phase === 'wave') this.meteorStrike(id); })); }
     this._hz?.clear(); this.spRun = this.mission ? null : (sp => (sp ? new SP.SetPieceRun(this, sp) : null))(M.setPieceFor(n));
+    this.variant = this.mission ? null : M.variantFor(n);
+    if (!this.mission) M.stationEventsFor(n).forEach((ev, i) => this.after(10 + i * 16 + Math.random() * 6, () => SP.runEvent(this, ev)));
     { const ir = this.mission ? null : M.irruptionFor(n); if (ir?.kind === 'event') this.after(14 + Math.random() * 10, () => { if (this.phase === 'wave') SP.irruptEvent(this, ir.creature); }); }
     this.zoneHurt = {}; this.zoneKills = {}; this.squadT = 12 + Math.random() * 8; this.waveLostValue = 0; this.oxygen = 1; this.detachPlan = this.mission ? null : M.detachFor(n, this.save); this.detachAt = 20 + Math.random() * 15;
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
@@ -1974,6 +1976,9 @@ class Game {
     if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]);
     mesh.scale.setScalar(e.scale * (type === 'colossus' ? 1.3 : type === 'weaver' ? 1.25 : type === 'captain' ? 1.3 : type === 'inquisitor' ? 1.4 : type === 'raider' ? 1.15 : 1));
     e.meshScale = mesh.scale.x; e.popT = item.sp || def.static ? 0 : 0.35;
+    // An «Anomalía» takes three abilities of other Vítreos; the wave's variant (after 1000) takes its borrowed ones and a colour.
+    if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
+    const va = this.variant; if (va && !item.sp && type === va.base && Math.random() < va.share) { e.def = { ...def, name: va.name, ...Object.fromEntries(va.flags.map(f => [f, f === 'splits' ? 'swarmer' : true])) }; e.hp *= va.hp; e.maxHp *= va.hp; e.variant = true; V.eliteAura(mesh, def.radius + 0.25, va.color); }
     if (def.boss) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2);
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
     if (!def.boss && def.radius < 0.5) mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
@@ -2050,6 +2055,7 @@ class Game {
     this.renderTools(); this.renderNext(); this.updateHud(true);
   }
   cleanupWave() {
+    this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
     this.frenzy = null; this._hz?.clear(); this.spRun = null;
     for (const fr of this.frigates) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     for (const a of this.allies) { this.scene.remove(a.mesh); this.burst(a.pos.x, 0.6, a.pos.z, 0x55c8ff, 8, 2); }
@@ -2877,7 +2883,7 @@ class Game {
       if (p.dead <= 0) { p.dead = 0; p.hp = this.playerMax(); p.pos.set(0, 0, 3); p.mesh.visible = true; this.burst(0, 0.5, 3, 0x55f0ff, 20, 3); }
       return;
     }
-    const dir = p.dashT > 0 ? p.dashDir : this.moveDir(), speed = (p.dashT > 0 ? PLAYER.dashSpeed : PLAYER.speed) * M.playerSpeedK(this.save) * (this.godFlag('flash') ? 2.5 : 1) * (p.webbed > 0 ? 0.5 : 1);
+    const dir = p.dashT > 0 ? p.dashDir : this.moveDir(), speed = (this.gravK || 1) * (p.dashT > 0 ? PLAYER.dashSpeed : PLAYER.speed) * M.playerSpeedK(this.save) * (this.godFlag('flash') ? 2.5 : 1) * (p.webbed > 0 ? 0.5 : 1);
     p.dashT = Math.max(0, p.dashT - dt);
     const nx = p.pos.x + dir.x * speed * dt, nz = p.pos.z + dir.z * speed * dt;
     if (!this.solidAround(nx, p.pos.z, 0.28)) p.pos.x = nx;
@@ -3049,9 +3055,11 @@ class Game {
     return false;
   }
   // Jammers (def.jammer): no repairs within 6 tiles of a live one.
-  jammed(x, z) { for (const j of this.jammers || []) if (Math.hypot(j.pos.x - x, j.pos.z - z) < 6) return j; return null; }
+  jammed(x, z) { if (this.jamAll) return true; for (const j of this.jammers || []) if (Math.hypot(j.pos.x - x, j.pos.z - z) < 6) return j; return null; }
   updateEnemies(dt) {
-    this.jammers = this.enemies.filter(e => e.def.jammer && e.hp > 0); for (const j of this.jammers) if (Math.random() < dt * 1.5) this.ringFx(j.pos.x, 0.3, j.pos.z, 0xb07aff, 6, 0.5);
+    this.jammers = this.enemies.filter(e => e.def.jammer && e.hp > 0); this.auras = this.enemies.filter(e => e.def.shieldaura && e.hp > 0); for (const a of this.auras) if (Math.random() < dt * 1.2) this.ringFx(a.pos.x, 0.4, a.pos.z, 0x9fe8ff, 3, 0.5);
+    if (this.bloodK) for (const e of this.enemies) if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * this.bloodK * dt);
+    if (this.corrupt) for (const e of this.enemies) if (e.hp < e.maxHp && this.corrupt.some(c => Math.hypot(c.x - e.pos.x, c.z - e.pos.z) < 2.5)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt); for (const j of this.jammers) if (Math.random() < dt * 1.5) this.ringFx(j.pos.x, 0.3, j.pos.z, 0xb07aff, 6, 0.5);
     const list = this.enemies, p = this.player, optics = M.opticsK(this.save.research);
     const frozen = this.godFlag('freeze');
     for (const e of list) {
@@ -3064,7 +3072,7 @@ class Game {
       // A boss bracing for (or in the middle of) one of its attacks stands still.
       if (e.holdT > 0) { e.holdT -= dt; if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false); continue; }
       const fz = this.frenzy && Math.hypot(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1;
-      let speed = fz * def.speed * e.speedK * (e.slow > 0 && !def.noslow && e.mut !== 'unstoppable' ? 0.5 : 1) * (e.sung > 0 ? 1.3 : 1), goal = null; e.attacking = false; e.drilling = false; e.sung = Math.max(0, (e.sung || 0) - dt);
+      let speed = (this.gravK || 1) * fz * def.speed * e.speedK * (e.slow > 0 && !def.noslow && e.mut !== 'unstoppable' ? 0.5 : 1) * (e.sung > 0 ? 1.3 : 1), goal = null; e.attacking = false; e.drilling = false; e.sung = Math.max(0, (e.sung || 0) - dt);
       if (e.blinkT > 0) e.blinkT -= dt;
       if (e.mut === 'regen' && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.02 * dt);
       if (e.mut === 'phasing') { e.phaseT = ((e.phaseT ?? e.seed * 4) + dt) % 4; if (!def.stalker) e.mesh.visible = e.phaseT >= 1.2 || Math.floor(e.phaseT * 16) % 2 === 0; }
@@ -3531,7 +3539,7 @@ class Game {
     this.ringFx(e.pos.x, 0.3, e.pos.z, 0xff9a3c, 1.6, 0.4); this.floatText('¡CRECE!', e.pos.x, 1.6, e.pos.z, 'evolve');
     this.burst(e.pos.x, 0.8, e.pos.z, 0xff9a3c, 16, 2);
   }
-  shielded(x, z) { return this.shields?.some(s => Math.hypot(s.x - x, s.z - z) < M.STRUCTURES.shield.range) ? 0.5 : 1; }
+  shielded(x, z) { return !this.solarOff && this.shields?.some(s => Math.hypot(s.x - x, s.z - z) < M.STRUCTURES.shield.range) ? 0.5 : 1; }
   // Damage taken per zone this wave, as a share of what was hit (so a scratched turret and a scratched hatch weigh the same).
   noteHurt(x, z, dmg, max) { if (this.phase !== 'wave' || !(max > 0)) return; const zone = this.zoneOf(x, z) || this.zoneOf(x - Math.sign(x) * 0.6, z - Math.sign(z) * 0.6); if (!zone) return; this.zoneHurt ||= {}; this.zoneHurt[zone] = (this.zoneHurt[zone] || 0) + Math.min(1, dmg / max); }
   damageHatch(h, dmg) {
@@ -3597,6 +3605,7 @@ class Game {
     if (this.bb) { const k = source === 'turret' ? 'turret' : source === 'robot' ? 'robot' : source === 'ally' ? 'ally' : source === 'player' || source === 'grenade' ? 'player' : null; if (k) this.bb.dmg[k] += Math.min(dmg, e.hp); }
     const ad = this.save.adapt; if (ad && ad.wave === this.save.wave + 1 && !this.mission) { if (source === 'turret' && ad.turret) dmg *= ad.turret; if (source === 'robot' && ad.robot) dmg *= ad.robot; }
     if ((source === 'turret' || source === 'robot') && this.by?.type && !this.mission) dmg *= M.learnResist(this.save, this.by.type);
+    if (!e.def.shieldaura && this.auras?.length && this.auras.some(a => a !== e && Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z) < 3)) { dmg *= 0.5; if (Math.random() < 0.04) this.burst(e.pos.x, 0.9, e.pos.z, 0x9fe8ff, 2, 1.2); }
     if ((e.mut === 'turretproof' && source === 'turret') || (e.mut === 'botproof' && source === 'robot')) { dmg *= 0.2; if (Math.random() < 0.08) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR[e.mut], 2, 1.5); }
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
     if (by && e.def.mirror) { const back = Math.min(dealt * 0.5, (by.maxHp || 0) * M.MIRROR_BACK); if (this.structures.includes(by) && !by.dead) this.damageStructure(by, back, true); else if (this.robots.includes(by)) this.damageRobot(by, back, true); if (Math.random() < 0.2) this.burst(e.pos.x, 0.8, e.pos.z, 0xe8f1ff, 3, 2); }
@@ -3633,6 +3642,8 @@ class Game {
     this.lastKill = { x: e.pos.x, z: e.pos.z };
     if (!def.boss && (def.radius >= 0.5 || e.elite)) this.explosionFx(e.pos.x, e.pos.z, e.elite ? 1.4 : 1, ENEMY_COLOR[e.type] || 0xffffff, def.air ? 0.9 : 0.5);
     if (e.spBoss) { s.stats.bosses++; this.spRun?.bossDown(e); }
+    if (e.def.splits && source !== 'self' && this.phase === 'wave' && this.enemies.length < M.MAX_ALIVE + 60) { const t = M.ENEMIES[e.def.splits] ? e.def.splits : 'swarmer', k = M.ENEMIES[t].hp > 1000 ? 2 : 5; for (let i = 0; i < k; i++) { const a = (i / k) * Math.PI * 2, m = this.spawn({ type: t, sp: true, hk: (e.hk || 1) * (k > 2 ? 0.5 : 0.7) }, new THREE.Vector3(e.pos.x + Math.cos(a) * 0.6, 0, e.pos.z + Math.sin(a) * 0.6)); m.state = 'inside'; m.popT = 0.35; } this.burst(e.pos.x, 0.6, e.pos.z, ENEMY_COLOR[e.type] || 0xff9aff, 20, 3); }
+    if (this.echoes && source !== 'self' && !e.def.boss && !e.def.static && Math.random() < 0.2 && this.enemies.length < M.MAX_ALIVE) { const w = this.spawn({ type: 'wraith', sp: true, hk: 0.5 }, e.pos.clone()); w.state = 'inside'; w.popT = 0.35; this.burst(e.pos.x, 0.8, e.pos.z, 0x9ff6ff, 6, 1.5); }
     if (e.decoy && source !== 'self') { this.explosionFx(e.pos.x, e.pos.z, 1.8, 0xffffff, 0.8); this.areaDamage(e.pos.x, e.pos.z, 2.2, e.dmg * 2, { by: e.type }); this.floatText('¡ERA UN REFLEJO!', e.pos.x, 2.2, e.pos.z, 'count'); }
     if (def.boss && !e.spBoss) { s.stats.bosses++; this.unlock({ weaver: 'tejedora', herald: 'heraldo', colossus: 'coloso', mother: 'madre', leviathan: 'leviatan', choir: 'coro', echo: 'eco' }[e.type]); this.bossDeath(e, scrap, shards); }
     if (this.player.target === e) this.player.target = null;
@@ -3756,7 +3767,7 @@ class Game {
       if (s.type === 'laser') { if (target !== s.beam) { s.beam = target; s.rampK = 1; } else s.rampK = Math.min(st.ramp, (s.rampK || 1) + dt * 0.8); }
       if (!target) s.beam = null;
       if ((s.cool -= dt) > 0 || !target) continue;
-      s.cool = 1 / st.rate; s.fired = 0.08; if (Math.random() < 0.6) this.burst(s.x + Math.sin(s.aim || 0) * 0.5, 0.95, s.z + Math.cos(s.aim || 0) * 0.5, 0xfff0c0, 2, 1.2);
+      s.cool = 1 / (st.rate * (this.magnet ? 0.7 : 1)); s.fired = 0.08; if (Math.random() < 0.6) this.burst(s.x + Math.sin(s.aim || 0) * 0.5, 0.95, s.z + Math.cos(s.aim || 0) * 0.5, 0xfff0c0, 2, 1.2);
       if (s.type === 'laser') { this.hitEnemy(target, st.dmg * s.rampK, 'turret'); continue; }
       if (s.type === 'carrier') {
         const ds = s.mesh.userData.parts.drones; s.drones = ds.map((d, i) => true);
@@ -3853,7 +3864,7 @@ class Game {
       this.by = r;
       if (this.phase === 'wave' && r.hp < r.maxHp && this.save.research.autorreparacion) r.hp = Math.min(r.maxHp, r.hp + r.maxHp * M.robotRegen(this.save.research) * dt);
       if (r.flashT > 0 && (r.flashT -= dt) <= 0) V.flash(r.mesh, false);
-      const def = M.ROBOTS[r.type], st = this.robotStatsOf(r); st.rate *= r.rateK || 1; st.range += st.range ? r.rangeAdd || 0 : 0; const flying = r.type === 'swarm' || r.type === 'aegis';
+      const def = M.ROBOTS[r.type], st = this.robotStatsOf(r); st.rate *= (r.rateK || 1) * (this.magnet ? 1.3 : 1); st.range += st.range ? r.rangeAdd || 0 : 0; const flying = r.type === 'swarm' || r.type === 'aegis';
       if (r.maxHp !== st.hp) { const f = r.hp / r.maxHp; r.maxHp = st.hp; r.hp = st.hp * f; }
       r.muzzleT -= dt; r.working = false; r.attacking = false;
       if (r.converted > 0) {
@@ -3964,6 +3975,7 @@ class Game {
     return { x: best.x, z: best.z };
   }
   moveRobot(r, goal, speed, flying, dt) {
+    speed *= this.gravK || 1;
     r.moving = false;
     if (!goal || Math.hypot(goal.x - r.pos.x, goal.z - r.pos.z) <= 0.25) { r.stuckT = 0; return; }
     const step = flying ? goal : this.robotGoalStep(r, goal);
