@@ -329,7 +329,7 @@ function human(armor, accent, kit, k = 1) {
   g.scale.setScalar(k); g.userData.human = true; void p; return g;
 }
 // A generic crystal beast: body, legs, eyes and spikes from a few numbers. Used by the late monsters and bosses.
-function beast({ w, h, d, y, color, dark, glow, legs = 4, spikes = 0, eyes = 2, crown = 0, arms = 0, k = 1 }) {
+function beast({ w, h, d, y, color, dark, glow, legs = 4, spikes = 0, eyes = 2, crown = 0, arms = 0, k = 1, wings = 0 }) {
   // Rear and chest, a belly plate, armour plates down the back, glowing veins on the flanks, a head with a brow and a jaw that
   // opens, crystal shards along the spine, two-part legs with glowing claws, and a tail on the long ones.
   const g = new THREE.Group(), b = pivot(g, 0, y * k, 0), p = { b, legs: [], arms: [] }, W = w * k, H = h * k, D = d * k, K = k;
@@ -366,6 +366,7 @@ function beast({ w, h, d, y, color, dark, glow, legs = 4, spikes = 0, eyes = 2, 
     for (let c = 0; c < 3; c++) box(a, 0.04 * K, 0.04 * K, 0.22 * K, (c - 1) * 0.05 * K, 0, 0.62 * K, glow, glow).userData.noFlash = true;
     p.arms.push(a);
   }
+  if (wings) { p.wings = []; for (const sx of [-1, 1]) { const wp = pivot(b, sx * W * 0.45, H * 0.35, -D * 0.05); const m = box(wp, W * 0.9 * wings, 0.04 * K, D * 0.75, sx * W * 0.45 * wings, 0, 0, glow, glow); m.userData.noFlash = true; box(wp, W * 0.5 * wings, 0.05 * K, D * 0.4, sx * W * 0.25 * wings, 0.02 * K, -D * 0.1, dark); wp.userData.side = sx; p.wings.push(wp); } }
   if (d >= 0.6) { p.tail = pivot(b, 0, H * 0.05, -D * 0.48); const t2 = pivot(p.tail, 0, 0, -D * 0.28); box(p.tail, W * 0.32, H * 0.32, D * 0.32, 0, 0, -D * 0.14, color); box(t2, W * 0.2, H * 0.2, D * 0.3, 0, 0, -D * 0.14, dark); box(t2, 0.06 * K, 0.14 * K, 0.06 * K, 0, H * 0.12, -D * 0.28, glow, glow).userData.noFlash = true; p.tail2 = t2; }
   g.userData.parts = p; return g;
 }
@@ -535,6 +536,7 @@ export function enemy(type) {
   return g;
 }
 // The Vítreos are crystal: a few glowing shards grow on the back of the older models too (sized to the creature).
+const BEAST_ANIMATED = new Set(['stormcaller', 'leech', 'carapace', 'swarmqueen', 'voidling', 'siren', 'ram', 'necro', 'prism', 'abyssal', 'hydrahead', 'hydra', 'starmaw', 'crystalgod', 'sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void']);
 const NO_CRYSTALS = new Set(['stalker', 'eclipse', 'frigate', 'sentry', 'nest', 'sp_egg', 'sp_pylon', 'sp_crystal', 'pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor', 'jelly', 'herald', 'moth', 'brood', 'wasp']);
 const CRYSTAL_TINT = { roller: 0x6ff3ff, glutton: 0xff9a3c, bloater: 0xd7ff5a, drill: 0xffb020, leaper: 0x9ff6c8, hunter: 0xff6060, sapper: 0xffe066, lancer: 0x55c8ff, weaver: 0xff6fd8 };
 function crystalize(g, color) {
@@ -619,6 +621,24 @@ function enemyBase(type) {
     case 'juggernaut': return juggernaut();
     case 'nest': return nest();
     case 'scavenger': return scavenger();
+    case 'kamikaze': return beast({ w: 0.36, h: 0.3, d: 0.5, y: 0.9, color: 0x5a3a1a, dark: 0x2a1a0a, glow: 0xffb030, legs: 0, spikes: 3, eyes: 2, wings: 1.1 });
+    case 'quartz': return beast({ w: 1.2, h: 0.8, d: 1.3, y: 0.45, color: 0xb0c8d8, dark: 0x5a6a7a, glow: 0x9ff6ff, legs: 4, spikes: 9, eyes: 2, k: 1.05 });
+    case 'mimic': return beast({ w: 0.5, h: 0.55, d: 0.6, y: 0.55, color: 0x2a2a3a, dark: 0x14141e, glow: 0xff3b3b, legs: 4, spikes: 2, eyes: 4, arms: 2 });
+    case 'splitter': return beast({ w: 0.8, h: 0.7, d: 0.8, y: 0.5, color: 0x6a3a6a, dark: 0x3a1a3a, glow: 0xff9aff, legs: 6, spikes: 6, eyes: 3 });
+    case 'harpooner': return beast({ w: 0.55, h: 0.8, d: 0.55, y: 0.75, color: 0x2a4a5a, dark: 0x14242e, glow: 0x55c8ff, legs: 2, spikes: 2, eyes: 1, arms: 2 });
+    case 'shieldbearer': return beast({ w: 0.9, h: 0.9, d: 0.8, y: 0.6, color: 0x4a5a7a, dark: 0x22283a, glow: 0x9fe8ff, legs: 4, spikes: 0, crown: 5, eyes: 2, arms: 2 });
+    case 'voidhopper': return beast({ w: 0.45, h: 0.45, d: 0.7, y: 0.6, color: 0x2a1a4a, dark: 0x140a24, glow: 0x7a40ff, legs: 4, spikes: 4, eyes: 2 });
+    case 'frostwing': return beast({ w: 0.6, h: 0.4, d: 0.8, y: 1.2, color: 0xa0c8e0, dark: 0x4a6a80, glow: 0xd0faff, legs: 0, spikes: 4, eyes: 2, wings: 1.4 });
+    case 'crystaltitan': return beast({ w: 1.4, h: 1.3, d: 1.3, y: 0.9, color: 0x6a7a9a, dark: 0x30384a, glow: 0x9ff6ff, legs: 4, spikes: 10, crown: 6, arms: 2, eyes: 2, k: 1.25 });
+    case 'blacksiren': return beast({ w: 0.6, h: 0.7, d: 0.5, y: 1.1, color: 0x1a1424, dark: 0x0a0812, glow: 0xd070ff, legs: 0, spikes: 0, crown: 5, eyes: 2, wings: 1.2 });
+    case 'hullworm': return beast({ w: 0.7, h: 0.6, d: 1.6, y: 0.4, color: 0x5a4a3a, dark: 0x2a2018, glow: 0xffb020, legs: 8, spikes: 7, eyes: 4, arms: 2 });
+    case 'lesserhydra': return beast({ w: 1, h: 0.8, d: 1, y: 0.6, color: 0x2a5a4a, dark: 0x143024, glow: 0x6dffb0, legs: 4, spikes: 5, crown: 3, eyes: 6 });
+    case 'plasmaghost': return beast({ w: 0.5, h: 0.6, d: 0.5, y: 1.1, color: 0x3a5a7a, dark: 0x1a2a3a, glow: 0x9ff6ff, legs: 0, spikes: 3, eyes: 2, wings: 0.8 });
+    case 'voidcolossus': return beast({ w: 1.5, h: 1.3, d: 1.4, y: 0.9, color: 0x2a1a3a, dark: 0x120a1c, glow: 0x7a40ff, legs: 4, spikes: 8, crown: 4, arms: 2, eyes: 2, k: 1.3 });
+    case 'crystalangel': return beast({ w: 0.6, h: 0.8, d: 0.5, y: 1.3, color: 0xe8f1ff, dark: 0x8a9ab0, glow: 0xffffff, legs: 0, spikes: 0, crown: 7, eyes: 2, wings: 1.6 });
+    case 'starcaller': return beast({ w: 0.8, h: 0.9, d: 0.7, y: 1.2, color: 0x3a3060, dark: 0x1a1430, glow: 0xffe066, legs: 0, spikes: 6, crown: 5, eyes: 3, wings: 1 });
+    case 'nullmaw': return beast({ w: 1.1, h: 0.8, d: 1.1, y: 0.6, color: 0x0e0a14, dark: 0x05030a, glow: 0xffb060, legs: 6, spikes: 4, eyes: 6, arms: 2 });
+    case 'anomaly': return beast({ w: 0.8, h: 0.8, d: 0.8, y: 0.7, color: 0x5a2a5a, dark: 0x2a0a2a, glow: 0xff6fd8, legs: 4, spikes: 5, crown: 3, eyes: 5, arms: 2, wings: 0.7 });
     case 'jammer': return jammer();
     case 'sp_egg': { const g = new THREE.Group(), b = pivot(g, 0, 0.55, 0); shape(b, new THREE.SphereGeometry(1, 10, 8), [0.5, 0.65, 0.5], 0, 0, 0, 0x6a2a58, 0x3a0a30); for (let i = 0; i < 5; i++) shape(b, ICO, 0.12, Math.cos(i * 1.3) * 0.42, (i % 3) * 0.2 - 0.2, Math.sin(i * 1.3) * 0.42, 0xff6fd8, 0xff3fb0); box(g, 1.1, 0.04, 1.1, 0, 0.02, 0, 0x2a1030); g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'sp_pylon': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); box(b, 0.9, 0.3, 0.9, 0, 0.15, 0, 0x2b3038); shape(b, OCTA, [0.35, 1.3, 0.35], 0, 1.5, 0, 0x9fe8ff, 0x3fa8d0); for (let i = 0; i < 4; i++) shape(b, OCTA, [0.1, 0.35, 0.1], Math.cos(i * 1.57) * 0.45, 0.6, Math.sin(i * 1.57) * 0.45, 0xe0faff, 0x55c8ff); g.userData.parts = { b, legs: [], arms: [] }; return g; }
@@ -644,6 +664,8 @@ export function animateEnemy(g, type, t, e) {
   if (p.orb) p.orb.rotation.y = t * 4;
   if (p.saws) for (const w of p.saws) w.rotation.x = t * 30;
   if (type === 'scavenger') p.legs.forEach(l => { l.rotation.x = Math.sin(t * 22 + l.userData.ph) * 0.7; });
+  if (p.wings) { p.wings.forEach(w => { w.rotation.z = w.userData.side * (0.2 + Math.sin(t * 14 + e.seed * 7) * 0.6); }); if (p.b) p.b.position.y = (p.b.userData.y0 ??= p.b.position.y) + Math.sin(t * 3 + e.seed * 5) * 0.12; }
+  if (p.jaw && p.legs?.length && !p.wings && !BEAST_ANIMATED.has(type)) p.legs.forEach(l => { l.rotation.x = Math.sin(t * 8 + (l.userData.ph || 0) + e.seed * 4) * 0.5; });
   if (type === 'jammer') p.b.position.y = 1.6 + Math.sin(t * 2 + e.seed) * 0.12;
   if (g.userData.crown) { g.userData.crown.rotation.y = t * 0.9; g.userData.crown.position.y = 1.6 + Math.sin(t * 1.5) * 0.15; }
 }

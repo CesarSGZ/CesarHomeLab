@@ -61,7 +61,7 @@ export function waveInfo(n) {
   const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0, groundHp = 0, groundPress = 0, mh = 0, jam = 0;
   for (const e of M.waveSchedule(n, probe)) {
     const d = M.ENEMIES[e.type], armor = Math.min(0.8, (d.armor || 0) + (e.mutation === 'armored' ? 0.3 : 0));
-    const hk = e.hk || 1, h = d.hp * M.hpScale(n) * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) * M.bossEvoK(e.type, n) : 1);
+    const hk = e.hk || 1, h = (d.splits ? 1.4 : 1) * (d.shieldaura ? 2.2 : 1) * (d.anomaly ? 1.3 : 1) * d.hp * M.hpScale(n) * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) * M.bossEvoK(e.type, n) : 1);
     const cls = d.boss || armor >= 0.3 || d.hp >= 800 ? 'heavy' : d.hp <= 60 ? 'swarm' : 'normal';
     hp[cls] += h; scrap += d.scrap * hk * (e.elite ? 3 : 1); shards += M.killShards(e.type, n, e.elite) * hk;
     if (e.mutation === 'turretproof') tp += h; if (e.mutation === 'botproof') bp += h;
@@ -73,11 +73,14 @@ export function waveInfo(n) {
   }
   // Milestone set piece (M.setPieceFor): a boss worth `life` × the wave's life on top, and attacks that press harder (and,
   // aimed at your defences, break more) while it lasts.
+  // Station events: extra pressure, fire lost, losses (M.STATION_EVENTS[].sim); a variant after 1000 is a tougher share of one kind.
+  let evOff = 0, evLoss = 0; for (const ev of M.stationEventsFor(n)) { press *= 1 + (ev.sim.press || 0); evOff += ev.sim.off || 0; evLoss += ev.sim.loss || 0; }
+  if (M.variantFor(n)) { hp.heavy *= 1.15; hp.normal *= 1.15; }
   const sp = M.setPieceFor(n);
   if (sp) { const all = hp.swarm + hp.normal + hp.heavy; hp.heavy += all * sp.life; breaks += all * sp.life; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
   const info = { hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
-    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n)), ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
+    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n)), evOff, evLoss, ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
   waveCache.set(n, info); return info;
 }
 
@@ -194,7 +197,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   // Against this wave: life split by class, turret/robot-proof Vítreos, invisibles without focos, things switched off.
   const vis = 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps));
   const adapt = save.adapt?.wave === n ? save.adapt : null;
-  const tK = beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
+  const tK = (1 - (w.evOff || 0)) * beacon * amp * slow * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * slow * vis * (adapt?.robot || 1);
   // Fleet squads from the comms tower (M.squadSize/squadK): marines that land every ~30 s and fight until they fall (≈ half the wave).
   const ally = save.modules.radio && !process.env.NOSQUAD ? M.allyStats(save, n) : null, squad = ally ? Math.max(ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save), (M.squadShare(save) * w.hp) / 90) * 0.5 * (0.5 + 0.5 * p.place) : 0;
   const pdps = M.playerDamage(save) * M.rifleK(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
@@ -240,7 +243,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   // An irruption wrecks one zone's worth of the defence (about an eighth) before the fight: it costs offence and repairs.
   const irr = w.irr ? 0.12 * (1 - 0.75 * (sup.shield ? cover('shield', 13) : 0)) * (1 - 0.5 * (sup.medbay ? cover('medbay', 11) : 0)) : 0;
   // Medbays also raise what falls near them (one piece every 6 s): a share of the losses comes back during the wave.
-  const loss = (Math.max(0, hits - repair * REPAIR_EFF) / hpAll / (p.boost || 1)) * (1 - 0.35 * (sup.medbay ? cover('medbay', 11) : 0)) + irr;
+  const loss = (Math.max(0, hits - repair * REPAIR_EFF) / hpAll / (p.boost || 1)) * (1 - 0.35 * (sup.medbay ? cover('medbay', 11) : 0)) + irr + (w.evLoss || 0);
   const eff = ratio * (1 - 0.5 * Math.min(1, loss));
   return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T, byId, robotShare: robotHp / hpAll };
 }

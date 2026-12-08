@@ -184,6 +184,20 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Efectos**: estela en los disparos, chispas al impactar, fogonazo y retroceso en las torretas, cristales en el lomo de los
   modelos antiguos (`crystalize`), contador de rachas (`streakAdd`: RACHA, CARNICERÍA, MASACRE, EXTERMINIO, APOCALIPSIS) y destello
   del reactor al superar una oleada.
+- **Algo nuevo todo el rato** (el test «something new…» exige que entre la 200 y la 1000 nunca pasen 20 oleadas sin novedad; hoy el
+  hueco más largo es de 15). Además de hitos, irrupciones y desacoples (ahora anunciados como novedad en la 215):
+  · **Sucesos** (`STATION_EVENTS`, `stationEventsFor`, `EVENT_RUN` en `setpieces.js`), 24 de la 205 a la 775, cada uno con su
+    animación: lluvia de cristal, fallo de gravedad (`gravK`), fuga de plasma, nube negra, sobrecarga, grietas, marea ácida, tormenta
+    solar (`solarOff`), reactor inestable, ecos (`echoes`), lluvia de chatarra, apagón general, campo magnético (`magnet`), meteoro
+    gigante, hambre del cristal, interferencia total (`jamAll`), eclipse rojo, cielo abierto, pozos del vacío, sed de sangre (`bloodK`),
+    suelo corrupto (`corrupt`), terremoto, láser orbital y avalancha. Debutan en su oleada y luego vuelven tres de cada cinco; nunca en un
+    hito; después de la 1000, dos a la vez. El simulador los cuenta (`sim`: presión, fuego perdido, pérdidas).
+  · **Monstruos nuevos de la 210 a la 980** con modelo propio (`beast` con alas): Kamikaze de cristal, Tortuga de cuarzo, Mimético,
+    Escindido (`splits`: se parte al morir), Arponero, Escudero (`shieldaura`: mitad de daño a su alrededor), Saltavacío, Ala gélida,
+    Titán de cristal, Sirena negra, Gusano de casco, Hidra menor, Espectro de plasma, Coloso del vacío, Ángel de cristal,
+    Llamaestrellas, Fauces nulas y Anomalía (`anomaly`: tres habilidades al azar de otros).
+  · **Variantes** (`variantFor`, desde `VARIANT_FROM` 310, cada 10 oleadas fuera de los hitos, para siempre): un monstruo que ya existe
+    con nombre, color y tres habilidades prestadas, igual para todos (semilla de la oleada). Con tarjeta de novedad.
 - **Registro de oleadas** (`deriva_waves`, `POST /control/api/deriva/log`, `normaliseWaveLog`): al acabar cada oleada (ganada o
   perdida) la página manda una fila: resultado, duración, reactor, pérdidas, intento, hito o irrupción, reparto del daño, qué mató el
   reactor, la defensa (torretas por tipo, nivel medio, robots, barricadas, compuertas, reactor) y los ahorros. Solo números de juego;
