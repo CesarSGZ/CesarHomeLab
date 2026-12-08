@@ -404,6 +404,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   empieza `REBIRTH_BACK` (100) oleadas antes de donde acabó la anterior con toda su investigación, sus módulos y su reactor, y
   `REBIRTH_KEEP` (100 %) de lo que valía la estación (`saveWorth`: chatarra + lo invertido en lo construido, robots y compuertas) y
   sus esquirlas (`rebirthKit`, `newRun('rebirth')`). Solo hay que volver a construir la defensa. «Empezar de cero» sigue existiendo.
+  Segunda forma (lo pidió César): **renacer conservando la estación** (`rebirthKeepKit`, `newRun('rebirth-keep')`): todo lo construido,
+  robots, compuertas, focos y minas siguen donde estaban, reparados, con la chatarra que tenías; durante `FREE_SELL_WAVES` (5) oleadas
+  (`save.freeSell`, `freeSell`, `freeSellLeft`) vender devuelve el 100 % aunque esté roto (`sellValue(s, save)`) y mover es gratis
+  (`moveCost(type, lvl, save)`); la línea de estado lo cuenta. Investigación, módulos y reactor se conservan siempre. El simulador
+  trata las dos formas igual (mismo patrimonio).
   Ajustado con `simulateCareer` (cada partida renace de la anterior): un jugador como Sepress (habilidad 0,93) gana ≈ +50 oleadas
   por partida de media (255 → 338 → 414 → 449 → 451; algún renacer se estrella contra un hito). El renacer tiene su animación
   (columna de luz en el reactor y la tarjeta «RENACER · OLEADA N»). El test «rebirth…» lo vigila.
