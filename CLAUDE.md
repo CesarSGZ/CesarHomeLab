@@ -278,6 +278,8 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Bestiario** (panel propio, tecla I, botón ☠ de la columna): el Vítreo elegido en grande y girando en 3D (retrato `panel` con
   `enemy:<tipo>:spin`), su tipo, desde qué oleada, qué hace y sus rasgos con cómo pararlo (`enemyTraits`), y debajo la cuadrícula de
   todos los vistos (`save.seen`) para elegir (`bpick`). Antes era una lista de texto al final de Hitos y nadie lo encontraba.
+  Entradas visibles: botón «☠ Bestiario» en la bienvenida (`wbest`) y «Verlo en el bestiario» en la tarjeta de enemigo nuevo; la columna
+  de paneles enseña siempre el icono de cada panel y, en ventanas de hasta 1100 px (donde se esconden los nombres), el nombre al pasar el ratón.
 - **Bienvenida**: se cierra siempre: la tarjeta se desplaza si no cabe (antes `overflow:hidden` dejaba el botón fuera en ventanas bajas
   y solo se podía cerrar en pantalla completa), X fija arriba, Esc y clic fuera (`overlayBackdrop`).
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
