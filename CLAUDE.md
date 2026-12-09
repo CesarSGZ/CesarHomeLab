@@ -371,9 +371,15 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   copia de horda cuenta su parte y un jefe ×4), por oleada y desde siempre, en la partida (`record`). El aporte = su parte del daño +
   0,6 × su parte de lo reparado + 0,6 × su parte del frenado; «rinde N×» y los colores del mapa salen de ahí, y la barra de cada tipo
   enseña los tres trozos. Balizas, amplificadores y escudos salen aparte como apoyo (no se miden así). Consejos de reparación y frío.
-- **Mando → Robots → Por zona** (`robotBoardHtml`, `moveRobotTo`): un tablero con una columna por zona (y «Conmigo» y «Quietos»),
-  resumen por tipo y especialidad, y una ficha por robot (tipo, especialidad, nivel); se arrastran entre columnas (arrastrar y soltar)
-  o se toca la ficha y luego la zona (móvil).
+- **Mando → Robots → Por zona** (`robotBoardHtml`, `moveRobotTo`, `bigZones`): un minimapa de la estación a escala. Desde el Mando los
+  robots solo se mandan a las 5 zonas grandes (las `wide`: hangar, desguace, invernadero, muelle y plataforma), también en el desplegable.
+  Cada zona grande lleva una ficha por robot destinado (tipo, especialidad, nivel) y cada robot es además un punto donde está ahora.
+  Clic en una ficha o en una zona: la cámara va allí sin cerrar el panel (no mueve nada). Se mueve solo arrastrando la ficha a otra zona
+  (soltar en la misma no hace nada) o, en táctil, ficha + «Mover aquí». Los destinados a pasillos salen debajo para reasignarlos.
+- **Paneles con memoria**: cada panel se reabre en el mismo punto del scroll (`panelScroll`), y el Mando además en la misma pestaña y
+  vista, también tras recargar (`deriva:mando`). El Mando es más grande (hasta 900 px de ancho).
+- **Llaves de reparar**: la capa del mundo (llaves, flechas) va por debajo de paneles y tarjetas, y como mucho se ven 12 llaves (las
+  urgentes primero), nunca encima de un panel abierto.
 - **Mando → Análisis** (pestaña por defecto, `analysisHtml`): mapa táctico SVG (zonas en rojo según el daño recibido, compuertas por
   nivel, torretas ● y robots ■ con tamaño = daño y color = rendimiento frente a coste: su parte del daño ÷ su parte de la chatarra
   invertida), barras de rendimiento por tipo, fuego frente a castigo por zona (`zoneHurt`, `zoneKills`) y sugerencias con botón
