@@ -1158,7 +1158,7 @@ class Game {
   placeProblem(t) {
     const d = M.STRUCTURES[this.tool];
     if (!this.placeable(t)) return 'Aquí no se puede';
-    if (d.power > this.powerFree()) return 'Sin energía: mejora el reactor';
+    if (d.power > 0 && d.power > this.powerFree()) return 'Sin energía: mejora el reactor'; // what uses no energy can always be built
     if (this.save.scrap < this.toolCost()) return 'Te falta chatarra';
     return '';
   }
@@ -1574,12 +1574,13 @@ class Game {
     for (const f of [...(this.fallen || [])]) {
       const c = Math.ceil(M.robotInvested(f.type, f.lvl, f.spec) * M.rebuildK(this.save.research));
       if (this.robots.length >= cap) { why = `el taller ya tiene ${cap} robots (súbelo para tener más)`; break; }
-      if (M.ROBOTS[f.type].power > this.powerFree()) { why = 'falta energía (mejora el reactor)'; continue; }
+      // Putting back a fallen robot never needs free energy (César, December 2026): you may go over the reactor for a while;
+      // only new robots and new buildings wait until the reactor catches up.
       if (this.save.scrap < c) { why = `falta chatarra (${fmt(c)} para ${M.ROBOTS[f.type].name.toLowerCase()})`; continue; }
       this.save.scrap -= c; const m = this.machines.find(m => m.id === 'taller'), at = m ? new THREE.Vector3(m.x, 0, m.z + 1.2) : this.player.pos.clone(), r = this.addRobot(f.type, at, f.mode, 1, f);
       if (f.mode === 'patrol' || f.mode === 'guard') r.post = { ...f.post }; this.fallen = this.fallen.filter(x => x !== f); n++;
     }
-    if (n) { this.sound.build(); this.toast(`${auto ? 'Reconstrucción: ' : ''}${n} robot${n > 1 ? 's' : ''} de vuelta.${why ? ` El resto no: ${why}.` : ''}`); this.updateHud(true); this.persist(); } else if (!auto) this.toast(why ? `No se puede: ${why}.` : 'No hay robots caídos que reponer.');
+    if (n) { this.sound.build(); this.toast(`${auto ? 'Reconstrucción: ' : ''}${n} robot${n > 1 ? 's' : ''} de vuelta.${why ? ` El resto no: ${why}.` : ''}${this.powerFree() < 0 ? ' Vas por encima de la energía del reactor: no podrás construir ni fabricar nada nuevo hasta mejorarlo.' : ''}`); this.updateHud(true); this.persist(); } else if (!auto) this.toast(why ? `No se puede: ${why}.` : 'No hay robots caídos que reponer.');
     if (auto) return;
     if (this.panel) this.openPanel(this.panel);
   }
