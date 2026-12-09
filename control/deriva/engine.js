@@ -174,9 +174,12 @@ class Game {
     this.el.overlay.addEventListener('click', e => this.overlayBackdrop(e));
     // Robots board (Mando → Robots → Por zona): drag a robot chip onto another zone.
     this.stage.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-rdrag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.rdrag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); });
-    this.stage.addEventListener('dragend', e => { e.target.closest?.('[data-rdrag]')?.classList.remove('drag'); for (const el of this.stage.querySelectorAll('.dv-rcol.over')) el.classList.remove('over'); });
-    this.stage.addEventListener('dragover', e => { const z = e.target.closest?.('[data-rdrop]'); if (!z) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; for (const el of this.stage.querySelectorAll('.dv-rcol.over')) if (el !== z) el.classList.remove('over'); z.classList.add('over'); });
-    this.stage.addEventListener('drop', e => { const z = e.target.closest?.('[data-rdrop]'); if (!z) return; e.preventDefault(); const i = Number(e.dataTransfer.getData('text/plain')); z.classList.remove('over'); if (Number.isInteger(i)) this.moveRobotTo(i, z.dataset.rdrop); });
+    this.stage.addEventListener('dragend', e => { e.target.closest?.('[data-rdrag]')?.classList.remove('drag'); for (const el of this.stage.querySelectorAll('[data-rdrop].over')) el.classList.remove('over'); });
+    this.stage.addEventListener('dragover', e => { const z = e.target.closest?.('[data-rdrop]'); if (!z) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; for (const el of this.stage.querySelectorAll('[data-rdrop].over')) if (el !== z) el.classList.remove('over'); z.classList.add('over'); });
+    this.stage.addEventListener('drop', e => { const z = e.target.closest?.('[data-rdrop]'); if (!z) return; e.preventDefault(); const i = Number(e.dataTransfer.getData('text/plain')), r = this.robots[i]; z.classList.remove('over'); if (!r) return;
+      // Dropped where it already is: nothing changes (re-sending it used to move it round its post).
+      const now = r.mode === 'follow' ? 'follow' : r.mode === 'guard' ? 'guard' : r.zone; if (now === z.dataset.rdrop) return;
+      this.moveRobotTo(i, z.dataset.rdrop); });
     // «Más detalles» stays open while the card refreshes.
     // Drop-downs in the panels (where each robot goes).
     this.stage.addEventListener('change', e => {
@@ -450,8 +453,8 @@ class Game {
       resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(arg === 'rebirth' || arg === 'rebirth-keep' ? arg : 0),
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
       nextmin: () => { this.nextMin = !this.nextMin; try { localStorage.setItem('deriva:nextmin', this.nextMin ? '1' : '0'); } catch {} this.renderNext(); },
-      close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(), rchip: () => { this.rpick = this.rpick === Number(arg) ? null : Number(arg); const top = this.el.panel.scrollTop; this.openPanel('mando'); this.el.panel.scrollTop = top; },
-      rdrop: () => { if (this.rpick != null) this.moveRobotTo(this.rpick, arg); },
+      close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(), rchip: () => { const i = Number(arg), r = this.robots[i]; if (!r) return; this.lookAt(r.pos.x, r.pos.z); this.ringFx(r.pos.x, 0.2, r.pos.z, 0x55f0ff, 1.4, 0.8); this.rpick = this.rpick === i ? null : i; this.openPanel('mando'); },
+      rmove: () => { if (this.rpick != null) this.moveRobotTo(this.rpick, arg); },
       wbest: () => { this.enterGame(); this.openPanel('bestiario'); },
       bpick: () => { if (arg && M.ENEMIES[arg]) this.bestPick = arg; this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
@@ -463,8 +466,8 @@ class Game {
       frwave: () => { const t = this.frTarget(); if (!t) return; const w = this.fr.wave ?? t.window.min; this.fr.wave = clamp(arg === 'min' ? t.window.min : arg === 'max' ? t.window.max : w + Number(arg), t.window.min, t.window.max); this.openPanel('fragatas'); },
       frcargo: () => { const [id, d] = arg.split(':'); this.fr.cargo[id] = clamp((this.fr.cargo[id] || 0) + Number(d), 0, M.CARGO[id].max); this.openPanel('fragatas'); },
       frsend: () => this.sendFrigate(), frclaim: () => this.claimRaid(Number(arg)), frrefresh: () => this.loadRaids(),
-      mtab: () => { this.mandoTab = arg; this.openPanel('mando'); }, mhatch: () => this.massHatch(arg), mhrep: () => this.repairHatches(), mwall: () => this.massWall(arg),
-      mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
+      mtab: () => { this.mandoTab = arg; (this.panelScroll ||= {}).mando = 0; this.el.panel.scrollTop = 0; this.saveMando(); this.openPanel('mando'); }, mhatch: () => this.massHatch(arg), mhrep: () => this.repairHatches(), mwall: () => this.massWall(arg),
+      mview: () => { this.mandoView = arg; this.saveMando(); this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
       dozer: () => this.setDozer(arg === 'off' || (this.dozer && isFix(this.dozer) === isFix(arg) && b.closest('.dv-tools')) ? null : arg),
       newsok: () => this.newsDone(1), newsall: () => this.newsDone(this.newsQ.length), newsclose: () => this.hideMid(),
       tutoff: () => { this.save.tutOff = true; this.renderTutorial(true); this.persist(); this.toast('Tutorial desactivado.'); },
@@ -2513,7 +2516,7 @@ class Game {
     const where = r => (r.mode === 'patrol' ? r.zone : this.zoneOf(r.pos.x, r.pos.z));
     const breachZones = M.waveBreaches(n, s).map(h => h.area);
     const zones = [...new Set([...R.map(where).filter(Boolean), ...breachZones])].filter(z => M.AREAS[z]);
-    const opts = r => `<option value="follow" ${r.mode === 'follow' ? 'selected' : ''}>🧍 Conmigo</option><option value="guard" ${r.mode === 'guard' ? 'selected' : ''}>📍 Quieto ahí</option>${M.builtAreas(s).filter(a => M.AREAS[a]).map(a => `<option value="${a}" ${r.mode === 'patrol' && r.zone === a ? 'selected' : ''}>${esc(this.zoneName(a))}</option>`).join('')}`;
+    const opts = r => `<option value="follow" ${r.mode === 'follow' ? 'selected' : ''}>🧍 Conmigo</option><option value="guard" ${r.mode === 'guard' ? 'selected' : ''}>📍 Quieto ahí</option>${this.bigZones().map(a => `<option value="${a}" ${r.mode === 'patrol' && r.zone === a ? 'selected' : ''}>${esc(this.zoneName(a))}</option>`).join('')}`;
     const types = [...new Set(R.map(r => r.type))];
     const cards = types.map(t => { const g = R.filter(r => r.type === t), lv = g.map(r => r.lvl), d = g.reduce((a, r) => a + (r[dk] || 0), 0), up = g.filter(r => r.lvl < rmax).reduce((a, r) => a + M.robotUpgradeCost(t, r.lvl), 0);
       const low = g.filter(r => r.lvl < rmax).sort((a, b) => a.lvl - b.lvl)[0];
@@ -2528,7 +2531,7 @@ class Game {
     return `<div class="dv-kpis">${[['Robots', `${R.length}/${cap}`], ['Nivel máximo', rmax], ['Caídos', this.fallen?.length || 0], ['Energía libre', this.powerFree()]].map(([l, v]) => `<div class="dv-kpi"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
       <h4>Fabricar</h4>${shop}
       ${this.fallen?.length ? `<div class="dv-bigacts">${btn('rebuy', `Reponer ${this.fallen.length} caído${this.fallen.length > 1 ? 's' : ''}`, cost(this.fallenCost()), s.scrap >= this.fallenCost(), 'primary')}</div>` : ''}
-      <h4>Por zona</h4><p class="dv-meta">Cada ficha es un robot con su tipo, especialidad y nivel. ${this.touch ? 'Toca una ficha y luego la zona a la que quieres mandarlo' : 'Arrástrala a otra zona (o pulsa la ficha y luego la zona)'} para moverlo. Las zonas por las que entra la próxima oleada salen marcadas.</p>${this.robotBoardHtml(breachZones)}
+      <h4>Por zona</h4><p class="dv-meta">El mapa de la estación: cada ficha es un robot (tipo, especialidad y nivel) en la zona grande donde está destinado, y cada punto, dónde está ahora mismo. Pulsa una ficha o una zona y la cámara va allí sin cerrar el panel. Para mandarlo a otra zona, ${this.touch ? 'toca la ficha y luego «Mover aquí» en la zona' : 'arrastra la ficha hasta ella'}.</p>${this.robotBoardHtml(breachZones)}
       <div class="dv-bigacts">${btn('allfollow', '🧍 Todos conmigo', '', R.length > 0)}${btn('spread', 'Repartir en las brechas', '', R.length > 0)}${btn('allguard', '📍 Todos quietos', '', R.length > 0)}</div>
       ${cards ? `<h4>Por tipo</h4><div class="dv-groups">${cards}</div>` : ''}
       ${rows ? `<h4>En servicio</h4>${rows}` : '<p class="dv-meta">No tienes robots.</p>'}`;
@@ -2582,26 +2585,39 @@ class Game {
       <h4>Llamadas de la radio</h4>${calls.map(([id, c]) => { const k = M.callCost(id, s), open = n >= c.from; return `<div class="dv-unit"><span class="dv-ricon">📡</span><div class="who"><b>${esc(c.name)}</b><small>${esc(c.text)}${open ? '' : ` · desde la oleada ${c.from}`}${c.wave ? ' · durante la oleada' : ''}</small></div>${btn('call', 'Pedir', `${k} favor`, open && s.favor >= k && (!c.wave || this.phase === 'wave'), '', id)}</div>`; }).join('')}
       ${this.missionOffer && !this.mission ? `<div class="dv-actions">${btn('panel', '📡 Responder a la llamada de socorro', '', true, 'dv-sos', 'radio')}</div>` : ''}`;
   }
-  // The robots by zone as a board: a column per zone (plus «Conmigo» and «Quietos»), a chip per robot with its type, speciality and
-  // level; drag a chip to another column (or tap the chip, then the column) to send it there.
+  // The five big zones of the station (the wide ones where the Vítreos come in): the only places robots are sent to from the Mando.
+  bigZones() { return M.builtAreas(this.save).filter(a => M.AREAS[a]?.wide); }
+  // Mando → Robots → Por zona: a minimap of the station to scale. The big zones hold a chip per robot posted there (type,
+  // speciality, level); every robot is also a dot where it really is. Click a chip: the camera goes to that robot; click a zone:
+  // the camera goes there (the panel stays open). A robot only moves when you drag its chip onto another zone (or, on touch,
+  // pick it and press «Mover aquí»): a stray click never moves anything.
   robotBoardHtml(breachZones = []) {
     const s = this.save, R = this.robots; if (!R.length) return '<p class="dv-meta">Sin robots.</p>';
-    const col = r => (r.mode === 'follow' ? 'follow' : r.mode === 'guard' ? 'guard' : r.zone);
-    const zones = M.builtAreas(s).filter(a => M.AREAS[a]).sort((a, b) => R.filter(r => col(r) === b).length - R.filter(r => col(r) === a).length || breachZones.includes(b) - breachZones.includes(a));
+    const big = this.bigZones(), col = r => (r.mode === 'follow' ? 'follow' : r.mode === 'guard' ? 'guard' : big.includes(r.zone) ? r.zone : 'other');
+    const areas = M.builtAreas(s).map(id => [id, M.AREAS[id]]).filter(([, a]) => a), X0 = Math.min(...areas.map(([, a]) => a.x0)) - 1, X1 = Math.max(...areas.map(([, a]) => a.x1)) + 2, Z0 = Math.min(...areas.map(([, a]) => a.z0)) - 1, Z1 = Math.max(...areas.map(([, a]) => a.z1)) + 2;
+    const px = x => ((x - X0) / (X1 - X0)) * 100, pz = z => ((z - Z0) / (Z1 - Z0)) * 100, picked = this.rpick != null ? this.robots[this.rpick] : null;
     const chip = (r, i) => { const sp = r.spec ? M.ROBOT_SPECS[r.type]?.[r.spec]?.name : '';
-      return `<div class="dv-rchip ${this.rpick === i ? 'on' : ''} ${r.hp < r.maxHp * 0.5 ? 'hurt' : ''}" draggable="true" data-rdrag="${i}" data-act="rchip" data-arg="${i}" title="${esc(this.robotLabel(r))}: ${esc(M.ROBOTS[r.type].name)}${sp ? ` · ${esc(sp)}` : ''} · nivel ${r.lvl} · ${Math.round((r.hp / r.maxHp) * 100)} % vida"><span>${ROBOT_ICON[r.type] || '🤖'}</span><b>${esc(M.ROBOTS[r.type].name)}</b><small>${sp ? `${esc(sp)} · ` : ''}nv ${r.lvl}</small></div>`; };
-    const column = (id, title, color, note = '') => { const list = R.map((r, i) => [r, i]).filter(([r]) => col(r) === id);
-      const kinds = {}; for (const [r] of list) { const k = `${M.ROBOTS[r.type].name}${r.spec ? ` ${M.ROBOT_SPECS[r.type]?.[r.spec]?.name || ''}` : ''}`; kinds[k] = (kinds[k] || 0) + 1; }
-      return `<div class="dv-rcol" style="--z:${color}" data-rdrop="${id}" data-act="rdrop" data-arg="${id}"><header><b>${esc(title)}</b><span>${list.length}</span>${note}</header>
-        <div class="dv-rcol-sum">${Object.entries(kinds).map(([k, c]) => `${esc(k)} ×${c}`).join(' · ') || '<small>vacía: suelta aquí</small>'}</div>
-        <div class="dv-rcol-list">${list.map(([r, i]) => chip(r, i)).join('')}</div></div>`; };
-    return `<div class="dv-rboard">${column('follow', '🧍 Conmigo', '#f2c14e')}${R.some(r => r.mode === 'guard') || this.rpick != null ? column('guard', '📍 Quietos donde están', '#8796a8') : ''}${zones.map(z => column(z, this.zoneName(z), this.zoneColor(z), breachZones.includes(z) ? '<em>entran por aquí</em>' : '')).join('')}</div>`;
+      return `<div class="dv-rchip ${this.rpick === i ? 'on' : ''} ${r.hp < r.maxHp * 0.5 ? 'hurt' : ''}" draggable="true" data-rdrag="${i}" data-act="rchip" data-arg="${i}" title="${esc(this.robotLabel(r))}: ${esc(M.ROBOTS[r.type].name)}${sp ? ` · ${esc(sp)}` : ''} · nivel ${r.lvl} · ${Math.round((r.hp / r.maxHp) * 100)} % vida. Clic: ver dónde está. Arrástralo a otra zona para mandarlo allí."><span>${ROBOT_ICON[r.type] || '🤖'}</span><b>${esc(sp || M.ROBOTS[r.type].name)}</b><small>nv ${r.lvl}</small></div>`; };
+    const list = id => R.map((r, i) => [r, i]).filter(([r]) => col(r) === id);
+    const kinds = l => { const k = {}; for (const [r] of l) { const n = `${M.ROBOTS[r.type].name}${r.spec ? ` ${M.ROBOT_SPECS[r.type]?.[r.spec]?.name || ''}` : ''}`; k[n] = (k[n] || 0) + 1; } return Object.entries(k).map(([n, c]) => `${esc(n)} ×${c}`).join(' · '); };
+    const moveBtn = id => (picked && col(picked) !== id ? `<button type="button" class="dv-btn small primary dv-rmove" data-act="rmove" data-arg="${id}">Mover aquí a ${esc(this.robotLabel(picked))}</button>` : '');
+    const bg = areas.filter(([id]) => !big.includes(id)).map(([, a]) => `<i class="dv-rmap-floor" style="left:${px(a.x0 - 0.5)}%;top:${pz(a.z0 - 0.5)}%;width:${px(a.x1 + 0.5) - px(a.x0 - 0.5)}%;height:${pz(a.z1 + 0.5) - pz(a.z0 - 0.5)}%"></i>`).join('');
+    const zones = big.map(id => { const a = M.AREAS[id], l = list(id);
+      return `<div class="dv-rzone" style="--z:${this.zoneColor(id)};left:${px(a.x0 - 0.5)}%;top:${pz(a.z0 - 0.5)}%;width:${px(a.x1 + 0.5) - px(a.x0 - 0.5)}%;height:${pz(a.z1 + 0.5) - pz(a.z0 - 0.5)}%" data-rdrop="${id}" data-act="mzone" data-arg="${id}" title="${esc(this.zoneName(id))}: clic para ver la zona; suelta aquí un robot para mandarlo">
+        <header><b>${esc(this.zoneName(id))}</b><span>${l.length}</span>${breachZones.includes(id) ? '<em>entran</em>' : ''}</header>${moveBtn(id)}<div class="dv-rzone-list">${l.map(([r, i]) => chip(r, i)).join('')}</div></div>`; }).join('');
+    const dots = R.map((r, i) => `<i class="dv-rdot ${this.rpick === i ? 'on' : ''}" style="left:${px(r.pos.x)}%;top:${pz(r.pos.z)}%;background:${TYPE_COLOR.robot}" title="${esc(this.robotLabel(r))}"></i>`).join('');
+    const core = `<i class="dv-rmap-core" style="left:${px(0)}%;top:${pz(0)}%"></i>`, me = this.player.dead ? '' : `<i class="dv-rmap-me" style="left:${px(this.player.pos.x)}%;top:${pz(this.player.pos.z)}%" title="Tú"></i>`;
+    const side = (id, title, l, note) => `<div class="dv-rcol" data-rdrop="${id}"><header><b>${title}</b><span>${l.length}</span></header><div class="dv-rcol-sum">${kinds(l) || `<small>${note}</small>`}</div>${moveBtn(id)}<div class="dv-rcol-list">${l.map(([r, i]) => chip(r, i)).join('')}</div></div>`;
+    const other = list('other');
+    return `<div class="dv-rmap" style="aspect-ratio:${(X1 - X0) / (Z1 - Z0)}">${bg}${core}${zones}${dots}${me}</div>
+      <div class="dv-rboard">${side('follow', '🧍 Conmigo', list('follow'), 'suelta aquí para que te sigan')}${R.some(r => r.mode === 'guard') ? side('guard', '📍 Quietos donde están', list('guard'), '') : ''}${other.length ? side('other', '⚠ En pasillos: mándalos a una zona', other, '') : ''}</div>`;
   }
   moveRobotTo(i, where) {
-    const r = this.robots[i]; if (!r || !where) return;
-    if (where === 'follow') this.order(r, 'follow'); else if (where === 'guard') this.order(r, 'guard', { x: r.pos.x, z: r.pos.z }); else if (M.AREAS[where]) this.order(r, 'patrol', where); else return;
+    const r = this.robots[i]; if (!r || !where || where === 'other') return;
+    if (where !== 'follow' && where !== 'guard' && !this.bigZones().includes(where)) return; // only the five big zones
+    if (where === 'follow') this.order(r, 'follow'); else if (where === 'guard') this.order(r, 'guard', { x: r.pos.x, z: r.pos.z }); else this.order(r, 'patrol', where);
     this.rpick = null; this.sound.ui(); this.toast(`${this.robotLabel(r)}: ${where === 'follow' ? 'contigo' : where === 'guard' ? 'quieto donde está' : `a ${this.zoneName(where)}`}.`);
-    if (this.panel === 'mando') { const top = this.el.panel.scrollTop; this.openPanel('mando'); this.el.panel.scrollTop = top; }
+    if (this.panel === 'mando') this.openPanel('mando');
   }
   zoneMapHtml() {
     const areas = M.builtAreas(this.save).filter(a => M.AREAS[a]);
@@ -2682,7 +2698,11 @@ class Game {
     for (const h of this.hatches.values()) h.warn = breaches.some(b => b.id === h.def.id);
   }
   openPanel(name) {
-    const keepScroll = name && name === this.panel ? this.el.panel.scrollTop : 0;
+    // Every panel reopens where you left it (scroll per panel; the Mando also remembers its tab and view across reloads).
+    if (this.panel) (this.panelScroll ||= {})[this.panel] = this.el.panel.scrollTop;
+    const keepScroll = name ? (name === this.panel ? this.el.panel.scrollTop : this.panelScroll?.[name] || 0) : 0;
+    if (name === 'mando' && !this.mandoTab) { try { const m = JSON.parse(localStorage.getItem('deriva:mando') || '{}'); this.mandoTab = m.tab; this.mandoView = m.view; } catch {} }
+    if (name === 'mando') this.saveMando();
     this.panel = name; const el = this.el.panel, s = this.save; this.panelAt = performance.now();
     this.stage.classList.toggle('has-panel', Boolean(name)); this.el.panel.dataset.name = name || ''; this.stage.classList.toggle('has-sheet', ['build', 'dozer', 'select'].includes(name)); if (name !== this.panel) this.el.panel.scrollTop = 0; this.el.panel.classList.toggle('wide', name === 'mando' || name === 'lab' || name === 'fragatas' || name === 'station' || name === 'taller' || name === 'radio');
     if (name !== 'select') for (const r of this.robots) r.selected = false;
@@ -4176,6 +4196,7 @@ class Game {
   }
   // Park the camera somewhere (menus stay open); it comes back by itself like the free camera.
   lookAt(x, z) { this.camFree = { x, z }; this.lastInput = performance.now(); }
+  saveMando() { try { localStorage.setItem('deriva:mando', JSON.stringify({ tab: this.mandoTab, view: this.mandoView })); } catch {} }
   recenter() { this.camFree = null; this.camFocus = null; }
   // The camera only moves on its own for what really matters (bosses, enemy frigates, the end of a wave), never while you are
   // moving or more often than every 10 s. Everything else (a hatch falling, a turret destroyed…) is a ping on the edge of the
@@ -4514,13 +4535,19 @@ class Game {
         const g = buckets.get(b) || { n: 0, x: 0, y: 0, boss: false }; g.n++; g.x += x; g.y += y; g.boss ||= Boolean(e.def.boss); buckets.set(b, g);
       }
       for (const g of buckets.values()) marks.push({ kind: g.boss ? 'foe boss' : 'foe', x: g.x / g.n, y: g.y / g.n, n: g.n });
-      const fixes = this.allRepairs().filter(r => r.kind !== 'robot');
-      for (const r of fixes.slice(0, 40)) {
+      // Wrenches: never on top of an open panel or card, and at most a dozen (urgent ones first), so menus stay readable.
+      const covers = [this.el.panel, this.el.next, ...this.stage.querySelectorAll('.dv-news')].filter(el => el && !el.hidden && el.offsetParent).map(el => el.getBoundingClientRect()), sr = this.stage.getBoundingClientRect();
+      const under = (x, y) => covers.some(c => x + sr.left > c.left - 12 && x + sr.left < c.right + 12 && y + sr.top > c.top - 12 && y + sr.top < c.bottom + 12);
+      const fixes = this.allRepairs().filter(r => r.kind !== 'robot'); let shown = 0;
+      fixes.sort((a, b) => ((b.kind === 'structure' && b.ref.dead) || (b.kind === 'hatch' && b.ref.broken) ? 1 : 0) - ((a.kind === 'structure' && a.ref.dead) || (a.kind === 'hatch' && a.ref.broken) ? 1 : 0));
+      for (const r of fixes) {
+        if (shown >= 12) break;
         const ref = r.ref, at = r.kind === 'rubble' ? ref : r.kind === 'reactor' ? { x: 0, z: 0 } : r.kind === 'hatch' ? { x: ref.cx, z: ref.cz } : r.kind === 'hole' ? { x: ref.x - ref.nx * 0.5, z: ref.z - ref.nz * 0.5 } : ref;
         const urgent = (r.kind === 'structure' && ref.dead) || (r.kind === 'hatch' && ref.broken) || r.kind === 'hole' || r.kind === 'rubble' || (r.kind === 'machine' && ref.dead) || (r.kind === 'reactor' && this.coreHp < this.coreMax * 0.5);
         if (this.phase === 'wave' && !urgent) continue;
         const [x, y] = this.project(v.set(at.x, r.kind === 'reactor' ? 2.6 : 1.8, at.z));
-        marks.push({ kind: urgent ? 'fix urgent' : 'fix', x, y, n: 0, world: true });
+        if (under(x, y)) continue;
+        marks.push({ kind: urgent ? 'fix urgent' : 'fix', x, y, n: 0, world: true }); shown++;
       }
       this.marks = marks;
     }
