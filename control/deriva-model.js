@@ -110,6 +110,7 @@ export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'radio'
 export const MODULE_MAX = 1e6;
 // How much of each thing a save keeps (far more than the station's floor holds); whatever is over goes back as scrap.
 export const SAVE_CAPS = Object.freeze({ structures: 5000, points: 2000 });
+export const FALLEN_MAX = 200; // fallen robots remembered for putting back
 export const REACTOR_MAX = 1e6;
 
 // Hatches: reinforced doors in the hull. `from` = wave where the hull gives way there; `blockedBy` = closed when that module docks.
@@ -1567,6 +1568,13 @@ export function normaliseSave(input) {
     const name = cleanName(r.name);
     save.robots.push({ type: r.type, x: Number.isFinite(x) ? Math.round(x * 10) / 10 : 0, z: Number.isFinite(z) ? Math.round(z * 10) / 10 : 3, mode, hp: frac(r.hp), lvl, spec, zone: mode === 'patrol' ? zone : null, ...(name ? { name } : {}), ...record(r) });
   }
+  // Robots that fell in combat and can be put back from the workshop (same level, speciality, name and post). Until December 2026
+  // this list lived only in the page and kept the last 10: reloading, or losing more than 10 in a wave, lost them for good.
+  const fallen = (Array.isArray(input.fallen) ? input.fallen : []).filter(f => f && ROBOTS[f.type]).slice(0, FALLEN_MAX).map(f => {
+    const lvl = int(f.lvl, 1, 1e5, 1), zone = typeof f.zone === 'string' && AREAS[f.zone] ? f.zone : null, mode = f.mode === 'guard' ? 'guard' : f.mode === 'patrol' && zone ? 'patrol' : 'follow', name = cleanName(f.name);
+    return { type: f.type, lvl, spec: lvl >= ROBOT_SPEC_LEVEL && ROBOT_SPECS[f.type]?.[f.spec] ? f.spec : null, mode, zone: mode === 'patrol' ? zone : null, x: Math.round((Number(f.x) || 0) * 10) / 10, z: Math.round((Number(f.z) || 0) * 10) / 10, ...(name ? { name } : {}) };
+  });
+  if (fallen.length) save.fallen = fallen;
   const doors = new Set(HATCHES.flatMap(h => h.tiles.map(([x, z]) => tileKey(x, z))));
   save.holes = [];
   for (const h of (Array.isArray(input.holes) ? input.holes : []).slice(0, 80)) {
