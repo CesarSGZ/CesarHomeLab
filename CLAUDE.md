@@ -391,7 +391,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Taller y mando**: robots se compran ya a un nivel (`robotBuyLevels`) y los caídos se reponen (`fallen`). Los caídos se guardan en
   la partida (`save.fallen`, hasta `FALLEN_MAX` 200, con nivel, especialidad, nombre y puesto): hasta diciembre de 2026 solo vivían en
   la página y se recordaban los 10 últimos, así que al recargar (o si caían más de 10 en una oleada, incluso con Reconstrucción) se
-  perdían para siempre; Sepress perdió así 33 robots y CesarVapor 10 (lista en `Datos/deriva/robots-perdidos-20261209.json`). El mando va por
+  perdían para siempre; Sepress perdió así 33 robots y CesarVapor 10 (lista en `Datos/deriva/robots-perdidos-20261209.json`).
+  Reponer un caído no pide energía libre (lo pidió César): se puede ir por encima del reactor; mientras tanto no se construye ni
+  se fabrica nada que gaste energía (lo que no gasta, como las barricadas, sí). El mando va por
   pestañas (`mandoTab`: resumen, torretas, robots, zonas).
 - **Fragatas entre jugadores** (récord ≥ `FRIGATE_WAVE`, tecla J): eliges rival, una de sus próximas oleadas (`raidWindow`) y la
   carga (`CARGO`: blindaje, bombas, saqueadores, robots torreta, furia, EMP). Precio según tu economía (`cargoCost`), fuerza según
