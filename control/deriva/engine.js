@@ -452,7 +452,8 @@ class Game {
       nextmin: () => { this.nextMin = !this.nextMin; try { localStorage.setItem('deriva:nextmin', this.nextMin ? '1' : '0'); } catch {} this.renderNext(); },
       close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(), rchip: () => { this.rpick = this.rpick === Number(arg) ? null : Number(arg); const top = this.el.panel.scrollTop; this.openPanel('mando'); this.el.panel.scrollTop = top; },
       rdrop: () => { if (this.rpick != null) this.moveRobotTo(this.rpick, arg); },
-      bpick: () => { this.bestPick = arg; this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
+      wbest: () => { this.enterGame(); this.openPanel('bestiario'); },
+      bpick: () => { if (arg && M.ENEMIES[arg]) this.bestPick = arg; this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
       hatchup: () => this.hatchUpgrade(sel), robot: () => this.buildRobot(arg), robotlvl: () => { const [t, l] = arg.split(':'); this.buildRobot(t, Number(l)); }, rebuy: () => this.rebuyFallen(), follow: () => this.order(sel, 'follow'), guard: () => this.order(sel, 'guard', sel?.pos),
@@ -746,7 +747,7 @@ class Game {
       <div class="dv-wchips">${unseen.length ? `<span>👁 ${unseen.length} jefes por descubrir${nextBoss ? ` · el siguiente en la ${nextBoss}` : ''}</span>` : '<span>👁 Has visto a todos los jefes</span>'}<span>☠ ${s.stats.bosses || 0} jefes vencidos</span><span>⏱ ${Math.round((s.stats.playMs || 0) / 3.6e6)} h en la estación</span></div>
       ${fresh ? `<div class="dv-wnews"><small>LA ESTACIÓN HA CAMBIADO</small><ul><li><b>Los Vítreos pegan mucho más fuerte</b> desde la oleada 80, y son más duros. Una defensa que solo aguanta ya no basta: hay que hacerlo todo bien.</li><li><b>Cada 50 oleadas, un hito:</b> un jefe con nombre, tres fases y ataques que no has visto.</li><li><b>Todos los jefes avisan sus ataques en el suelo:</b> círculos y líneas rojas que se llenan. Apártate.</li></ul></div>` : ''}
       ${rank ? this.rivalsHtml(rank) : '<div class="dv-wrivals" data-rivals><p class="dv-meta">Cargando el pique…</p></div>'}
-      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
+      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">☠ Bestiario</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
   }
   confirmNew() {
     const gain = this.runMemory();
@@ -3524,7 +3525,7 @@ class Game {
     const foe = c.kind === 'enemy' || c.kind === 'boss';
     const body = foe ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="${mini ? 'mid' : 'news'}" data-pv="enemy:${c.type}"></div><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>
         ${c.traits.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
-        ${mini ? '<p class="dv-meta">Acaba de aparecer. Lo tienes en el bestiario (tecla I).</p>' : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Después lo tienes en el bestiario (Hitos, P).</p>`}`
+        ${mini ? `<p class="dv-meta">Acaba de aparecer.</p><button type="button" class="dv-btn small" data-act="bpick" data-arg="${c.type}">☠ Verlo en el bestiario (I)</button>` : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Se queda en el bestiario (tecla I).</p>`}`
       : c.kind === 'hito' ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="news" data-pv="enemy:${c.type || M.setPieceFor(this.save.wave + 1)?.base || 'colossus'}"></div><div><h3>${esc(c.title)}</h3><p class="dv-hsub">«${esc(c.sub)}»</p></div></div><p>${esc(c.text)}</p><ul class="dv-traits">${c.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>`
       : c.kind === 'research' ? `<h3>${esc(c.title)}</h3><ul class="dv-newsres">${c.items.slice(0, 6).map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>${c.items.length > 6 ? `<p class="dv-meta">y ${c.items.length - 6} más en el laboratorio.</p>` : ''}`
       : `<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>`;
