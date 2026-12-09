@@ -364,6 +364,14 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   ellas el óptimo rinde un 70–95 %: ayudan, no son obligatorias. Las barricadas tienen niveles como cualquier estructura y las
   compuertas no tienen tope fijo (`hatchMax` = 20 + oleada/5 + 2·Ingeniería; el guardado nunca baja un nivel). Mando → pestaña
   **Muros**: todas +1, todas al nivel de la mejor y reparar compuertas (`massHatch`, `repairHatches`, `massWall`).
+- **Aporte, no solo daño** (Mando → Análisis): cada torreta y robot guarda lo que repara (`rep`/`wrep`: mecánicos y torres de reparación)
+  y lo que frena (`slw`/`wslow`, `slowCredit`: segundos de frenado puestos por crio, balas con Escarcha y barricadas eléctricas, una
+  copia de horda cuenta su parte y un jefe ×4), por oleada y desde siempre, en la partida (`record`). El aporte = su parte del daño +
+  0,6 × su parte de lo reparado + 0,6 × su parte del frenado; «rinde N×» y los colores del mapa salen de ahí, y la barra de cada tipo
+  enseña los tres trozos. Balizas, amplificadores y escudos salen aparte como apoyo (no se miden así). Consejos de reparación y frío.
+- **Mando → Robots → Por zona** (`robotBoardHtml`, `moveRobotTo`): un tablero con una columna por zona (y «Conmigo» y «Quietos»),
+  resumen por tipo y especialidad, y una ficha por robot (tipo, especialidad, nivel); se arrastran entre columnas (arrastrar y soltar)
+  o se toca la ficha y luego la zona (móvil).
 - **Mando → Análisis** (pestaña por defecto, `analysisHtml`): mapa táctico SVG (zonas en rojo según el daño recibido, compuertas por
   nivel, torretas ● y robots ■ con tamaño = daño y color = rendimiento frente a coste: su parte del daño ÷ su parte de la chatarra
   invertida), barras de rendimiento por tipo, fuego frente a castigo por zona (`zoneHurt`, `zoneKills`) y sugerencias con botón

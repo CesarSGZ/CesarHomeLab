@@ -1486,6 +1486,8 @@ const BIG = 1e300;
 function record(s) {
   const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0), wdmg = num(s.wdmg, 0, BIG, 0);
   if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills; if (wdmg > 0) out.wdmg = wdmg;
+  // What it repaired and how much it slowed (for the Mando's analysis): totals and last wave.
+  for (const k of ['rep', 'wrep', 'slw', 'wslow']) { const v = num(s[k], 0, BIG, 0); if (v > 0) out[k] = v; }
   return out;
 }
 export const cleanName = v => (typeof v === 'string' ? v.replace(/[<>&"'` -]/g, '').trim().slice(0, 18) : '');
