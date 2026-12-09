@@ -16,7 +16,7 @@ const fmt = n => {
   return `${n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0).replace('.', ',')}${u[i]}`;
 };
 // On a phone the panel buttons show a symbol instead of the keyboard letter.
-const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', ranking: '♛', legado: '∞', logros: '✦' };
+const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', bestiario: '☠', ranking: '♛', legado: '∞', logros: '✦' };
 const ICON = {
   scrap: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .6 9 2.9v4.2L5 9.4 1 7.1V2.9z" fill="#f2c14e"/><circle cx="5" cy="5" r="1.5" fill="#4a3300"/></svg>',
   shard: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .4 8.6 5 5 9.6 1.4 5z" fill="#ff6fd8"/><path d="M5 .4 6.4 5 5 9.6z" fill="#c03aa0"/></svg>',
@@ -79,7 +79,7 @@ function labUi(id) {
 }
 const MANDO_TILE = [-4, -4]; // one of the reactor room consoles
 const isFix = m => typeof m === 'string' && m.startsWith('fix');
-const PANEL_KEYS = { j: 'fragatas', y: 'ranking', u: 'mando', t: 'taller', l: 'lab', m: 'station', k: 'legado', o: 'logros', c: 'radio', p: 'progreso' };
+const PANEL_KEYS = { i: 'bestiario', j: 'fragatas', y: 'ranking', u: 'mando', t: 'taller', l: 'lab', m: 'station', k: 'legado', o: 'logros', c: 'radio', p: 'progreso' };
 const TOOL_KEYS = Object.fromEntries(Object.entries(M.STRUCTURES).map(([t, d]) => [d.key, t]));
 const LIGHT_POOL = 6;
 const CONTROLS = [['WASD', 'moverte (disparas solo)'], ['Espacio', 'esquivar'], ['Q · E · R', 'granada · bengala · ataque orbital'], ['1-9 · 0 · -', 'construir (0 foco, - mina)'],
@@ -445,7 +445,7 @@ class Game {
       resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => this.newRun(arg === 'rebirth' || arg === 'rebirth-keep' ? arg : 0),
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
       nextmin: () => { this.nextMin = !this.nextMin; try { localStorage.setItem('deriva:nextmin', this.nextMin ? '1' : '0'); } catch {} this.renderNext(); },
-      close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(),
+      close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(), bpick: () => { this.bestPick = arg; this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
       hatchup: () => this.hatchUpgrade(sel), robot: () => this.buildRobot(arg), robotlvl: () => { const [t, l] = arg.split(':'); this.buildRobot(t, Number(l)); }, rebuy: () => this.rebuyFallen(), follow: () => this.order(sel, 'follow'), guard: () => this.order(sel, 'guard', sel?.pos),
@@ -2304,7 +2304,7 @@ class Game {
   renderTools() {
     const s = this.save, n = s.wave + 1;
     const panels = [['mando', 'U', 'Mando', n > M.MANDO_WAVE], ['taller', 'T', 'Robots', n >= M.MODULES.taller.unlock], ['lab', 'L', 'Laboratorio', n >= M.MODULES.lab.unlock], ['station', 'M', 'Estación', true], ['radio', 'C', 'Radio', n >= 15 || M.moduleLevel(s, 'radio') > 0],
-      ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || (this.raids?.incoming || []).length > 0], ['progreso', 'P', 'Hitos', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
+      ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || (this.raids?.incoming || []).length > 0], ['progreso', 'P', 'Hitos', true], ['bestiario', 'I', 'Bestiario', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
     const fixOn = isFix(this.dozer), dozeOn = this.dozer && !fixOn, broken = this.allRepairs().filter(x => x.kind === 'structure' || x.kind === 'hatch').length;
     // The two mass tools go first and stand out: demolish (red) and repair (green), each «hold and drag».
     const mass = `<button type="button" class="dv-tool mass dozer ${dozeOn ? 'on' : ''}" data-act="dozer" data-arg="${this.dozerPick || 'walls'}" title="Demoler en masa (Supr): mantén pulsado y arrastra por encima de lo que quieras quitar; te devuelve la chatarra"><kbd>Supr</kbd><i class="ic-dozer"></i><span>Demoler</span><b>${dozeOn ? 'Activo · Esc' : 'Mantén y arrastra'}</b></button>`
@@ -2792,6 +2792,21 @@ class Game {
               <small>No arriesgas tu chatarra ni tu estación. Caduca si empiezas tu siguiente oleada.</small></div>
               <button type="button" class="dv-btn small primary" data-act="mission">Ir a ayudar</button></div>`)(M.missionPlan(offer.id, n, s)) : n >= 30 ? '<p class="dv-meta">Sin llamadas de socorro ahora. Suelen llegar cada pocas oleadas.</p>' : '') +
         `<dl><dt>Misiones cumplidas</dt><dd>${s.radio.done}</dd><dt>Naves recibidas</dt><dd>${s.stats.ships}</dd><dt>Favor por oleada</dt><dd>${M.favorPerWave(Math.max(20, n), s)}</dd></dl>`;
+    } else if (name === 'bestiario') {
+      // The bestiary: every Vítreo you have met, big and in 3D, with what it does and how to stop it.
+      const seen = Object.entries(M.ENEMIES).filter(([t, e]) => s.seen.includes(t) && !e.spRole && !e.frigate), total = Object.values(M.ENEMIES).filter(e => !e.spRole && !e.frigate).length;
+      if (!seen.length) el.innerHTML = head('Bestiario', '0 DESCUBIERTOS') + '<p>Todavía no has visto a ningún Vítreo. Cada uno que aparezca se queda aquí.</p>';
+      else {
+        const pick = seen.find(([t]) => t === this.bestPick) || seen.filter(([, e]) => e.boss).sort((a, b) => b[1].from - a[1].from)[0] || seen[seen.length - 1], [t, e] = pick; this.bestPick = t;
+        const traits = M.enemyTraits(e), kind = e.solo ? 'Jefe solitario' : e.boss ? 'Jefe' : e.human ? 'Humano' : 'Vítreo';
+        const order = seen.slice().sort((a, b) => (b[1].boss ? 1 : 0) - (a[1].boss ? 1 : 0) || (a[1].from || 0) - (b[1].from || 0));
+        el.innerHTML = head('Bestiario', `${seen.length} DE ${total} DESCUBIERTOS`) + `
+          <div class="dv-beast"><div class="dv-beast-view" data-portrait="panel" data-pv="enemy:${t}:spin"></div>
+            <div class="dv-beast-info"><small>${kind}${e.from ? ` · desde la oleada ${e.from}` : ''}</small><h3>${esc(e.name)}</h3><p>${esc(e.text || '')}</p>
+            ${traits.length ? `<ul class="dv-traits">${traits.map(x => `<li><b>${esc(x.label)}</b><span>${esc(x.tip)}</span></li>`).join('')}</ul>` : ''}</div></div>
+          <div class="dv-beast-grid">${order.map(([k, d]) => `<button type="button" class="dv-beast-chip ${k === t ? 'on' : ''} ${d.boss ? 'boss' : ''}" data-act="bpick" data-arg="${k}" title="${esc(d.name)}"><span class="dv-foe foe-${k}"><i></i></span><b>${esc(d.name)}</b></button>`).join('')}</div>
+          <p class="dv-meta">Quedan ${total - seen.length} por descubrir. Tecla I para abrirlo y cerrarlo.</p>`;
+      }
     } else if (name === 'progreso') {
       const n = s.wave + 1, era = M.eraOf(n), marks = M.milestones();
       const held = M.relicCount(s), relics = M.RELICS.map((r, i) => ({ r, times: Math.floor(held / M.RELICS.length) + (i < held % M.RELICS.length ? 1 : 0) })).filter(x => x.times);
@@ -2815,7 +2830,7 @@ class Game {
       el.innerHTML = head('Logros', `${Object.keys(s.achievements).length}/${M.ACHIEVEMENTS.length}`) + `<div class="dv-ach">${M.ACHIEVEMENTS.map(a => `<div class="${s.achievements[a.id] ? 'got' : ''}"><i></i><b>${esc(a.name)}</b><p>${esc(a.text)}</p></div>`).join('')}</div>
         ${Object.keys(s.achievements).filter(id => id.startsWith('infinito-')).map(id => `<div class="dv-item done"><div><b>${esc(M.achievementInfo(id).name)}</b><p>${esc(M.achievementInfo(id).text)}</p></div></div>`).join('')}
         <dl><dt>Récord</dt><dd>Oleada ${s.best}</dd><dt>Misiones</dt><dd>${s.stats.missions}</dd><dt>Nidos destruidos</dt><dd>${fmt(s.stats.nests)}</dd><dt>Vítreos eliminados</dt><dd>${fmt(st.kills)}</dd><dt>Élites</dt><dd>${fmt(st.elites)}</dd><dt>Jefes</dt><dd>${st.bosses}</dd><dt>Construcciones</dt><dd>${fmt(st.built)}</dd><dt>Reactores perdidos</dt><dd>${st.fails}</dd><dt>Partidas</dt><dd>${st.runs}</dd></dl>
-        <h4>Bestiario</h4>${Object.entries(M.ENEMIES).filter(([t]) => s.seen.includes(t)).map(([t, e]) => `<div class="dv-item"><div><b><span class="dv-foe foe-${t}"><i></i></span>${esc(e.name)}</b><p>${esc(e.text)}</p></div></div>`).join('') || '<p>Todavía no has visto a ninguno.</p>'}`;
+        <h4>Bestiario</h4><div class="dv-actions">${btn('panel', `☠ Abrir el bestiario (${Object.keys(M.ENEMIES).filter(t => s.seen.includes(t)).length} Vítreos vistos, en 3D)`, '', true, 'primary', 'bestiario')}</div>`;
     }
     if (keepScroll) el.scrollTop = keepScroll;
     this.renderTools();
@@ -3448,9 +3463,9 @@ class Game {
         P.b.position.set(0, Math.sin(t * 2) * 0.08 + k * k * 3, k * k * 26); P.b.rotation.x = -k * 0.3; if (k) P.engines.forEach(e => e.scale.setScalar(1.6 + Math.random()));
       } };
     }
-    const type = arg, obj = OWN_MATS.has(type) ? V.enemy(type) : this.template(type), def = M.ENEMIES[type] || {};
+    const [type, how] = arg.split(':'), spin = how === 'spin', obj = OWN_MATS.has(type) ? V.enemy(type) : this.template(type), def = M.ENEMIES[type] || {};
     const fake = { seed: 0.4, vis: 1, unfold: 1, roll: 0, attacking: false, drilling: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), hp: 1, maxHp: 1, def, type };
-    return { obj, view: { dir: [0.9, 0.55, 1.3] }, anim: (o, t) => { o.rotation.y = Math.sin(t * 0.6) * 0.6; fake.attacking = Math.sin(t * 0.8) > 0.6; try { V.animateEnemy(o, type, t, fake); } catch {} } };
+    return { obj, view: { dir: [0.9, 0.55, 1.3], zoom: spin ? 0.85 : 1 }, anim: (o, t) => { o.rotation.y = spin ? t * 0.55 : Math.sin(t * 0.6) * 0.6; fake.attacking = Math.sin(t * 0.8) > 0.6; try { V.animateEnemy(o, type, t, fake); } catch {} } };
   }
   // ---------------- What is new ----------------
   // A card for each new thing (a creature, research you can start, a mechanic): it stays until you read it, one at a time.
@@ -3471,7 +3486,7 @@ class Game {
     const foe = c.kind === 'enemy' || c.kind === 'boss';
     const body = foe ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="${mini ? 'mid' : 'news'}" data-pv="enemy:${c.type}"></div><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>
         ${c.traits.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
-        ${mini ? '<p class="dv-meta">Acaba de aparecer. Lo tienes en el bestiario (Hitos, P).</p>' : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Después lo tienes en el bestiario (Hitos, P).</p>`}`
+        ${mini ? '<p class="dv-meta">Acaba de aparecer. Lo tienes en el bestiario (tecla I).</p>' : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Después lo tienes en el bestiario (Hitos, P).</p>`}`
       : c.kind === 'hito' ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="news" data-pv="enemy:${c.type || M.setPieceFor(this.save.wave + 1)?.base || 'colossus'}"></div><div><h3>${esc(c.title)}</h3><p class="dv-hsub">«${esc(c.sub)}»</p></div></div><p>${esc(c.text)}</p><ul class="dv-traits">${c.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>`
       : c.kind === 'research' ? `<h3>${esc(c.title)}</h3><ul class="dv-newsres">${c.items.slice(0, 6).map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>${c.items.length > 6 ? `<p class="dv-meta">y ${c.items.length - 6} más en el laboratorio.</p>` : ''}`
       : `<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>`;

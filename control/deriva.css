@@ -698,3 +698,19 @@
 .ic-fixer{background:linear-gradient(45deg,transparent 0 40%,#cfd6de 40% 60%,transparent 60%) 2px 6px/16px 16px no-repeat,radial-gradient(circle at 17px 7px,transparent 0 2.5px,#cfd6de 3px 5.5px,transparent 6px),radial-gradient(circle at 6px 18px,#6dff9c 0 2.5px,transparent 3px)}
 /* The mass tools always show their name, even where the other tools hide it to save room. */
 .dv-tool.mass span,.dv-stage.is-touch .dv-tool.mass span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+/* Bestiary (tecla I): a wide panel with the chosen Vítreo big and turning in 3D, and every one you have met below. */
+.dv-panel[data-name="bestiario"]{width:min(720px,calc(100% - 24px));max-height:calc(100% - 120px)}
+.dv-beast{display:grid;grid-template-columns:minmax(220px,1.1fr) 1fr;gap:12px;align-items:start;margin:6px 0 10px}
+.dv-beast-view{position:relative;height:300px;border:1px solid var(--dv-line);background:radial-gradient(circle at 50% 60%,#203450 0,#0a1220 62%,#05080f);box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+.dv-beast-view .dv-pvcanvas{position:absolute;inset:0;width:100%;height:100%}
+.dv-beast-info small{color:var(--dv-amber);letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.dv-beast-info h3{margin:2px 0 6px;font:700 22px var(--dv-head);color:#fff}
+.dv-beast-info p{margin:0 0 8px}
+.dv-beast-info .dv-traits{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.dv-beast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.dv-beast-chip{display:flex;align-items:center;gap:6px;padding:5px 6px;text-align:left;font:600 11.5px var(--dv-body,inherit);color:#dbe6f3;background:#0c1626;border:1px solid var(--dv-line);cursor:pointer}
+.dv-beast-chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-beast-chip:hover{border-color:#55f0ff}
+.dv-beast-chip.boss{border-color:#7a5a20}
+.dv-beast-chip.on{border-color:#55f0ff;background:#12304a;box-shadow:0 0 0 1px #55f0ff inset}
+@media (max-width:760px){.dv-beast{grid-template-columns:1fr}.dv-beast-view{height:240px}}
