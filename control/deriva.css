@@ -740,3 +740,28 @@
   .dv-railbtn{position:relative}
   .dv-railbtn:hover span,.dv-railbtn:focus-visible span{display:block;position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:3px 8px;background:#0b1424;border:1px solid var(--dv-line);z-index:9;pointer-events:none}
 }
+/* The world layer (wrenches, labels, arrows) stays under the panels and cards. */
+.dv-world{z-index:1}
+.dv-panel,.dv-next{z-index:6}
+/* The Mando is wider and taller. */
+.dv-panel[data-name="mando"]{width:min(900px,calc(100% - 24px));max-height:calc(100% - 120px)}
+/* Mando → Robots → Por zona: the station to scale; the five big zones hold their robots; dots are where each one really is. */
+.dv-rmap{position:relative;width:100%;margin:6px 0 10px;background:radial-gradient(circle at 50% 50%,#13203a,#070b14);border:1px solid var(--dv-line);overflow:hidden}
+.dv-rmap-floor{position:absolute;background:rgba(80,110,150,.16);border:1px solid rgba(150,180,220,.18);pointer-events:none}
+.dv-rmap-core{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #3ff0d0;box-shadow:0 0 10px #3ff0d0;pointer-events:none}
+.dv-rmap-me{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#f2c14e;transform:rotate(45deg);box-shadow:0 0 6px #f2c14e;pointer-events:none;z-index:3}
+.dv-rzone{position:absolute;display:flex;flex-direction:column;padding:3px;background:color-mix(in srgb,var(--z) 14%,transparent);border:2px solid color-mix(in srgb,var(--z) 70%,transparent);cursor:pointer;overflow:hidden;transition:background .12s,box-shadow .12s}
+.dv-rzone:hover{background:color-mix(in srgb,var(--z) 22%,transparent)}
+.dv-rzone.over{box-shadow:0 0 0 3px var(--z) inset,0 0 18px var(--z);background:color-mix(in srgb,var(--z) 30%,transparent)}
+.dv-rzone header{display:flex;align-items:center;gap:4px;font-size:11px;line-height:1.1}
+.dv-rzone header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-rzone header span{margin-left:auto;font-weight:700;color:var(--z)}
+.dv-rzone header em{font-style:normal;font-size:9.5px;color:#ff8a6a}
+.dv-rzone-list{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px;overflow:auto;min-height:0}
+.dv-rzone .dv-rchip{grid-template-columns:auto auto;padding:2px 4px;font-size:10px}
+.dv-rzone .dv-rchip span{font-size:12px}
+.dv-rzone .dv-rchip b{font-size:10px}
+.dv-rmove{margin:3px 0;font-size:10.5px}
+.dv-rdot{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border:1px solid #000;pointer-events:none;z-index:2;opacity:.85}
+.dv-rdot.on{width:10px;height:10px;margin:-5px 0 0 -5px;background:#55f0ff!important;box-shadow:0 0 8px #55f0ff}
+.dv-rzone{z-index:1}.dv-rdot{z-index:0}.dv-rdot.on{z-index:2}.dv-rmap-core,.dv-rmap-floor{z-index:0}
