@@ -270,7 +270,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   su modelo 3D, rasgos y cómo pararlo; investigaciones que ya se pueden hacer; mutaciones, brechas, eventos, radio, misiones,
   módulos, temas, eras, reliquias) que se queda hasta pulsar «Entendido». Lo que aparece a mitad de oleada sin aviso (abordajes,
   carga de fragatas, invocaciones) sale en una tarjeta pequeña 16 s. En partidas viejas lo ya disponible no se anuncia.
-- **Desmontar** (modo excavadora, tecla Supr/Retroceso o botón al final de la barra): clic o arrastrar quita lo que pisas y devuelve lo que daría venderlo (`setDozer`, `dozeTo`, `sellThing`). Filtro: solo barricadas (por defecto), también focos y minas, o todo lo construido; nunca módulos, máquinas ni la guarnición de las misiones.
+- **Demoler y reparar en masa** (los dos primeros botones de la barra, rojo y verde, «Mantén y arrastra»): **Demoler** (Supr/Retroceso)
+  quita lo que pisas al arrastrar y devuelve lo que daría venderlo (`setDozer`, `dozeTo`, `sellThing`); filtro: solo barricadas, también
+  focos y minas, o todo; nunca módulos, máquinas ni la guarnición de las misiones. **Reparar** (B, modos `fix-*`, `isFix`) repara lo
+  dañado o destruido que pisas pagando `repairCostOf` (todo con compuertas, solo torretas o solo barricadas); su panel dice cuánto hay
+  y cuánto cuesta cada grupo y trae «Reparar todo de una vez» (`repairAll`). El botón de la barra cuenta las piezas dañadas.
+- **Bienvenida**: se cierra siempre: la tarjeta se desplaza si no cabe (antes `overflow:hidden` dejaba el botón fuera en ventanas bajas
+  y solo se podía cerrar en pantalla completa), X fija arriba, Esc y clic fuera (`overlayBackdrop`).
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
   invertido salvo lo roto; mover cuesta poco (`moveCost`, 8 %); se puede comprar una torreta ya a un nivel (`buyCost`); focos y minas no ocupan casilla; Esc cierra menús antes que la pantalla completa; jugable en móvil.
 - **Información progresiva**: la barra solo enseña lo que ya puedes usar o investigar y lo siguiente que llega; hitos, radio,
