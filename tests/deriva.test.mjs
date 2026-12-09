@@ -796,3 +796,14 @@ test('saving never drops what you built: hundreds of pieces, focos and mines sur
   const r = await onRequest({ env, data: { session: { user, csrfToken: 'c' } }, request: new Request('https://example.test/control/api/deriva/save', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'c' }, body: big }) });
   const out = await r.json(); assert.equal(out.ok, true, JSON.stringify(out)); assert.deepEqual(out.kept, { structures: 650, sent: 650 });
 });
+
+test('fallen robots are saved: they can be put back after a reload, all of them, not only the last 10', () => {
+  const s = M.newSave(); s.wave = 262; s.modules = { taller: 29 }; s.research = { hangarrobots: 34 };
+  s.fallen = Array.from({ length: 34 }, (_, i) => ({ type: i % 2 ? 'bastion' : 'soldier', lvl: 12, spec: i % 2 ? 'muralla' : 'asalto', mode: 'patrol', zone: 'hangar', x: 1.25, z: -3, name: i === 0 ? 'Rex' : undefined }));
+  s.fallen.push({ type: 'dragon', lvl: 5 }, null);
+  const back = M.normaliseSave(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.fallen.length, 34, 'every fallen robot is kept, forged ones are dropped');
+  assert.deepEqual(back.fallen[0], { type: 'soldier', lvl: 12, spec: 'asalto', mode: 'patrol', zone: 'hangar', x: 1.3, z: -3, name: 'Rex' });
+  assert.equal(M.normaliseSave({ ...s, fallen: [] }).fallen, undefined, 'nothing stored when there are none');
+  assert.equal(M.normaliseSave({ ...s, fallen: Array.from({ length: 500 }, () => ({ type: 'soldier', lvl: 1 })) }).fallen.length, M.FALLEN_MAX);
+});

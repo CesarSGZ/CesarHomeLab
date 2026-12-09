@@ -613,6 +613,8 @@ class Game {
     s.structures = this.structures.map(x => ({ type: x.type, x: x.x, z: x.z, lvl: x.lvl, hp: x.dead ? 0 : Math.round((x.hp / x.maxHp) * 1000) / 1000, ...rec(x) }));
     s.robots = this.robots.map(r => ({ type: r.type, x: Math.round(r.post.x * 10) / 10, z: Math.round(r.post.z * 10) / 10, mode: r.mode, hp: Math.round((r.hp / r.maxHp) * 1000) / 1000, lvl: r.lvl, spec: r.spec, zone: r.mode === 'patrol' ? r.zone : null, ...(r.name ? { name: r.name } : {}), ...rec(r) }));
     s.lamps = this.lamps.map(l => [l.x, l.z]); s.mines = this.mines.map(l => [l.x, l.z]);
+    // The fallen robots go in the save too (they used to vanish on reload).
+    if (!this.mission) { if (this.fallen?.length) s.fallen = this.fallen.map(f => ({ type: f.type, lvl: f.lvl, spec: f.spec, mode: f.mode, zone: f.zone, x: f.post?.x ?? 0, z: f.post?.z ?? 0, ...(f.name ? { name: f.name } : {}) })); else delete s.fallen; }
     s.core = Math.max(0, Math.round((this.coreHp / this.coreMax) * 1000) / 1000);
     for (const m of this.machines) s.machines[m.id] = Math.round((m.hp / m.maxHp) * 1000) / 1000;
     for (const h of this.hatches.values()) s.hatches[h.def.id] = { lvl: h.lvl, hp: h.broken ? 0 : Math.round((h.hp / h.maxHp) * 1000) / 1000 };
@@ -657,6 +659,7 @@ class Game {
   applySave() {
     this.clearWorld();
     const s = this.save;
+    if (!this.mission) this.fallen = (s.fallen || []).map(f => ({ ...f, post: { x: f.x, z: f.z } }));
     for (const [id, m] of Object.entries(M.MODULES)) if (M.moduleLevel(s, id)) this.addMachine(id, m.machine, s.machines[id] ?? 1);
     if (!this.mission) for (const [id, f] of Object.entries(M.FACILITIES)) if (M.facilityOn(s, id)) this.addMachine(id, f.at, s.machines[id] ?? 1);
     this.buildStation();
@@ -1878,7 +1881,7 @@ class Game {
     const offer = this.missionOffer, s = this.save;
     if (!offer || this.phase !== 'build' || this.mission) return;
     this.serialise(); this.persist(true);
-    this.homeSnapshot = JSON.parse(JSON.stringify(s)); s.radio.last = offer.wave;
+    this.serialise(); this.homeSnapshot = JSON.parse(JSON.stringify(s)); s.radio.last = offer.wave; // up to date (fallen robots included)
     const plan = M.missionPlan(offer.id, s.wave + 1, s);
     this.mission = { id: offer.id, n: s.wave + 1, plan, t: 0, extra: 0 }; s.mission = offer.id; this.missionOffer = null;
     s.scrap = plan.budget; // your own scrap waits safe at home; here you spend the station's budget
@@ -3664,7 +3667,7 @@ class Game {
     if (this.godFlag('robotgod')) return false;
     if (!raw) dmg *= M.breakK(M.effWave(this.save));
     this.noteHurt(r.pos.x, r.pos.z, dmg, r.maxHp); r.hp -= dmg * this.shielded(r.pos.x, r.pos.z); r.flashT = 0.07; V.flash(r.mesh, true);
-    if (r.hp <= 0 && this.robots.includes(r)) { if (this.bb) { this.bb.robots.push(this.robotLabel(r)); this.note(`Cae ${this.robotLabel(r)}`, 'bad'); } if (!this.mission && !r.garrison) { if (this.phase === 'wave') this.waveLostValue = (this.waveLostValue || 0) + M.robotInvested(r.type, r.lvl, r.spec); (this.fallen ||= []).push({ type: r.type, lvl: r.lvl, spec: r.spec, name: r.name, mode: r.mode, zone: r.zone, post: { ...r.post } }); if (this.fallen.length > 10) this.fallen.shift(); } r.absorbing = false; this.scene.remove(r.mesh); this.robots = this.robots.filter(x => x !== r); this.explosionFx(r.pos.x, r.pos.z, 1.2, 0xd5dde6); this.debris(r.pos.x, 0.6, r.pos.z, 0x8796a8, 10, 4); this.sound.boom(); this.toast(`Has perdido un robot (${M.ROBOTS[r.type].name}).`); if (this.selected?.ref === r) { this.selected = null; this.openPanel(null); } return true; }
+    if (r.hp <= 0 && this.robots.includes(r)) { if (this.bb) { this.bb.robots.push(this.robotLabel(r)); this.note(`Cae ${this.robotLabel(r)}`, 'bad'); } if (!this.mission && !r.garrison) { if (this.phase === 'wave') this.waveLostValue = (this.waveLostValue || 0) + M.robotInvested(r.type, r.lvl, r.spec); (this.fallen ||= []).push({ type: r.type, lvl: r.lvl, spec: r.spec, name: r.name, mode: r.mode, zone: r.zone, post: { ...r.post } }); if (this.fallen.length > M.FALLEN_MAX) this.fallen.shift(); } r.absorbing = false; this.scene.remove(r.mesh); this.robots = this.robots.filter(x => x !== r); this.explosionFx(r.pos.x, r.pos.z, 1.2, 0xd5dde6); this.debris(r.pos.x, 0.6, r.pos.z, 0x8796a8, 10, 4); this.sound.boom(); this.toast(`Has perdido un robot (${M.ROBOTS[r.type].name}).`); if (this.selected?.ref === r) { this.selected = null; this.openPanel(null); } return true; }
     return false;
   }
   hitEnemy(e, dmg, source) {
