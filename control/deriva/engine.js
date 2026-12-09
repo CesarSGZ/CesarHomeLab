@@ -16,7 +16,9 @@ const fmt = n => {
   return `${n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0).replace('.', ',')}${u[i]}`;
 };
 // On a phone the panel buttons show a symbol instead of the keyboard letter.
-const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', bestiario: '☠', ranking: '♛', legado: '∞', logros: '✦' };
+const LOG_CATS = [['all', 'Todo'], ['new', 'Nuevo'], ['mechanic', 'Mecánicas'], ['event', 'Sucesos'], ['enemy', 'Enemigos'], ['milestone', 'Hitos'], ['research', 'Investigación'], ['radio', 'Radio y misiones'], ['station', 'Estación y reliquias']];
+const LOG_LABEL = { hito: 'HITO', enemy: 'ENEMIGO', boss: 'JEFE', research: 'INVESTIGACIÓN', mutation: 'MUTACIÓN', hatch: 'BRECHA', event: 'MECÁNICA', call: 'RADIO', mission: 'MISIÓN', module: 'MÓDULO', theme: 'OLEADA TEMÁTICA', era: 'ERA', relic: 'RELIQUIA' };
+const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', bestiario: '☠', bitacora: '✎', ranking: '♛', legado: '∞', logros: '✦' };
 const ICON = {
   scrap: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .6 9 2.9v4.2L5 9.4 1 7.1V2.9z" fill="#f2c14e"/><circle cx="5" cy="5" r="1.5" fill="#4a3300"/></svg>',
   shard: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .4 8.6 5 5 9.6 1.4 5z" fill="#ff6fd8"/><path d="M5 .4 6.4 5 5 9.6z" fill="#c03aa0"/></svg>',
@@ -456,6 +458,8 @@ class Game {
       close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(), rchip: () => { const i = Number(arg), r = this.robots[i]; if (!r) return; this.lookAt(r.pos.x, r.pos.z); this.ringFx(r.pos.x, 0.2, r.pos.z, 0x55f0ff, 1.4, 0.8); this.rpick = this.rpick === i ? null : i; this.openPanel('mando'); },
       rmove: () => { if (this.rpick != null) this.moveRobotTo(this.rpick, arg); },
       wbest: () => { this.enterGame(); this.openPanel('bestiario'); },
+      wlog: () => { this.enterGame(); this.openPanel('bitacora'); },
+      logcat: () => { this.logCat = arg || 'all'; this.openPanel('bitacora'); this.el.panel.scrollTo({ top: 0 }); },
       bpick: () => { if (arg && M.ENEMIES[arg]) this.bestPick = arg; this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
@@ -750,7 +754,7 @@ class Game {
       <div class="dv-wchips">${unseen.length ? `<span>👁 ${unseen.length} jefes por descubrir${nextBoss ? ` · el siguiente en la ${nextBoss}` : ''}</span>` : '<span>👁 Has visto a todos los jefes</span>'}<span>☠ ${s.stats.bosses || 0} jefes vencidos</span><span>⏱ ${Math.round((s.stats.playMs || 0) / 3.6e6)} h en la estación</span></div>
       ${fresh ? `<div class="dv-wnews"><small>LA ESTACIÓN HA CAMBIADO</small><ul><li><b>Los Vítreos pegan mucho más fuerte</b> desde la oleada 80, y son más duros. Una defensa que solo aguanta ya no basta: hay que hacerlo todo bien.</li><li><b>Cada 50 oleadas, un hito:</b> un jefe con nombre, tres fases y ataques que no has visto.</li><li><b>Todos los jefes avisan sus ataques en el suelo:</b> círculos y líneas rojas que se llenan. Apártate.</li></ul></div>` : ''}
       ${rank ? this.rivalsHtml(rank) : '<div class="dv-wrivals" data-rivals><p class="dv-meta">Cargando el pique…</p></div>'}
-      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">☠ Bestiario</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
+      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">☠ Bestiario</button><button type="button" class="dv-btn" data-act="wlog">✎ Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
   }
   confirmNew() {
     const gain = this.runMemory();
@@ -777,7 +781,7 @@ class Game {
   }
   newRun(start = 0) {
     this.fallen = [];
-    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, known: s.known, memory: s.memory, legacy };
+    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, known: s.known, logRead: s.logRead, memory: s.memory, legacy };
     const kit = start === 'rebirth' || start === 'rebirth-keep' ? this.rebirthKit(start === 'rebirth-keep') : null;
     s.perks = M.mergePerks(s.perks, legacy);
     this.save = Object.assign(M.newSave(s.perks), keep);
@@ -2316,7 +2320,7 @@ class Game {
   renderTools() {
     const s = this.save, n = s.wave + 1;
     const panels = [['mando', 'U', 'Mando', n > M.MANDO_WAVE], ['taller', 'T', 'Robots', n >= M.MODULES.taller.unlock], ['lab', 'L', 'Laboratorio', n >= M.MODULES.lab.unlock], ['station', 'M', 'Estación', true], ['radio', 'C', 'Radio', n >= 15 || M.moduleLevel(s, 'radio') > 0],
-      ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || (this.raids?.incoming || []).length > 0], ['progreso', 'P', 'Hitos', true], ['bestiario', 'I', 'Bestiario', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
+      ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || (this.raids?.incoming || []).length > 0], ['progreso', 'P', 'Hitos', true], ['bestiario', 'I', 'Bestiario', true], ['bitacora', '', 'Bitácora', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
     const fixOn = isFix(this.dozer), dozeOn = this.dozer && !fixOn, broken = this.allRepairs().filter(x => x.kind === 'structure' || x.kind === 'hatch').length;
     // The two mass tools go first and stand out: demolish (red) and repair (green), each «hold and drag».
     const mass = `<button type="button" class="dv-tool mass dozer ${dozeOn ? 'on' : ''}" data-act="dozer" data-arg="${this.dozerPick || 'walls'}" title="Demoler en masa (Supr): mantén pulsado y arrastra por encima de lo que quieras quitar; te devuelve la chatarra"><kbd>Supr</kbd><i class="ic-dozer"></i><span>Demoler</span><b>${dozeOn ? 'Activo · Esc' : 'Mantén y arrastra'}</b></button>`
@@ -2328,7 +2332,7 @@ class Game {
     }).join('');
     // Panels live in their own column on the left, so the bottom bar is only for building.
     this.el.rail.innerHTML = panels.map(([p, k, name]) =>
-      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name} (${k})"><kbd>${k}</kbd><i class="dv-glyph">${RAIL_GLYPH[p] || '•'}</i><span>${name}</span></button>`).join('');
+      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name}${k ? ` (${k})` : ''}${p === 'bitacora' ? ': todo lo que ha ido apareciendo, para releerlo' : ''}">${k ? `<kbd>${k}</kbd>` : ''}<i class="dv-glyph">${RAIL_GLYPH[p] || '•'}</i><span>${name}</span>${p === 'bitacora' && this.logUnread() ? `<em class="dv-railnew">${this.logUnread()}</em>` : ''}</button>`).join('');
   }
   // A stats table that shows every number that changes with the next level, and by how much.
   deltaHtml(cur, nxt, rows) {
@@ -2866,6 +2870,25 @@ class Game {
           <div class="dv-beast-grid">${order.map(([k, d]) => `<button type="button" class="dv-beast-chip ${k === t ? 'on' : ''} ${d.boss ? 'boss' : ''}" data-act="bpick" data-arg="${k}" title="${esc(d.name)}"><span class="dv-foe foe-${k}"><i></i></span><b>${esc(d.name)}</b></button>`).join('')}</div>
           <p class="dv-meta">Quedan ${total - seen.length} por descubrir. Tecla I para abrirlo y cerrarlo.</p>`;
       }
+    } else if (name === 'bitacora') {
+      // The logbook: every card the game has shown (and everything that has arrived up to your wave), to read again.
+      const all = this.logEntries(), read = s.logRead ?? 0, cat = LOG_CATS.some(([k]) => k === this.logCat) ? this.logCat : 'all';
+      const list = all.filter(e => cat === 'all' || (cat === 'new' ? e.wave > read : e.cat === cat)), fresh = all.filter(e => e.wave > read).length;
+      const byWave = []; for (const e of list.slice(0, 400)) { const g = byWave[byWave.length - 1]; if (g && g.wave === e.wave) g.items.push(e); else byWave.push({ wave: e.wave, items: [e] }); }
+      const entry = e => {
+        const foe = e.kind === 'enemy' || e.kind === 'boss';
+        const extra = e.traits?.length ? `<ul class="dv-traits">${e.traits.map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>`
+          : e.items ? `<ul class="dv-newsres">${e.items.map(r => `<li><b>${esc(r.name)}${s.research[r.id] ? ` · nv ${s.research[r.id]}` : ''}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>`
+          : e.attacks?.length ? `<ul class="dv-traits">${e.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>` : '';
+        const act = foe && s.seen.includes(e.type) && !e.id.startsWith('var:') ? `<button type="button" class="dv-btn small" data-act="bpick" data-arg="${e.type}">☠ En el bestiario</button>` : e.kind === 'research' ? '<button type="button" class="dv-btn small" data-act="panel" data-arg="lab">⚗ Laboratorio</button>' : '';
+        return `<article class="dv-log k-${e.kind} ${e.wave > read ? 'new' : ''}"><div class="dv-log-head">${foe || e.kind === 'hito' ? `<span class="dv-foe foe-${e.type}"><i></i></span>` : ''}<div><small>${e.cat === 'event' ? 'SUCESO' : LOG_LABEL[e.kind] || 'NOVEDAD'}${e.wave > read ? ' · <b>NUEVO</b>' : ''}${e.beaten ? ' · VENCIDO' : ''}</small><h4>${esc(e.title)}</h4>${e.sub ? `<p class="dv-hsub">«${esc(e.sub)}»</p>` : ''}</div></div>${e.text ? `<p>${esc(e.text)}</p>` : ''}${extra}${act ? `<div class="dv-actions">${act}</div>` : ''}</article>`;
+      };
+      el.innerHTML = head('Bitácora', `${all.length} ENTRADAS${fresh ? ` · ${fresh} NUEVAS` : ''}`) +
+        `<p class="dv-meta">Todo lo que se ha ido anunciando: mecánicas, sucesos, enemigos, hitos, investigaciones, radio y la estación. Lo nuevo se añade solo cuando aparece; lo que está por venir lo ves en Hitos (P).</p>` +
+        `<div class="dv-logcats">${LOG_CATS.map(([k, label]) => { const c = k === 'all' ? all.length : k === 'new' ? fresh : all.filter(e => e.cat === k).length; return c || k === 'all' ? `<button type="button" class="${k === cat ? 'on' : ''}" data-act="logcat" data-arg="${k}">${label} <b>${c}</b></button>` : ''; }).join('')}</div>` +
+        (byWave.length ? byWave.map(g => `<section class="dv-logwave"><h5>Oleada ${g.wave}</h5>${g.items.map(entry).join('')}</section>`).join('') : '<p>Aquí no hay nada todavía.</p>') +
+        (list.length > 400 ? `<p class="dv-meta">Y ${list.length - 400} más: elige una categoría para verlas.</p>` : '');
+      const reach = Math.max(s.best || 0, s.wave + 1); if ((s.logRead ?? 0) < reach) { s.logRead = reach; this.persist(); setTimeout(() => this.renderTools(), 0); }
     } else if (name === 'progreso') {
       const n = s.wave + 1, era = M.eraOf(n), marks = M.milestones();
       const held = M.relicCount(s), relics = M.RELICS.map((r, i) => ({ r, times: Math.floor(held / M.RELICS.length) + (i < held % M.RELICS.length ? 1 : 0) })).filter(x => x.times);
@@ -3531,6 +3554,7 @@ class Game {
   queueNews() {
     if (this.mission || this.phase !== 'build' || !this.save) return;
     if (!Array.isArray(this.save.known)) this.save.known = M.seedKnown(this.save);
+    if (this.save.logRead == null) this.save.logRead = Math.max(this.save.best || 0, this.save.wave + 1);
     const have = new Set(this.newsQ.map(c => c.id));
     for (const c of M.newsFor(this.save)) if (!have.has(c.id)) this.newsQ.push(c);
     this.renderNews();
@@ -3545,13 +3569,13 @@ class Game {
     const foe = c.kind === 'enemy' || c.kind === 'boss';
     const body = foe ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="${mini ? 'mid' : 'news'}" data-pv="enemy:${c.type}"></div><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>
         ${c.traits.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
-        ${mini ? `<p class="dv-meta">Acaba de aparecer.</p><button type="button" class="dv-btn small" data-act="bpick" data-arg="${c.type}">☠ Verlo en el bestiario (I)</button>` : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Se queda en el bestiario (tecla I).</p>`}`
+        ${mini ? `<p class="dv-meta">Acaba de aparecer.</p><button type="button" class="dv-btn small" data-act="bpick" data-arg="${c.type}">☠ Verlo en el bestiario (I)</button>` : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Se queda en el bestiario (tecla I) y en la Bitácora.</p>`}`
       : c.kind === 'hito' ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="news" data-pv="enemy:${c.type || M.setPieceFor(this.save.wave + 1)?.base || 'colossus'}"></div><div><h3>${esc(c.title)}</h3><p class="dv-hsub">«${esc(c.sub)}»</p></div></div><p>${esc(c.text)}</p><ul class="dv-traits">${c.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>`
       : c.kind === 'research' ? `<h3>${esc(c.title)}</h3><ul class="dv-newsres">${c.items.slice(0, 6).map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>${c.items.length > 6 ? `<p class="dv-meta">y ${c.items.length - 6} más en el laboratorio.</p>` : ''}`
       : `<h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>`;
     const acts = mini ? '<button type="button" class="dv-btn small primary" data-act="newsclose">Entendido</button>'
       : `<button type="button" class="dv-btn small primary" data-act="newsok">${i + 1 < total ? 'Siguiente' : 'Entendido'}</button>${c.kind === 'research' ? '<button type="button" class="dv-btn small" data-act="panel" data-arg="lab">Abrir el laboratorio (L)</button>' : ''}${total > 1 ? `<button type="button" class="dv-btn small" data-act="newsall">Cerrar todo (${total})</button>` : ''}`;
-    return `<header><small>${LABEL[c.kind] || 'NOVEDAD'}</small>${total > 1 ? `<span>${i + 1} / ${total}</span>` : ''}</header>${body}<div class="dv-actions">${acts}</div>`;
+    return `<header><small>${LABEL[c.kind] || 'NOVEDAD'}</small>${total > 1 ? `<span>${i + 1} / ${total}</span>` : ''}</header>${body}${!mini && !foe ? '<p class="dv-meta">Se guarda en la Bitácora (✎, en la columna de la izquierda).</p>' : ''}<div class="dv-actions">${acts}</div>`;
   }
   renderNews() {
     let el = this.stage.querySelector('.dv-news:not(.mini)'); const c = this.phase === 'build' ? this.newsQ[0] : null;
@@ -4196,6 +4220,13 @@ class Game {
   }
   // Park the camera somewhere (menus stay open); it comes back by itself like the free camera.
   lookAt(x, z) { this.camFree = { x, z }; this.lastInput = performance.now(); }
+  // The logbook entries (cached: they only change with the wave, the record, what you have seen and the lab).
+  logEntries() {
+    const s = this.save, key = `${s.wave}|${s.best}|${(s.known || []).length}|${s.seen.length}|${M.moduleLevel(s, 'lab')}|${Object.keys(s.research || {}).length}|${Object.keys(s.achievements || {}).length}`;
+    if (this.logCache?.key !== key) this.logCache = { key, list: M.logbook(s) };
+    return this.logCache.list;
+  }
+  logUnread() { const r = this.save.logRead; return r == null ? 0 : this.logEntries().filter(e => e.wave > r).length; }
   saveMando() { try { localStorage.setItem('deriva:mando', JSON.stringify({ tab: this.mandoTab, view: this.mandoView })); } catch {} }
   recenter() { this.camFree = null; this.camFocus = null; }
   // The camera only moves on its own for what really matters (bosses, enemy frigates, the end of a wave), never while you are

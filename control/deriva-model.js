@@ -1587,6 +1587,7 @@ export function normaliseSave(input) {
   }
   save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
   if (input.tutOff) save.tutOff = true;
+  if (input.logRead != null) save.logRead = int(input.logRead, 0, 1e7, 0);
   if (Array.isArray(input.known)) save.known = [...new Set(input.known.filter(x => typeof x === 'string' && x.length < 60))].slice(-1500);
   // The last wave's damage taken and kills by zone (Mando → Análisis survives a reload).
   const zmap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => AREAS[k]).map(([k, v]) => [k, num(v, 0, BIG, 0)]).filter(([, v]) => v > 0));
@@ -1698,8 +1699,51 @@ export function newsFor(save) {
   const ir = irruptionFor(n); if (ir?.kind === 'event') add(`irr:${n}`, { kind: 'event', title: '¡Irrupción!', text: `En esta oleada algo enorme (${ENEMIES[ir.creature]?.name || 'un bruto'}) atravesará el casco de una de tus zonas y arrasará todo lo que tengas construido ahí. Te avisará 5 s antes: saca a tus robots. Nunca toca el reactor ni la zona del purificador.` });
   const sb = soloBossFor(n); if (sb) add(`solo:${n}`, { kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} En esta oleada no viene nada más: solo él. Es rápido y camina en línea recta hacia el reactor, apartando y reventando lo que tenga cerca (robots incluidos: que disparen desde lejos). Cada golpe que lo frena le cuesta: con enjambres con Escarcha y proyectores crio a tope irá a paso de tortuga; sin frío llegará al corazón.`, attacks: ['Onda de choque', 'Paso del Peregrino', 'Derrumbe', 'Lluvia de meteoritos', 'Golpe al corazón'] });
   const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada${sp.irrupt ? ' reventando el casco de una de tus zonas (lo de esa zona salta por los aires)' : ''}. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
+  for (const m of MECHANICS) if (m.from === n) add(`mech:${m.id}`, { kind: 'event', title: m.name, text: m.text });
   const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
   return out;
+}
+
+// Things that change how the game works and had no card of their own (now they get one, and they stay in the logbook).
+export const MECHANICS = Object.freeze([
+  { id: 'robotfix', from: ROBOT_NO_REPAIR_WAVE, name: 'Robots: solo los mecánicos', text: 'Desde esta oleada los robots ya no se reparan pagando: solo los arreglan los mecánicos (a los soldados y entre ellos). Ten alguno.' },
+  { id: 'adapt', from: ADAPT_WAVE, name: 'Adaptación', text: 'Si un solo tipo de defensa (torretas o robots) hace más del 70 % del daño en una oleada, la siguiente le resiste un 40 %. Mezcla.' },
+  { id: 'frigates', from: FRIGATE_WAVE, name: 'Fragatas entre jugadores', text: 'Con este récord puedes mandar fragatas a la estación de otro jugador (tecla J) y él a la tuya. Si la derribas, te quedas con lo que costó.' },
+  { id: 'threat', from: 2 * THREAT_STEP, name: 'Saltos de amenaza', text: 'Cada 25 oleadas la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
+  { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
+  { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },
+  { id: 'bossevo', from: 45, name: 'Jefes que evolucionan', text: 'Cada jefe que vuelve 40 oleadas después de su debut (y luego cada 80) gana algo nuevo: Furia, Coraza de cristal, Prole y Onda de choque.' },
+  ...FROST_TIERS.slice(1).map((w, i) => ({ id: `frost${i + 2}`, from: w, name: `La Escarcha crece (nivel ${i + 2})`, text: 'El cristal cubre más suelo de las zonas amplias y cambia los caminos. Nunca cierra una entrada; lo que quedaba debajo se te devuelve en chatarra.' })),
+]);
+// The logbook (Bitácora): every card the game has shown you, and everything that has arrived up to the wave you have reached,
+// to read again whenever you want. Each entry: id, wave, cat (mechanic, event, enemy, milestone, research, radio, station),
+// kind (as the news cards), title, text and, depending on the kind, traits, items or type.
+export function logbook(save) {
+  const reach = Math.max(save.best || 0, (save.wave || 0) + 1), known = new Set(save.known || []), lab = moduleLevel(save, 'lab'), out = [];
+  const add = (wave, cat, e) => { if (wave <= reach) out.push({ wave, cat, ...e }); };
+  const foes = new Set([...(save.seen || []), ...[...known].filter(id => id.startsWith('enemy:')).map(id => id.slice(6))]);
+  for (const t of foes) { const d = ENEMIES[t]; if (!d || d.frigate || d.spRole) continue; out.push({ wave: d.from || 1, cat: 'enemy', id: `enemy:${t}`, kind: d.boss ? 'boss' : 'enemy', type: t, title: d.name, text: d.text || '', traits: enemyTraits(d) }); }
+  const res = {};
+  for (const [id, r] of Object.entries(RESEARCH)) if ((r.wave || 0) <= reach && ((r.lab || 1) <= lab || (save.research || {})[id])) (res[r.wave || 1] ||= []).push({ id, name: r.name, text: r.text || '' });
+  for (const [w, items] of Object.entries(res)) add(Number(w), 'research', { id: `res@${w}`, kind: 'research', title: items.length > 1 ? `${items.length} investigaciones` : items[0].name, items });
+  for (const m of MUTATIONS) add(m.from, 'mechanic', { id: `mut:${m.id}`, kind: 'mutation', title: `Mutación: ${m.name}`, text: m.text || '' });
+  for (const h of HATCHES) if (h.from > 1) add(h.from, 'mechanic', { id: `hatch:${h.id}`, kind: 'hatch', title: `Brecha nueva: ${h.name}`, text: 'Los Vítreos también entran por aquí. Cúbrela con torretas o barricadas.' });
+  for (const [id, e] of Object.entries(EVENTS)) add(e.from, 'mechanic', { id: `event:${id}`, kind: 'event', title: e.name, text: e.text || '' });
+  for (const m of MECHANICS) add(m.from, 'mechanic', { id: `mech:${m.id}`, kind: 'event', title: m.name, text: m.text });
+  for (const [id, c] of Object.entries(CALLS)) add(c.from, 'radio', { id: `call:${id}`, kind: 'call', title: `Radio: ${c.name}`, text: `${c.text || ''} Se pide desde la radio (tecla C) con favor de la flota.` });
+  for (const [id, m] of Object.entries(MISSIONS)) add(m.from, 'radio', { id: `mission:${id}`, kind: 'mission', title: `Misión: ${m.name}`, text: `${m.text || ''} Llega como llamada de socorro por la radio.` });
+  for (const [id, m] of Object.entries(MODULES)) if (m.unlock > 1) add(m.unlock, 'station', { id: `module:${id}`, kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Se acopla desde la Estación (tecla M).` });
+  for (const [id, t] of Object.entries(THEMES)) add(t.from, 'mechanic', { id: `theme:${id}`, kind: 'theme', title: `Oleada temática: ${t.name}`, text: t.text || '' });
+  for (const e of ERAS) if (e.from > 1) add(e.from, 'mechanic', { id: `era:${e.from}`, kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
+  for (const e of STATION_EVENTS) add(e.from, 'event', { id: `ev:${e.id}`, kind: 'event', title: `Suceso: ${e.name}`, text: `${e.text} Desde que aparece, vuelve de vez en cuando.` });
+  add(DETACH_WAVE + 15, 'event', { id: 'detach', kind: 'event', title: 'Desacoples de módulos', text: 'Cada 20 oleadas, a mitad de oleada uno de tus módulos se suelta: su pasillo se abre al vacío y solo llegas con portales. Lo de dentro aguanta solo; si cae, los Vítreos cruzan flotando hacia el reactor. Al acabar se vuelve a acoplar.' });
+  add(IRRUPT_FROM, 'event', { id: 'irrupciones', kind: 'event', title: 'Irrupciones', text: 'Cada 20 oleadas entre hitos algo enorme revienta el casco de una zona (nunca la del reactor ni la del purificador) y arrasa lo construido ahí. Avisa 5 s antes: saca a tus robots. Lo que cubre un escudo queda tocado en vez de roto.' });
+  for (let w = 50; w <= reach; w += 50) { const sp = setPieceFor(w); if (sp) out.push({ wave: w, cat: 'milestone', id: `hito:${w}`, kind: 'hito', type: sp.base, title: sp.name, sub: sp.title, text: sp.intro, attacks: [...new Set(sp.phases.flat().map(spAttackName))], beaten: (save.best || 0) >= w || (save.achievements || {})[`hito_${sp.id}`] != null }); }
+  for (let w = SOLO_FROM; w <= reach; w += SOLO_EVERY) { const sb = soloBossFor(w); if (sb) out.push({ wave: w, cat: 'milestone', id: `solo:${w}`, kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} Viene solo, en línea recta al reactor, apartando y reventando lo que tiene cerca. Solo el frío lo frena (enjambres con Escarcha, crio, barricadas eléctricas). Si toca el reactor, no se puede reparar mientras siga ahí.`, attacks: [], beaten: (save.best || 0) >= w }); }
+  for (let w = VARIANT_FROM; w <= reach; w += 10) { const va = variantFor(w); if (va) out.push({ wave: w, cat: 'enemy', id: `var:${w}`, kind: 'enemy', type: va.base, title: va.name, text: `Variante de ${ENEMIES[va.base]?.name || va.base}, más dura y con habilidades que no tenía.`, traits: enemyTraits(Object.fromEntries(va.flags.map(f => [f, true]))) }); }
+  for (let w = 10; w <= (save.best || 0); w += 10) { const r = relicAt(w); if (r) out.push({ wave: w, cat: 'station', id: `relic:${w}`, kind: 'relic', title: `Reliquia: ${r.name}`, text: `${r.text}. Tuya para siempre, también en partidas nuevas.` }); }
+  const KIND_ORDER = ['era', 'hito', 'boss', 'enemy', 'event', 'mutation', 'hatch', 'theme', 'module', 'call', 'mission', 'research', 'relic'];
+  return out.sort((a, b) => b.wave - a.wave || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
 }
 
 // ---------- Milestones: a set piece every 50 waves ----------
