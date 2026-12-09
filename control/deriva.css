@@ -765,3 +765,22 @@
 .dv-rdot{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border:1px solid #000;pointer-events:none;z-index:2;opacity:.85}
 .dv-rdot.on{width:10px;height:10px;margin:-5px 0 0 -5px;background:#55f0ff!important;box-shadow:0 0 8px #55f0ff}
 .dv-rzone{z-index:1}.dv-rdot{z-index:0}.dv-rdot.on{z-index:2}.dv-rmap-core,.dv-rmap-floor{z-index:0}
+/* Bitácora: everything the game has announced, to read again */
+.dv-railbtn{position:relative}
+.dv-railnew{position:absolute;top:-5px;right:-5px;min-width:16px;padding:0 4px;border-radius:8px;background:#ff5a5a;color:#fff;font:700 10px/16px var(--dv-font);font-style:normal;text-align:center;box-shadow:0 0 8px #ff5a5a88}
+.dv-panel[data-name="bitacora"]{width:min(760px,calc(100% - 24px));max-height:calc(100% - 120px)}
+.dv-logcats{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 10px;position:sticky;top:0;z-index:2;padding:6px 0;background:var(--dv-panel)}
+.dv-logcats button{padding:4px 8px;border:1px solid var(--dv-line);background:#0c1626;color:#dbe6f3;font:600 11.5px var(--dv-body,inherit);cursor:pointer}
+.dv-logcats button b{color:#8fa3bd;font-weight:600;margin-left:2px}
+.dv-logcats button:hover{border-color:#55f0ff}.dv-logcats button.on{border-color:#55f0ff;background:#12304a}
+.dv-logwave{margin:0 0 10px}
+.dv-logwave h5{margin:10px 0 6px;font:700 11px var(--dv-font);letter-spacing:.12em;color:#8fa3bd;text-transform:uppercase;border-bottom:1px solid var(--dv-line);padding-bottom:3px}
+.dv-log{padding:8px 10px;margin:0 0 6px;background:#0c1626;border:1px solid var(--dv-line);border-left:3px solid #55f0ff}
+.dv-log.new{box-shadow:0 0 0 1px #f2c14e55 inset;border-left-color:#f2c14e}
+.dv-log.k-enemy,.dv-log.k-boss{border-left-color:#ff5a5a}.dv-log.k-hito{border-left-color:#f2c14e}.dv-log.k-era{border-left-color:#b48cff}.dv-log.k-relic{border-left-color:#6dff9c}
+.dv-log-head{display:flex;gap:8px;align-items:center}
+.dv-log small{font:600 10px var(--dv-font);letter-spacing:.1em;color:#8fa3bd}.dv-log small b{color:#f2c14e}
+.dv-log h4{margin:1px 0 0;font-size:14px}
+.dv-log p{margin:5px 0;font-size:12.5px;line-height:1.4;color:#c8d2de}
+.dv-log .dv-traits,.dv-log .dv-newsres{margin-top:4px}
+.dv-log .dv-actions{margin-top:6px}
