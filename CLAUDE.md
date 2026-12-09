@@ -280,6 +280,14 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   todos los vistos (`save.seen`) para elegir (`bpick`). Antes era una lista de texto al final de Hitos y nadie lo encontraba.
   Entradas visibles: botón «☠ Bestiario» en la bienvenida (`wbest`) y «Verlo en el bestiario» en la tarjeta de enemigo nuevo; la columna
   de paneles enseña siempre el icono de cada panel y, en ventanas de hasta 1100 px (donde se esconden los nombres), el nombre al pasar el ratón.
+- **Bitácora** (panel propio, botón ✎ de la columna, sin tecla porque no quedan letras libres; también desde la bienvenida): todo lo
+  que el juego ha anunciado y todo lo que ha llegado hasta tu oleada, para releerlo, por oleada (lo más reciente arriba) y con filtros
+  (Nuevo, Mecánicas, Sucesos, Enemigos, Hitos, Investigación, Radio y misiones, Estación y reliquias). Sale de `logbook(save)` en el
+  modelo, que rehace las tarjetas de `newsFor` desde las listas (mutaciones, `EVENTS`, `STATION_EVENTS`, hitos, variantes, módulos…),
+  así que nunca hay que guardarlas. Las mecánicas que no tenían tarjeta (`MECHANICS`: robots solo con mecánicos, adaptación, fragatas,
+  saltos de amenaza, aprendizaje, hordas, jefes que evolucionan y cada nivel de la Escarcha) ahora la tienen. Lo no leído (oleada
+  > `save.logRead`) sale como NUEVO y con un contador rojo en el botón; en partidas viejas empieza todo leído. Algo nuevo que se anuncie
+  debe salir también en `logbook` (el test «the logbook…» lo vigila).
 - **Bienvenida**: se cierra siempre: la tarjeta se desplaza si no cabe (antes `overflow:hidden` dejaba el botón fuera en ventanas bajas
   y solo se podía cerrar en pantalla completa), X fija arriba, Esc y clic fuera (`overlayBackdrop`).
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo

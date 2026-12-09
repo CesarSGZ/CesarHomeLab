@@ -807,3 +807,15 @@ test('fallen robots are saved: they can be put back after a reload, all of them,
   assert.equal(M.normaliseSave({ ...s, fallen: [] }).fallen, undefined, 'nothing stored when there are none');
   assert.equal(M.normaliseSave({ ...s, fallen: Array.from({ length: 500 }, () => ({ type: 'soldier', lvl: 1 })) }).fallen.length, M.FALLEN_MAX);
 });
+
+test('the logbook keeps every announced thing, grows with the wave and survives a reload', () => {
+  const s = M.normaliseSave({}); s.wave = 262; s.best = 262; s.modules = { lab: 5 }; s.seen = ['crawler'];
+  const L = M.logbook(s), ids = new Set(L.map(e => e.id));
+  assert.ok(L.every(e => e.wave <= 263 && e.title), 'nothing from the future');
+  for (const id of ['event:frost', 'mech:learn', 'mech:horde', 'hito:250', 'irrupciones', 'detach', 'ev:cristales', 'era:200']) assert.ok(ids.has(id), id);
+  assert.ok(!ids.has('hito:300') && !ids.has('mech:frost3'), 'the 300 is not there yet');
+  for (let i = 1; i < L.length; i++) assert.ok(L[i - 1].wave >= L[i].wave, 'newest first');
+  s.wave = 999; s.best = 999; assert.ok(M.logbook(s).length > L.length);
+  for (const m of M.MECHANICS) { const t = M.normaliseSave({}); t.wave = m.from - 1; t.known = []; assert.ok(M.newsFor(t).some(c => c.id === `mech:${m.id}`), `card for ${m.id}`); }
+  assert.equal(M.normaliseSave({ ...s, logRead: 240 }).logRead, 240);
+});
