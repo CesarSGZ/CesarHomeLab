@@ -275,6 +275,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   focos y minas, o todo; nunca módulos, máquinas ni la guarnición de las misiones. **Reparar** (B, modos `fix-*`, `isFix`) repara lo
   dañado o destruido que pisas pagando `repairCostOf` (todo con compuertas, solo torretas o solo barricadas); su panel dice cuánto hay
   y cuánto cuesta cada grupo y trae «Reparar todo de una vez» (`repairAll`). El botón de la barra cuenta las piezas dañadas.
+- **Bestiario** (panel propio, tecla I, botón ☠ de la columna): el Vítreo elegido en grande y girando en 3D (retrato `panel` con
+  `enemy:<tipo>:spin`), su tipo, desde qué oleada, qué hace y sus rasgos con cómo pararlo (`enemyTraits`), y debajo la cuadrícula de
+  todos los vistos (`save.seen`) para elegir (`bpick`). Antes era una lista de texto al final de Hitos y nadie lo encontraba.
 - **Bienvenida**: se cierra siempre: la tarjeta se desplaza si no cabe (antes `overflow:hidden` dejaba el botón fuera en ventanas bajas
   y solo se podía cerrar en pantalla completa), X fija arriba, Esc y clic fuera (`overlayBackdrop`).
 - Reglas que pidió César: el marine dispara solo; las torretas no bloquean al jugador; nada se repara solo; vender devuelve todo lo
