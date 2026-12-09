@@ -134,7 +134,7 @@
 .dv-banner-in.boss b{color:var(--dv-pink)}
 .dv-down{position:absolute;left:50%;top:40%;transform:translateX(-50%);padding:10px 18px;background:rgba(40,8,12,.85);border:2px solid var(--dv-red);font-size:18px;font-weight:600;pointer-events:none}
 .dv-down[hidden]{display:none}
-.dv-overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 40%,rgba(10,20,40,.55),rgba(2,4,10,.93));overflow:auto}
+.dv-overlay{position:absolute;inset:0;display:grid;place-items:safe center;padding:20px;background:radial-gradient(circle at 50% 40%,rgba(10,20,40,.55),rgba(2,4,10,.93));overflow:auto}
 .dv-overlay[hidden]{display:none}
 .dv-card{max-width:660px;padding:24px 28px;text-align:center;background:var(--dv-panel);border:2px solid var(--dv-line);box-shadow:0 0 0 2px #000,0 10px 0 rgba(0,0,0,.4)}
 .dv-card h1{margin:4px 0;font:clamp(54px,8vw,96px)/1 var(--dv-pixel);letter-spacing:.12em;color:var(--dv-cyan);text-shadow:0 5px 0 #0b3a48,0 0 30px rgba(85,240,255,.35)}
@@ -604,7 +604,7 @@
 .dv-news.k-hito .dv-traits{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .dv-news.k-hito .dv-traits li{border-left-color:#ffb030}
 /* Welcome back */
-.dv-welcome{max-width:min(720px,94vw);max-height:calc(100% - 24px);overflow:auto;display:grid;gap:12px;text-align:left;border-color:var(--dv-amber);background:radial-gradient(ellipse at 50% 0,#1a2a40 0,#0a1220 55%,#070b14);position:relative;overflow:hidden;animation:dvWelcome .5s ease-out}
+.dv-welcome{max-width:min(720px,94vw);max-height:calc(100% - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:12px;text-align:left;border-color:var(--dv-amber);background:radial-gradient(ellipse at 50% 0,#1a2a40 0,#0a1220 55%,#070b14);position:relative;animation:dvWelcome .5s ease-out}
 .dv-welcome::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);pointer-events:none}
 .dv-welcome h2{margin:0;font:700 clamp(24px,4vw,38px) var(--dv-head);letter-spacing:.06em;color:#fff;text-shadow:0 0 22px rgba(85,240,255,.4),0 3px 0 #000}
 .dv-wkick{font-size:11px;letter-spacing:.3em;color:var(--dv-cyan);font-weight:700}
@@ -683,3 +683,18 @@
 .dv-rebirth-opts h4{margin:0 0 4px;color:#e8fbff;font-size:13px}
 .dv-rebirth-opts p{margin:0;font-size:12px}
 @media (max-width:560px){.dv-rebirth-opts{grid-template-columns:1fr}}
+
+/* The welcome card always closes: an X that stays in view while it scrolls (plus Esc and a click outside). */
+.dv-welcome .dv-wclose{position:sticky;top:0;justify-self:end;margin:-10px -14px -46px 0;z-index:4;min-width:40px;min-height:40px;font-size:18px}
+/* The two mass tools, first in the bar: demolish (red) and repair (green), wider and labelled «hold and drag». */
+.dv-tool.mass{min-width:104px;border-width:2px}
+.dv-tool.mass b{font-size:10px;letter-spacing:.02em;white-space:nowrap}
+.dv-tool.mass.dozer{border-color:#c0503a;background:linear-gradient(#3a1612,#1a0b0a)}
+.dv-tool.mass.dozer span{color:#ffb4a4}
+.dv-tool.mass.fixer{border-color:#3aa86a;background:linear-gradient(#0f3322,#08180f)}
+.dv-tool.mass.fixer span{color:#b4ffd2}
+.dv-tool.mass.fixer.on{border-color:#6dff9c;box-shadow:0 0 0 2px #000,0 0 14px rgba(109,255,156,.5)}
+.dv-toolsep{flex:0 0 2px;align-self:stretch;margin:4px 6px;background:var(--dv-line)}
+.ic-fixer{background:linear-gradient(45deg,transparent 0 40%,#cfd6de 40% 60%,transparent 60%) 2px 6px/16px 16px no-repeat,radial-gradient(circle at 17px 7px,transparent 0 2.5px,#cfd6de 3px 5.5px,transparent 6px),radial-gradient(circle at 6px 18px,#6dff9c 0 2.5px,transparent 3px)}
+/* The mass tools always show their name, even where the other tools hide it to save room. */
+.dv-tool.mass span,.dv-stage.is-touch .dv-tool.mass span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}

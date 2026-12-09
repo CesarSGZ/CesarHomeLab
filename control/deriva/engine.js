@@ -78,6 +78,7 @@ function labUi(id) {
   return { cat: 'unlock', icon: UNLOCK_ICON[id] || '🔓', what: r.text.replace(/\.$/, '').replace(/ Desde la oleada \d+$/, ''), fx: () => '' };
 }
 const MANDO_TILE = [-4, -4]; // one of the reactor room consoles
+const isFix = m => typeof m === 'string' && m.startsWith('fix');
 const PANEL_KEYS = { j: 'fragatas', y: 'ranking', u: 'mando', t: 'taller', l: 'lab', m: 'station', k: 'legado', o: 'logros', c: 'radio', p: 'progreso' };
 const TOOL_KEYS = Object.fromEntries(Object.entries(M.STRUCTURES).map(([t, d]) => [d.key, t]));
 const LIGHT_POOL = 6;
@@ -170,6 +171,7 @@ class Game {
       hp: q('[data-hp]'), core: q('[data-core]'), oxy: q('[data-oxy]'), oxyBar: q('[data-oxybar]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), rail: q('[data-rail]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
       sub: q('[data-sub]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
     this.stage.addEventListener('click', e => this.onClick(e));
+    this.el.overlay.addEventListener('click', e => this.overlayBackdrop(e));
     // «Más detalles» stays open while the card refreshes.
     // Drop-downs in the panels (where each robot goes).
     this.stage.addEventListener('change', e => {
@@ -189,6 +191,8 @@ class Game {
     this.overlay('<div class="dv-card"><h1>DERIVA</h1><p>Conectando con la estación…</p></div>');
   }
   overlay(html) { this.el.overlay.innerHTML = html || ''; this.el.overlay.hidden = !html; }
+  // A click on the dark backdrop round the welcome card also closes it.
+  overlayBackdrop(e) { if (e.target === this.el.overlay && this.phase === 'title' && this.el.overlay.querySelector('.dv-welcome')) this.enterGame(); }
 
   // ---------------- Three.js ----------------
   setupThree() {
@@ -284,7 +288,8 @@ class Game {
       if (!this.playing()) return;
       if ((k === '[' || k === ']') && this.tool && this.levelable(this.tool)) { this.setBuildLevel(this.toolLevel() + (k === ']' ? 1 : -1)); return; }
       if (TOOL_KEYS[k]) this.setTool(this.tool === TOOL_KEYS[k] ? null : TOOL_KEYS[k]);
-      if (k === 'delete' || k === 'backspace') { e.preventDefault(); this.setDozer(this.dozer ? null : this.dozerPick || 'walls'); }
+      if (k === 'delete' || k === 'backspace') { e.preventDefault(); this.setDozer(this.dozer && !isFix(this.dozer) ? null : this.dozerPick || 'walls'); }
+      if (k === 'b') this.setDozer(isFix(this.dozer) ? null : this.fixPick || 'fix-all');
       if (PANEL_KEYS[k]) this.openPanel(this.panel === PANEL_KEYS[k] ? null : PANEL_KEYS[k]);
       if (k === 'enter' && this.phase === 'build') this.startWave();
       if (k === 'x') this.toggleSpeed();
@@ -385,6 +390,8 @@ class Game {
   }
   // Escape closes every menu at once and nothing else: it never leaves fullscreen (use F or the button for that).
   escape() {
+    // The welcome card: Escape goes into the station (it could only be closed with its button, out of sight in a small window).
+    if (this.phase === 'title' && this.el.overlay.querySelector('.dv-welcome')) { this.enterGame(); return; }
     if (this.moving) this.cancelMove();
     if (this.dozer) this.setDozer(null);
     if (this.tool) this.setTool(null);
@@ -450,7 +457,7 @@ class Game {
       frsend: () => this.sendFrigate(), frclaim: () => this.claimRaid(Number(arg)), frrefresh: () => this.loadRaids(),
       mtab: () => { this.mandoTab = arg; this.openPanel('mando'); }, mhatch: () => this.massHatch(arg), mhrep: () => this.repairHatches(), mwall: () => this.massWall(arg),
       mview: () => { this.mandoView = arg; this.openPanel('mando'); }, mall: () => this.massUpgrade('all', arg || null), mlow: () => this.massUpgrade('low', arg), mrobot: () => this.massRobotUpgrade(), mrtop: () => this.levelRobotsToBest(arg || null), mtop: () => this.levelUpToBest(arg || null), mrup: () => { const r = this.robots[Number(arg)]; if (r) { const sel = this.selected; this.selected = { kind: 'robot', ref: r }; this.upgradeRobot(); this.selected = sel; this.openPanel('mando'); } },
-      dozer: () => this.setDozer(arg === 'off' || (this.dozer && this.dozer === arg && b.closest('.dv-tools')) ? null : arg),
+      dozer: () => this.setDozer(arg === 'off' || (this.dozer && isFix(this.dozer) === isFix(arg) && b.closest('.dv-tools')) ? null : arg),
       newsok: () => this.newsDone(1), newsall: () => this.newsDone(this.newsQ.length), newsclose: () => this.hideMid(),
       tutoff: () => { this.save.tutOff = true; this.renderTutorial(true); this.persist(); this.toast('Tutorial desactivado.'); },
       mtup: () => { const u = this.mandoUnits?.[Number(arg)]; if (u && this.upgradeStructure(u.ref)) { this.checkAchievements(); this.updateHud(true); this.persist(); } else this.toast('Te falta chatarra.'); this.openPanel('mando'); },
@@ -723,7 +730,7 @@ class Game {
     const bosses = Object.entries(M.ENEMIES).filter(([, e]) => e.boss), unseen = bosses.filter(([t]) => !s.seen.includes(t)), nextBoss = unseen.map(([, e]) => e.from).filter(f => f > s.wave).sort((a, b) => a - b)[0];
     const last = Math.floor(s.wave / 50) * 50, prog = sp ? Math.min(1, (n - last) / Math.max(1, sp.n - last)) : 0, bb = s.lastbb;
     let fresh = false; try { fresh = localStorage.getItem('deriva:news:202612-hitos') !== '1'; localStorage.setItem('deriva:news:202612-hitos', '1'); } catch {}
-    return `<div class="dv-card dv-welcome"><small class="dv-wkick">ESTACIÓN LÁZARO · REGISTRO DE VERA</small><h2>Bienvenido de nuevo a la estación</h2><p class="dv-wname">${esc(this.name)}</p>
+    return `<div class="dv-card dv-welcome"><button type="button" class="dv-x dv-wclose" data-act="continue" aria-label="Cerrar y entrar a la estación" title="Cerrar (Esc)">✕</button><small class="dv-wkick">ESTACIÓN LÁZARO · REGISTRO DE VERA</small><h2>Bienvenido de nuevo a la estación</h2><p class="dv-wname">${esc(this.name)}</p>
       <div class="dv-wbig"><div><b>${fmt(n)}</b><span>Próxima oleada</span></div><div><b>${fmt(s.best)}</b><span>Récord</span></div><div><b>${fmt(s.stats.kills)}</b><span>Vítreos caídos</span></div><div><b>${hitos}/${M.SETPIECES.length}</b><span>Hitos vencidos</span></div></div>
       ${bb ? `<div class="dv-wlast ${bb.won ? 'ok' : 'bad'}"><small>LA ÚLTIMA (OLEADA ${bb.n})</small><b>${bb.won ? 'Superada' : 'Perdida'}</b><span>reactor al ${Math.round((bb.core || 0) * 100)} % · ${fmt(bb.lost || 0)} piezas perdidas · ${fmt(bb.robots || 0)} robots caídos · ${bb.secs || 0} s</span></div>` : ''}
       <ul class="dv-wquips">${this.welcomeLines().map(t => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -1381,19 +1388,27 @@ class Game {
     if (!fixed && !patched) { this.toast('No tienes chatarra para reparar nada todavía.'); return; }
     this.sound.build();
     this.toast(patched || fixed < list.length ? `Reparado lo que alcanzaba (${fmt(spent)} de chatarra). Falta chatarra para el resto.` : `Todo reparado · ${fmt(spent)} de chatarra.`);
-    this.renderNext(); this.updateHud(true); this.persist();
+    this.renderNext(); this.updateHud(true); this.renderTools(); this.persist(); if (this.panel === 'dozer') this.openPanel('dozer');
   }
   // Dozer («Desmontar», Supr): a mode in which clicking or dragging takes down whatever you pass over and gives back what
   // selling would. What it touches: only barricades, also lamps and mines, or everything you built (never modules or machines).
   setDozer(mode) {
     if (mode && this.tool) this.setTool(null);
-    if (mode) { this.moving = null; this.selected = null; this.dozerPick = mode; }
+    if (mode) { this.moving = null; this.selected = null; if (isFix(mode)) this.fixPick = mode; else this.dozerPick = mode; }
     this.dozer = mode || null; this.dozing = null;
     if (mode) this.openPanel('dozer'); else if (this.panel === 'dozer') this.openPanel(null);
     this.renderTools();
   }
+  // Repairer («Reparar», B): the same, but whatever you pass over that is damaged or destroyed is repaired, paying what it costs
+  // (all, only turrets, or only barricades; with «all», hatches too). Mass repair without hunting for each piece.
   dozeTarget(t) {
     if (!t || !this.dozer) return null;
+    if (isFix(this.dozer)) {
+      const s = this.structures.find(x => x.x === t.x && x.z === t.z);
+      if (s && (this.dozer === 'fix-all' || (this.dozer === 'fix-walls') === (s.type === 'wall'))) { const hit = { kind: 'structure', ref: s }; return this.repairCostOf(hit) > 0 ? hit : null; }
+      if (this.dozer === 'fix-all') for (const h of this.hatches.values()) if (h.def.tiles.some(([x, z]) => Math.abs(x - t.x) + Math.abs(z - t.z) <= 1)) { const hit = { kind: 'hatch', ref: h }; if (this.repairCostOf(hit) > 0) return hit; }
+      return null;
+    }
     const s = this.structures.find(x => x.x === t.x && x.z === t.z && !x.garrison);
     if (s && (s.type === 'wall' || this.dozer === 'all')) return { kind: 'structure', ref: s };
     if (this.dozer === 'walls') return null;
@@ -1405,14 +1420,17 @@ class Game {
     const d = this.dozing || (this.dozing = { n: 0, value: 0, last: null }), a = d.last || t, steps = Math.max(Math.abs(t.x - a.x), Math.abs(t.z - a.z));
     for (let i = d.last ? 1 : 0; i <= steps; i++) {
       const x = Math.round(a.x + (t.x - a.x) * (steps ? i / steps : 0)), z = Math.round(a.z + (t.z - a.z) * (steps ? i / steps : 0)), hit = this.dozeTarget({ x, z });
-      if (hit) { d.value += this.sellThing(hit, true); d.n++; }
+      if (hit && isFix(this.dozer)) { const c = this.repairCostOf(hit); if (this.save.scrap >= c) { this.save.scrap -= c; this.fix(hit); d.value += c; d.n++; } else d.short = (d.short || 0) + 1; }
+      else if (hit) { d.value += this.sellThing(hit, true); d.n++; }
     }
     d.last = { x: t.x, z: t.z };
   }
   endDoze() {
-    const d = this.dozing; this.dozing = null; if (!d?.n) return;
-    this.sound.build(); this.fieldsDirty = true; this.updateHud(true); this.persist();
-    this.toast(`Desmontado: ${d.n} pieza${d.n > 1 ? 's' : ''} · +${fmt(d.value)} de chatarra.`);
+    const d = this.dozing; this.dozing = null;
+    if (d?.short && !d.n) { this.toast('Te falta chatarra para repararlo.'); return; }
+    if (!d?.n) return;
+    this.sound.build(); this.fieldsDirty = true; this.updateHud(true); this.renderTools(); this.persist();
+    this.toast(isFix(this.dozer) ? `Reparado: ${d.n} pieza${d.n > 1 ? 's' : ''} · −${fmt(d.value)} de chatarra.${d.short ? ` No alcanzó para ${d.short} más.` : ''}` : `Desmontado: ${d.n} pieza${d.n > 1 ? 's' : ''} · +${fmt(d.value)} de chatarra.`);
     if (this.panel === 'dozer') this.openPanel('dozer');
   }
   // Takes a structure, lamp or mine down and returns the scrap it gave back (what selling gives: all of it, minus what was broken).
@@ -2287,11 +2305,15 @@ class Game {
     const s = this.save, n = s.wave + 1;
     const panels = [['mando', 'U', 'Mando', n > M.MANDO_WAVE], ['taller', 'T', 'Robots', n >= M.MODULES.taller.unlock], ['lab', 'L', 'Laboratorio', n >= M.MODULES.lab.unlock], ['station', 'M', 'Estación', true], ['radio', 'C', 'Radio', n >= 15 || M.moduleLevel(s, 'radio') > 0],
       ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || (this.raids?.incoming || []).length > 0], ['progreso', 'P', 'Hitos', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
-    this.el.tools.innerHTML = this.toolsShown().map(([t, d]) => {
+    const fixOn = isFix(this.dozer), dozeOn = this.dozer && !fixOn, broken = this.allRepairs().filter(x => x.kind === 'structure' || x.kind === 'hatch').length;
+    // The two mass tools go first and stand out: demolish (red) and repair (green), each «hold and drag».
+    const mass = `<button type="button" class="dv-tool mass dozer ${dozeOn ? 'on' : ''}" data-act="dozer" data-arg="${this.dozerPick || 'walls'}" title="Demoler en masa (Supr): mantén pulsado y arrastra por encima de lo que quieras quitar; te devuelve la chatarra"><kbd>Supr</kbd><i class="ic-dozer"></i><span>Demoler</span><b>${dozeOn ? 'Activo · Esc' : 'Mantén y arrastra'}</b></button>`
+      + `<button type="button" class="dv-tool mass fixer ${fixOn ? 'on' : ''}" data-act="dozer" data-arg="${this.fixPick || 'fix-all'}" title="Reparar en masa (B): mantén pulsado y arrastra por encima de lo dañado; pagas lo que cueste"><kbd>B</kbd><i class="ic-fixer"></i><span>Reparar</span><b>${fixOn ? 'Activo · Esc' : broken ? `${broken} dañadas` : 'Mantén y arrastra'}</b></button><span class="dv-toolsep"></span>`;
+    this.el.tools.innerHTML = mass + this.toolsShown().map(([t, d]) => {
       const lock = this.locked(t), r = d.research && M.RESEARCH[d.research], soon = lock && r?.wave && n < r.wave, needLab = lock && !soon && (r.lab || 1) > M.moduleLevel(s, 'lab');
       return `<button type="button" class="dv-tool ${this.tool === t ? 'on' : ''} ${lock ? 'locked' : ''} ${s.scrap < d.cost ? 'poor' : ''}" data-act="tool" data-arg="${t}" title="${esc(d.name)}: ${esc(d.text)}">
         <kbd>${d.key}</kbd><i class="ic-${t}"></i><span>${esc(d.name)}</span><b>${soon ? `Oleada ${r.wave}` : needLab ? `Lab. ${r.lab || 1}` : lock ? 'Investigar' : cost(d.cost, 0, d.power)}</b></button>`;
-    }).join('') + `<button type="button" class="dv-tool dozer ${this.dozer ? 'on' : ''}" data-act="dozer" data-arg="${this.dozer || this.dozerPick || 'walls'}" title="Desmontar: arrastra para quitar barricadas (o todo) y recuperar la chatarra"><kbd>Supr</kbd><i class="ic-dozer"></i><span>Desmontar</span><b>${this.dozer ? 'Activo' : 'Arrastra'}</b></button>`;
+    }).join('');
     // Panels live in their own column on the left, so the bottom bar is only for building.
     this.el.rail.innerHTML = panels.map(([p, k, name]) =>
       `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name} (${k})"><kbd>${k}</kbd><i class="dv-glyph">${RAIL_GLYPH[p] || '•'}</i><span>${name}</span></button>`).join('');
@@ -2693,12 +2715,20 @@ class Game {
       el.innerHTML = head('Hangar de asalto', 'FRAGATAS CONTRA OTROS JUGADORES') + this.frigateHtml();
     } else if (name === 'mando') {
       el.innerHTML = head('Puesto de mando', `${this.structures.length} TORRETAS · ${this.robots.length} ROBOTS`) + this.mandoHtml();
+    } else if (name === 'dozer' && isFix(this.dozer)) {
+      const all = this.allRepairs(), part = f => all.filter(f), sum = l => l.reduce((t, x) => t + x.cost, 0);
+      const T = part(x => x.kind === 'structure' && x.ref.type !== 'wall'), Wl = part(x => x.kind === 'structure' && x.ref.type === 'wall'), H = part(x => x.kind === 'hatch');
+      const opt = (m, label, l) => `<button type="button" class="dv-btn ${this.dozer === m ? 'primary' : ''}" data-act="dozer" data-arg="${m}">${label}<small>${l.length ? `${l.length} · ${fmt(sum(l))}` : 'nada dañado'}</small></button>`;
+      el.innerHTML = head('Reparar', 'REPARACIÓN EN MASA') + `<p>${this.touch ? 'Toca o arrastra' : 'Mantén pulsado y arrastra'} por encima de lo dañado o destruido: se repara al pasar y pagas lo que cueste (verde = se puede reparar).</p>
+        <div class="dv-actions dv-dozeropts">${opt('fix-all', 'Todo', [...T, ...Wl, ...H])}${opt('fix-turrets', 'Solo torretas', T)}${opt('fix-walls', 'Solo barricadas', Wl)}</div>
+        <div class="dv-actions">${btn('repairall', `Reparar todo de una vez (también reactor, máquinas y robots)`, cost(sum(all)), all.length > 0 && s.scrap > 0, 'primary')}${btn('dozer', 'Salir del modo (Esc o clic derecho)', '', true, '', 'off')}</div>
+        <p class="dv-meta">B entra y sale del modo. Si no te llega para todo, «Reparar todo» empieza por lo destruido y lo más dañado.</p>`;
     } else if (name === 'dozer') {
       const W = this.structures.filter(x => x.type === 'wall' && !x.garrison), opt = (m, label, note) => `<button type="button" class="dv-btn ${this.dozer === m ? 'primary' : ''}" data-act="dozer" data-arg="${m}">${label}<small>${note}</small></button>`;
-      el.innerHTML = head('Desmontar', 'MODO EXCAVADORA') + `<p>${this.touch ? 'Toca' : 'Haz clic o arrastra por encima de'} lo que quieras quitar: se desmonta al pasar y te devuelve lo invertido (menos lo que esté roto).</p>
+      el.innerHTML = head('Demoler', 'DEMOLICIÓN EN MASA') + `<p>${this.touch ? 'Toca o arrastra' : 'Mantén pulsado y arrastra'} por encima de lo que quieras quitar: se desmonta al pasar y te devuelve lo invertido (menos lo que esté roto).</p>
         <div class="dv-actions dv-dozeropts">${opt('walls', 'Solo barricadas', `${W.length} puestas`)}${opt('small', 'Barricadas, focos y minas', `${W.length + this.lamps.length + this.mines.length} en total`)}${opt('all', 'Todo lo construido', 'torretas incluidas')}</div>
         <div class="dv-actions">${btn('dozer', 'Salir del modo (Esc o clic derecho)', '', true, '', 'off')}</div>
-        <p class="dv-meta">Los módulos, las máquinas y la defensa de las misiones nunca se tocan. Supr (o Retroceso) entra y sale del modo.</p>`;
+        <p class="dv-meta">Los módulos, las máquinas y la defensa de las misiones nunca se tocan. Supr (o Retroceso) entra y sale del modo; B cambia a reparar.</p>`;
     } else if (name === 'build' && this.tool && this.levelable(this.tool)) {
       const t = this.tool, d = M.STRUCTURES[t], lvl = this.toolLevel(), max = this.maxLvl(), c = M.buyCost(t, lvl), st = M.structureStats(t, lvl, s.research, s);
       el.innerHTML = head(d.name, 'CONSTRUIR') + `<p>${esc(d.text)}</p>
@@ -4362,9 +4392,9 @@ class Game {
       const tile = this.hoverTile(), hit = this.dozeTarget(tile);
       if (tile) {
         this.ghost.visible = true; this.ghost.position.set(tile.x, 0, tile.z); this.ghostRing.visible = false;
-        const col = hit ? 0xff4a4a : 0x8796a8; this.ghostBox.material = V.mat(col, col, 0.5);
-        const r = hit?.ref, v = !hit ? 0 : hit.kind === 'structure' ? M.sellValue({ type: r.type, lvl: r.lvl, hp: r.dead ? 0 : r.hp / r.maxHp }, this.save) : M.STRUCTURES[hit.kind].cost;
-        const tip = `<b>Desmontar</b>${hit ? `<span>${esc(M.STRUCTURES[hit.kind === 'structure' ? r.type : hit.kind].name)}${hit.kind === 'structure' ? ` · nivel ${r.lvl}` : ''} · +${fmt(v)}</span>` : '<span>Arrastra por encima de lo que quieras quitar</span>'}`;
+        const fixing = isFix(this.dozer), col = hit ? (fixing ? 0x6dff9c : 0xff4a4a) : 0x8796a8; this.ghostBox.material = V.mat(col, col, 0.5);
+        const r = hit?.ref, v = !hit ? 0 : fixing ? this.repairCostOf(hit) : hit.kind === 'structure' ? M.sellValue({ type: r.type, lvl: r.lvl, hp: r.dead ? 0 : r.hp / r.maxHp }, this.save) : M.STRUCTURES[hit.kind].cost;
+        const tip = fixing ? `<b>Reparar</b>${hit ? `<span>${hit.kind === 'hatch' ? 'Compuerta' : esc(M.STRUCTURES[r.type].name)}${r.dead || r.broken ? ' (destruida)' : ` · ${Math.round((r.hp / r.maxHp) * 100)} %`} · −${fmt(v)}${this.save.scrap < v ? ' · falta chatarra' : ''}</span>` : '<span>Mantén pulsado y arrastra por encima de lo dañado</span>'}` : `<b>Desmontar</b>${hit ? `<span>${esc(M.STRUCTURES[hit.kind === 'structure' ? r.type : hit.kind].name)}${hit.kind === 'structure' ? ` · nivel ${r.lvl}` : ''} · +${fmt(v)}</span>` : '<span>Arrastra por encima de lo que quieras quitar</span>'}`;
         if (this.el.tip.innerHTML !== tip) this.el.tip.innerHTML = tip;
         this.el.tip.hidden = false; this.el.tip.style.transform = `translate(${this.mouse.cx + 18}px, ${this.mouse.cy + 14}px)`;
       }
