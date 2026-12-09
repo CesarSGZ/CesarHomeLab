@@ -714,3 +714,23 @@
 .dv-beast-chip.boss{border-color:#7a5a20}
 .dv-beast-chip.on{border-color:#55f0ff;background:#12304a;box-shadow:0 0 0 1px #55f0ff inset}
 @media (max-width:760px){.dv-beast{grid-template-columns:1fr}.dv-beast-view{height:240px}}
+/* Mando → Análisis: the contribution bar is damage + repair + slowing, side by side. */
+.dv-vrow .bars .mix{display:flex;height:8px;gap:1px}
+.dv-vrow .bars .mix i{display:block;height:100%}
+.dv-vrow b small{display:block;font-weight:400;font-size:10.5px;color:#8fa0b8}
+/* Mando → Robots → Por zona: a board of zones, a chip per robot; drag chips between columns. */
+.dv-rboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:6px}
+.dv-rcol{border:1px solid var(--dv-line);border-top:3px solid var(--z,#55f0ff);background:#0a1322;padding:6px;min-height:84px;cursor:pointer;transition:background .12s,box-shadow .12s}
+.dv-rcol.over{background:#12304a;box-shadow:0 0 0 2px var(--z,#55f0ff) inset}
+.dv-rcol header{display:flex;align-items:center;gap:6px;font-size:12px}
+.dv-rcol header span{margin-left:auto;font-weight:700;color:var(--z,#55f0ff)}
+.dv-rcol header em{flex-basis:100%;font-size:10px;color:#ff8a6a;font-style:normal}
+.dv-rcol-sum{font-size:10.5px;color:#8fa0b8;margin:3px 0 5px;line-height:1.3}
+.dv-rcol-list{display:grid;gap:4px}
+.dv-rchip{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center;padding:4px 6px;background:#13203a;border:1px solid #2a3a58;cursor:grab;user-select:none}
+.dv-rchip span{grid-row:span 2;font-size:16px}
+.dv-rchip b{font-size:11.5px}
+.dv-rchip small{font-size:10px;color:#9fb0c8}
+.dv-rchip.hurt{border-color:#a0503a}
+.dv-rchip.on{border-color:#55f0ff;background:#174060;box-shadow:0 0 10px rgba(85,240,255,.35)}
+.dv-rchip.drag{opacity:.45}
