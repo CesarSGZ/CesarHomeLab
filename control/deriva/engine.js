@@ -663,11 +663,25 @@ class Game {
         if (r.kept && r.kept.structures < r.kept.sent && !this.keptWarned) { this.keptWarned = true; this.toast(`${r.kept.sent - r.kept.structures} construcciones no caben donde están: al recargar se te devuelven en chatarra.`); }
       }
       catch (e) {
-        if (e.status === 409 && retry && Number.isInteger(e.version)) { this.version = e.version; return attempt(false); }
+        // Someone else saved this game in between (another tab, the phone…). Never overwrite more progress with less: if the
+        // server's copy has played more (kills only go up), load it; if ours has, save ours over it.
+        if (e.status === 409 && retry && Number.isInteger(e.version)) {
+          let srv = null; try { srv = await this.api.load(); } catch {}
+          if (srv?.save && (srv.save.stats?.kills || 0) > (copy.stats?.kills || 0)) { this.adoptServer(srv); return; }
+          this.version = Number.isInteger(srv?.version) ? srv.version : e.version; return attempt(false);
+        }
         if (e.status !== 409) this.toast('No se pudo guardar en el servidor. Lo reintento en la próxima.');
       }
     };
     this.saving = (this.saving || Promise.resolve()).then(() => attempt(true));
+  }
+  // The server's copy is ahead of this tab: take it (only between waves) and say so.
+  adoptServer(srv) {
+    if (this.phase === 'wave' || this.mission) return;
+    this.version = srv.version || this.version;
+    try { this.save = M.normaliseSave(srv.save); } catch { return; }
+    this.openPanel(null); this.applySave(); this.updateHud(true); this.renderTools(); if (this.phase === 'build') this.renderNext();
+    this.toast('Tu partida ha avanzado en otra pestaña u otro dispositivo: he cargado la versión más reciente.');
   }
   clearWorld() {
     for (const list of [this.structures, this.machines, this.robots, this.enemies, this.bullets, this.lamps, this.mines]) for (const o of list) { this.scene.remove(o.mesh); if (o.pool) this.scene.remove(o.pool); if (o.scaf) this.scene.remove(o.scaf); if (o.beamLine) this.scene.remove(o.beamLine); }
@@ -1839,7 +1853,9 @@ class Game {
     if ((sq.t -= dt) <= 0) {
       sq.t = 1;
       const cx = this.allies.reduce((t, a) => t + a.pos.x, 0) / this.allies.length, cz = this.allies.reduce((t, a) => t + a.pos.z, 0) / this.allies.length;
-      const live = this.enemies.filter(e => e.state === 'inside' || e.state === 'entering' || e.state === 'door');
+      // Only Vítreos standing on the station's floor: one still outside the hull (at a door, coming in) cannot be walked to, and
+      // the whole squad used to wait on the landing pad for it.
+      const live = this.enemies.filter(e => (e.state === 'inside' || e.state === 'entering' || e.state === 'door') && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z))) && !this.detachKeys?.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z))));
       let best = null, bs = 0;
       for (const e of live.length > 60 ? live.filter((_, i) => i % Math.ceil(live.length / 60) === 0) : live) {
         let n = 0; for (const o of live) if (Math.abs(o.pos.x - e.pos.x) < 4 && Math.abs(o.pos.z - e.pos.z) < 4) n++;
@@ -1857,8 +1873,15 @@ class Game {
         if (a.cool <= 0) { a.cool = 1 / a.rate; a.firing = true; this.shoot(new THREE.Vector3(a.pos.x + a.dir.x * 0.5, 0.66, a.pos.z + a.dir.z * 0.5), a.dir.clone().multiplyScalar(26), a.dmg, 'ally', 0x9ff6ff, 0.45); }
         return; // hold position and fire
       }
-      const ang = (i / Math.max(1, this.allies.length)) * Math.PI * 2, goal = sq.goal ? { x: sq.goal.x + Math.cos(ang) * 1.4, z: sq.goal.z + Math.sin(ang) * 1.4 } : a.home;
-      if (Math.hypot(goal.x - a.pos.x, goal.z - a.pos.z) < 0.6) return;
+      // Each marine takes a spot round the target; a spot it cannot stand on (off the floor, a machine, rubble) or one it has not
+      // got closer to in 3 s is swapped for another, so nobody stays frozen against a barricade or a wall.
+      const ang = (i / Math.max(1, this.allies.length) + (a.slot || 0)) * Math.PI * 2;
+      let goal = sq.goal ? { x: sq.goal.x + Math.cos(ang) * 1.4, z: sq.goal.z + Math.sin(ang) * 1.4 } : a.home;
+      if (sq.goal && !this.walkable(Math.round(goal.x), Math.round(goal.z))) goal = this.walkable(Math.round(sq.goal.x), Math.round(sq.goal.z)) ? sq.goal : a.home;
+      const far = Math.hypot(goal.x - a.pos.x, goal.z - a.pos.z);
+      if (far < 0.6) { a.stall = 0; return; }
+      if (a.lastFar != null && far > a.lastFar - 0.005) { if ((a.stall = (a.stall || 0) + dt) > 3) { a.stall = 0; a.slot = Math.random(); a.lastFar = null; } } else a.stall = 0;
+      a.lastFar = far;
       const step = this.robotGoalStep(a, goal);
       if (step.tp) { if (Math.hypot(Math.round(a.pos.x) - a.pos.x, Math.round(a.pos.z) - a.pos.z) < 0.3) { a.portalLock = null; this.usePortal(a, a.pos); return; } step.x = Math.round(a.pos.x); step.z = Math.round(a.pos.z); }
       const v = new THREE.Vector3(step.x - a.pos.x, 0, step.z - a.pos.z), len = v.length(); if (len < 0.01) return;
@@ -2426,7 +2449,15 @@ class Game {
     const keep = { fails: this.save.stats.fails, achievements: this.save.achievements, seen: this.save.seen, bread: this.save.bread, logSeen: this.save.logSeen, kills: this.save.stats.kills, lost: this.save.lost };
     this.save = M.normaliseSave(this.snapshot); Object.assign(this.save.stats, { fails: keep.fails, kills: Math.max(this.save.stats.kills, keep.kills) }); this.save.achievements = keep.achievements; this.save.seen = keep.seen; if (keep.bread) this.save.bread = keep.bread; if (keep.logSeen) this.save.logSeen = keep.logSeen;
     if (keep.lost) this.save.lost = true;
+    this.abortWave();
     this.applySave();
+  }
+  // A wave left halfway (menu, retry, the last defeat): nothing of it may carry on into the next one — its timers (events,
+  // milestone warnings), its flags (gravity, solar storm, interference…), the breakaway, the slow motion and the effects.
+  abortWave() {
+    this.timers = []; this.cleanupWave(); this.detachPlan = null; this.detach = null; this.detachKeys = null; this.clearDetachVis?.();
+    for (const e of this.enemies) e.float = false;
+    this.slowT = 0; this.canvas.style.filter = ''; this.sound.setTension(0); this.fieldsDirty = true;
   }
   retry() { this.restoreSnapshot(); this.overlay(''); this.phase = 'build'; this.persist(true); this.updateHud(true); }
 
@@ -3134,7 +3165,9 @@ class Game {
     const real = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     // Slow motion for the big moments: everything in the world slows down, the HUD does not.
     if (this.slowT > 0) this.slowT -= real; const scale = this.slowT > 0 ? this.slowScale : 1, dt = real * scale;
-    for (const t of this.timers) { t.t -= real; if (t.t <= 0) { t.done = true; t.fn(); } }
+    // Timers follow the game's speed during a wave (at x5 a «2 s later» is 2 s of game), never the slow motion.
+    const tk = this.paused ? 0 : this.phase === 'wave' ? real * this.speed : real; // and they wait while paused
+    for (const t of this.timers) { t.t -= tk; if (t.t <= 0) { t.done = true; t.fn(); } }
     this.timers = this.timers.filter(t => !t.done);
     this.updatePings(real);
     this.animT += dt;
@@ -3623,6 +3656,7 @@ class Game {
   frTarget() { return (this.raids?.targets || []).find(t => t.name === this.fr.target) || null; }
   async sendFrigate() {
     const t = this.frTarget(), frigate = M.normaliseFrigate(this.fr.cargo), price = frigate ? M.frigateCost(frigate, clamp(this.fr.wave ?? t?.window.min ?? 1, t?.window.min ?? 1, t?.window.max ?? 1)) : 0;
+    if (this.mission || this.phase !== 'build') { this.toast('Las fragatas se mandan entre oleadas, desde tu estación.'); return; } // in a mission the scrap is not yours (it is put back on return)
     if (!t || !frigate) { this.toast('Elige a quién y carga la fragata.'); return; }
     if (this.save.scrap < price) { this.toast('Te falta chatarra para esa fragata.'); return; }
     const wave = clamp(this.fr.wave ?? t.window.min, t.window.min, t.window.max);
@@ -3634,8 +3668,10 @@ class Game {
     } catch (e) { this.toast(e.message || 'No se pudo mandar la fragata.'); }
   }
   async claimRaid(id) {
+    if (this.mission || this.phase !== 'build') { this.toast('El botín se cobra entre oleadas, en tu estación.'); return; }
+    if (this.claiming?.has(id)) return; (this.claiming ||= new Set()).add(id);
     try { const r = await this.api.raids({ action: 'claim', id }); const raid = (this.raids?.outgoing || []).find(x => x.id === id); this.save.scrap += r.reward || 0; this.save.shards += r.shards || 0; if (raid?.result?.lost) this.unlock('saqueo'); this.floatText(`+${fmt(r.reward || 0)}`, this.player.pos.x, 1.4, this.player.pos.z, 'scrap'); this.updateHud(true); this.persist(true); this.loadRaids(); }
-    catch (e) { this.toast(e.message || 'No se pudo cobrar.'); }
+    catch (e) { this.claiming.delete(id); this.toast(e.message || 'No se pudo cobrar.'); }
   }
   cargoIcons(f) { return Object.entries(f || {}).map(([id, l]) => `<span title="${esc(M.CARGO[id]?.name || id)}">${M.CARGO[id]?.icon || '?'}${l}</span>`).join(' '); }
   frigateHtml() {
@@ -4401,7 +4437,7 @@ class Game {
   punch(amount) { this.kick = Math.max(this.kick, amount); }
   addShake(v) { this.shake = Math.min(1.6, Math.max(this.shake, v)); }
   flashScreen(color = '#ffffff', amount = 0.8) { const f = this.el.flash; f.style.background = color; f.style.transition = 'none'; f.style.opacity = amount; void f.offsetWidth; f.style.transition = 'opacity .6s ease-out'; f.style.opacity = 0; }
-  vignette(rgb, amount) { this.vigColor = rgb; this.vig = Math.max(this.vig, amount); }
+  vignette(rgb, amount) { this.vigColor = rgb; this.vig = Math.min(1, Math.max(this.vig, amount)); }
   letterbox(secs) { this.el.bars.classList.add('on'); clearTimeout(this.barsTimer); this.barsTimer = setTimeout(() => this.el.bars.classList.remove('on'), secs * 1000); }
   // A title card in the middle of the screen with cinematic bars.
   cinematic({ title, sub = '', kind = '', secs = 2.6, slow = 0, focus = null, eyebrow = '' }) {

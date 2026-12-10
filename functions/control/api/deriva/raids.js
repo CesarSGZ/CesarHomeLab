@@ -68,13 +68,15 @@ export async function onRequest({ request, env, data }) {
     const big = v => Math.max(0, Math.min(1e300, Math.floor(Number(v) || 0)));
     const result = { shotDown: input.result?.shotDown === true, lost: input.result?.lost === true, destroyed: n(input.result?.destroyed), robots: n(input.result?.robots), hatches: n(input.result?.hatches) };
     if (result.lost && !result.shotDown) { result.stolen = Math.min(big(input.result?.stolen), Math.round(3 * r.cost)); result.stolenShards = big(input.result?.stolenShards); }
-    await db.prepare("UPDATE deriva_raids SET status = 'done', result = ?, reward = ?, resolved_at = ? WHERE id = ?").bind(JSON.stringify(result), raidReward(r.cost, result), now, r.id).run();
+    await db.prepare("UPDATE deriva_raids SET status = 'done', result = ?, reward = ?, resolved_at = ? WHERE id = ? AND status = 'pending'").bind(JSON.stringify(result), raidReward(r.cost, result), now, r.id).run();
     return json({ ok: true });
   }
   if (input.action === 'claim') {
     const r = await db.prepare("SELECT * FROM deriva_raids WHERE id = ? AND from_id = ? AND status IN ('done', 'expired') AND claimed = 0").bind(Number(input.id), me).first();
     if (!r) return json({ ok: false, error: 'No hay nada que cobrar ahí.' }, { status: 404 });
-    await db.prepare('UPDATE deriva_raids SET claimed = 1 WHERE id = ?').bind(r.id).run();
+    // Only the request that flips it gets paid (two quick clicks used to collect twice).
+    const flip = await db.prepare('UPDATE deriva_raids SET claimed = 1 WHERE id = ? AND claimed = 0').bind(r.id).run();
+    if (!flip.meta?.changes) return json({ ok: false, error: 'Ya lo habías cobrado.' }, { status: 409 });
     let shards = 0; try { shards = JSON.parse(r.result || '{}').stolenShards || 0; } catch {}
     return json({ ok: true, reward: r.reward, shards });
   }
