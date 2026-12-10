@@ -301,8 +301,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   (Nuevo, Mecánicas, Sucesos, Enemigos, Hitos, Investigación, Radio y misiones, Estación y reliquias). Sale de `logbook(save)` en el
   modelo, que rehace las tarjetas de `newsFor` desde las listas (mutaciones, `EVENTS`, `STATION_EVENTS`, hitos, variantes, módulos…),
   así que nunca hay que guardarlas. Las mecánicas que no tenían tarjeta (`MECHANICS`: robots solo con mecánicos, adaptación, fragatas,
-  saltos de amenaza, aprendizaje, hordas, jefes que evolucionan y cada nivel de la Escarcha) ahora la tienen. Lo no leído (oleada
-  > `save.logRead`) sale como NUEVO y con un contador rojo en el botón; en partidas viejas empieza todo leído. Algo nuevo que se anuncie
+  saltos de amenaza, aprendizaje, hordas, jefes que evolucionan y cada nivel de la Escarcha) ahora la tienen. Leído o no se guarda entrada a entrada (`save.logSeen`, ids de `logbook`) y en el bestiario
+  criatura a criatura (`save.bread`, `unreadBeasts`): todo empieza sin leer (también en partidas viejas, lo pidió César), el botón de
+  cada panel lleva un contador rojo y cada entrada o Vítreo tiene «Marcar como leído/no leído», más «Marcar todo como leído» y «como
+  no leído». En el bestiario, lo sin leer sale arriba con un punto amarillo y elegir un Vítreo lo marca como leído. Algo nuevo que se anuncie
   debe salir también en `logbook` (el test «the logbook…» lo vigila).
 - **Bienvenida**: se cierra siempre: la tarjeta se desplaza si no cabe (antes `overflow:hidden` dejaba el botón fuera en ventanas bajas
   y solo se podía cerrar en pantalla completa), X fija arriba, Esc y clic fuera (`overlayBackdrop`).
