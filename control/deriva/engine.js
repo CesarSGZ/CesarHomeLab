@@ -81,6 +81,8 @@ function labUi(id) {
   return { cat: 'unlock', icon: UNLOCK_ICON[id] || '🔓', what: r.text.replace(/\.$/, '').replace(/ Desde la oleada \d+$/, ''), fx: () => '' };
 }
 const MANDO_TILE = [-4, -4]; // one of the reactor room consoles
+// The breakaway film: how long the meteor falls and how far the module drifts (tiles). Only what you see moves.
+const DETACH_FALL = 2.6, DETACH_DIST = 1.8;
 const isFix = m => typeof m === 'string' && m.startsWith('fix');
 const PANEL_KEYS = { i: 'bestiario', j: 'fragatas', y: 'ranking', u: 'mando', t: 'taller', l: 'lab', m: 'station', k: 'legado', o: 'logros', c: 'radio', p: 'progreso' };
 const TOOL_KEYS = Object.fromEntries(Object.entries(M.STRUCTURES).map(([t, d]) => [d.key, t]));
@@ -404,6 +406,7 @@ class Game {
     this.raycaster.setFromCamera(new THREE.Vector2(this.mouse.x, this.mouse.y), this.camera);
     const p = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(this.ground, p)) return null;
+    if (this.dv) this.unwarpVec(p);
     return { x: Math.round(p.x), z: Math.round(p.z), point: p };
   }
   thingAt(t) {
@@ -1710,6 +1713,7 @@ class Game {
         if ((this.oxyWarnT = (this.oxyWarnT || 0) - dt) <= 0) { this.oxyWarnT = 4; this.vignette('120,200,255', 0.45); this.toast('Sin oxígeno: no puedes disparar, tus robots se apagan y los marines se ahogan. Repara el purificador del invernadero.'); }
       }
     } else this.oxygen = 1;
+    if (this.detachPlan && !this.detach && !this.dv && this.waveT >= this.detachAt - DETACH_FALL) this.detachMeteor();
     if (this.detachPlan && !this.detach && this.waveT >= this.detachAt) this.doDetach();
     this.noAir = (this.oxygen ?? 1) <= 0;
     const tower = this.machines.find(m => m.id === 'radio');
@@ -2169,9 +2173,8 @@ class Game {
     this.detach = { ...d }; this.detachKeys = new Set(tiles.map(t => M.tileKey(t.x, t.z)));
     const g = new THREE.Group();
     for (const t of tiles) { const v = V.box(g, 1, 0.06, 1, t.x, 0.04, t.z, 0x02030a, 0x000000); v.userData.noFlash = true; if (Math.random() < 0.4) V.box(g, 0.08, 0.08, 0.08, t.x + (Math.random() - 0.5), 0.2, t.z + (Math.random() - 0.5), 0x9fe8ff, 0x55c8ff); }
-    this.scene.add(g); this.detach.mesh = g;
-    tiles.filter((_, i) => i % 3 === 0).forEach((t, i) => this.after(i * 0.12, () => { this.explosionFx(t.x, t.z, 1.6, 0xff9a3c, 0.5); this.debris(t.x, 0.6, t.z, 0x6d7d91, 6, 4); }));
-    this.shake = Math.max(this.shake, 1.2); this.sound.boom(); this.vignette('255,120,40', 0.6);
+    g.visible = false; this.scene.add(g); this.detach.mesh = g;
+    this.detachImpact(d, tiles);
     // Whoever stood in the corridor is pushed back inside.
     const p = this.player; if (this.detachKeys.has(M.tileKey(Math.round(p.pos.x), Math.round(p.pos.z)))) { const t = this.zoneTiles(d.areas[0])[0] || { x: 0, z: 3 }; p.pos.set(t.x, 0, t.z); }
     for (const r of this.robots) if (this.detachKeys.has(M.tileKey(Math.round(r.pos.x), Math.round(r.pos.z)))) { const t = this.zoneTiles(d.areas[0])[0]; if (t) r.pos.set(t.x, 0, t.z); }
@@ -2183,7 +2186,131 @@ class Game {
     if (this.detach.mesh) this.scene.remove(this.detach.mesh);
     const mod = this.detach.module; this.detach = null; this.detachKeys = null; this.fieldsDirty = true;
     for (const e of this.enemies) e.float = false;
+    if (this.dv) { this.dv.phase = 'back'; this.dv.t = 0; this.dv.from = this.dv.amt; }
     if (this.phase !== 'wave') this.toast(`Los ingenieros han vuelto a acoplar ${M.machineName(mod)}.`);
+  }
+  // ---------------- Breakaway, the film ----------------
+  // A meteor falls on the module's corridor, it blows up, the corridor breaks into slabs that tumble into the void and the whole
+  // module (its zones, with everything in them) drifts away DETACH_DIST tiles. Only what you SEE moves: the game keeps every
+  // position where it was (the corridor is cut, as before); the render shifts what lies in the module (warpBegin / warpEnd,
+  // particles, beams, labels) and clicks are shifted back (unwarpVec), so nothing collides, jumps or vanishes. When the wave
+  // ends the module drifts back and the corridor is welded again.
+  detachGeo(d) {
+    const rect = id => { const a = M.AREAS[id]; return { x0: a.x0 - 0.5, x1: a.x1 + 0.5, z0: a.z0 - 0.5, z1: a.z1 + 0.5 }; };
+    const cut = rect(d.cut), mods = d.areas.filter(id => M.AREAS[id]).map(rect), cx = (cut.x0 + cut.x1) / 2, cz = (cut.z0 + cut.z1) / 2;
+    let mx = 0, mz = 0; for (const r of mods) { mx += (r.x0 + r.x1) / 2 / mods.length; mz += (r.z0 + r.z1) / 2 / mods.length; }
+    const alongX = Math.abs(mx - cx) > Math.abs(mz - cz), sx = alongX ? Math.sign(mx - cx) || 1 : 0, sz = alongX ? 0 : Math.sign(mz - cz) || 1;
+    // u runs along the corridor from the station's end (0) to the module's end (1).
+    const u0 = alongX ? (sx > 0 ? cut.x0 : cut.x1) : (sz > 0 ? cut.z0 : cut.z1), u1 = alongX ? (sx > 0 ? cut.x1 : cut.x0) : (sz > 0 ? cut.z1 : cut.z0);
+    return { cut, mods, sx, sz, alongX, u0, u1, cx, cz };
+  }
+  // How much of the drift a point gets (0 = stays with the station, 1 = goes with the module).
+  detachF(x, z) {
+    const g = this.dv?.geo; if (!g) return 0;
+    for (const r of g.mods) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return 1;
+    const c = g.cut, across = g.alongX ? z >= c.z0 - 0.6 && z <= c.z1 + 0.6 : x >= c.x0 - 0.6 && x <= c.x1 + 0.6;
+    if (across) { const u = g.alongX ? x : z, t = (u - g.u0) / (g.u1 - g.u0); if (t >= 0 && t <= 1) return t * t * (3 - 2 * t); }
+    // Outside the hull near the module (creatures coming from space, drillers): fades out over 3 tiles, never on the station's floor.
+    if (this.floor.has(M.tileKey(Math.round(x), Math.round(z)))) return 0;
+    let best = 0; for (const r of g.mods) { const dx = Math.max(r.x0 - x, 0, x - r.x1), dz = Math.max(r.z0 - z, 0, z - r.z1), dd = Math.hypot(dx, dz); if (dd < 3) best = Math.max(best, 1 - dd / 3); }
+    return best;
+  }
+  warpVec(v) { const dv = this.dv; if (!dv || dv.amt <= 0.001) return v; const f = this.detachF(v.x, v.z); if (f) { const k = f * dv.amt * DETACH_DIST; v.x += dv.geo.sx * k; v.z += dv.geo.sz * k; } return v; }
+  unwarpVec(v) { const dv = this.dv; if (!dv || dv.amt <= 0.001) return v; const x = v.x, z = v.z; for (let i = 0; i < 4; i++) { const k = this.detachF(v.x, v.z) * dv.amt * DETACH_DIST; v.x = x - dv.geo.sx * k; v.z = z - dv.geo.sz * k; } return v; }
+  // Just for the render: what stands in the module is drawn where the module is now, then put back.
+  warpBegin() {
+    const dv = this.dv; if (!dv || dv.amt <= 0.001) return null;
+    const skip = this._warpSkip || (this._warpSkip = new Set());
+    skip.clear(); for (const o of [this.station, this.spaceFx?.root, this.spaceFx?.dust, this.camera, this.hemi, this.sun, this.sun.target, this.parts, this.chunks, this.impostors, dv.fx]) if (o) skip.add(o);
+    const list = this._warpList || (this._warpList = []); list.length = 0;
+    for (const o of this.scene.children) {
+      if (skip.has(o) || o.isLine) continue;
+      const f = this.detachF(o.position.x, o.position.z); if (!f) continue;
+      const k = f * dv.amt * DETACH_DIST, ox = dv.geo.sx * k, oz = dv.geo.sz * k; o.position.x += ox; o.position.z += oz; list.push(o, ox, oz);
+    }
+    return list;
+  }
+  warpEnd(list) { for (let i = 0; i < list.length; i += 3) { const o = list[i]; o.position.x -= list[i + 1]; o.position.z -= list[i + 2]; } }
+  detachMeteor() {
+    const d = this.detachPlan; if (!d || this.dv) return;
+    const geo = this.detachGeo(d), fx = new THREE.Group(); this.scene.add(fx);
+    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshLambertMaterial({ color: 0x3a2418, emissive: 0xff4a10, emissiveIntensity: 0.9, flatShading: true }));
+    rock.add(new THREE.PointLight(0xff7a2a, 30, 14, 1.6)); fx.add(rock);
+    // Where it will hit: a red circle on the corridor that fills up.
+    const mark = new THREE.Mesh(new THREE.RingGeometry(0.2, 2.2, 48), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    mark.rotation.x = -Math.PI / 2; mark.position.set(geo.cx, 0.06, geo.cz); fx.add(mark);
+    const from = new THREE.Vector3(geo.cx + 12, 26, geo.cz - 14); rock.position.copy(from);
+    this.dv = { plan: d, geo, fx, rock, mark, from, to: new THREE.Vector3(geo.cx, 0.4, geo.cz), phase: 'meteor', t: 0, amt: 0, pieces: [], edges: [] };
+    this.whisper(`VERA: ¡Meteorito! Va directo al pasillo de ${M.machineName(d.module)}. Sal de ahí.`); this.sound.alarm();
+    this.autoFocus(geo.cx, geo.cz, DETACH_FALL + 1.5, true);
+  }
+  detachImpact(d, tiles) {
+    if (!this.dv) this.detachMeteor();
+    const dv = this.dv, g = dv.geo; dv.phase = 'out'; dv.t = 0;
+    if (dv.rock) { dv.fx.remove(dv.rock); dv.rock = null; } if (dv.mark) { dv.fx.remove(dv.mark); dv.mark = null; }
+    // The blast: a big one in the middle, a chain along the corridor, shock rings and the screen goes orange.
+    this.explosionFx(g.cx, g.cz, 3.2, 0xff7a2a, 0.6); this.ringFx(g.cx, 0.2, g.cz, 0xffd0a0, 9, 0.9); this.ringFx(g.cx, 0.25, g.cz, 0xff5a1a, 6, 1.2);
+    this.flashScreen('#ffb070', 0.55); this.vignette('255,120,40', 0.8); this.addShake(1.6); this.punch(0.35); this.sound.boom(); this.after(0.25, () => this.sound.boom());
+    tiles.forEach((t, i) => this.after(0.05 + i * 0.035 + Math.random() * 0.1, () => { if (i % 2 === 0) this.explosionFx(t.x, t.z, 1.3, i % 4 ? 0xff9a3c : 0xffe0a0, 0.5); this.debris(t.x, 0.6, t.z, 0x6d7d91, 4, 5); }));
+    // The corridor breaks into its slabs and wall plates, which tumble out into the void and fall away.
+    const a = M.AREAS[d.cut], slabGeo = new THREE.BoxGeometry(0.96, 0.14, 0.96), slabMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(a.tint).multiplyScalar(0.8), transparent: true }), wallMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(a.tint).multiplyScalar(1.3), transparent: true });
+    for (const t of tiles) {
+      const side = Math.random() < 0.5 ? -1 : 1, u = g.alongX ? (t.x - g.u0) / (g.u1 - g.u0) : (t.z - g.u0) / (g.u1 - g.u0);
+      const m = new THREE.Mesh(slabGeo, slabMat); m.position.set(t.x, -0.06, t.z); dv.fx.add(m);
+      const lat = (1.2 + Math.random() * 2.2) * side, push = (u - 0.5) * 2.2 + (Math.random() - 0.5);
+      dv.pieces.push({ m, vx: g.alongX ? g.sx * push : lat, vz: g.alongX ? lat : g.sz * push, vy: 2 + Math.random() * 2.5, sx: (Math.random() - 0.5) * 3, sz: (Math.random() - 0.5) * 3, life: 6 + Math.random() * 2 });
+      if (Math.random() < 0.5) {
+        const w = new THREE.Mesh(slabGeo, wallMat); w.scale.set(0.95, 6 + Math.random() * 3, 0.16); w.position.set(t.x + (g.alongX ? 0 : 0.5 * side), 0.6, t.z + (g.alongX ? 0.5 * side : 0)); w.rotation.y = g.alongX ? 0 : Math.PI / 2; dv.fx.add(w);
+        dv.pieces.push({ m: w, vx: g.alongX ? (Math.random() - 0.5) : side * (2 + Math.random() * 2), vz: g.alongX ? side * (2 + Math.random() * 2) : (Math.random() - 0.5), vy: 3 + Math.random() * 2, sx: (Math.random() - 0.5) * 4, sz: (Math.random() - 0.5) * 4, life: 6 + Math.random() * 2 });
+      }
+    }
+    // Torn edges, red hot and cooling: one stays with the station, the other leaves with the module.
+    const w = g.alongX ? g.cut.z1 - g.cut.z0 : g.cut.x1 - g.cut.x0, edgeGeo = new THREE.BoxGeometry(g.alongX ? 0.14 : w, 0.22, g.alongX ? w : 0.14);
+    dv.edges = [g.u0, g.u1].map((u, i) => { const m = new THREE.Mesh(edgeGeo, new THREE.MeshBasicMaterial({ color: 0xffb060 })); m.position.set(g.alongX ? u : g.cx, 0.02, g.alongX ? g.cz : u); m.userData.base = m.position.clone(); m.userData.module = i === 1; dv.fx.add(m); return m; });
+    dv.sparkT = 0;
+  }
+  updateDetachVis(dt) {
+    const dv = this.dv, g = dv.geo;
+    // Something else took over (a retry, the title screen, a mission): put everything back as it was.
+    if (dv.phase === 'meteor' && !this.detachPlan) { this.clearDetachVis(); return; }
+    if (dv.phase === 'out' && !this.detach) { dv.phase = 'back'; dv.t = 0; dv.from = dv.amt; }
+    dv.t += dt;
+    if (dv.phase === 'meteor' && dv.rock) {
+      const k = Math.max(0, Math.min(1, 1 - ((this.detachAt ?? 0) - (this.waveT ?? 0)) / DETACH_FALL)), e = k * k; // in step with the wave clock: it lands exactly when the corridor breaks dv.rock.position.lerpVectors(dv.from, dv.to, e); dv.rock.rotation.x += dt * 6; dv.rock.rotation.z += dt * 4; dv.rock.scale.setScalar(0.8 + k * 0.6);
+      const p = dv.rock.position; if (dt > 0) this.burst(p.x, p.y, p.z, Math.random() < 0.5 ? 0xff7a2a : 0xffd070, 3, 1.2);
+      dv.mark.material.opacity = 0.15 + 0.5 * k + 0.2 * Math.sin(dv.t * 18); dv.mark.scale.setScalar(0.6 + 0.6 * k);
+      if (k > 0.7) this.addShake(0.15 + (k - 0.7));
+    } else if (dv.phase === 'out') {
+      const k = Math.min(1, dv.t / 3.2); dv.amt = k < 1 ? 1 + 0.08 * Math.sin(k * Math.PI) - Math.pow(1 - k, 3) : 1 + Math.sin((dv.t - 3.2) * 0.6) * 0.03; // eases out, then bobs adrift
+      if ((dv.sparkT -= dt) <= 0) { dv.sparkT = 0.12 + Math.random() * 0.25; const e = dv.edges[Math.random() < 0.5 ? 0 : 1]; if (e && dv.t < 8) { const along = (Math.random() - 0.5) * (g.alongX ? g.cut.z1 - g.cut.z0 : g.cut.x1 - g.cut.x0); this.burst(e.userData.base.x + (g.alongX ? 0 : along), 0.15, e.userData.base.z + (g.alongX ? along : 0), 0xffc070, 3, 1.6); } }
+    } else if (dv.phase === 'back') {
+      const k = Math.min(1, dv.t / 2.4); dv.amt = (dv.from ?? 1) * (1 - k * k * (3 - 2 * k));
+      if (k >= 1) { this.weldDetach(); return; }
+    }
+    // The module's zones (floor, walls, hatches, scenery) go with it; the corridor is gone while it is out.
+    for (const id of dv.plan.areas) this.areaGroups?.[id]?.position.set(g.sx * dv.amt * DETACH_DIST, 0, g.sz * dv.amt * DETACH_DIST);
+    const cutGrp = this.areaGroups?.[dv.plan.cut]; if (cutGrp) cutGrp.visible = dv.phase === 'meteor';
+    for (const e of dv.edges) { const b = e.userData.base, m = e.userData.module ? dv.amt * DETACH_DIST : 0, heat = Math.max(0.12, 1 - (dv.phase === 'out' ? dv.t : 8) / 7); e.position.set(b.x + g.sx * m, b.y, b.z + g.sz * m); e.material.color.setRGB(0.35 + 0.65 * heat, 0.12 + 0.5 * heat, 0.06 + 0.2 * heat); }
+    for (let i = dv.pieces.length - 1; i >= 0; i--) {
+      const q = dv.pieces[i]; q.life -= dt; q.vy -= dt * 3.2;
+      q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; q.m.rotation.x += q.sx * dt; q.m.rotation.z += q.sz * dt;
+      if (q.life < 1.5) q.m.material.opacity = Math.max(0, q.life / 1.5);
+      if (q.life <= 0) { dv.fx.remove(q.m); dv.pieces.splice(i, 1); }
+    }
+  }
+  // Back in its place: the corridor is welded (a line of sparks) and everything is where the game always had it.
+  weldDetach() {
+    const dv = this.dv; if (!dv) return;
+    for (const t of this.zoneTiles(dv.plan.cut).filter((_, i) => i % 2 === 0)) { this.burst(t.x, 0.2, t.z, 0x9fe8ff, 6, 2); this.burst(t.x, 0.2, t.z, 0xffffff, 3, 1.5); }
+    this.ringFx(dv.geo.cx, 0.2, dv.geo.cz, 0x9fe8ff, 4, 0.6); this.sound.build();
+    this.clearDetachVis();
+  }
+  clearDetachVis() {
+    const dv = this.dv; if (!dv) return;
+    for (const id of dv.plan.areas) this.areaGroups?.[id]?.position.set(0, 0, 0);
+    if (this.areaGroups?.[dv.plan.cut]) this.areaGroups[dv.plan.cut].visible = true;
+    this.scene.remove(dv.fx); dv.fx.traverse(o => { if (o.isMesh) { o.geometry?.dispose?.(); o.material?.dispose?.(); } });
+    this.dv = null;
   }
   // A compact record of the wave just played (Mando → Resumen/Análisis), kept in the save.
   recordWave(won) {
@@ -3010,7 +3137,9 @@ class Game {
     if (this.playing()) { const k = this.phase === 'wave' ? this.speed : 1; for (let i = 0; i < k; i++) this.update(dt); }
     this.visuals(dt, real);
     if (this.saveTimer > 0 && (this.saveTimer -= dt) <= 0) this.persist(true);
+    const warped = this.warpBegin();
     this.renderer.render(this.scene, this.camera);
+    if (warped) this.warpEnd(warped);
   }
   update(dt) {
     if ((this.tutT = (this.tutT || 0) - dt) <= 0) { this.tutT = 0.5; this.renderTutorial(); }
@@ -4377,7 +4506,7 @@ class Game {
     if (this.effects.length > 120) return;
     const pts = [];
     for (let i = 0; i < points.length - 1; i++) { const a = points[i], b = points[i + 1]; for (let k = 0; k < 5; k++) { const q = a.clone().lerp(b, k / 5); if (k) q.add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3)); pts.push(q); } }
-    pts.push(points[points.length - 1]);
+    pts.push(points[points.length - 1]); if (this.dv) for (const v of pts) this.warpVec(v);
     const obj = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true }));
     this.scene.add(obj); this.effects.push({ obj, life: 0.14, max: 0.14, kind: 'line' });
   }
@@ -4386,8 +4515,9 @@ class Game {
     const el = document.createElement('div'); el.className = `dv-float ${kind}`; el.innerHTML = `${esc(text)}${kind === 'shard' ? ICON.shard : kind === 'scrap' ? ICON.scrap : ''}`; this.worldLayer.append(el);
     this.floaters.push({ el, pos: new THREE.Vector3(x, y, z), life: 1 });
   }
-  project(pos) { const v = pos.clone().project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
+  project(pos) { const v = pos.clone(); if (this.dv) this.warpVec(v); v.project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
   visuals(dt, real = dt) {
+    if (this.dv) this.updateDetachVis(this.paused ? 0 : real);
     this.updateDying(dt); this.updateStreak(real);
     if (this.portraits) { const now = performance.now(); for (const p of this.portraits) p.tick(this.stage, now); }
     const t = this.animT, p = this.player, wave = this.phase === 'wave';
@@ -4447,7 +4577,7 @@ class Game {
       const lod = off ? 0 : crowd && !e.def.boss && !e.def.static && dist > cut && e.vis > 0.5 && !e.under ? 1 : 2;
       if (lod < 2) {
         if (!e.offscreen) { e.offscreen = true; e.mesh.visible = false; e.mesh.matrixWorldAutoUpdate = false; } e.lx = e.pos.x; e.lz = e.pos.z;
-        if (lod === 1 && nImp < imp.instanceMatrix.count) { const r = (e.def.radius || 0.4) * (e.scale || 1), bob = Math.sin(t * 3 + e.seed * 9) * 0.08; ps.set(e.pos.x, (e.def.air ? 1.1 : 0.45) + bob + r * 0.6, e.pos.z); q.setFromAxisAngle(up, t * 1.5 + e.seed * 6); sc.set(r * 0.75, r * 1.5, r * 0.75); mtx.compose(ps, q, sc); imp.setMatrixAt(nImp, mtx); col.setHex(ENEMY_COLOR[e.type] || 0x9ff6ff); if (e.hitT > 0) col.setHex(0xffffff); imp.setColorAt(nImp, col); nImp++; }
+        if (lod === 1 && nImp < imp.instanceMatrix.count) { const r = (e.def.radius || 0.4) * (e.scale || 1), bob = Math.sin(t * 3 + e.seed * 9) * 0.08; ps.set(e.pos.x, (e.def.air ? 1.1 : 0.45) + bob + r * 0.6, e.pos.z); if (this.dv) this.warpVec(ps); q.setFromAxisAngle(up, t * 1.5 + e.seed * 6); sc.set(r * 0.75, r * 1.5, r * 0.75); mtx.compose(ps, q, sc); imp.setMatrixAt(nImp, mtx); col.setHex(ENEMY_COLOR[e.type] || 0x9ff6ff); if (e.hitT > 0) col.setHex(0xffffff); imp.setColorAt(nImp, col); nImp++; }
         continue;
       }
       if (e.offscreen) { e.offscreen = false; e.mesh.visible = !e.under; e.mesh.matrixWorldAutoUpdate = true; }
@@ -4486,7 +4616,7 @@ class Game {
     for (const s of this.structures) if (s.type === 'laser') {
       if (s.beam && this.enemies.includes(s.beam) && !s.dead && s.off <= 0) {
         if (!s.beamLine) { s.beamLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff6a9a, transparent: true })); this.scene.add(s.beamLine); }
-        s.beamLine.visible = true; s.beamLine.geometry.setFromPoints([new THREE.Vector3(s.x + Math.sin(s.aim) * 0.6, 0.62, s.z + Math.cos(s.aim) * 0.6), new THREE.Vector3(s.beam.pos.x, s.beam.def.air ? 0.9 : 0.4, s.beam.pos.z)]);
+        s.beamLine.visible = true; s.beamLine.geometry.setFromPoints([new THREE.Vector3(s.x + Math.sin(s.aim) * 0.6, 0.62, s.z + Math.cos(s.aim) * 0.6), new THREE.Vector3(s.beam.pos.x, s.beam.def.air ? 0.9 : 0.4, s.beam.pos.z)].map(v => (this.dv ? this.warpVec(v) : v)));
         s.beamLine.material.opacity = 0.5 + (s.rampK || 1) / 8;
       } else if (s.beamLine) s.beamLine.visible = false;
     }
@@ -4544,14 +4674,14 @@ class Game {
     for (let i = 0; i < this.pN; i++) {
       const q = this.pData[i]; if (q.life <= 0) { if (q.max) { q.max = 0; dm.scale.setScalar(0); dm.position.set(0, -50, 0); dm.updateMatrix(); this.parts.setMatrixAt(i, dm.matrix); } continue; }
       q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= dt * 3 * q.g; q.vx *= 0.97; q.vz *= 0.97; if (q.y < 0.03) { q.y = 0.03; q.vy *= -0.3; }
-      dm.position.set(q.x, q.y, q.z); dm.scale.setScalar(q.s * Math.max(0, q.life / q.max)); dm.rotation.set(q.x * 3, q.z * 3, 0); dm.updateMatrix(); this.parts.setMatrixAt(i, dm.matrix);
+      dm.position.set(q.x, q.y, q.z); if (this.dv) this.warpVec(dm.position); dm.scale.setScalar(q.s * Math.max(0, q.life / q.max)); dm.rotation.set(q.x * 3, q.z * 3, 0); dm.updateMatrix(); this.parts.setMatrixAt(i, dm.matrix);
     }
     this.parts.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < this.dN; i++) {
       const q = this.dData[i]; if (q.life <= 0) { if (q.max) { q.max = 0; dm.scale.setScalar(0); dm.position.set(0, -50, 0); dm.updateMatrix(); this.chunks.setMatrixAt(i, dm.matrix); } continue; }
       q.life -= dt; q.vy -= dt * 14; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.sp * dt; q.rz += q.sp * 0.7 * dt;
       if (q.y < q.s / 2) { q.y = q.s / 2; q.vy *= -0.35; q.vx *= 0.6; q.vz *= 0.6; q.sp *= 0.6; }
-      dm.position.set(q.x, q.y, q.z); dm.rotation.set(q.rx, 0, q.rz); dm.scale.setScalar(q.s * Math.min(1, q.life / 0.4)); dm.updateMatrix(); this.chunks.setMatrixAt(i, dm.matrix);
+      dm.position.set(q.x, q.y, q.z); if (this.dv) this.warpVec(dm.position); dm.rotation.set(q.rx, 0, q.rz); dm.scale.setScalar(q.s * Math.min(1, q.life / 0.4)); dm.updateMatrix(); this.chunks.setMatrixAt(i, dm.matrix);
     }
     this.chunks.instanceMatrix.needsUpdate = true;
     for (const fx of this.effects) { fx.life -= dt; const k = 1 - fx.life / fx.max; if (fx.kind === 'ring') { fx.obj.scale.setScalar(0.2 + k * fx.radius); fx.obj.material.opacity = 0.8 * (1 - k); } else if (fx.kind === 'beam') fx.obj.scale.set(1 - k, 1, 1 - k); else fx.obj.material.opacity = fx.life / fx.max; if (fx.life <= 0) { this.scene.remove(fx.obj); if (fx.kind !== 'beam') { fx.obj.geometry.dispose(); fx.obj.material.dispose(); } } }
