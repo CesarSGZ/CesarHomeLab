@@ -819,3 +819,11 @@ test('the logbook keeps every announced thing, grows with the wave and survives 
   for (const m of M.MECHANICS) { const t = M.normaliseSave({}); t.wave = m.from - 1; t.known = []; assert.ok(M.newsFor(t).some(c => c.id === `mech:${m.id}`), `card for ${m.id}`); }
   assert.equal(M.normaliseSave({ ...s, logRead: 240 }).logRead, 240);
 });
+
+test('the station drifts through sectors: one for every wave, new ones keep coming, and each is announced', () => {
+  for (const n of [1, 24, 25, 99, 100, 999, 1000, 1099, 1100, 1234, 5000]) { const sc = M.sectorFor(n); assert.ok(sc && sc.name && sc.text && sc.from <= n, `wave ${n}`); }
+  assert.equal(M.sectorFor(1).id, 'tantalo'); assert.equal(M.sectorFor(500).id, 'abismo');
+  assert.notEqual(M.sectorFor(1150).name, M.sectorFor(1250).name, 'after 1100 a new one every 100');
+  for (const sc of M.SECTORS.slice(1)) { const s = M.normaliseSave({}); s.wave = sc.from - 1; s.known = []; assert.ok(M.newsFor(s).some(c => c.kind === 'sector'), `card for ${sc.id}`); }
+  const s = M.normaliseSave({}); s.wave = 520; s.best = 520; assert.ok(M.logbook(s).some(e => e.id === 'sector:500'));
+});

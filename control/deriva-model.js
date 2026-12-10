@@ -1699,6 +1699,7 @@ export function newsFor(save) {
   const ir = irruptionFor(n); if (ir?.kind === 'event') add(`irr:${n}`, { kind: 'event', title: '¡Irrupción!', text: `En esta oleada algo enorme (${ENEMIES[ir.creature]?.name || 'un bruto'}) atravesará el casco de una de tus zonas y arrasará todo lo que tengas construido ahí. Te avisará 5 s antes: saca a tus robots. Nunca toca el reactor ni la zona del purificador.` });
   const sb = soloBossFor(n); if (sb) add(`solo:${n}`, { kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} En esta oleada no viene nada más: solo él. Es rápido y camina en línea recta hacia el reactor, apartando y reventando lo que tenga cerca (robots incluidos: que disparen desde lejos). Cada golpe que lo frena le cuesta: con enjambres con Escarcha y proyectores crio a tope irá a paso de tortuga; sin frío llegará al corazón.`, attacks: ['Onda de choque', 'Paso del Peregrino', 'Derrumbe', 'Lluvia de meteoritos', 'Golpe al corazón'] });
   const sp = setPieceFor(n); if (sp) add(`hito:${n}`, { kind: 'hito', title: sp.name, sub: sp.title, text: `${sp.intro} Llega en esta oleada${sp.irrupt ? ' reventando el casco de una de tus zonas (lo de esa zona salta por los aires)' : ''}. Te enseña cada ataque en el suelo antes de darlo: un círculo o una línea roja que se llena. Sal de ahí (y tus robots) o mátalo antes.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))] });
+  { const sc = sectorFor(n); if (sc.from === n && n > 1) add(`sector:${n}`, { kind: 'sector', title: `Rumbo: ${sc.name}`, text: `${sc.text} La Lázaro llega aquí en esta oleada.` }); }
   for (const m of MECHANICS) if (m.from === n) add(`mech:${m.id}`, { kind: 'event', title: m.name, text: m.text });
   const relic = relicAt(n); if (relic) add(`relic:${n}`, { kind: 'relic', title: `Reliquia: ${relic.name}`, text: `${relic.text}. Es tuya para siempre, también en partidas nuevas.` });
   return out;
@@ -1715,6 +1716,31 @@ export const MECHANICS = Object.freeze([
   { id: 'bossevo', from: 45, name: 'Jefes que evolucionan', text: 'Cada jefe que vuelve 40 oleadas después de su debut (y luego cada 80) gana algo nuevo: Furia, Coraza de cristal, Prole y Onda de choque.' },
   ...FROST_TIERS.slice(1).map((w, i) => ({ id: `frost${i + 2}`, from: w, name: `La Escarcha crece (nivel ${i + 2})`, text: 'El cristal cubre más suelo de las zonas amplias y cambia los caminos. Nunca cierra una entrada; lo que quedaba debajo se te devuelve en chatarra.' })),
 ]);
+// Where the Lázaro is drifting: the sky behind the station changes with the wave (control/deriva/space.js paints each one).
+// After the last one, a new unknown sector every 100 waves, each with its own colours (seeded by the wave).
+export const SECTORS = Object.freeze([
+  { from: 1, id: 'tantalo', name: 'Órbita de Tántalo', text: 'La Lázaro gira alrededor de Tántalo, un gigante gaseoso violeta con sus lunas, satélites viejos y alguna roca suelta.' },
+  { from: 25, id: 'cinturon', name: 'El Cinturón Roto', text: 'La estación deriva hacia un cinturón de asteroides. Rocas por todas partes, polvo y luces de minas abandonadas.' },
+  { from: 60, id: 'carmesi', name: 'Nebulosa Carmesí', text: 'Columnas de gas rojo y naranja, una enana roja al fondo y cometas que cruzan.' },
+  { from: 100, id: 'anillo', name: 'El Anillo', text: 'Un gigante azul con anillos enormes. La flota patrulla por aquí y a lo lejos se ven batallas.' },
+  { from: 150, id: 'kepler', name: 'Ruinas de Kepler', text: 'Los restos de una estación como la tuya, partida en pedazos. Naves piratas se mueven entre los escombros.' },
+  { from: 200, id: 'escarcha', name: 'Nebulosa de Escarcha', text: 'Una nebulosa helada, llena de cristales que flotan y cometas de hielo. De aquí viene la Escarcha.' },
+  { from: 250, id: 'tormentas', name: 'Mar de Tormentas', text: 'Nubes de iones que se iluminan con rayos. Durante las oleadas, la tormenta se enciende.' },
+  { from: 300, id: 'cementerio', name: 'El Cementerio de Naves', text: 'Cascos muertos a la deriva bajo un gigante rojo. Algo enorme pasa a veces por debajo.' },
+  { from: 400, id: 'solnegro', name: 'El Sol Negro', text: 'Un sol eclipsado: solo se ve su corona. Todo es más oscuro aquí.' },
+  { from: 500, id: 'abismo', name: 'El Abismo', text: 'Un agujero negro que dobla la luz de las estrellas a su alrededor. La estación gira en su borde.' },
+  { from: 600, id: 'jardin', name: 'El Jardín de Cristal', text: 'Bosques de cristal verde flotando en el vacío y esporas que brillan.' },
+  { from: 700, id: 'coro', name: 'La Catedral del Coro', text: 'Auroras que se mueven como si cantaran y agujas de cristal del tamaño de montañas.' },
+  { from: 850, id: 'lluvia', name: 'La Lluvia de Estrellas', text: 'Aquí el cielo no para de caer: estrellas fugaces a cientos y una estrella dorada que lo vigila todo.' },
+  { from: 1000, id: 'masalla', name: 'Más allá', text: 'Fuera de la galaxia. Se ve el núcleo entero, otras galaxias lejanas y restos de supernovas.' },
+]);
+export function sectorFor(n) {
+  n = Math.max(1, n || 1);
+  if (n < 1100) return [...SECTORS].reverse().find(sc => n >= sc.from);
+  const k = Math.floor(n / 100), base = SECTORS[1 + (k * 7) % (SECTORS.length - 2)];
+  return { ...base, from: k * 100, id: base.id, seed: k, name: `Sector ${k * 100}: ${base.name.replace(/^(El|La|Los|Las) /, '')} lejano`, text: `Nadie ha llegado tan lejos. ${base.text}` };
+}
+
 // The logbook (Bitácora): every card the game has shown you, and everything that has arrived up to the wave you have reached,
 // to read again whenever you want. Each entry: id, wave, cat (mechanic, event, enemy, milestone, research, radio, station),
 // kind (as the news cards), title, text and, depending on the kind, traits, items or type.
@@ -1729,6 +1755,7 @@ export function logbook(save) {
   for (const m of MUTATIONS) add(m.from, 'mechanic', { id: `mut:${m.id}`, kind: 'mutation', title: `Mutación: ${m.name}`, text: m.text || '' });
   for (const h of HATCHES) if (h.from > 1) add(h.from, 'mechanic', { id: `hatch:${h.id}`, kind: 'hatch', title: `Brecha nueva: ${h.name}`, text: 'Los Vítreos también entran por aquí. Cúbrela con torretas o barricadas.' });
   for (const [id, e] of Object.entries(EVENTS)) add(e.from, 'mechanic', { id: `event:${id}`, kind: 'event', title: e.name, text: e.text || '' });
+  for (let w = 2; w <= reach;) { const sc = sectorFor(w); if (sc.from === w) add(w, 'station', { id: `sector:${w}`, kind: 'sector', title: `Rumbo: ${sc.name}`, text: sc.text }); w = w < 1100 ? (SECTORS.find(x => x.from > w)?.from ?? 1100) : w + 100; }
   for (const m of MECHANICS) add(m.from, 'mechanic', { id: `mech:${m.id}`, kind: 'event', title: m.name, text: m.text });
   for (const [id, c] of Object.entries(CALLS)) add(c.from, 'radio', { id: `call:${id}`, kind: 'call', title: `Radio: ${c.name}`, text: `${c.text || ''} Se pide desde la radio (tecla C) con favor de la flota.` });
   for (const [id, m] of Object.entries(MISSIONS)) add(m.from, 'radio', { id: `mission:${id}`, kind: 'mission', title: `Misión: ${m.name}`, text: `${m.text || ''} Llega como llamada de socorro por la radio.` });
@@ -1742,7 +1769,7 @@ export function logbook(save) {
   for (let w = SOLO_FROM; w <= reach; w += SOLO_EVERY) { const sb = soloBossFor(w); if (sb) out.push({ wave: w, cat: 'milestone', id: `solo:${w}`, kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} Viene solo, en línea recta al reactor, apartando y reventando lo que tiene cerca. Solo el frío lo frena (enjambres con Escarcha, crio, barricadas eléctricas). Si toca el reactor, no se puede reparar mientras siga ahí.`, attacks: [], beaten: (save.best || 0) >= w }); }
   for (let w = VARIANT_FROM; w <= reach; w += 10) { const va = variantFor(w); if (va) out.push({ wave: w, cat: 'enemy', id: `var:${w}`, kind: 'enemy', type: va.base, title: va.name, text: `Variante de ${ENEMIES[va.base]?.name || va.base}, más dura y con habilidades que no tenía.`, traits: enemyTraits(Object.fromEntries(va.flags.map(f => [f, true]))) }); }
   for (let w = 10; w <= (save.best || 0); w += 10) { const r = relicAt(w); if (r) out.push({ wave: w, cat: 'station', id: `relic:${w}`, kind: 'relic', title: `Reliquia: ${r.name}`, text: `${r.text}. Tuya para siempre, también en partidas nuevas.` }); }
-  const KIND_ORDER = ['era', 'hito', 'boss', 'enemy', 'event', 'mutation', 'hatch', 'theme', 'module', 'call', 'mission', 'research', 'relic'];
+  const KIND_ORDER = ['sector', 'era', 'hito', 'boss', 'enemy', 'event', 'mutation', 'hatch', 'theme', 'module', 'call', 'mission', 'research', 'relic'];
   return out.sort((a, b) => b.wave - a.wave || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
 }
 
