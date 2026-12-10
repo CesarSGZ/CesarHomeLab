@@ -17,7 +17,7 @@ const fmt = n => {
   return `${n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0).replace('.', ',')}${u[i]}`;
 };
 // On a phone the panel buttons show a symbol instead of the keyboard letter.
-const LOG_CATS = [['all', 'Todo'], ['new', 'Nuevo'], ['mechanic', 'Mecánicas'], ['event', 'Sucesos'], ['enemy', 'Enemigos'], ['milestone', 'Hitos'], ['research', 'Investigación'], ['radio', 'Radio y misiones'], ['station', 'Estación y reliquias']];
+const LOG_CATS = [['all', 'Todo'], ['new', 'Sin leer'], ['mechanic', 'Mecánicas'], ['event', 'Sucesos'], ['enemy', 'Enemigos'], ['milestone', 'Hitos'], ['research', 'Investigación'], ['radio', 'Radio y misiones'], ['station', 'Estación y reliquias']];
 const LOG_LABEL = { sector: 'RUMBO', hito: 'HITO', enemy: 'ENEMIGO', boss: 'JEFE', research: 'INVESTIGACIÓN', mutation: 'MUTACIÓN', hatch: 'BRECHA', event: 'MECÁNICA', call: 'RADIO', mission: 'MISIÓN', module: 'MÓDULO', theme: 'OLEADA TEMÁTICA', era: 'ERA', relic: 'RELIQUIA' };
 const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', bestiario: '☠', bitacora: '✎', ranking: '♛', legado: '∞', logros: '✦' };
 const ICON = {
@@ -449,9 +449,14 @@ class Game {
       close: () => { if (this.panel === 'dozer') this.setDozer(null); this.openPanel(null); this.selected = null; }, next: () => this.startWave(), repairall: () => this.repairAll(), rchip: () => { const i = Number(arg), r = this.robots[i]; if (!r) return; this.lookAt(r.pos.x, r.pos.z); this.ringFx(r.pos.x, 0.2, r.pos.z, 0x55f0ff, 1.4, 0.8); this.rpick = this.rpick === i ? null : i; this.openPanel('mando'); },
       rmove: () => { if (this.rpick != null) this.moveRobotTo(this.rpick, arg); },
       wbest: () => { this.enterGame(); this.openPanel('bestiario'); },
+      bread: () => { this.save.bread = [...new Set([...(this.save.bread || []), ...this.save.seen])]; this.persist(); this.openPanel('bestiario'); this.renderTools(); },
+      bunread: () => { this.save.bread = []; this.persist(); this.openPanel('bestiario'); this.renderTools(); },
+      bmark: () => { this.markBeast(arg, !(this.save.bread || []).includes(arg)); this.openPanel('bestiario'); },
+      logmark: () => { this.markLog([arg], !(this.save.logSeen || []).includes(arg)); this.openPanel('bitacora'); },
+      logall: () => { this.markLog(this.logEntries().map(e => e.id), arg !== 'unread'); this.openPanel('bitacora'); },
       wlog: () => { this.enterGame(); this.openPanel('bitacora'); },
       logcat: () => { this.logCat = arg || 'all'; this.openPanel('bitacora'); this.el.panel.scrollTo({ top: 0 }); },
-      bpick: () => { if (arg && M.ENEMIES[arg]) this.bestPick = arg; this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
+      bpick: () => { if (arg && M.ENEMIES[arg]) { this.bestPick = arg; this.markBeast(arg, true); } this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), move: () => this.startMove(),
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
       hatchup: () => this.hatchUpgrade(sel), robot: () => this.buildRobot(arg), robotlvl: () => { const [t, l] = arg.split(':'); this.buildRobot(t, Number(l)); }, rebuy: () => this.rebuyFallen(), follow: () => this.order(sel, 'follow'), guard: () => this.order(sel, 'guard', sel?.pos),
@@ -772,7 +777,7 @@ class Game {
   }
   newRun(start = 0) {
     this.fallen = [];
-    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, known: s.known, logRead: s.logRead, memory: s.memory, legacy };
+    const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, bread: s.bread, known: s.known, logSeen: s.logSeen, memory: s.memory, legacy };
     const kit = start === 'rebirth' || start === 'rebirth-keep' ? this.rebirthKit(start === 'rebirth-keep') : null;
     s.perks = M.mergePerks(s.perks, legacy);
     this.save = Object.assign(M.newSave(s.perks), keep);
@@ -1933,7 +1938,7 @@ class Game {
     const s = this.save, m = M.MISSIONS[this.mission.id], n = this.mission.n, plan = this.mission.plan || M.missionPlan(this.mission.id, n, s);
     // What was built there stays there; your own scrap was never touched.
     const pay = M.missionPay(plan, { won, coreFrac: this.coreHp / (this.coreMax || 1), held: plan.secs ? Math.min(1, (this.mission.t || 0) / plan.secs) : 0 });
-    const keep = { scrap: this.homeSnapshot.scrap, shards: s.shards, favor: s.favor, memory: s.memory, stats: s.stats, achievements: s.achievements, seen: s.seen, radio: s.radio, perks: s.perks };
+    const keep = { scrap: this.homeSnapshot.scrap, shards: s.shards, favor: s.favor, memory: s.memory, stats: s.stats, achievements: s.achievements, seen: s.seen, bread: s.bread, logSeen: s.logSeen, radio: s.radio, perks: s.perks };
     const reward = pay > 0 ? M.missionReward(n, s, pay) : null; won = won || pay > 0;
     this.cleanupWave(); this.clearWorld();
     this.save = M.normaliseSave(this.homeSnapshot); Object.assign(this.save, keep); this.fallen = this.homeFallen || []; this.homeFallen = null;
@@ -2287,8 +2292,8 @@ class Game {
     this.root.querySelector('.dv-card')?.classList.add('wide');
   }
   restoreSnapshot() {
-    const keep = { fails: this.save.stats.fails, achievements: this.save.achievements, seen: this.save.seen, kills: this.save.stats.kills, lost: this.save.lost };
-    this.save = M.normaliseSave(this.snapshot); Object.assign(this.save.stats, { fails: keep.fails, kills: Math.max(this.save.stats.kills, keep.kills) }); this.save.achievements = keep.achievements; this.save.seen = keep.seen;
+    const keep = { fails: this.save.stats.fails, achievements: this.save.achievements, seen: this.save.seen, bread: this.save.bread, logSeen: this.save.logSeen, kills: this.save.stats.kills, lost: this.save.lost };
+    this.save = M.normaliseSave(this.snapshot); Object.assign(this.save.stats, { fails: keep.fails, kills: Math.max(this.save.stats.kills, keep.kills) }); this.save.achievements = keep.achievements; this.save.seen = keep.seen; if (keep.bread) this.save.bread = keep.bread; if (keep.logSeen) this.save.logSeen = keep.logSeen;
     if (keep.lost) this.save.lost = true;
     this.applySave();
   }
@@ -2324,7 +2329,7 @@ class Game {
     }).join('');
     // Panels live in their own column on the left, so the bottom bar is only for building.
     this.el.rail.innerHTML = panels.map(([p, k, name]) =>
-      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name}${k ? ` (${k})` : ''}${p === 'bitacora' ? ': todo lo que ha ido apareciendo, para releerlo' : ''}">${k ? `<kbd>${k}</kbd>` : ''}<i class="dv-glyph">${RAIL_GLYPH[p] || '•'}</i><span>${name}</span>${p === 'bitacora' && this.logUnread() ? `<em class="dv-railnew">${this.logUnread()}</em>` : ''}</button>`).join('');
+      `<button type="button" class="dv-railbtn ${this.panel === p ? 'on' : ''} ${((p === 'taller' || p === 'lab') && !M.moduleLevel(s, p)) || (p === 'radio' && n < 20) ? 'locked' : ''}" data-act="panel" data-arg="${p}" title="${name}${k ? ` (${k})` : ''}${p === 'bitacora' ? ': todo lo que ha ido apareciendo, para releerlo' : ''}">${k ? `<kbd>${k}</kbd>` : ''}<i class="dv-glyph">${RAIL_GLYPH[p] || '•'}</i><span>${name}</span>${(b => b ? `<em class="dv-railnew" title="${b} sin leer">${b}</em>` : '')(p === 'bitacora' ? this.logUnread() : p === 'bestiario' ? M.unreadBeasts(s).length : 0)}</button>`).join('');
   }
   // A stats table that shows every number that changes with the next level, and by how much.
   deltaHtml(cur, nxt, rows) {
@@ -2852,20 +2857,27 @@ class Game {
       const seen = Object.entries(M.ENEMIES).filter(([t, e]) => s.seen.includes(t) && !e.spRole && !e.frigate), total = Object.values(M.ENEMIES).filter(e => !e.spRole && !e.frigate).length;
       if (!seen.length) el.innerHTML = head('Bestiario', '0 DESCUBIERTOS') + '<p>Todavía no has visto a ningún Vítreo. Cada uno que aparezca se queda aquí.</p>';
       else {
-        const pick = seen.find(([t]) => t === this.bestPick) || seen.filter(([, e]) => e.boss).sort((a, b) => b[1].from - a[1].from)[0] || seen[seen.length - 1], [t, e] = pick; this.bestPick = t;
+        // What you have met but not read yet comes first, marked NUEVO. Picking one marks it read; each can go back to unread.
+        const unread = M.unreadBeasts(s);
+        const pick = seen.find(([k]) => k === this.bestPick) || seen.find(([k]) => k === unread[0]) || seen.filter(([, e]) => e.boss).sort((a, b) => b[1].from - a[1].from)[0] || seen[seen.length - 1], [t, e] = pick; this.bestPick = t;
+        const wasNew = unread.includes(t), left = unread;
         const traits = M.enemyTraits(e), kind = e.solo ? 'Jefe solitario' : e.boss ? 'Jefe' : e.human ? 'Humano' : 'Vítreo';
         const order = seen.slice().sort((a, b) => (b[1].boss ? 1 : 0) - (a[1].boss ? 1 : 0) || (a[1].from || 0) - (b[1].from || 0));
-        el.innerHTML = head('Bestiario', `${seen.length} DE ${total} DESCUBIERTOS`) + `
+        const chip = ([k, d]) => `<button type="button" class="dv-beast-chip ${k === t ? 'on' : ''} ${d.boss ? 'boss' : ''} ${left.includes(k) ? 'new' : ''}" data-act="bpick" data-arg="${k}" title="${esc(d.name)}${left.includes(k) ? ' · sin leer' : ''}"><span class="dv-foe foe-${k}"><i></i></span><b>${esc(d.name)}</b>${left.includes(k) ? '<em>sin leer</em>' : ''}</button>`;
+        el.innerHTML = head('Bestiario', `${seen.length} DE ${total} DESCUBIERTOS${left.length ? ` · ${left.length} SIN LEER` : ''}`) +
+          (left.length ? `<div class="dv-beast-unread"><b>${left.length === 1 ? '1 Vítreo nuevo sin leer' : `${left.length} Vítreos nuevos sin leer`}</b><span>Pulsa cada uno para leerlo (se marca como leído).</span><button type="button" class="dv-btn small" data-act="bread">Marcar todos como leídos</button><div class="dv-beast-grid">${order.filter(([k]) => left.includes(k)).map(chip).join('')}</div></div>` : '') + `
           <div class="dv-beast"><div class="dv-beast-view" data-portrait="panel" data-pv="enemy:${t}:spin"></div>
-            <div class="dv-beast-info"><small>${kind}${e.from ? ` · desde la oleada ${e.from}` : ''}</small><h3>${esc(e.name)}</h3><p>${esc(e.text || '')}</p>
-            ${traits.length ? `<ul class="dv-traits">${traits.map(x => `<li><b>${esc(x.label)}</b><span>${esc(x.tip)}</span></li>`).join('')}</ul>` : ''}</div></div>
-          <div class="dv-beast-grid">${order.map(([k, d]) => `<button type="button" class="dv-beast-chip ${k === t ? 'on' : ''} ${d.boss ? 'boss' : ''}" data-act="bpick" data-arg="${k}" title="${esc(d.name)}"><span class="dv-foe foe-${k}"><i></i></span><b>${esc(d.name)}</b></button>`).join('')}</div>
+            <div class="dv-beast-info"><small>${wasNew ? '<b class="dv-newtag">NUEVO</b> · ' : ''}${kind}${e.from ? ` · desde la oleada ${e.from}` : ''}</small><h3>${esc(e.name)}</h3><p>${esc(e.text || '')}</p>
+            ${traits.length ? `<ul class="dv-traits">${traits.map(x => `<li><b>${esc(x.label)}</b><span>${esc(x.tip)}</span></li>`).join('')}</ul>` : ''}
+            <div class="dv-actions"><button type="button" class="dv-btn small" data-act="bmark" data-arg="${t}">${wasNew ? '✓ Marcar como leído' : '↺ Marcar como no leído'}</button></div></div></div>
+          <div class="dv-beast-grid">${order.map(chip).join('')}</div>
+          ${left.length ? '' : '<div class="dv-actions"><button type="button" class="dv-btn small" data-act="bunread">Marcar todos como no leídos</button></div>'}
           <p class="dv-meta">Quedan ${total - seen.length} por descubrir. Tecla I para abrirlo y cerrarlo.</p>`;
       }
     } else if (name === 'bitacora') {
       // The logbook: every card the game has shown (and everything that has arrived up to your wave), to read again.
-      const all = this.logEntries(), read = s.logRead ?? 0, cat = LOG_CATS.some(([k]) => k === this.logCat) ? this.logCat : 'all';
-      const list = all.filter(e => cat === 'all' || (cat === 'new' ? e.wave > read : e.cat === cat)), fresh = all.filter(e => e.wave > read).length;
+      const all = this.logEntries(), readSet = new Set(s.logSeen || []), isNew = e => !readSet.has(e.id), cat = LOG_CATS.some(([k]) => k === this.logCat) ? this.logCat : 'all';
+      const list = all.filter(e => cat === 'all' || (cat === 'new' ? isNew(e) : e.cat === cat)), fresh = all.filter(isNew).length;
       const byWave = []; for (const e of list.slice(0, 400)) { const g = byWave[byWave.length - 1]; if (g && g.wave === e.wave) g.items.push(e); else byWave.push({ wave: e.wave, items: [e] }); }
       const entry = e => {
         const foe = e.kind === 'enemy' || e.kind === 'boss';
@@ -2873,14 +2885,15 @@ class Game {
           : e.items ? `<ul class="dv-newsres">${e.items.map(r => `<li><b>${esc(r.name)}${s.research[r.id] ? ` · nv ${s.research[r.id]}` : ''}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>`
           : e.attacks?.length ? `<ul class="dv-traits">${e.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>` : '';
         const act = foe && s.seen.includes(e.type) && !e.id.startsWith('var:') ? `<button type="button" class="dv-btn small" data-act="bpick" data-arg="${e.type}">☠ En el bestiario</button>` : e.kind === 'research' ? '<button type="button" class="dv-btn small" data-act="panel" data-arg="lab">⚗ Laboratorio</button>' : '';
-        return `<article class="dv-log k-${e.kind} ${e.wave > read ? 'new' : ''}"><div class="dv-log-head">${foe || e.kind === 'hito' ? `<span class="dv-foe foe-${e.type}"><i></i></span>` : ''}<div><small>${e.cat === 'event' ? 'SUCESO' : LOG_LABEL[e.kind] || 'NOVEDAD'}${e.wave > read ? ' · <b>NUEVO</b>' : ''}${e.beaten ? ' · VENCIDO' : ''}</small><h4>${esc(e.title)}</h4>${e.sub ? `<p class="dv-hsub">«${esc(e.sub)}»</p>` : ''}</div></div>${e.text ? `<p>${esc(e.text)}</p>` : ''}${extra}${act ? `<div class="dv-actions">${act}</div>` : ''}</article>`;
+        const mark = `<button type="button" class="dv-btn small dv-logmark" data-act="logmark" data-arg="${esc(e.id)}">${isNew(e) ? '✓ Marcar como leída' : '↺ Marcar como no leída'}</button>`;
+        return `<article class="dv-log k-${e.kind} ${isNew(e) ? 'new' : ''}"><div class="dv-log-head">${foe || e.kind === 'hito' ? `<span class="dv-foe foe-${e.type}"><i></i></span>` : ''}<div><small>${e.cat === 'event' ? 'SUCESO' : LOG_LABEL[e.kind] || 'NOVEDAD'}${isNew(e) ? ' · <b>SIN LEER</b>' : ''}${e.beaten ? ' · VENCIDO' : ''}</small><h4>${esc(e.title)}</h4>${e.sub ? `<p class="dv-hsub">«${esc(e.sub)}»</p>` : ''}</div></div>${e.text ? `<p>${esc(e.text)}</p>` : ''}${extra}<div class="dv-actions">${act}${mark}</div></article>`;
       };
-      el.innerHTML = head('Bitácora', `${all.length} ENTRADAS${fresh ? ` · ${fresh} NUEVAS` : ''}`) +
-        `<p class="dv-meta">Todo lo que se ha ido anunciando: mecánicas, sucesos, enemigos, hitos, investigaciones, radio y la estación. Lo nuevo se añade solo cuando aparece; lo que está por venir lo ves en Hitos (P).</p>` +
+      el.innerHTML = head('Bitácora', `${all.length} ENTRADAS${fresh ? ` · ${fresh} SIN LEER` : ''}`) +
+        `<p class="dv-meta">Todo lo que se ha ido anunciando: mecánicas, sucesos, enemigos, hitos, investigaciones, radio y la estación. Lo nuevo se añade solo cuando aparece; lo que está por venir lo ves en Hitos (P). Cada entrada se marca como leída o no leída con su botón.</p>
+        <div class="dv-actions">${fresh ? '<button type="button" class="dv-btn small primary" data-act="logall">✓ Marcar todo como leído</button>' : ''}${fresh < all.length ? '<button type="button" class="dv-btn small" data-act="logall" data-arg="unread">↺ Marcar todo como no leído</button>' : ''}</div>` +
         `<div class="dv-logcats">${LOG_CATS.map(([k, label]) => { const c = k === 'all' ? all.length : k === 'new' ? fresh : all.filter(e => e.cat === k).length; return c || k === 'all' ? `<button type="button" class="${k === cat ? 'on' : ''}" data-act="logcat" data-arg="${k}">${label} <b>${c}</b></button>` : ''; }).join('')}</div>` +
         (byWave.length ? byWave.map(g => `<section class="dv-logwave"><h5>Oleada ${g.wave}</h5>${g.items.map(entry).join('')}</section>`).join('') : '<p>Aquí no hay nada todavía.</p>') +
         (list.length > 400 ? `<p class="dv-meta">Y ${list.length - 400} más: elige una categoría para verlas.</p>` : '');
-      const reach = Math.max(s.best || 0, s.wave + 1); if ((s.logRead ?? 0) < reach) { s.logRead = reach; this.persist(); setTimeout(() => this.renderTools(), 0); }
     } else if (name === 'progreso') {
       const n = s.wave + 1, era = M.eraOf(n), marks = M.milestones();
       const held = M.relicCount(s), relics = M.RELICS.map((r, i) => ({ r, times: Math.floor(held / M.RELICS.length) + (i < held % M.RELICS.length ? 1 : 0) })).filter(x => x.times);
@@ -3546,7 +3559,6 @@ class Game {
   queueNews() {
     if (this.mission || this.phase !== 'build' || !this.save) return;
     if (!Array.isArray(this.save.known)) this.save.known = M.seedKnown(this.save);
-    if (this.save.logRead == null) this.save.logRead = Math.max(this.save.best || 0, this.save.wave + 1);
     const have = new Set(this.newsQ.map(c => c.id));
     for (const c of M.newsFor(this.save)) if (!have.has(c.id)) this.newsQ.push(c);
     this.renderNews();
@@ -4218,7 +4230,10 @@ class Game {
     if (this.logCache?.key !== key) this.logCache = { key, list: M.logbook(s) };
     return this.logCache.list;
   }
-  logUnread() { const r = this.save.logRead; return r == null ? 0 : this.logEntries().filter(e => e.wave > r).length; }
+  logUnread() { const r = new Set(this.save.logSeen || []); return this.logEntries().filter(e => !r.has(e.id)).length; }
+  // Read / unread, one by one or all at once (Bitácora and bestiary).
+  markLog(ids, read) { const set = new Set(this.save.logSeen || []); for (const id of ids) { if (read) set.add(id); else set.delete(id); } this.save.logSeen = [...set]; this.persist(); this.renderTools(); }
+  markBeast(type, read) { const set = new Set(this.save.bread || []); if (read) set.add(type); else set.delete(type); this.save.bread = [...set]; this.persist(); this.renderTools(); }
   saveMando() { try { localStorage.setItem('deriva:mando', JSON.stringify({ tab: this.mandoTab, view: this.mandoView })); } catch {} }
   recenter() { this.camFree = null; this.camFocus = null; }
   // The camera only moves on its own for what really matters (bosses, enemy frigates, the end of a wave), never while you are

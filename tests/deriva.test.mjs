@@ -817,7 +817,6 @@ test('the logbook keeps every announced thing, grows with the wave and survives 
   for (let i = 1; i < L.length; i++) assert.ok(L[i - 1].wave >= L[i].wave, 'newest first');
   s.wave = 999; s.best = 999; assert.ok(M.logbook(s).length > L.length);
   for (const m of M.MECHANICS) { const t = M.normaliseSave({}); t.wave = m.from - 1; t.known = []; assert.ok(M.newsFor(t).some(c => c.id === `mech:${m.id}`), `card for ${m.id}`); }
-  assert.equal(M.normaliseSave({ ...s, logRead: 240 }).logRead, 240);
 });
 
 test('the station drifts through sectors: one for every wave, new ones keep coming, and each is announced', () => {
@@ -826,4 +825,12 @@ test('the station drifts through sectors: one for every wave, new ones keep comi
   assert.notEqual(M.sectorFor(1150).name, M.sectorFor(1250).name, 'after 1100 a new one every 100');
   for (const sc of M.SECTORS.slice(1)) { const s = M.normaliseSave({}); s.wave = sc.from - 1; s.known = []; assert.ok(M.newsFor(s).some(c => c.kind === 'sector'), `card for ${sc.id}`); }
   const s = M.normaliseSave({}); s.wave = 520; s.best = 520; assert.ok(M.logbook(s).some(e => e.id === 'sector:500'));
+});
+
+test('bestiary and logbook remember what you have read, one by one; everything starts unread', () => {
+  const v = M.normaliseSave({}).v, s = M.normaliseSave({ v, seen: ['sapper', 'brute', 'spitter'] });
+  assert.deepEqual(M.unreadBeasts(s), ['sapper', 'brute', 'spitter'], 'old saves start all unread');
+  const t = M.normaliseSave({ v, seen: ['sapper', 'brute', 'spitter'], bread: ['sapper', 'nope'], logSeen: ['hito:50', 'mech:learn', 'mech:learn', 7] });
+  assert.deepEqual(t.bread, ['sapper']); assert.deepEqual(M.unreadBeasts(t), ['brute', 'spitter']);
+  assert.deepEqual(t.logSeen, ['hito:50', 'mech:learn']);
 });

@@ -784,3 +784,10 @@
 .dv-log p{margin:5px 0;font-size:12.5px;line-height:1.4;color:#c8d2de}
 .dv-log .dv-traits,.dv-log .dv-newsres{margin-top:4px}
 .dv-log .dv-actions{margin-top:6px}
+/* Bestiary: what you have met but not read yet */
+.dv-beast-chip{position:relative}
+.dv-beast-chip.new{border-color:#f2c14e;box-shadow:0 0 0 1px #f2c14e55 inset}
+.dv-beast-chip em{margin-left:auto;flex:none;width:8px;height:8px;border-radius:50%;background:#f2c14e;box-shadow:0 0 6px #f2c14e;font-size:0;padding:0}
+.dv-beast-unread{margin:6px 0 10px;padding:8px 10px;border:1px solid #f2c14e88;background:#f2c14e12;display:grid;gap:6px}
+.dv-beast-unread>b{color:#f2c14e;font-size:13px}.dv-beast-unread>span{font-size:12px;color:#c8d2de}.dv-beast-unread>.dv-btn{justify-self:start}
+.dv-newtag{color:#1a1204;background:#f2c14e;padding:0 4px}

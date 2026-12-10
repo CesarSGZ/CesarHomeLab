@@ -1587,7 +1587,8 @@ export function normaliseSave(input) {
   }
   save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
   if (input.tutOff) save.tutOff = true;
-  if (input.logRead != null) save.logRead = int(input.logRead, 0, 1e7, 0);
+  if (Array.isArray(input.bread)) save.bread = [...new Set(input.bread.filter(t => ENEMIES[t]))];
+  if (Array.isArray(input.logSeen)) save.logSeen = [...new Set(input.logSeen.filter(x => typeof x === 'string' && x.length < 60))].slice(-6000);
   if (Array.isArray(input.known)) save.known = [...new Set(input.known.filter(x => typeof x === 'string' && x.length < 60))].slice(-1500);
   // The last wave's damage taken and kills by zone (Mando → Análisis survives a reload).
   const zmap = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => AREAS[k]).map(([k, v]) => [k, num(v, 0, BIG, 0)]).filter(([, v]) => v > 0));
@@ -1667,6 +1668,9 @@ const TRAITS = [
   ['anomaly', 'Anomalía', 'Cada una tiene tres habilidades al azar de otros Vítreos: mírala bien antes de decidir.'],
   ['human', 'Humano', 'Entra por un boquete en el casco, no por las compuertas.'],
 ];
+// The creatures you have met but not marked as read in the bestiary (save.bread: the ones you have read). Everything starts unread
+// (César asked that players who already have progress see it all as unread and mark it themselves).
+export const unreadBeasts = save => (save.seen || []).filter(t => ENEMIES[t] && !ENEMIES[t].spRole && !ENEMIES[t].frigate && !(save.bread || []).includes(t));
 export const enemyTraits = def => TRAITS.filter(([k]) => def?.[k]).map(([, label, tip]) => ({ label, tip }));
 // The research you can start right now (wave reached and lab high enough).
 export function researchReady(save) {
