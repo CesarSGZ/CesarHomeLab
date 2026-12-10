@@ -550,6 +550,12 @@ test('frigate API: send within the window, the target resolves it, the sender cl
   const claim = await (await raid(cesar, { action: 'claim', id })).json();
   assert.equal(claim.reward, M.raidReward(sent.cost, { lost: true, destroyed: 4 }));
   assert.equal((await raid(cesar, { action: 'claim', id })).status, 404, 'claimed once');
+  // Two clicks at once: only one of them is paid.
+  await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 41, frigate: { bombs: 1 } });
+  const id2 = (await (await raid(santi)).json()).incoming.find(x => x.wave === 41).id;
+  await raid(santi, { action: 'resolve', id: id2, result: { shotDown: true } });
+  const both = await Promise.all([raid(cesar, { action: 'claim', id: id2 }), raid(cesar, { action: 'claim', id: id2 })]);
+  assert.equal(both.filter(x => x.status === 200).length, 1, 'a double click pays once');
   // A frigate to a wave the target already passed comes back at 80 %.
   await raid(cesar, { action: 'send', to: 'Supersanti86', wave: 35, frigate: { emp: 1 } });
   const later = M.normaliseSave(b); later.wave = 50; await call(env, santi, { version: 1, save: later });
