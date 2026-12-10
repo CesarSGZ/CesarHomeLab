@@ -303,6 +303,16 @@ export class Sound {
   alarm() { this.blip(520, 0.35, 0.06, 'sawtooth', 0.7); setTimeout(() => this.blip(520, 0.35, 0.06, 'sawtooth', 0.7), 450); }
   hurt() { this.blip(180, 0.15, 0.08, 'sawtooth', 0.5); }
   ui() { this.blip(1200, 0.04, 0.03, 'square', 1); }
+  // The sky: a click on empty space, a rock that shatters, a crystal, a ship that boosts, thunder in the ion storm, the jump.
+  space(kind) {
+    if (!this.ctx || this.ctx.currentTime - (this.lastSpace || 0) < 0.06) return; this.lastSpace = this.ctx.currentTime;
+    if (kind === 'sky') { this.bell(880 + Math.random() * 440, 0.025); }
+    else if (kind === 'rock') { this.noise(0.5, 0.12, 400, 0.8); this.blip(120, 0.3, 0.05, 'sine', 0.5); }
+    else if (kind === 'chime') { this.bell(1320 + Math.random() * 600, 0.04); }
+    else if (kind === 'ship') { this.blip(200, 0.6, 0.04, 'sawtooth', 3); }
+    else if (kind === 'thunder') { this.noise(1.2, 0.05, 160, 0.5); }
+    else if (kind === 'warp') { this.riser(); setTimeout(() => this.boom(), 1400); }
+  }
   boss() { if (!this.ctx) return; this.blip(55, 2.5, 0.2, 'sawtooth', 0.8); this.bell(hz(57), 0.06); }
   drill() { this.blip(140 + Math.random() * 40, 0.12, 0.03, 'sawtooth', 1.2); }
 }
