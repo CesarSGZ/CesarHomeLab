@@ -4,6 +4,7 @@ import * as M from '../deriva-model.js';
 import * as V from './models.js';
 import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
+import { SpaceFx } from './space.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -17,7 +18,7 @@ const fmt = n => {
 };
 // On a phone the panel buttons show a symbol instead of the keyboard letter.
 const LOG_CATS = [['all', 'Todo'], ['new', 'Nuevo'], ['mechanic', 'Mecánicas'], ['event', 'Sucesos'], ['enemy', 'Enemigos'], ['milestone', 'Hitos'], ['research', 'Investigación'], ['radio', 'Radio y misiones'], ['station', 'Estación y reliquias']];
-const LOG_LABEL = { hito: 'HITO', enemy: 'ENEMIGO', boss: 'JEFE', research: 'INVESTIGACIÓN', mutation: 'MUTACIÓN', hatch: 'BRECHA', event: 'MECÁNICA', call: 'RADIO', mission: 'MISIÓN', module: 'MÓDULO', theme: 'OLEADA TEMÁTICA', era: 'ERA', relic: 'RELIQUIA' };
+const LOG_LABEL = { sector: 'RUMBO', hito: 'HITO', enemy: 'ENEMIGO', boss: 'JEFE', research: 'INVESTIGACIÓN', mutation: 'MUTACIÓN', hatch: 'BRECHA', event: 'MECÁNICA', call: 'RADIO', mission: 'MISIÓN', module: 'MÓDULO', theme: 'OLEADA TEMÁTICA', era: 'ERA', relic: 'RELIQUIA' };
 const RAIL_GLYPH = { mando: '◎', taller: '⚙', lab: '⚗', station: '⌂', radio: '≋', fragatas: '➶', progreso: '★', bestiario: '☠', bitacora: '✎', ranking: '♛', legado: '∞', logros: '✦' };
 const ICON = {
   scrap: '<svg class="ico" viewBox="0 0 10 10"><path d="M5 .6 9 2.9v4.2L5 9.4 1 7.1V2.9z" fill="#f2c14e"/><circle cx="5" cy="5" r="1.5" fill="#4a3300"/></svg>',
@@ -256,27 +257,16 @@ class Game {
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
   }
+  // The sky behind the station: its own module (space.js). It changes with the sector the Lázaro drifts into (M.sectorFor).
   buildSpace() {
-    const stars = new THREE.BufferGeometry(), n = 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 360; pos[i * 3 + 1] = -30 - Math.random() * 30; pos[i * 3 + 2] = (Math.random() - 0.5) * 360;
-      c.setHSL(0.55 + Math.random() * 0.2, 0.5, 0.4 + Math.random() * 0.5); col.set([c.r, c.g, c.b], i * 3);
-    }
-    stars.setAttribute('position', new THREE.BufferAttribute(pos, 3)); stars.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.space = new THREE.Group();
-    this.space.add(new THREE.Points(stars, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true })));
-    const geo = new THREE.IcosahedronGeometry(42, 4), pc = [], p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 42, band = Math.sin(y * 9 + Math.sin(p.getX(i) * 0.1)) * 0.5 + 0.5; c.setRGB(lerp(0.18, 0.36, band), lerp(0.09, 0.2, band), lerp(0.22, 0.32, band)); pc.push(c.r, c.g, c.b); }
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3));
-    const planet = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-    planet.position.set(70, -90, 40); this.space.add(planet);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(50, 68, 96, 1), new THREE.MeshBasicMaterial({ color: 0x6a4f90, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
-    ring.position.copy(planet.position); ring.rotation.x = -1.2; ring.rotation.y = 0.3; this.space.add(ring);
-    const dust = new THREE.BufferGeometry(), dp = new Float32Array(400 * 3);
-    for (let i = 0; i < 400; i++) dp.set([(Math.random() - 0.5) * 120, -2 - Math.random() * 6, (Math.random() - 0.5) * 120], i * 3);
-    dust.setAttribute('position', new THREE.BufferAttribute(dp, 3));
-    this.dust = new THREE.Points(dust, new THREE.PointsMaterial({ size: 1.5, sizeAttenuation: false, color: 0x5a6a98 }));
-    this.scene.add(this.space, this.dust);
+    this.spaceFx = new SpaceFx(this.scene, this.camera, { renderer: this.renderer, arrive: sc => this.sectorArrive(sc), sound: k => this.sound.space?.(k) });
+  }
+  sectorArrive(sc) { this.whisper(`VERA: Hemos llegado a ${sc.name}. ${sc.text}`); }
+  // A click on empty space (not on the station's floor): the sky answers.
+  spaceClick() {
+    const t = this.hoverTile(); if (!t || this.floor.has(M.tileKey(t.x, t.z)) || !this.spaceFx) return;
+    const r = this.spaceFx.click(this.raycaster, new THREE.Vector2(this.mouse.x, this.mouse.y));
+    if (r?.name && performance.now() - (this.skyToastT || 0) > 1500) { this.skyToastT = performance.now(); this.toast(`${r.name}: ${r.blurb}`); }
   }
   resize() {
     const w = Math.max(1, this.stage.clientWidth), h = Math.max(1, this.stage.clientHeight);
@@ -321,7 +311,7 @@ class Game {
     // Free camera: drag with the wheel pressed (or Alt + left button) to look around; a tap on the wheel brings it back.
     const groundAt = (cx, cy) => { const r = this.canvas.getBoundingClientRect(); this.raycaster.setFromCamera(new THREE.Vector2((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1), this.camera); const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(this.ground, p) ? p : null; };
     this.canvas.addEventListener('pointermove', e => {
-      if (e.pointerType === 'touch') return; move(e); this.lastInput = performance.now();
+      if (e.pointerType === 'touch') return; move(e); this.lastInput = performance.now(); this.spaceFx?.pointer(this.mouse.x, this.mouse.y);
       if (this.pan) { const a = groundAt(this.pan.cx, this.pan.cy), b = groundAt(this.mouse.cx, this.mouse.cy); if (a && b) { const c = this.camFree || { x: this.camTarget.x, z: this.camTarget.z }; this.camFree = { x: c.x - (b.x - a.x), z: c.z - (b.z - a.z) }; this.camTarget.set(this.camFree.x, 0, this.camFree.z); } if (Math.hypot(this.mouse.cx - this.pan.x0, this.mouse.cy - this.pan.y0) > 5) this.pan.moved = true; this.pan.cx = this.mouse.cx; this.pan.cy = this.mouse.cy; return; }
       // Dozer: drag and everything you sweep over is taken down (a line between samples, so fast drags skip nothing).
       if (this.dozing && (e.buttons & 1) && this.dozer && this.playing()) { const t = this.hoverTile(); if (t) this.dozeTo(t); return; }
@@ -341,6 +331,7 @@ class Game {
       if (e.pointerType === 'touch' && this.selected?.kind === 'robot' && !this.tool && !this.moving) { clearTimeout(longPress); longPress = setTimeout(() => { longPress = 'fired'; this.rightClick(); }, 450); }
       if (this.dozer) { const t = this.hoverTile(); this.dozing = { n: 0, value: 0, last: null }; if (t) this.dozeTo(t); return; }
       if (this.tool === 'wall' && e.pointerType !== 'touch') { const t = this.hoverTile(); this.dragWall = new Set(t ? [M.tileKey(t.x, t.z)] : []); this.dragCount = 0; }
+      if (!this.tool && !this.moving) this.spaceClick();
       this.tap();
     });
     window.addEventListener('pointerup', () => {
@@ -2092,6 +2083,7 @@ class Game {
   }
   pickHole() { const holes = [...this.holes.values()]; return holes.length && Math.random() < 0.35 ? holes[Math.floor(Math.random() * holes.length)] : null; }
   waveCleared() {
+    this.spaceFx?.celebrate();
     if (this.lastKill) { this.slowmo(0.3, 0.9); this.punch(0.25); this.autoFocus(this.lastKill.x, this.lastKill.z, 1, true); this.burst(this.lastKill.x, 1, this.lastKill.z, 0xf2c14e, 40, 4); this.flashScreen('#fff4d0', 0.35); }
     const n = this.save.wave + 1, reward = M.waveReward(n, this.save), s = this.save;
     if (s.tries?.wave === n && s.tries.count >= M.MAX_TRIES) this.unlock('ultimointento');
@@ -3565,7 +3557,7 @@ class Game {
     this.save.known = [...known]; this.persist(); this.renderNews();
   }
   newsHtml(c, i, total, mini = false) {
-    const LABEL = { hito: 'HITO EN ESTA OLEADA', enemy: 'NUEVO ENEMIGO', boss: 'NUEVO JEFE', research: 'INVESTIGACIÓN DISPONIBLE', mutation: 'MUTACIÓN NUEVA', hatch: 'BRECHA NUEVA', event: 'NOVEDAD', call: 'RADIO', mission: 'MISIÓN NUEVA', module: 'MÓDULO NUEVO', theme: 'OLEADA TEMÁTICA', era: 'ERA NUEVA', relic: 'RELIQUIA' };
+    const LABEL = { sector: 'RUMBO NUEVO', hito: 'HITO EN ESTA OLEADA', enemy: 'NUEVO ENEMIGO', boss: 'NUEVO JEFE', research: 'INVESTIGACIÓN DISPONIBLE', mutation: 'MUTACIÓN NUEVA', hatch: 'BRECHA NUEVA', event: 'NOVEDAD', call: 'RADIO', mission: 'MISIÓN NUEVA', module: 'MÓDULO NUEVO', theme: 'OLEADA TEMÁTICA', era: 'ERA NUEVA', relic: 'RELIQUIA' };
     const foe = c.kind === 'enemy' || c.kind === 'boss';
     const body = foe ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="${mini ? 'mid' : 'news'}" data-pv="enemy:${c.type}"></div><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>
         ${c.traits.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
@@ -4411,8 +4403,12 @@ class Game {
     const vig = Math.max(this.vig, coreLow); this.el.vig.style.opacity = vig.toFixed(3); if (coreLow > this.vig) this.el.vig.style.setProperty('--vig', '255,30,30'); else this.el.vig.style.setProperty('--vig', this.vigColor);
     this.camera.position.set(this.camTarget.x + sx, 17, this.camTarget.z + 16 + sz); this.camera.lookAt(this.camTarget.x + sx, 0, this.camTarget.z + sz);
     this.sun.position.set(this.camTarget.x - 9, 20, this.camTarget.z + 6); this.sun.target.position.set(this.camTarget.x, 0, this.camTarget.z);
-    this.space.position.set(this.camTarget.x * 0.6, 0, this.camTarget.z * 0.6); this.space.rotation.y = t * 0.004;
-    this.dust.position.set(this.camTarget.x * 0.3 + Math.sin(t * 0.05) * 3, 0, this.camTarget.z * 0.3 + (t * 0.15) % 40);
+    { // The sky: its sector follows the wave (a jump with a warp when you reach a new one), and it reacts to the fight.
+      const sn = this.mission ? this.spaceN || 1 : (this.save?.wave || 0) + 1;
+      if (sn !== this.spaceN) { this.spaceFx.setWave(sn, this.spaceN != null && sn === this.spaceN + 1 && this.phase !== 'title'); this.spaceN = sn; }
+      if ((this.moodT = (this.moodT || 0) - real) <= 0) { this.moodT = 0.4; this.spaceMood = { wave: this.phase === 'wave', boss: this.phase === 'wave' && this.enemies.some(e => e.def?.boss && !e.dead), danger: Boolean(wave && !this.mission && this.coreHp / (this.coreMax || 1) < 0.3) }; }
+      const c = this.camera; this.spaceFx.update(real, this.animT, this.camTarget, c, { w: c.right - c.left, h: c.top - c.bottom }, this.spaceMood);
+    }
     this.playerLight.position.set(p.pos.x, 1.6, p.pos.z);
     this.flashLight.intensity = Math.max(0, this.flashLight.intensity - dt * 60);
     const coreFrac = clamp(this.coreHp / (this.coreMax || 1), 0, 1);
