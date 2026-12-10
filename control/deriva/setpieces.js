@@ -9,6 +9,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
 import * as V from './models.js';
+import * as W from './wow.js';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -331,6 +332,8 @@ export class SetPieceRun {
     if (sp.solo) return;
     g.after(1.5, () => { if (alive(g)) g.whisper(`VERA: ${sp.intro}`); });
     g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`HITO · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
+    // The omen: where it will come in, the floor cracks and glows, sparks are sucked in and the station's power flickers.
+    if (!sp.irrupt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
   }
   get bossLife() { return this.life || 0; }
   update(dt) {
@@ -348,6 +351,8 @@ export class SetPieceRun {
     if (ph > this.phase) this.phaseUp(ph);
     if (!this.fury && this.sp.enrage && this.t - this.arrive > this.sp.enrage) this.finalFury();
     if (e.vuln > 0) e.vuln -= dt;
+    // In its fury it pulses red every few seconds (only light: the attacks already come twice as fast).
+    if (this.fury && (this.furyT = (this.furyT ?? 4) - dt) <= 0) { this.furyT = 4; W.shockwave(g, e.pos.x, e.pos.z, { color: 0xff2020, radius: 6, secs: 0.7, tilt: false }); }
     if (e.shielded && !(e.pylons || []).some(p => g.enemies.includes(p))) this.pylonsDown();
     if (e.holdT > 0 || e.under || e.intro > 0) { if (e.intro > 0) e.intro -= dt; return; }
     if ((this.cool -= dt) <= 0) {
@@ -358,7 +363,7 @@ export class SetPieceRun {
   }
   ctx() { return { g: this.g, e: this.boss, k: (this.fury ? 1.5 : 1) * (1 + 0.15 * (this.sp.tier - 1)), phase: this.phase, sp: this, color: this.color }; }
   enter(at = null) {
-    const g = this.g, sp = this.sp, t = at || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
+    const g = this.g, sp = this.sp, t = at || (this.entryAt && g.floor.has(M.tileKey(this.entryAt.x, this.entryAt.z)) ? this.entryAt : null) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
     const e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)); this.boss = e;
     const ne = M.effWave(g.save, this.n);
     this.life = Math.max(e.maxHp * 4, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
@@ -371,7 +376,7 @@ export class SetPieceRun {
     for (let i = 0; i < 6; i++) g.after(0.2 * i, () => { g.ringFx(t.x, 0.2, t.z, i % 2 ? 0xffffff : this.color, 2 + i * 1.4, 0.7); g.debris(t.x, 0.3, t.z, 0x4a5566, 10, 6); });
     g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); g.sound.setTension(1);
     g.cinematic({ eyebrow: `HITO · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 3.4, slow: 0.3, focus: { x: t.x, z: t.z } });
-    g.note(`Llega ${sp.name}`, 'warn');
+    g.note(`Llega ${sp.name}`, 'warn'); W.bossArrive(g, t.x, t.z, this.color);
     // The dark ones put the whole station out: only what you light can be seen.
     if (sp.dark) { g.eclipse = true; g.after(1, () => g.whisper('VERA: Se ha comido la luz de la estación. Solo verás lo que alumbres: focos, bengalas y tu linterna.')); }
   }
@@ -381,7 +386,7 @@ export class SetPieceRun {
     const news = (this.sp.phases[ph] || []).map(id => M.spAttackName(id)).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
     g.cinematic({ eyebrow: this.sp.name.toUpperCase(), title: PHASE_NAMES[ph], sub: news, kind: 'boss hito', secs: 2.2, slow: 0.35, focus: { x: e.pos.x, z: e.pos.z } });
     g.explosionFx(e.pos.x, e.pos.z, 2.8, this.color, 1); for (let i = 0; i < 4; i++) g.after(i * 0.15, () => g.ringFx(e.pos.x, 0.3, e.pos.z, this.color, 3 + i * 2.5, 0.6));
-    g.flashScreen(`#${this.color.toString(16).padStart(6, '0')}`, 0.35); g.addShake(1.2); g.sound.boss();
+    g.flashScreen(`#${this.color.toString(16).padStart(6, '0')}`, 0.35); g.addShake(1.2); g.sound.boss(); W.bossPhase(g, e.pos.x, e.pos.z, this.color);
     // Every phase change also sends a wave of its creatures at you (not El Peregrino: it always comes alone).
     if (!this.sp.solo) ATTACKS.summon(this.ctx(), ph === 2 ? 'brute' : 'swarmer');
     else g.after(1.2, () => this.g.whisper(`PEREGRINO: ${ph === 1 ? '…duele… pero camino…' : '…tan cerca… su luz…'}`));
@@ -390,7 +395,7 @@ export class SetPieceRun {
     const g = this.g, e = this.boss; this.fury = true; e.speedK = (e.speedK || 1) * 1.3;
     V.eliteAura(e.mesh, (e.def.radius || 0.6) * 2.4, 0xff2020);
     g.cinematic({ eyebrow: this.sp.name.toUpperCase(), title: 'FURIA FINAL', sub: 'Has tardado demasiado: ahora ataca el doble de rápido.', kind: 'boss hito', secs: 2.2, slow: 0.4, focus: { x: e.pos.x, z: e.pos.z } });
-    g.vignette('255,20,20', 0.8); g.addShake(1.2); g.sound.boss();
+    g.vignette('255,20,20', 0.8); g.addShake(1.2); g.sound.boss(); W.bossFury(g, e.pos.x, e.pos.z);
   }
   pylonsDown() {
     const g = this.g, e = this.boss; e.shielded = false; e.vuln = 5; e.holdT = 3;
@@ -410,10 +415,10 @@ export class SetPieceRun {
     const g = this.g, x = e.pos.x, z = e.pos.z, sp = this.sp; this.done = true;
     for (const o of [...g.enemies]) if (o.boss === e || o.decoy === e || (o.host && o.def.sentry)) { o.hp = 0; g.killEnemy(o, 'self'); }
     g.hz.clear();
-    g.slowmo(0.2, 2.6); g.autoFocus(x, z, 3.4, true); g.letterbox(3.8); g.punch(0.4);
+    g.slowmo(0.2, 2.6); g.autoFocus(x, z, 3.4, true); g.letterbox(3.8); g.punch(0.4); W.bossDeathOmen(g, x, z, this.color);
     for (let i = 0; i < 12; i++) g.after(0.1 + i * 0.13, () => g.explosionFx(x + (Math.random() - 0.5) * 4, z + (Math.random() - 0.5) * 4, 1.4 + Math.random() * 1.4, i % 2 ? this.color : 0xffb060, 0.8 + Math.random()));
     g.after(1.8, () => {
-      g.explosionFx(x, z, 5, this.color, 1.2); g.flashScreen('#ffffff', 1); g.addShake(1.6); g.sound.boom();
+      g.explosionFx(x, z, 5, this.color, 1.2); g.flashScreen('#ffffff', 1); g.addShake(1.6); g.sound.boom(); W.bossDeath(g, x, z, this.color, true);
       g.debris(x, 1.2, z, this.color, 60, 10); for (let i = 0; i < 5; i++) g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : this.color, 4 + i * 3, 1);
       const r = M.waveReward(this.n, g.save), shards = Math.round(r.shards * 0.6);
       g.save.shards += shards; g.floatText(`+${shards}`, x, 2, z, 'shard');
@@ -572,6 +577,7 @@ export function irrupt(g, { zone = irruptZone(g), onOpen = null, title = 'IRRUPC
     if (!alive(g)) { onOpen?.(null); return; }
     // The impact: a wave of explosions from the hull across the zone.
     g.slowmo(0.3, 1.6); g.letterbox(2.6); g.flashScreen('#ffd0a0', 0.85); g.addShake(1.6); g.punch(0.4); g.sound.boom();
+    W.impact(g, '#ffd0a0'); W.shockwave(g, hit.x, hit.z, { color: 0xff6a2a, radius: 14, secs: 1.2 }); W.cracks(g, hit.x, hit.z, { color: 0xff6a2a, n: 12, len: 12, secs: 6 }); W.blackout(g, { secs: 1.6, depth: 0.5 }); W.sky(g);
     g.cinematic({ eyebrow: title, title: `${name.toUpperCase()} HA SALTADO POR LOS AIRES`, sub: 'Lo construido ahí está destrozado. Repáralo cuando puedas.', kind: 'boss', secs: 2.6 });
     if (!g.holes.has(`${hit.x},${hit.z},${hit.nx},${hit.nz}`) && hit.nx !== undefined && (hit.nx || hit.nz)) g.addHole(hit.x, hit.z, hit.nx, hit.nz, true);
     const order = tiles.slice().sort((a, b) => Math.hypot(a.x - hit.x, a.z - hit.z) - Math.hypot(b.x - hit.x, b.z - hit.z));
@@ -655,7 +661,7 @@ export const EVENT_RUN = {
       if (h.t > 26 || !alive(g)) h.done = true; }, [floor]);
   },
   solar(g) { g.solarOff = true; g.hz.custom((h, dt) => { if ((h.k = (h.k || 0) - dt) <= 0) { h.k = 3; g.flashScreen('#fff4d0', 0.55); g.addShake(0.3); const pool = turrets(g); for (let i = 0; i < 2 && pool.length; i++) { const s = pick(pool); rainAt(g, s.x, s.z, evDmg(g) * 2.5, 0xffd060, 1.4, 1.2); } } if (h.t > 21 || !alive(g)) h.done = true; }, [], () => { g.solarOff = false; }); },
-  reactor(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 2) - dt) <= 0) { h.k = 4; g.ringFx(0, 0.4, 0, 0x3ff0d0, 6.5, 0.7); g.flashLight.position.set(0, 2, 0); g.flashLight.color.set(0x3ff0d0); g.flashLight.intensity = 40; g.addShake(0.3); for (const e of [...g.enemies]) if (e.state === 'inside' && Math.hypot(e.pos.x, e.pos.z) < 6.5) g.hitEnemy(e, e.maxHp * 0.08 + evDmg(g), 'event'); for (const s of g.structures) if (!s.dead && Math.hypot(s.x, s.z) < 6.5) g.damageStructure(s, s.maxHp * 0.04, true); } if (h.t > 22 || !alive(g)) h.done = true; }); },
+  reactor(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 2) - dt) <= 0) { h.k = 4; g.ringFx(0, 0.4, 0, 0x3ff0d0, 6.5, 0.7); W.shockwave(g, 0, 0, { color: 0x3ff0d0, radius: 6.5, secs: 0.7 }); g.flashLight.position.set(0, 2, 0); g.flashLight.color.set(0x3ff0d0); g.flashLight.intensity = 40; g.addShake(0.3); for (const e of [...g.enemies]) if (e.state === 'inside' && Math.hypot(e.pos.x, e.pos.z) < 6.5) g.hitEnemy(e, e.maxHp * 0.08 + evDmg(g), 'event'); for (const s of g.structures) if (!s.dead && Math.hypot(s.x, s.z) < 6.5) g.damageStructure(s, s.maxHp * 0.04, true); } if (h.t > 22 || !alive(g)) h.done = true; }); },
   ecos(g) { g.echoes = true; },
   chatarra(g) { const tiles = wideTiles(g); const reward = Math.round(M.waveReward(g.save.wave + 1, g.save).scrap * 0.03); for (let i = 0; i < 8 && tiles.length; i++) { const t = pick(tiles); g.after(i * 0.6, () => { if (alive(g)) rainAt(g, t.x, t.z, evDmg(g) * 1.5, 0xf2c14e, 1.6, 2, () => { g.save.scrap += reward; g.floatText(`+${reward}`, t.x, 1.4, t.z, 'scrap'); g.burst(t.x, 0.6, t.z, 0xf2c14e, 14, 3); }); }); } },
   magnetico(g) { g.magnet = true; g.vignette('180,120,255', 0.35); g.hz.custom((h) => { if (Math.random() < 0.05) for (const s of turrets(g).slice(0, 6)) g.burst(s.x, 1.2, s.z, 0xb07aff, 1, 1); if (h.t > 22 || !alive(g)) h.done = true; }, [], () => { g.magnet = false; }); },
@@ -663,14 +669,14 @@ export const EVENT_RUN = {
   eclipserojo(g) { const prev = g.frenzy; g.frenzy = { x: 0, z: 0, radius: 999, k: 1.3 }; g.vignette('255,20,40', 0.7); g.hz.custom((h) => { if (Math.random() < 0.05) g.vignette('255,20,40', 0.4); if (h.t > 20 || !alive(g)) h.done = true; }, [], () => { if (g.frenzy?.radius === 999) g.frenzy = prev || null; }); },
   pozos(g) { for (const t of spread(g, 3, null)) { const x = t.x, z = t.z; g.hz.custom((h, dt) => { const pullTo = (p, k) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d > 0.6 && d < 7) { const nx = p.x + (dx / d) * k * dt, nz = p.z + (dz / d) * k * dt; if (g.walkable(Math.round(nx), Math.round(nz))) { p.x = nx; p.z = nz; } } }; if (!g.player.dead) pullTo(g.player.pos, 2.2); for (const r of g.robots) pullTo(r.pos, 2); for (const e of g.enemies) if (e.state === 'inside' && !e.def.static) pullTo(e.pos, 1.5); if (Math.random() < 0.4) g.ringFx(x, 0.15, z, 0x7a40ff, 5 - (h.t % 1) * 4, 0.3); if (h.t > 14 || !alive(g)) { h.done = true; boom(g, x, z, 2.5, evDmg(g) * 2, 'event', 0x7a40ff, 1.8); } }); } },
   corrupto(g) { const spots = spread(g, 5, null); const discs = spots.map(t => { const m = new THREE.Mesh(DISC, flatMat(0x7a40ff, 0.3)); m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.2, t.z); m.scale.setScalar(2.5); g.scene.add(m); return m; }); g.corrupt = spots.map(t => ({ x: t.x, z: t.z })); g.hz.custom((h) => { for (const m of discs) m.material.opacity = 0.25 + Math.sin(h.t * 3) * 0.08; if (h.t > 25 || !alive(g)) h.done = true; }, discs, () => { g.corrupt = null; }); },
-  orbital(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 1) - dt) <= 0) { h.k = 8; const c = densest(g, null), a = Math.random() * Math.PI, L = 26, x0 = c.x - Math.sin(a) * L / 2, z0 = c.z - Math.cos(a) * L / 2; g.hz.line(x0, z0, a, L, 1.6, 1.8, () => { if (!alive(g)) return; for (let s = 0; s < L; s += 1) { const x = x0 + Math.sin(a) * s, z = z0 + Math.cos(a) * s; g.after(s * 0.02, () => { if (alive(g)) { area(g, x, z, 1, evDmg(g) * 3, 'event'); g.burst(x, 0.5, z, 0xff4a4a, 3, 3); g.lightning([new THREE.Vector3(x, 14, z), new THREE.Vector3(x, 0.2, z)], 0xff8a8a); } }); } g.addShake(0.6); g.sound.boom(); }, 0xff2a2a); } if (h.t > 25 || !alive(g)) h.done = true; }); },
-  apagon(g) { const was = g.eclipse; g.eclipse = true; for (const l of g.lamps) { l.off = true; l.pool.visible = false; } g.sound.boom(); g.hz.custom((h) => { if (Math.random() < 0.03) for (const l of g.lamps) if (Math.random() < 0.2) { l.pool.visible = !l.pool.visible; } if (h.t > 15 || !alive(g)) h.done = true; }, [], () => { g.eclipse = was; for (const l of g.lamps) { l.off = false; l.pool.visible = true; } }); },
-  meteoro(g) { const c = densest(g, null, 5); g.whisper('VERA: ¡Meteoro gigante! ¡Fuera del círculo!'); g.autoFocus(c.x, c.z, 2, true); g.hz.circle(c.x, c.z, 5, 6, () => {}, 0xff5a2a); g.after(5.2, () => { if (!alive(g)) return; const m = rock(0xff6a2a, 1.6); g.hz.fall(c.x, c.z, 0.8, m, () => { if (!alive(g)) return; g.explosionFx(c.x, c.z, 5, 0xff6a2a, 0.6); g.flashScreen('#ffd0a0', 0.8); g.addShake(1.6); g.sound.boom(); g.debris(c.x, 0.5, c.z, 0x4a3a2a, 50, 9); for (const s of g.structures) if (!s.dead && Math.hypot(s.x - c.x, s.z - c.z) < 5) g.damageStructure(s, s.maxHp * 0.7, true); for (const r of [...g.robots]) if (Math.hypot(r.pos.x - c.x, r.pos.z - c.z) < 5) g.damageRobot(r, r.maxHp * 0.7, true); area(g, c.x, c.z, 5, evDmg(g) * 4, 'event'); }, 0xff6a2a); }); },
+  orbital(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 1) - dt) <= 0) { h.k = 8; const c = densest(g, null), a = Math.random() * Math.PI, L = 26, x0 = c.x - Math.sin(a) * L / 2, z0 = c.z - Math.cos(a) * L / 2; g.hz.line(x0, z0, a, L, 1.6, 1.8, () => { if (!alive(g)) return; W.impact(g, '#ffb0b0'); W.blackout(g, { secs: 0.8, depth: 0.4, color: '60,0,0' }); for (let s = 0; s < L; s += 1) { const x = x0 + Math.sin(a) * s, z = z0 + Math.cos(a) * s; g.after(s * 0.02, () => { if (alive(g)) { area(g, x, z, 1, evDmg(g) * 3, 'event'); if (s % 4 === 0) W.cracks(g, x, z, { color: 0xff4a4a, n: 3, len: 3, secs: 3 }); g.burst(x, 0.5, z, 0xff4a4a, 3, 3); g.lightning([new THREE.Vector3(x, 14, z), new THREE.Vector3(x, 0.2, z)], 0xff8a8a); } }); } g.addShake(0.6); g.sound.boom(); }, 0xff2a2a); } if (h.t > 25 || !alive(g)) h.done = true; }); },
+  apagon(g) { const was = g.eclipse; g.eclipse = true; for (const l of g.lamps) { l.off = true; l.pool.visible = false; } g.sound.boom(); W.blackout(g, { secs: 2.4, depth: 0.8 }); g.hz.custom((h) => { if (Math.random() < 0.03) for (const l of g.lamps) if (Math.random() < 0.2) { l.pool.visible = !l.pool.visible; } if (h.t > 15 || !alive(g)) h.done = true; }, [], () => { g.eclipse = was; for (const l of g.lamps) { l.off = false; l.pool.visible = true; } }); },
+  meteoro(g) { const c = densest(g, null, 5); g.whisper('VERA: ¡Meteoro gigante! ¡Fuera del círculo!'); g.autoFocus(c.x, c.z, 2, true); g.hz.circle(c.x, c.z, 5, 6, () => {}, 0xff5a2a); g.after(5.2, () => { if (!alive(g)) return; const m = rock(0xff6a2a, 1.6); g.hz.fall(c.x, c.z, 0.8, m, () => { if (!alive(g)) return; g.explosionFx(c.x, c.z, 5, 0xff6a2a, 0.6); g.flashScreen('#ffd0a0', 0.8); W.impact(g, '#ffd0a0'); W.shockwave(g, c.x, c.z, { color: 0xff6a2a, radius: 10, secs: 1, push: 3, stun: 1.2 }); W.sunburst(g, c.x, c.z, { color: 0xffb060, size: 16 }); W.cracks(g, c.x, c.z, { color: 0xff6a2a, n: 10, len: 9, secs: 6 }); W.sky(g); g.addShake(1.6); g.sound.boom(); g.debris(c.x, 0.5, c.z, 0x4a3a2a, 50, 9); for (const s of g.structures) if (!s.dead && Math.hypot(s.x - c.x, s.z - c.z) < 5) g.damageStructure(s, s.maxHp * 0.7, true); for (const r of [...g.robots]) if (Math.hypot(r.pos.x - c.x, r.pos.z - c.z) < 5) g.damageRobot(r, r.maxHp * 0.7, true); area(g, c.x, c.z, 5, evDmg(g) * 4, 'event'); }, 0xff6a2a); }); },
   interferencia(g) { g.jamAll = true; g.vignette('176,122,255', 0.4); g.hz.custom((h) => { if (Math.random() < 0.3) { const r = pick(g.robots); if (r) g.burst(r.pos.x, 1, r.pos.z, 0xb07aff, 2, 1.5); } if (h.t > 16 || !alive(g)) h.done = true; }, [], () => { g.jamAll = false; }); },
   cielo(g) { const tiles = wideTiles(g); for (let i = 0; i < 28; i++) g.after(i * 0.25, () => { if (!alive(g) || !tiles.length || g.enemies.length > M.MAX_ALIVE + 60) return; const t = pick(tiles), m = g.spawn({ type: Math.random() < 0.5 ? 'wasp' : 'moth', sp: true, hk: 0.5 }, new THREE.Vector3(t.x, 0, t.z)); m.state = 'inside'; m.popT = 0.35; g.burst(t.x, 2.5, t.z, 0xffd060, 4, 2); }); },
   sangre(g) { g.bloodK = 0.02; g.vignette('180,0,30', 0.5); g.hz.custom((h) => { if (Math.random() < 0.08) { const e = pick(g.enemies); if (e) g.burst(e.pos.x, 1, e.pos.z, 0xff2040, 2, 1); } if (h.t > 20 || !alive(g)) h.done = true; }, [], () => { g.bloodK = 0; }); },
-  temblor(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 1) - dt) <= 0) { h.k = 3; g.addShake(0.9); g.sound.boom(); for (const s of turrets(g).sort(() => Math.random() - 0.5).slice(0, 5)) { g.damageStructure(s, s.maxHp * 0.15, true); g.debris(s.x, 0.3, s.z, 0x6a5a4a, 6, 3); } } if (h.t > 20 || !alive(g)) h.done = true; }); },
-  avalancha(g) { const hs = M.waveBreaches(g.save.wave + 1, g.save); g.banner('¡AVALANCHA!', 'Todas las brechas a la vez.', 'bad'); for (let i = 0; i < 30; i++) g.after(i * 0.2, () => { if (!alive(g) || g.enemies.length > M.MAX_ALIVE + 80) return; const h = pick(hs); if (!h) return; const [x, z] = pick(h.tiles); const m = g.spawn({ type: 'swarmer', sp: true, hk: 0.4 }, new THREE.Vector3(x - h.nx, 0, z - h.nz)); m.state = 'inside'; }); },
+  temblor(g) { g.hz.custom((h, dt) => { if ((h.k = (h.k ?? 1) - dt) <= 0) { h.k = 3; g.addShake(0.9); g.sound.boom(); { const t = rnd(wideTiles(g)); if (t) { W.cracks(g, t.x, t.z, { color: 0xffa040, n: 8, len: 10, secs: 4 }); W.shockwave(g, t.x, t.z, { color: 0xc09060, radius: 12, secs: 1.4, stun: 0.8 }); } } for (const s of turrets(g).sort(() => Math.random() - 0.5).slice(0, 5)) { g.damageStructure(s, s.maxHp * 0.15, true); g.debris(s.x, 0.3, s.z, 0x6a5a4a, 6, 3); } } if (h.t > 20 || !alive(g)) h.done = true; }); },
+  avalancha(g) { const hs = M.waveBreaches(g.save.wave + 1, g.save); g.banner('¡AVALANCHA!', 'Todas las brechas a la vez.', 'bad'); W.blackout(g, { secs: 1.4, depth: 0.5, color: '40,0,0' }); for (const h of hs) { const [x, z] = h.tiles[0]; W.shockwave(g, x - h.nx, z - h.nz, { color: 0xff3a3a, radius: 5, secs: 0.8, tilt: false }); } for (let i = 0; i < 30; i++) g.after(i * 0.2, () => { if (!alive(g) || g.enemies.length > M.MAX_ALIVE + 80) return; const h = pick(hs); if (!h) return; const [x, z] = pick(h.tiles); const m = g.spawn({ type: 'swarmer', sp: true, hk: 0.4 }, new THREE.Vector3(x - h.nx, 0, z - h.nz)); m.state = 'inside'; }); },
 };
 export function runEvent(g, ev) {
   if (!alive(g) || !EVENT_RUN[ev.id]) return;

@@ -160,6 +160,17 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   daño), bajo tierra, reflejos (uno es el de verdad), cúpula (solo tu rifle le hace daño completo), llamadas, pozo de gravedad,
   cristales que pudren y tormenta. Ningún golpe quita más de un 8 % del reactor. Vida del jefe = `life` × `SP_K` × la vida de la
   oleada; el simulador lo suma (`waveInfo`). Los jefes normales usan dos ataques según lo que son (`bossKit`, a la mitad).
+- **Momentos WOW** (`control/deriva/wow.js`, lo pidió César: «más llamativos y con repercusión, sin errores de guardado ni de
+  posición»): un kit compartido: `impact` (dos fotogramas invertidos y quemados; menú de pausa → Destellos Fuertes/Suaves,
+  `deriva:flash`; el bucle lo quita con `tickImpact`, nunca un temporizador), `shockwave` (anillo y cúpula que se expanden; a su
+  paso inclina lo construido y lo devuelve —registro común `REST`, así dos ondas a la vez no lo dejan torcido— y, si se pide, empuja
+  y aturde a los Vítreos: nunca jefes, solo a casillas `walkable`, aturdido con `holdT`), `cracks` (grietas que brillan, solo sobre
+  suelo), `sunburst`, `implode`, `crystalRain`, `blackout` (velo `.dv-veil`, no toca luces del juego) y `sky` (onda en el cielo).
+  Todo va en `g.hz` (se pausa y se limpia con la oleada; `fail()` también lo limpia) y nada toca el guardado. Dónde: hitos (presagio
+  4 s antes donde va a entrar —grietas, chispas que se absorben, apagón—, entrada con impacto, onda que empuja y rayos, cada fase,
+  furia con pulsos rojos y muerte en dos tiempos: implosión y supernova con tres ondas que empujan y aturden a todos los Vítreos
+  cercanos y lluvia de cristal), jefes normales (entrada y muerte), irrupciones, desacople y los sucesos más duros (meteoro gigante,
+  terremoto, láser orbital, apagón general, avalancha, reactor inestable).
 - **Irrupciones** (`irruptionFor`, `irrupt`, `irruptEvent` en `setpieces.js`): algo revienta el casco de una zona (nunca la del reactor
   ni la del purificador, nunca una máquina): 5 s de aviso (zona en rojo, temblor, VERA), explosiones en cadena, todo lo construido
   ahí queda destrozado (reparable), los robots muy tocados y un boquete abierto; lo que cubre un escudo queda tocado en vez de roto.
