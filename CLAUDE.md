@@ -362,6 +362,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Desacoples** (`detachFor`, desde `DETACH_WAVE` 200, oleadas 215, 235…): a mitad de oleada un módulo acoplado se suelta; su
   pasillo es vacío (`detachKeys`: ni tú ni los robots pasáis, salvo con portales). Los Vítreos de dentro atacan lo que haya allí;
   si no queda nada, flotan por el espacio hacia el reactor (`e.float`). Se vuelve a acoplar al acabar la oleada.
+  **De cine** (lo pidió César, sin bugs ni colisiones): `DETACH_FALL` (2,6 s) antes cae un meteorito sobre el pasillo (círculo rojo que
+  se llena, VERA avisa; su caída va con el reloj de la oleada, así que aterriza justo al romperse), explosión en cadena, el pasillo se
+  rompe en losas y planchas que caen al vacío, bordes al rojo que se enfrían y el módulo entero (sus zonas con todo lo de dentro) se
+  aleja `DETACH_DIST` (1,8) casillas y se queda flotando; al acabar vuelve y se suelda. **Solo se mueve lo que se ve**: el juego deja
+  todo donde estaba (el pasillo cortado, como antes); al dibujar se desplaza lo que está en el módulo (`warpBegin`/`warpEnd` sobre los
+  hijos de la escena, `warpVec` en partículas, impostores, rayos láser, relámpagos y etiquetas) y los clics se devuelven a su casilla
+  (`unwarpVec` en `hoverTile`). El desplazamiento va suave por el pasillo y fuera del casco cerca del módulo (`detachF`), así nada salta.
 - **Jefes que evolucionan** (`bossTier`, `BOSS_EVO`, `bossTitle`): 40 oleadas después de su debut y luego cada 80 ganan Furia,
   Coraza de cristal (invulnerable 3 s cada 15), Prole (crías) y Onda de choque (apaga torretas). El simulador lo cuenta (`bossEvoK`).
 - **Familias tardías** (`FAMILY`, 160–400): Fotónica, Pirotecnia, Física de tormenta, Colmena, Pulso cuántico, Blindaje pesado y
