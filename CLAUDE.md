@@ -496,6 +496,17 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   es siempre el dinero real (`godOn.bank`), que vuelve al quitarlo.
   **Ranking**: `GET /control/api/deriva/ranking` (solo números de juego).
 - Guardado: una fila por cuenta en D1 (`deriva_saves`, se crea sola), `GET`/`POST /control/api/deriva/save` con versión optimista.
+  **Conflictos** (dos pestañas o PC y móvil): si al guardar el servidor responde 409, la página lee su copia y, si ha jugado más
+  (`stats.kills` mayor, solo sube), la carga y avisa (`adoptServer`); si la nuestra ha jugado más, la guarda encima. Antes la
+  pestaña vieja sobrescribía siempre (podía borrar progreso hecho en otro sitio). Fragatas: cobrar es atómico en el servidor (dos
+  clics pagaban dos veces) y ni mandar ni cobrar se puede durante una misión ni una oleada (en la misión el dinero se restaura al volver).
+- **Pasada de bugs (diciembre de 2026)**: `Temporal/deriva-dev/bugwatch.js` juega la siguiente oleada real de una partida y vigila
+  errores, posiciones NaN, Vítreos, robots y marines atascados, cosas fuera del suelo. Arreglado: a x2/x3/x5 los temporizadores
+  (`after`: sucesos, avisos de hito, efectos) iban a tiempo real y se desfasaban; ahora siguen la velocidad del juego y se paran en
+  pausa. Salir al menú, repetir o perder del todo a mitad de oleada (`restoreSnapshot` → `abortWave`) borra sus temporizadores,
+  banderas (gravedad, tormenta solar, interferencia…), el desacople y los efectos: antes saltaban en la oleada siguiente. Los marines
+  aliados solo van a por Vítreos que pisan suelo de la estación (esperaban en la pista a uno que estaba fuera del casco) y cambian
+  de hueco si en 3 s no se acercan.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
 
