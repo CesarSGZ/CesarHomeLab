@@ -5,6 +5,7 @@ import * as V from './models.js';
 import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
 import { SpaceFx } from './space.js';
+import * as W from './wow.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -492,6 +493,7 @@ class Game {
       blvl: () => this.setBuildLevel(arg === 'best' ? 'best' : Number(arg)),
       ability: () => this.useAbility(arg), perk: () => this.buyPerk(arg), dash: () => this.dash(), call: () => this.call(arg), mission: () => this.acceptMission(),
       cam: () => { this.camMode = arg; try { localStorage.setItem('deriva:cam', arg); } catch {} this.togglePause(true); },
+      flashes: () => { try { localStorage.setItem('deriva:flash', arg === 'soft' ? 'soft' : 'strong'); } catch {} this.togglePause(true); },
       pixel: () => { this.px = Number(arg); try { localStorage.setItem('deriva:px3', String(this.px)); } catch {} this.resize(); this.togglePause(true); },
     };
     actions[act]?.();
@@ -820,7 +822,8 @@ class Game {
         <button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button><button type="button" class="dv-btn" data-act="title">Menú principal</button></div>
         <div class="dv-settings"><label>Música ${vol('music', this.sound.music)}</label><label>Efectos ${vol('sfx', this.sound.sfx)}</label>
         <label>Cámara automática ${[['siempre', 'Siempre'], ['importante', 'Solo lo importante'], ['nunca', 'Nunca']].map(([id, t]) => `<button type="button" class="dv-chip wide ${this.camMode === id ? 'on' : ''}" data-act="cam" data-arg="${id}">${t}</button>`).join('')}</label>
-        <label>Imagen ${[[1, 'Nítida'], [2, 'Retro'], [3, 'Muy retro']].map(([n, t]) => `<button type="button" class="dv-chip wide ${this.px === n ? 'on' : ''}" data-act="pixel" data-arg="${n}">${t}</button>`).join('')}</label></div>
+        <label>Imagen ${[[1, 'Nítida'], [2, 'Retro'], [3, 'Muy retro']].map(([n, t]) => `<button type="button" class="dv-chip wide ${this.px === n ? 'on' : ''}" data-act="pixel" data-arg="${n}">${t}</button>`).join('')}</label>
+        <label>Destellos ${[['strong', 'Fuertes'], ['soft', 'Suaves']].map(([k, t]) => `<button type="button" class="dv-chip wide ${(W.strongFlashes() ? 'strong' : 'soft') === k ? 'on' : ''}" data-act="flashes" data-arg="${k}">${t}</button>`).join('')}</label></div>
         ${this.touch ? '' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}
         <p class="dv-meta">${this.phase === 'wave' ? 'Si sales a mitad de oleada, la repetirás desde el principio.' : 'La partida se guarda sola en tu cuenta.'}</p></div>`);
     } else { this.overlay(''); this.last = performance.now(); }
@@ -2061,7 +2064,7 @@ class Game {
     // An «Anomalía» takes three abilities of other Vítreos; the wave's variant (after 1000) takes its borrowed ones and a colour.
     if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
     const va = this.variant; if (va && !item.sp && type === va.base && Math.random() < va.share) { e.def = { ...def, name: va.name, ...Object.fromEntries(va.flags.map(f => [f, f === 'splits' ? 'swarmer' : true])) }; e.hp *= va.hp; e.maxHp *= va.hp; e.variant = true; V.eliteAura(mesh, def.radius + 0.25, va.color); }
-    if (def.boss) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2);
+    if (def.boss) { V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2); if (!item.sp && this.phase === 'wave') this.after(0.05, () => { if (this.enemies.includes(e) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) { const c = ENEMY_COLOR[type] || 0xffffff; W.shockwave(this, e.pos.x, e.pos.z, { color: c, radius: 5, secs: 0.7, tilt: false }); W.cracks(this, e.pos.x, e.pos.z, { color: c, n: 5, len: 4, secs: 3 }); } }); }
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
     // In a crowd (over 200 alive) no ordinary one does: the shadow pass was half of the draw calls.
     if (!def.boss && (def.radius < 0.5 || this.enemies.length > 200)) mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
@@ -2251,6 +2254,7 @@ class Game {
     // The blast: a big one in the middle, a chain along the corridor, shock rings and the screen goes orange.
     this.explosionFx(g.cx, g.cz, 3.2, 0xff7a2a, 0.6); this.ringFx(g.cx, 0.2, g.cz, 0xffd0a0, 9, 0.9); this.ringFx(g.cx, 0.25, g.cz, 0xff5a1a, 6, 1.2);
     this.flashScreen('#ffb070', 0.55); this.vignette('255,120,40', 0.8); this.addShake(1.6); this.punch(0.35); this.sound.boom(); this.after(0.25, () => this.sound.boom());
+    W.impact(this, '#ffb070'); W.shockwave(this, g.cx, g.cz, { color: 0xff7a2a, radius: 9, secs: 1, push: 2, stun: 0.8 }); W.blackout(this, { secs: 1.4, depth: 0.45 }); W.sky(this);
     tiles.forEach((t, i) => this.after(0.05 + i * 0.035 + Math.random() * 0.1, () => { if (i % 2 === 0) this.explosionFx(t.x, t.z, 1.3, i % 4 ? 0xff9a3c : 0xffe0a0, 0.5); this.debris(t.x, 0.6, t.z, 0x6d7d91, 4, 5); }));
     // The corridor breaks into its slabs and wall plates, which tumble out into the void and fall away.
     const a = M.AREAS[d.cut], slabGeo = new THREE.BoxGeometry(0.96, 0.14, 0.96), slabMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(a.tint).multiplyScalar(0.8), transparent: true }), wallMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(a.tint).multiplyScalar(1.3), transparent: true });
@@ -2363,7 +2367,7 @@ class Game {
     this.el.toasts.append(t); setTimeout(() => t.classList.add('out'), 7000); setTimeout(() => t.remove(), 7600);
   }
   fail() {
-    this.recordWave(false); this.undoDetach(); this.resolveRaids(true);
+    this.recordWave(false); this.undoDetach(); this.resolveRaids(true); this._hz?.clear(); // the wave's effects end with it (and put back what they had tilted)
     this.phase = 'failed'; this.save.stats.fails++; this.shake = 1; this.sound.boom(); this.sound.setTension(0);
     this.burst(0, 1.5, 0, 0x3ff0d0, 120, 6);
     if (this.triesLeft() <= 0) { this.restoreSnapshot(); this.save.lost = true; this.phase = 'build'; this.persist(true); this.phase = 'failed'; this.gameOver(); return; }
@@ -3960,6 +3964,7 @@ class Game {
     const s = this.save, def = e.def, n = s.wave + 1, scrap = e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
     if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); if (e.fr) { this.scene.add(e.mesh); e.fr.phase = 'crash'; e.fr.t = 0; e.fr.e = null; } }
+    if (def.boss && !e.spBoss && source !== 'self' && this.phase === 'wave') W.bossDeath(this, e.pos.x, e.pos.z, ENEMY_COLOR[e.type] || 0xffffff, false);
     if (def.boss) { const id = { tyrant: 'tirano', architect: 'arquitecta', void: 'vacio', hydra: 'hidra', starmaw: 'fauces', crystalgod: 'diosdecristal', tide: 'marea', judge: 'juez', origin: 'origen' }[e.type]; if (id) this.unlock(id); }
     if (e.type === 'hunter') s.stats.hunters++; if (e.type === 'lancer') s.stats.lancers++; if (e.type === 'sapper' && source !== 'self') s.stats.sappers++;
     s.scrap += scrap; s.stats.kills++; if (e.elite) s.stats.elites++;
@@ -4518,6 +4523,7 @@ class Game {
   project(pos) { const v = pos.clone(); if (this.dv) this.warpVec(v); v.project(this.camera); return [(v.x + 1) / 2 * this.viewW, (1 - v.y) / 2 * this.viewH]; }
   visuals(dt, real = dt) {
     if (this.dv) this.updateDetachVis(this.paused ? 0 : real);
+    W.tickImpact(this);
     this.updateDying(dt); this.updateStreak(real);
     if (this.portraits) { const now = performance.now(); for (const p of this.portraits) p.tick(this.stage, now); }
     const t = this.animT, p = this.player, wave = this.phase === 'wave';
