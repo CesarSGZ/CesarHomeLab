@@ -280,6 +280,22 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   todos los vistos (`save.seen`) para elegir (`bpick`). Antes era una lista de texto al final de Hitos y nadie lo encontraba.
   Entradas visibles: botón «☠ Bestiario» en la bienvenida (`wbest`) y «Verlo en el bestiario» en la tarjeta de enemigo nuevo; la columna
   de paneles enseña siempre el icono de cada panel y, en ventanas de hasta 1100 px (donde se esconden los nombres), el nombre al pasar el ratón.
+- **El cielo** (`control/deriva/space.js`, `SpaceFx`; lo pidió César: «más bonito, interactivo y en sitios distintos según avanzas»):
+  la Lázaro deriva por sectores según la oleada (`SECTORS`, `sectorFor` en el modelo; 14 hasta la 1000 y luego uno desconocido cada
+  100 con sus colores): Órbita de Tántalo, Cinturón Roto (25), Nebulosa Carmesí (60), El Anillo (100), Ruinas de Kepler (150), Nebulosa
+  de Escarcha (200), Mar de Tormentas (250), Cementerio de Naves (300), Sol Negro (400), Abismo (500), Jardín de Cristal (600), Catedral
+  del Coro (700), Lluvia de Estrellas (850) y Más allá (1000). Cada uno se anuncia (tarjeta «RUMBO NUEVO» y Bitácora) y se llega con un
+  salto (las estrellas se estiran, `warp`). El cielo es un shader a pantalla completa pegado a la cámara: nebulosas a un tercio de
+  resolución en una textura (`nebRT`, `NEB_FS`) y encima, a resolución completa, tres capas de estrellas que titilan y lo grande de
+  cada sector (enana roja, eclipse con corona, agujero negro que dobla la luz, galaxia, auroras, tormenta de iones). Se pinta el último
+  con prueba de profundidad: donde está la estación no cuesta nada (medido: 0 ms en la estación, ~1,7 ms con todo cielo a 1020×764).
+  Debajo de la estación, objetos 3D que se colocan con `at(x, y, zs)` (la cámara mira a 47°: lo hondo se desplaza hacia atrás):
+  planetas con bandas, atmósfera, anillos y lunas, asteroides, satélites, flota y piratas, cascos muertos, la estación Kepler rota,
+  cristales, agujas, galaxias, restos de supernova, esporas, cometas, estrellas fugaces, batallas lejanas y un leviatán que pasa.
+  Hay más cuanto más avanzas (`richness`). Reacciona: con un jefe o el reactor bajo se tiñe de rojo, la tormenta y las batallas se
+  encienden en oleada, al ganar cae una lluvia de estrellas (`celebrate`). Clic en el vacío (fuera del suelo): onda y estrellas
+  fugaces; en un asteroide lo revienta; en una nave acelera; en un planeta, luna, satélite o casco, VERA dice qué es. El ratón mueve el
+  cielo un poco (paralaje). Sonidos en `Sound.space`.
 - **Bitácora** (panel propio, botón ✎ de la columna, sin tecla porque no quedan letras libres; también desde la bienvenida): todo lo
   que el juego ha anunciado y todo lo que ha llegado hasta tu oleada, para releerlo, por oleada (lo más reciente arriba) y con filtros
   (Nuevo, Mecánicas, Sucesos, Enemigos, Hitos, Investigación, Radio y misiones, Estación y reliquias). Sale de `logbook(save)` en el
