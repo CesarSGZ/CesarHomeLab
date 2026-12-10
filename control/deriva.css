@@ -791,3 +791,5 @@
 .dv-beast-unread{margin:6px 0 10px;padding:8px 10px;border:1px solid #f2c14e88;background:#f2c14e12;display:grid;gap:6px}
 .dv-beast-unread>b{color:#f2c14e;font-size:13px}.dv-beast-unread>span{font-size:12px;color:#c8d2de}.dv-beast-unread>.dv-btn{justify-self:start}
 .dv-newtag{color:#1a1204;background:#f2c14e;padding:0 4px}
+/* Big moments: the power flickers (a veil over the picture, under the HUD) */
+.dv-veil{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:0;background:#000}
