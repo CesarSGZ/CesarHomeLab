@@ -374,7 +374,7 @@ export class SetPieceRun {
     col.position.set(t.x, 15, t.z); g.scene.add(col);
     g.hz.custom((h) => { const k = h.t / 2.6; col.material.opacity = 0.55 * (1 - k); col.scale.set(1 + k * 1.5, 1, 1 + k * 1.5); if (k >= 1) h.done = true; }, [col]);
     for (let i = 0; i < 6; i++) g.after(0.2 * i, () => { g.ringFx(t.x, 0.2, t.z, i % 2 ? 0xffffff : this.color, 2 + i * 1.4, 0.7); g.debris(t.x, 0.3, t.z, 0x4a5566, 10, 6); });
-    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); g.sound.setTension(1);
+    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); g.sound.setTension(1); g.sound.setBoss(true);
     g.cinematic({ eyebrow: `HITO · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 3.4, slow: 0.3, focus: { x: t.x, z: t.z } });
     g.note(`Llega ${sp.name}`, 'warn'); W.bossArrive(g, t.x, t.z, this.color);
     // The dark ones put the whole station out: only what you light can be seen.

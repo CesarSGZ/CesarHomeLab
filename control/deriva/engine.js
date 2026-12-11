@@ -596,7 +596,7 @@ class Game {
     const list = this.rankCache.data.players || [], top = Math.max(1, ...list.map(p => p.best)), hours = ms => { const h = ms / 3600000; return h >= 1 ? `${h.toFixed(1)} h` : `${Math.round(ms / 60000)} min`; };
     return `<div class="dv-rank">${list.map((p, i) => `<div class="dv-rankrow ${p.you ? 'you' : ''}"><span class="pos">${i + 1}</span><div class="who"><b>${esc(p.name)}</b>
       <div class="bar"><i style="width:${(p.best / top) * 100}%"></i></div><small>Récord ${fmt(p.best)} · ahora en la ${fmt(p.wave + 1)} · ${fmt(p.kills)} bajas · ${p.bosses} jefes · ${p.achievements} logros · ${hours(p.playMs)} jugadas</small>
-      <small>${p.turrets} torretas · ${p.robots} robots · reactor ${p.reactor} · ${p.missions} misiones · ${p.runs} partida${p.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p>Nadie ha jugado todavía.</p>'}</div>`;
+      <small>${p.turrets} torretas · ${p.walls ?? 0} barricadas · ${p.robots} robots · reactor ${p.reactor} · ${p.missions} misiones · ${p.runs} partida${p.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p>Nadie ha jugado todavía.</p>'}</div>`;
   }
   toggleSpeed() { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 3 : this.speed === 3 ? 5 : 1; this.el.speed.textContent = `x${this.speed}`; this.el.speed.classList.toggle('on', this.speed > 1); }
   setActive(active) {
@@ -2112,7 +2112,7 @@ class Game {
     mesh.position.copy(e.pos); this.scene.add(mesh); this.enemies.push(e);
     if (this.phase === 'wave' && !this.mission && !def.frigate && !this.save.seen.includes(type)) { this.save.seen.push(type); this.newsMid(type); }
     e.baseScale = mesh.scale.x;
-    if (def.boss && !item.sp) { this.bossIntro(e); this.sound.setTension(1); }
+    if (def.boss && !item.sp) { this.bossIntro(e); this.sound.setTension(1); if (this.phase === 'wave') this.sound.setBoss(true); }
     if (type === 'nest') { e.rise = 1; this.explosionFx(e.pos.x, e.pos.z, 1.2, 0xff6fd8, 0.2); this.debris(e.pos.x, 0.2, e.pos.z, 0x3a3f4a, 14, 4); }
     return e;
   }
@@ -2165,6 +2165,7 @@ class Game {
     this.renderTools(); this.renderNext(); this.updateHud(true);
   }
   cleanupWave() {
+    this.sound.setBoss(false); // the boss theme lasts until the wave is over
     this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
     this.frenzy = null; this._hz?.clear(); this.spRun = null;
     for (const fr of this.frigates) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
@@ -2391,7 +2392,7 @@ class Game {
   }
   fail() {
     this.recordWave(false); this.undoDetach(); this.resolveRaids(true); this._hz?.clear(); // the wave's effects end with it (and put back what they had tilted)
-    this.phase = 'failed'; this.save.stats.fails++; this.shake = 1; this.sound.boom(); this.sound.setTension(0);
+    this.phase = 'failed'; this.save.stats.fails++; this.shake = 1; this.sound.boom(); this.sound.setTension(0); this.sound.setBoss(false);
     this.burst(0, 1.5, 0, 0x3ff0d0, 120, 6);
     if (this.triesLeft() <= 0) { this.restoreSnapshot(); this.save.lost = true; this.phase = 'build'; this.persist(true); this.phase = 'failed'; this.gameOver(); return; }
     this.overlay(`<div class="dv-card"><small>OLEADA ${this.save.wave + 1}</small><h2>El reactor ha caído</h2><p>VERA guardó una copia de la estación de antes de la oleada. Puedes repetirla <b>una sola vez</b>: si vuelves a perderla, la Lázaro cae y empiezas de cero con tu legado (${ICON.memory} ${fmt(this.save.memory)} recuerdos).</p>
@@ -2457,7 +2458,7 @@ class Game {
   abortWave() {
     this.timers = []; this.cleanupWave(); this.detachPlan = null; this.detach = null; this.detachKeys = null; this.clearDetachVis?.();
     for (const e of this.enemies) e.float = false;
-    this.slowT = 0; this.canvas.style.filter = ''; this.sound.setTension(0); this.fieldsDirty = true;
+    this.slowT = 0; this.canvas.style.filter = ''; this.sound.setTension(0); this.sound.setBoss(false); this.fieldsDirty = true;
   }
   retry() { this.restoreSnapshot(); this.overlay(''); this.phase = 'build'; this.persist(true); this.updateHud(true); }
 
@@ -4141,14 +4142,16 @@ class Game {
         if ((s.cool -= dt) <= 0) { s.cool = 1 / st.rate; for (const e of [...this.enemies]) if (this.targetable(e, from, st.range * 0.5)) this.hitEnemy(e, st.dmg, 'turret'); this.ringFx(s.x, 1, s.z, 0x9a4aff, st.range * 0.5, 0.25); }
         continue;
       }
-      const target = this.nearestEnemy(from, st.range, st.minRange ? e => Math.hypot(e.pos.x - s.x, e.pos.z - s.z) > st.minRange : null, Boolean(M.STRUCTURES[s.type].seesStealth));
+      // The laser hunts tanks: the one it already burns if it still can, then any tank in range, then the nearest of the rest.
+      const tankIn = s.type === 'laser' ? (s.beam && M.isTank(s.beam.def) && !s.beam.spBoss && this.enemies.includes(s.beam) && this.targetable(s.beam, from, st.range) ? s.beam : this.nearestEnemy(from, st.range, e => M.isTank(e.def) && !e.spBoss, false)) : null;
+      const target = tankIn || this.nearestEnemy(from, st.range, st.minRange ? e => Math.hypot(e.pos.x - s.x, e.pos.z - s.z) > st.minRange : null, Boolean(M.STRUCTURES[s.type].seesStealth));
       const head = s.mesh.userData.parts.head;
       if (target && head) { const want = Math.atan2(target.pos.x - s.x, target.pos.z - s.z); let diff = want - s.aim; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); s.aim += diff * Math.min(1, dt * 12); head.rotation.y = s.aim; }
       if (s.type === 'laser') { if (target !== s.beam) { s.beam = target; s.rampK = 1; } else s.rampK = Math.min(st.ramp, (s.rampK || 1) + dt * 0.8); }
       if (!target) s.beam = null;
       if ((s.cool -= dt) > 0 || !target) continue;
       s.cool = 1 / (st.rate * (this.magnet ? 0.7 : 1)); s.fired = 0.08; if (Math.random() < 0.6) this.burst(s.x + Math.sin(s.aim || 0) * 0.5, 0.95, s.z + Math.cos(s.aim || 0) * 0.5, 0xfff0c0, 2, 1.2);
-      if (s.type === 'laser') { this.hitEnemy(target, st.dmg * s.rampK, 'turret'); continue; }
+      if (s.type === 'laser') { const tank = M.isTank(target.def) && !target.spBoss; // milestone bosses and El Peregrino have their own fight: no bonus this.hitEnemy(target, st.dmg * s.rampK * (tank ? M.LASER_TANK_K : 1), 'turret'); if (tank && Math.random() < 0.5) this.burst(target.pos.x, 0.8, target.pos.z, 0xff6a9a, 2, 1.6); continue; }
       if (s.type === 'carrier') {
         const ds = s.mesh.userData.parts.drones; s.drones = ds.map((d, i) => true);
         ds.forEach((d, i) => { const a = this.animT * 2 + i * 2.09, x = target.pos.x + Math.cos(a) * 1.6, z = target.pos.z + Math.sin(a) * 1.6; d.position.set(x - s.x, 1.3, z - s.z); this.shoot(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(target.pos.x - x, 0, target.pos.z - z).normalize().multiplyScalar(18), st.dmg, 'turret', 0x55f0ff, 0.3); });
