@@ -74,7 +74,7 @@ export class Sound {
     this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfx * 0.6; this.sfxBus.connect(this.master);
     // Space: a feedback echo and a short reverb made from decaying noise.
     this.delay = ctx.createDelay(2); this.delay.delayTime.value = 0.42;
-    const fb = ctx.createGain(); fb.gain.value = 0.42; const wet = ctx.createGain(); wet.gain.value = 0.45;
+    const fb = this.fb = ctx.createGain(); fb.gain.value = 0.42; const wet = this.wet = ctx.createGain(); wet.gain.value = 0.45;
     this.delay.connect(fb); fb.connect(this.delay); this.delay.connect(wet); wet.connect(this.musicBus);
     const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -105,7 +105,7 @@ export class Sound {
     this.leadBus = ctx.createGain(); this.leadBus.gain.value = 0.9; this.leadBus.connect(this.musicBus); this.leadBus.connect(this.delay); this.leadBus.connect(this.reverb);
     this.nextBell = ctx.currentTime + 4; this.step = 0; this.nextStep = ctx.currentTime + 0.2;
     this.applyTrack(this.trackId, true);
-    this.timer = setInterval(() => this.tick(), 100);
+    clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 100);
   }
   setVolumes(music, sfx) {
     this.music = music; this.sfx = sfx;
@@ -118,13 +118,13 @@ export class Sound {
   setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }
   // The soundtrack for a wave (changes at the next bar, with a short riser) and whether a milestone boss is on.
   setWave(n) { const id = trackFor(n); if (id !== this.trackId && id !== this.pending) { this.pending = id; if (this.ctx) this.riser(); } }
-  setBoss(on) { if (on === this.bossOn) return; this.bossOn = on; if (this.ctx) { this.applyTrack(this.trackId); if (on) this.stinger('hito'); } }
+  // A boss on the field: the boss theme takes over (at the next bar) until the wave ends; the engine turns it off then.
+  setBoss(on) { if (on === this.bossOn) return; this.bossOn = on; this.bossBars = 0; if (this.ctx) { this.applyTrack(this.trackId); if (on) { this.stinger('hito'); this.riser(); } } }
   applyTrack(id, first = false) {
     const T = TRACKS[id] || TRACKS.lazaro, now = this.ctx.currentTime; this.trackId = id; this.track = T; this.pending = null;
     const P = this.bossOn ? HITO : T;
     for (const v of this.voices) for (const o of v.oscs) o.type = P.pad || T.pad;
     this.choirGain.gain.setTargetAtTime((P.choir ?? T.choir ?? 0) * 0.5, now, first ? 0.01 : 1.2);
-    this.delay.delayTime.setTargetAtTime(60 / (this.bossOn ? HITO.bpm[0] : T.bpm[0]) * 0.75, now, 0.5);
   }
   chordNotes() {
     const T = this.track, sc = SCALES[T.scale], deg = T.prog[this.chordIdx % T.prog.length];
@@ -133,7 +133,8 @@ export class Sound {
   }
   scaleNote(d, oct = 0) { const T = this.track, sc = SCALES[T.scale]; return T.root + 12 * oct + sc[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7); }
   tick() {
-    const ctx = this.ctx, now = ctx.currentTime, k = this.tension, T = this.track, P = this.bossOn ? HITO : T;
+    // The tension that counts is the one of the current bar (set at its first step), so the calm and the fight never mix.
+    const ctx = this.ctx, now = ctx.currentTime, k = this.barK ?? this.tension, T = this.track, P = this.bossOn ? HITO : T;
     this.filter.frequency.setTargetAtTime((P.cut || T.cut) * (1 - 0.35 * k), now, 1.5);
     this.subGain.gain.setTargetAtTime(0.02 + 0.06 * k + (this.bossOn ? 0.05 : 0), now, 1);
     this.windGain.gain.setTargetAtTime(0.004 + 0.03 * k, now, 1.5);
@@ -143,6 +144,10 @@ export class Sound {
     this.voices.forEach((v, i) => v.g.gain.setTargetAtTime((i === 3 ? 0.025 : 0.05) - 0.015 * k + (this.bossOn ? 0.01 : 0), now, 1));
     if (now > this.nextBell) { this.nextBell = now + 5 + Math.random() * 8; if (k < 0.5 && T.bell) this.bell(hz(this.scaleNote(Math.floor(Math.random() * 7) + 7, 2)), 0.03, T.bell); }
     const bpm = this.bossOn ? HITO.bpm[0] + (HITO.bpm[1] - HITO.bpm[0]) * k : T.bpm[0] + (T.bpm[1] - T.bpm[0]) * k, dur = 60 / bpm / 4;
+    // The echo is a dotted eighth of THIS tempo (it used to stay on the calm tempo during a wave: the repeats fell off the beat and
+    // sounded like the preparation music still playing underneath), and it is drier in a fight.
+    this.delay.delayTime.setTargetAtTime(60 / bpm * 0.75, now, 0.08);
+    this.fb.gain.setTargetAtTime(k > 0.15 || this.bossOn ? 0.22 : 0.42, now, 0.3); this.wet.gain.setTargetAtTime(k > 0.15 || this.bossOn ? 0.25 : 0.45, now, 0.3);
     if (this.nextStep < now - 0.5) this.nextStep = now + 0.05;
     while (this.nextStep < now + 0.25) {
       const swing = this.step % 2 ? (P.swing ?? T.swing ?? 0) * dur : 0;
@@ -150,9 +155,12 @@ export class Sound {
     }
   }
   playStep(i, t, k) {
+    if (i % 16 === 0) this.barK = k = this.tension; else k = this.barK ?? k;
     const s = i % 16, T = this.track, hot = k > 0.15, boss = this.bossOn, P = boss ? HITO : T;
     if (s === 0) {
-      this.bar++;
+      this.bar++; if (boss) this.bossBars = (this.bossBars || 0) + 1;
+      // The boss theme opens every four bars with a crash and a low brass swell.
+      if (boss && this.bossBars % 4 === 1) { this.noiseHit(t, 0.09, 6000, 2.2, true); this.stab(t, this.chordNotes().map(n => hz(n - 24)), 0.07); }
       if (this.pending) this.applyTrack(this.pending);
       if (this.bar % (hot ? 1 : 2) === 0) { this.chordIdx++; const ch = this.chordNotes(); ch.forEach((n, j) => this.voices[j].oscs.forEach(o => o.frequency.setTargetAtTime(hz(n - (j === 3 ? 0 : 12)), t, 0.35))); }
     }
@@ -174,8 +182,9 @@ export class Sound {
     // Lead melody: the hook of each era, when the wave heats up (and always against a milestone boss).
     const lead = boss ? HITO.lead : T.lead;
     if (lead && (boss || k > 0.35)) { const d = lead[i % lead.length]; if (d !== 'n') this.lead(t, hz(this.scaleNote(d, 2) + (boss ? -12 : 0)), (boss ? 0.05 : 0.035) * (0.7 + 0.5 * k), boss ? 0.5 : 0.28); }
-    // Brass stabs on the milestone theme.
+    // Brass stabs on the milestone theme, and a taiko roll closing every other bar.
     if (boss && at(HITO.stabs) === 'x') this.stab(t, this.chordNotes().map(n => hz(n - 12)), 0.05);
+    if (boss && this.bossBars % 2 === 0 && s >= 12) this.perc('tom', t, 0.6 + (s - 12) * 0.15, s);
   }
   // ---- Instruments ----
   kick(t, vol) {

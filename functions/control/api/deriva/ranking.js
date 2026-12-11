@@ -17,7 +17,8 @@ export async function onRequest({ request, env, data }) {
     players.push({
       name: row.username, you: row.user_id === session.user.id, wave: s.wave, best: s.best, kills: s.stats.kills, bosses: s.stats.bosses, elites: s.stats.elites,
       missions: s.stats.missions, playMs: s.stats.playMs, runs: s.stats.runs, fails: s.stats.fails, achievements: Object.keys(s.achievements).length,
-      turrets: s.structures.length, robots: s.robots.length, reactor: s.reactor, updatedAt: row.updated_at,
+      // Barricades and portals are not turrets (the ranking used to count every piece: Sepress showed 473 «turrets», 362 of them barricades).
+      turrets: s.structures.filter(x => x.type !== 'wall' && x.type !== 'portal').length, walls: s.structures.filter(x => x.type === 'wall').length, robots: s.robots.length, reactor: s.reactor, updatedAt: row.updated_at,
     });
   }
   players.sort((a, b) => b.best - a.best || b.wave - a.wave || b.kills - a.kills);

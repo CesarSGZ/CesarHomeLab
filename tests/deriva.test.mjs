@@ -378,6 +378,7 @@ test('god mode is only offered to CesarVapor; everyone sees the ranking', async 
   assert.equal((await (await call(env, cesar)).json()).god, true);
   assert.ok(!accessForUser(santi).capabilities.includes('deriva:god'));
   const a = M.newSave(); a.wave = 40; a.best = 55; a.stats.kills = 900;
+  { const h = M.AREAS.hangar, x = h.x0 + 2, z = h.z0 + 2; a.structures = [{ type: 'pulse', x, z, lvl: 1, hp: 1 }, { type: 'wall', x: x + 1, z, lvl: 1, hp: 1 }, { type: 'wall', x: x + 2, z, lvl: 1, hp: 1 }]; }
   const b = M.newSave(); b.wave = 12; b.best = 12; b.stats.god = 1;
   await call(env, santi, { version: 0, save: a }); await call(env, cesar, { version: 0, save: b });
   const rank = (user) => ranking({ env, data: { session: user ? { user, csrfToken: 'csrf' } : null }, request: new Request('https://example.test/control/api/deriva/ranking') });
@@ -385,6 +386,7 @@ test('god mode is only offered to CesarVapor; everyone sees the ranking', async 
   const r = await (await rank(santi)).json();
   assert.deepEqual(r.players.map(p => [p.name, p.best, p.you]), [['Supersanti86', 55, true], ['CesarVapor', 12, false]]);
   assert.ok(r.players.every(p => !('god' in p)), 'nobody can tell who uses god mode');
+  assert.deepEqual([r.players[0].turrets, r.players[0].walls], [1, 2], 'barricades are not counted as turrets');
   assert.ok(!('state_json' in r.players[0]) && !('research' in r.players[0]), 'only game numbers leave the server');
 });
 

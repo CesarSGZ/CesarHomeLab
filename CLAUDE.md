@@ -248,6 +248,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   dominante con taikos y coro) y Más allá (1000, lidio con arpegios de tres contra cuatro). Cada una con su batería, bajo, pad, arpegio y
   una melodía que entra cuando la oleada se calienta. Los hitos tienen tema propio (taikos, metales, coro) y hay ráfagas al llegar un
   hito, al vencerlo y al empezar una era. Se cambia en el compás siguiente con un barrido.
+  **Arreglado (diciembre de 2026)**: el eco (delay) se quedaba en el tempo tranquilo durante la oleada y sus repeticiones caían fuera
+  del compás: sonaba como si la música de preparación siguiera debajo. Ahora sigue el tempo de lo que suena y es más seco en combate,
+  y el paso de tranquilo a combate (`barK`) se hace al empezar compás. El tema de jefe (`HITO`) no se encendía nunca (`setBoss` no se
+  llamaba): ahora entra con cualquier jefe (hito, solitario o normal) con golpe y barrido, abre cada cuatro compases con platillo y
+  metales graves, cierra compases con redobles de taiko, y dura hasta el final de la oleada (`cleanupWave`, `fail`, `abortWave`).
 - **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
   vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja
@@ -337,6 +342,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Intentos**: cada oleada se juega como mucho dos veces (`MAX_TRIES`, `save.tries` cuenta al empezar, así recargar no da
   intentos gratis). Perderla la segunda vez marca `save.lost` y solo queda empezar de nuevo (con el ímpetu del récord).
   Esc solo cierra menús, todos a la vez; nunca sale de pantalla completa (bloqueo de teclado en Chrome/Edge).
+- **Láser cazatanques** (lo pidió César: «muy potente contra los súper tanques»): apunta primero a los tanques a tiro (`isTank`:
+  jefes, blindados ≥ 0,3 y los de 800+ de vida; la misma clase «pesada» del simulador) y les hace `LASER_TANK_K` (×3). En el
+  simulador `vs` pesados 3,5 → 10,5. **Los jefes de hito y El Peregrino no** (`spBoss`; en el simulador `spHeavy`, su parte de la vida
+  pesada, sigue a 3,5): con el bonus contra ellos un jugador como Sepress pasaba el Leviatán y la 300 dejaba de ser el muro.
+  Equilibrio: el óptimo le dedica un 9-17 % y solo rinde un 48 % de la mezcla (bien).
+- **Ranking**: «torretas» ya no cuenta barricadas ni portales (Sepress salía con 473, eran 111 torretas y 362 barricadas); ahora
+  enseña torretas y barricadas por separado.
 - **Contraataques**: Cazarrobots (`robothunter`, triple daño a robots y marines), Zapador (`sapper`, revienta torretas) y Lancero
   (`lancer`, dispara más lejos que una torreta básica). Desde la 35/45 parte de cada oleada es `turretproof`/`botproof` (20 % del
   daño de torretas/robots): no se gana con una sola cosa. Vida ×2 desde la 30 (`hpScale`), más daño y +25 % de enemigos.
