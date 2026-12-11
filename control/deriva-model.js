@@ -466,7 +466,7 @@ export const STRUCTURES = Object.freeze({
   arc: { name: 'Bobina de arco', key: '3', cost: 120, power: 2, hp: 110, range: 4.6, dmg: 18, rate: 0.9, chain: 4, research: 'arco', text: 'Un rayo que salta entre cuatro enemigos.' },
   cryo: { name: 'Proyector crio', key: '4', cost: 90, power: 2, hp: 110, range: 3.4, dmg: 3, rate: 1.5, slow: 0.45, research: 'crio', text: 'Congela la zona y frena a todo lo que pasa.' },
   mortar: { name: 'Mortero', key: '5', cost: 120, power: 3, hp: 130, range: 9, minRange: 2.2, dmg: 450, splash: 2, rate: 0.45, research: 'mortero', text: 'Largo alcance y daño en área. No dispara a lo que tiene encima.' },
-  laser: { name: 'Láser', key: '6', cost: 260, power: 3, hp: 140, range: 6, dmg: 22, rate: 5, ramp: 4, research: 'laser', text: 'Un rayo continuo que quema más cuanto más tiempo sigue al mismo objetivo. Desde la oleada 40.' },
+  laser: { name: 'Láser', key: '6', cost: 260, power: 3, hp: 140, range: 6, dmg: 22, rate: 5, ramp: 4, research: 'laser', text: 'Un rayo continuo que quema más cuanto más tiempo sigue al mismo objetivo. Cazatanques: apunta primero a los tanques (blindados, colosos y jefes normales) y les hace el triple; los jefes de hito no. Contra enjambres, flojo. Desde la oleada 40.' },
   rail: { name: 'Cañón de riel', key: '7', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
   carrier: { name: 'Hangar de drones', key: '8', cost: 400, power: 4, hp: 220, range: 6, dmg: 18, rate: 3, drones: 3, research: 'hangar', seesStealth: true, text: 'Lanza tres drones que vuelan alrededor y acribillan lo que se acerque. Ven a los invisibles sin necesidad de focos. Desde la oleada 80.' },
   rocket: { name: 'Lanzacohetes', key: '', cost: 1500, power: 5, hp: 200, range: 10, dmg: 120, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
@@ -1744,6 +1744,11 @@ export function sectorFor(n) {
   const k = Math.floor(n / 100), base = SECTORS[1 + (k * 7) % (SECTORS.length - 2)];
   return { ...base, from: k * 100, id: base.id, seed: k, name: `Sector ${k * 100}: ${base.name.replace(/^(El|La|Los|Las) /, '')} lejano`, text: `Nadie ha llegado tan lejos. ${base.text}` };
 }
+
+// Tanks: what the laser is for (César, December 2026: «que el láser sea muy potente contra los súper tanques»). Bosses, the
+// armoured ones and the big ones — the same «heavy» class the simulator uses. The laser aims at them first and does LASER_TANK_K.
+export const isTank = def => Boolean(def && (def.boss || (def.armor || 0) >= 0.3 || (def.hp || 0) >= 800));
+export const LASER_TANK_K = 3;
 
 // The logbook (Bitácora): every card the game has shown you, and everything that has arrived up to the wave you have reached,
 // to read again whenever you want. Each entry: id, wave, cat (mechanic, event, enemy, milestone, research, radio, station),

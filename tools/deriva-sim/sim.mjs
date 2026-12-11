@@ -23,7 +23,7 @@ const TURRETS = {
   arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 2.0 },
   cryo: { r: 'crio', vs: [1, 1, 1], k: 1, slow: true },
   mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.22 },
-  laser: { r: 'laser', vs: [0.04, 0.25, 3.5], k: 1.5 },
+  laser: { r: 'laser', vs: [0.04, 0.25, 10.5], k: 1.5, spHeavy: 3.5 }, // heavy ×3 since December 2026 (it hunts tanks: M.isTank, LASER_TANK_K), not milestone bosses
   rail: { r: 'riel', vs: [1.5, 1.6, 1.5], k: 1.2 },
   carrier: { r: 'hangar', vs: [1.2, 1, 0.8], k: 3, sees: true },
   rocket: { r: 'cohetes', vs: [2.4, 2, 1.3], k: 4 },
@@ -81,12 +81,12 @@ export function waveInfo(n) {
   // El Peregrino alone: one heavy target worth `life` × that life, that breaks what is round it and walks to the reactor
   // (nothing holds it, no leaks to stop: what matters is how long you keep it in your fire, see the chill in evalWave).
   if (sb) {
-    const all = hp.swarm + hp.normal + hp.heavy, info = { hp: all * sb.life * SOLO_FOCUS, share: [0, 0, 1], scrap, shards, tp: 0, bp: 0, stealth: 0, mirror: 0, breaks: 1, hunts: 0, off: 0, press: press * sb.press, mh: 0, jam: 0, irr: false, evOff: 0, evLoss: 0, ground: 1, groundPress: 1, solo: sb };
+    const all = hp.swarm + hp.normal + hp.heavy, info = { spHeavy: 1, hp: all * sb.life * SOLO_FOCUS, share: [0, 0, 1], scrap, shards, tp: 0, bp: 0, stealth: 0, mirror: 0, breaks: 1, hunts: 0, off: 0, press: press * sb.press, mh: 0, jam: 0, irr: false, evOff: 0, evLoss: 0, ground: 1, groundPress: 1, solo: sb };
     waveCache.set(n, info); return info;
   }
-  if (sp) { const all = hp.swarm + hp.normal + hp.heavy; hp.heavy += all * sp.life; breaks += all * sp.life; press *= 1 + sp.press; }
+  let spHp = 0; if (sp) { const all = hp.swarm + hp.normal + hp.heavy; spHp = all * sp.life; hp.heavy += spHp; breaks += spHp; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
-  const info = { hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
+  const info = { spHeavy: hp.heavy ? spHp / hp.heavy : 0, hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
     stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n)), evOff, evLoss, ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
   waveCache.set(n, info); return info;
 }
@@ -181,8 +181,10 @@ export function evalWave(save, p, w, pool, weights, base) {
       if (T.slow) cryo += K;
       const live = th?.storm && th.family === id ? 0 : learned(id);
       const seeK = T.sees ? 1 / Math.max(0.05, 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps))) : 1;
-      for (let c = 0; c < 3; c++) dps[c] += one * live * seeK * T.vs[c];
-      byId[id] = one * live * T.vs.reduce((t, v, c) => t + v * w.share[c], 0);
+      // The laser's bonus against tanks does not reach milestone bosses nor El Peregrino (their share of the heavy life).
+      const vs = T.spHeavy ? [T.vs[0], T.vs[1], T.vs[2] * (1 - (w.spHeavy || 0)) + T.spHeavy * (w.spHeavy || 0)] : T.vs;
+      for (let c = 0; c < 3; c++) dps[c] += one * live * seeK * vs[c];
+      byId[id] = one * live * vs.reduce((t, v, c) => t + v * w.share[c], 0);
     } else {
       const T = ROBOT_TYPES[id], spec = p.specs ? (base['r:' + id].spec || T.spec) : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
       if (R < 1) continue;
