@@ -866,3 +866,13 @@ test('the glossary explains every event, theme and mutation, and only what has c
 });
 
 test('a blow of a station event never kills a healthy turret', () => { assert.ok(M.EVENT_HIT_CAP > 0 && M.EVENT_HIT_CAP < 0.34); });
+
+test('the music never plays late notes piled up when the game stalls', async () => {
+  const A = await import('../control/deriva/audio.js');
+  for (const gap of [i => 0.06, i => (i % 20 ? 0.07 : 0.6), i => 0.3 + (i % 5) * 0.1]) {
+    const S = new A.Sound(), plays = []; S.ctx = { currentTime: 0, state: 'running' }; S.nextStep = 0.1;
+    S.band = { step: t => { plays.push([t, S.ctx.currentTime]); return 0.083; }, skip: () => 0.083 };
+    for (let t = 0, i = 0; t < 60; t += gap(i++)) { S.ctx.currentTime = t; S.tick(); }
+    assert.ok(plays.every(([t, now]) => t >= now), 'nothing is scheduled in the past'); assert.ok(plays.length > 60 / 0.083 * 0.95, `and hardly a note is lost (${plays.length})`);
+  }
+});
