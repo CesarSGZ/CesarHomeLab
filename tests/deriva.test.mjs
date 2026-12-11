@@ -842,3 +842,12 @@ test('bestiary and logbook remember what you have read, one by one; everything s
   assert.deepEqual(t.bread, ['sapper']); assert.deepEqual(M.unreadBeasts(t), ['brute', 'spitter']);
   assert.deepEqual(t.logSeen, ['hito:50', 'mech:learn']);
 });
+
+// node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
+// 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
+test('every game module parses as an ES module (what the browser does)', async () => {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js']) {
+    try { await import(`../control/${f}?parse=${Date.now()}`); }
+    catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
+  }
+});

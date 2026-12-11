@@ -519,6 +519,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   banderas (gravedad, tormenta solar, interferencia…), el desacople y los efectos: antes saltaban en la oleada siguiente. Los marines
   aliados solo van a por Vítreos que pisan suelo de la estación (esperaban en la pista a uno que estaba fuera del casco) y cambian
   de hueco si en 3 s no se acercan.
+- **`node --check` no basta**: lee el fichero como script clásico y dejó pasar (diciembre de 2026) una línea cuyo `}` se había comido un
+  comentario `//` puesto a mitad de línea; en el navegador el juego no cargaba («Unexpected token '{'»). El test «every game module
+  parses as an ES module» importa cada módulo como hace el navegador. Nunca pongas un comentario `//` a mitad de una línea de código.
+  `Temporal/deriva-dev/prod-loader.html?save=NOMBRE` carga el juego con el cargador real (`deriva.js`) y la API simulada.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
 

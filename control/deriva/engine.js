@@ -4151,7 +4151,8 @@ class Game {
       if (!target) s.beam = null;
       if ((s.cool -= dt) > 0 || !target) continue;
       s.cool = 1 / (st.rate * (this.magnet ? 0.7 : 1)); s.fired = 0.08; if (Math.random() < 0.6) this.burst(s.x + Math.sin(s.aim || 0) * 0.5, 0.95, s.z + Math.cos(s.aim || 0) * 0.5, 0xfff0c0, 2, 1.2);
-      if (s.type === 'laser') { const tank = M.isTank(target.def) && !target.spBoss; // milestone bosses and El Peregrino have their own fight: no bonus this.hitEnemy(target, st.dmg * s.rampK * (tank ? M.LASER_TANK_K : 1), 'turret'); if (tank && Math.random() < 0.5) this.burst(target.pos.x, 0.8, target.pos.z, 0xff6a9a, 2, 1.6); continue; }
+      // Milestone bosses and El Peregrino have their own fight: no tank bonus against them.
+      if (s.type === 'laser') { const tank = M.isTank(target.def) && !target.spBoss; this.hitEnemy(target, st.dmg * s.rampK * (tank ? M.LASER_TANK_K : 1), 'turret'); if (tank && Math.random() < 0.5) this.burst(target.pos.x, 0.8, target.pos.z, 0xff6a9a, 2, 1.6); continue; }
       if (s.type === 'carrier') {
         const ds = s.mesh.userData.parts.drones; s.drones = ds.map((d, i) => true);
         ds.forEach((d, i) => { const a = this.animT * 2 + i * 2.09, x = target.pos.x + Math.cos(a) * 1.6, z = target.pos.z + Math.sin(a) * 1.6; d.position.set(x - s.x, 1.3, z - s.z); this.shoot(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(target.pos.x - x, 0, target.pos.z - z).normalize().multiplyScalar(18), st.dmg, 'turret', 0x55f0ff, 0.3); });
