@@ -6,6 +6,7 @@ import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
 import { SpaceFx } from './space.js';
 import * as W from './wow.js';
+import * as GL from './glossary.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -176,7 +177,7 @@ class Game {
     this.el = { wave: q('[data-wave]'), best: q('[data-best]'), status: q('[data-status]'), scrap: q('[data-scrap]'), shards: q('[data-shards]'), power: q('[data-power]'),
       hp: q('[data-hp]'), core: q('[data-core]'), oxy: q('[data-oxy]'), oxyBar: q('[data-oxybar]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), rail: q('[data-rail]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
       sub: q('[data-sub]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
-    this.stage.addEventListener('click', e => this.onClick(e));
+    this.stage.addEventListener('click', e => { if (e.target.closest?.('[data-wave]')) this.godTap(); this.onClick(e); });
     this.el.overlay.addEventListener('click', e => this.overlayBackdrop(e));
     // Robots board (Mando → Robots → Por zona): drag a robot chip onto another zone.
     this.stage.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-rdrag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.rdrag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); });
@@ -199,6 +200,7 @@ class Game {
     this.stage.addEventListener('pointerdown', () => { this.pointerDown = true; });
     window.addEventListener('pointerup', () => { this.pointerDown = false; });
     this.stage.addEventListener('input', e => {
+      if (e.target.matches?.('[data-glfind]')) { this.filterGlossary(e.target.value); return; }
       if (!e.target.closest('[data-vol]')) return;
       this.sound.setVolumes(Number(this.root.querySelector('[data-vol="music"]').value) / 100, Number(this.root.querySelector('[data-vol="sfx"]').value) / 100);
     });
@@ -285,6 +287,7 @@ class Game {
       this.lastInput = performance.now();
       if (!this.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
+      if (k === 'f9' && this.god) { e.preventDefault(); this.showGod(); return; }
       if (['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab', 'escape'].includes(k)) e.preventDefault();
       this.keys.add(k);
       if (k === 'escape') { this.escape(); return; }
@@ -493,6 +496,10 @@ class Game {
       blvl: () => this.setBuildLevel(arg === 'best' ? 'best' : Number(arg)),
       ability: () => this.useAbility(arg), perk: () => this.buyPerk(arg), dash: () => this.dash(), call: () => this.call(arg), mission: () => this.acceptMission(),
       cam: () => { this.camMode = arg; try { localStorage.setItem('deriva:cam', arg); } catch {} this.togglePause(true); },
+      song: () => { this.toast(`♪ ${this.sound.skipSong()}`); this.togglePause(true); },
+      logview: () => { this.logView = arg; try { localStorage.setItem('deriva:logview', arg); } catch {} this.openPanel('bitacora'); this.el.panel.scrollTo({ top: 0 }); },
+      gloss: () => { this.logView = 'glos'; this.glossAt = arg || null; this.openPanel('bitacora'); },
+      glsec: () => { const at = this.el.panel.querySelector(`[data-glsec="${arg}"]`); at?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
       flashes: () => { try { localStorage.setItem('deriva:flash', arg === 'soft' ? 'soft' : 'strong'); } catch {} this.togglePause(true); },
       pixel: () => { this.px = Number(arg); try { localStorage.setItem('deriva:px3', String(this.px)); } catch {} this.resize(); this.togglePause(true); },
     };
@@ -567,6 +574,12 @@ class Game {
     else if (id === 'record') { s.best = Math.max(s.best, s.wave); this.toast(`Récord igualado a la oleada ${s.best}.`); }
     this.renderTools(); this.renderNext(); this.updateHud(true); this.openPanel('god'); this.persist();
   }
+  // God mode stays out of sight: no button until F9 (on a phone, five quick taps on the wave number); the same hides it again.
+  showGod() {
+    const b = this.root.querySelector('.dv-god'), open = b.hidden; b.hidden = !open;
+    if (this.phase === 'build' || this.phase === 'wave') this.openPanel(open ? 'god' : this.panel === 'god' ? null : this.panel);
+  }
+  godTap() { if (!this.god) return; const now = performance.now(); this.godTaps = (this.godTaps || []).filter(t => now - t < 2500).concat(now); if (this.godTaps.length >= 5) { this.godTaps = []; this.showGod(); } }
   godHtml() {
     const s = this.save, on = id => this.godOn?.[id], t = (id, label, text) => `<div class="dv-item"><div><b>${label}</b><p>${text}</p></div><button type="button" class="dv-btn small ${on(id) ? 'primary' : ''}" data-act="godt" data-arg="${id}">${on(id) ? 'Activado' : 'Desactivado'}</button></div>`;
     const a = (id, label) => `<button type="button" class="dv-btn small" data-act="goda" data-arg="${id}">${label}</button>`;
@@ -624,7 +637,7 @@ class Game {
     if (rescued > 0) setTimeout(() => { this.toast(`Recuperadas ${rescued} construcciones que no se habían guardado.`); this.persist(true); }, 2500);
     const gone = (loaded?.robots?.length || 0) - this.save.robots.length;
     if (loaded && gone > 0) setTimeout(() => this.toast(`Ahora hay un tope de ${M.robotCap(this.save)} robots: ${gone} se han desmontado y te devuelvo lo que costaron en chatarra.`), 2500);
-    if (this.god) { try { this.godOn = JSON.parse(localStorage.getItem(`deriva:god:${this.user?.id}`) || '{}'); } catch { this.godOn = {}; } this.root.querySelector('.dv-god').hidden = false; }
+    if (this.god) { try { this.godOn = JSON.parse(localStorage.getItem(`deriva:god:${this.user?.id}`) || '{}'); } catch { this.godOn = {}; }  }
     this.applySave(); this.toTitle();
     if ((this.save.wave > 0 || this.save.best > 0) && !this.save.lost) this.showWelcome();
     if (this.migrated && loaded) { this.phase = 'build'; this.persist(true); this.phase = 'title'; }
@@ -837,6 +850,7 @@ class Game {
         <div class="dv-settings"><label>Música ${vol('music', this.sound.music)}</label><label>Efectos ${vol('sfx', this.sound.sfx)}</label>
         <label>Cámara automática ${[['siempre', 'Siempre'], ['importante', 'Solo lo importante'], ['nunca', 'Nunca']].map(([id, t]) => `<button type="button" class="dv-chip wide ${this.camMode === id ? 'on' : ''}" data-act="cam" data-arg="${id}">${t}</button>`).join('')}</label>
         <label>Imagen ${[[1, 'Nítida'], [2, 'Retro'], [3, 'Muy retro']].map(([n, t]) => `<button type="button" class="dv-chip wide ${this.px === n ? 'on' : ''}" data-act="pixel" data-arg="${n}">${t}</button>`).join('')}</label>
+        <label>Canción <button type="button" class="dv-chip wide" data-act="song" title="Poner otra canción">♪ ${esc(this.sound.songName())} · otra ⏭</button></label>
         <label>Destellos ${[['strong', 'Fuertes'], ['soft', 'Suaves']].map(([k, t]) => `<button type="button" class="dv-chip wide ${(W.strongFlashes() ? 'strong' : 'soft') === k ? 'on' : ''}" data-act="flashes" data-arg="${k}">${t}</button>`).join('')}</label></div>
         ${this.touch ? '' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}
         <p class="dv-meta">${this.phase === 'wave' ? 'Si sales a mitad de oleada, la repetirás desde el principio.' : 'La partida se guarda sola en tu cuenta.'}</p></div>`);
@@ -2827,16 +2841,17 @@ class Game {
     const learned = Object.keys(s.learn || {}).filter(t => M.learnResist(s, t, n) < 0.85);
     const chips = [
       M.bossesFor(n).length && ['bad', M.bossesFor(n).some(b => M.bossTier(b, n)) ? 'Jefe evolucionado' : 'Jefe', M.bossesFor(n).map(b => `${M.bossTitle(b, n)}${M.bossTier(b, n) ? `: ${M.BOSS_EVO.filter(x => x.tier <= M.bossTier(b, n)).map(x => x.name).join(', ')}` : ''}`).join(' · ')],
-      !this.mission && M.detachFor(n, s) && ['bad', 'Desacople', `A mitad de oleada ${M.machineName(M.detachFor(n, s).module)} se suelta de la estación: solo llegarás con portales. Defiéndelo desde dentro.`],
-      !this.mission && M.isThreatJump(ne) && ['bad', 'Salto de amenaza', 'Esta oleada los Vítreos son de golpe mucho más duros.'],
-      th && [th.good ? 'ok' : 'bad', th.name, th.storm ? `Las torretas de tipo ${M.STRUCTURES[th.family].name} se quedan sin energía toda la oleada.` : th.text],
-      elites && ['warn', `${elites} élite`, 'Más vida y más daño.'],
-      (tp || bp) && ['warn', `${tp + bp} resistentes`, `${tp} reflectantes (las torretas casi no les hacen nada), ${bp} antirrobot (los robots casi no les hacen nada).`],
-      learned.length && ['warn', 'Aprendido', `Resisten: ${learned.map(t => (M.STRUCTURES[t] || M.ROBOTS[t]).name).join(', ')}. Reparte el daño.`],
+      !this.mission && M.detachFor(n, s) && ['bad', 'Desacople', `A mitad de oleada ${M.machineName(M.detachFor(n, s).module)} se suelta de la estación: solo llegarás con portales. Defiéndelo desde dentro.`, 'detach'],
+      !this.mission && M.isThreatJump(ne) && ['bad', 'Salto de amenaza', 'Esta oleada los Vítreos son de golpe mucho más duros.', 'mech:threat'],
+      ...(this.mission ? [] : M.stationEventsFor(n).map(e => ['bad', e.name, e.text, `ev:${e.id}`])),
+      th && [th.good ? 'ok' : 'bad', th.name, th.storm ? `Las torretas de tipo ${M.STRUCTURES[th.family].name} se quedan sin energía toda la oleada.` : th.text, `theme:${th.id}`],
+      elites && ['warn', `${elites} élite`, 'Más vida y más daño.', 'elite'],
+      (tp || bp) && ['warn', `${tp + bp} resistentes`, `${tp} reflectantes (las torretas casi no les hacen nada), ${bp} antirrobot (los robots casi no les hacen nada).`, tp ? 'mut:turretproof' : 'mut:botproof'],
+      learned.length && ['warn', 'Aprendido', `Resisten: ${learned.map(t => (M.STRUCTURES[t] || M.ROBOTS[t]).name).join(', ')}. Reparte el daño.`, 'mech:learn'],
       fresh.length && ['ok', `${fresh.length} nuevo${fresh.length > 1 ? 's' : ''}`, fresh.map(t => M.ENEMIES[t].name).join(', ')],
       this.missionOffer && !this.mission && ['ok', 'Socorro', 'Otra estación pide ayuda: pulsa «Responder a la llamada de socorro».'],
     ].filter(Boolean);
-    const chipHtml = chips.map(([tone, label, tip]) => `<span class="dv-chipx ${tone}" title="${esc(tip)}">${esc(label)}</span>`).join('');
+    const chipHtml = chips.map(([tone, label, tip, gl]) => (gl ? `<button type="button" class="dv-chipx ${tone}" data-act="gloss" data-arg="${gl}" title="${esc(tip)} (pulsa para ver qué es y qué hacer)">${esc(label)} ⓘ</button>` : `<span class="dv-chipx ${tone}" title="${esc(tip)}">${esc(label)}</span>`)).join('');
     const foes = Object.entries(counts).sort((x, y) => y[1] - x[1]), shown = foes.slice(0, 8);
     const buttons = `${this.missionOffer && !this.mission ? '<button type="button" class="dv-btn dv-sos" data-act="panel" data-arg="radio">📡 Responder a la llamada de socorro</button>' : ''}${repair ? `<button type="button" class="dv-btn small" data-act="repairall">Reparar todo · ${cost(repair)}</button>` : ''}<button type="button" class="dv-btn primary" data-act="next">Siguiente oleada ▶</button>`;
     this.el.next.innerHTML = min
@@ -3037,6 +3052,8 @@ class Game {
           ${left.length ? '' : '<div class="dv-actions"><button type="button" class="dv-btn small" data-act="bunread">Marcar todos como no leídos</button></div>'}
           <p class="dv-meta">Quedan ${total - seen.length} por descubrir. Tecla I para abrirlo y cerrarlo.</p>`;
       }
+    } else if (name === 'bitacora' && this.logViewNow() === 'glos') {
+      this.renderGlossary(el, head);
     } else if (name === 'bitacora') {
       // The logbook: every card the game has shown (and everything that has arrived up to your wave), to read again.
       const all = this.logEntries(), readSet = new Set(s.logSeen || []), isNew = e => !readSet.has(e.id), cat = LOG_CATS.some(([k]) => k === this.logCat) ? this.logCat : 'all';
@@ -3051,7 +3068,7 @@ class Game {
         const mark = `<button type="button" class="dv-btn small dv-logmark" data-act="logmark" data-arg="${esc(e.id)}">${isNew(e) ? '✓ Marcar como leída' : '↺ Marcar como no leída'}</button>`;
         return `<article class="dv-log k-${e.kind} ${isNew(e) ? 'new' : ''}"><div class="dv-log-head">${foe || e.kind === 'hito' ? `<span class="dv-foe foe-${e.type}"><i></i></span>` : ''}<div><small>${e.cat === 'event' ? 'SUCESO' : LOG_LABEL[e.kind] || 'NOVEDAD'}${isNew(e) ? ' · <b>SIN LEER</b>' : ''}${e.beaten ? ' · VENCIDO' : ''}</small><h4>${esc(e.title)}</h4>${e.sub ? `<p class="dv-hsub">«${esc(e.sub)}»</p>` : ''}</div></div>${e.text ? `<p>${esc(e.text)}</p>` : ''}${extra}<div class="dv-actions">${act}${mark}</div></article>`;
       };
-      el.innerHTML = head('Bitácora', `${all.length} ENTRADAS${fresh ? ` · ${fresh} SIN LEER` : ''}`) +
+      el.innerHTML = head('Bitácora', `${all.length} ENTRADAS${fresh ? ` · ${fresh} SIN LEER` : ''}`) + this.logTabs(fresh) +
         `<p class="dv-meta">Todo lo que se ha ido anunciando: mecánicas, sucesos, enemigos, hitos, investigaciones, radio y la estación. Lo nuevo se añade solo cuando aparece; lo que está por venir lo ves en Hitos (P). Cada entrada se marca como leída o no leída con su botón.</p>
         <div class="dv-actions">${fresh ? '<button type="button" class="dv-btn small primary" data-act="logall">✓ Marcar todo como leído</button>' : ''}${fresh < all.length ? '<button type="button" class="dv-btn small" data-act="logall" data-arg="unread">↺ Marcar todo como no leído</button>' : ''}</div>` +
         `<div class="dv-logcats">${LOG_CATS.map(([k, label]) => { const c = k === 'all' ? all.length : k === 'new' ? fresh : all.filter(e => e.cat === k).length; return c || k === 'all' ? `<button type="button" class="${k === cat ? 'on' : ''}" data-act="logcat" data-arg="${k}">${label} <b>${c}</b></button>` : ''; }).join('')}</div>` +
@@ -3569,10 +3586,12 @@ class Game {
   note(text, tone = '') { if (this.bb && this.phase === 'wave' && this.bb.events.length < 60) this.bb.events.push({ t: this.waveT, text, tone }); }
   hurtCore(dmg, from) { if (this.godFlag('invincible')) return; if (!this.mission) dmg /= M.coreRampK(M.effWave(this.save, this.save.wave + 1)); if (this.bb) { const who = this.coreBlame || 'disparos'; this.bb.coreBy[who] = (this.bb.coreBy[who] || 0) + dmg; if (!this.bb.firstCore) { this.bb.firstCore = this.waveT; this.note(`Primer golpe al reactor (${who === 'disparos' ? 'un disparo' : M.ENEMIES[who]?.name || who})`, 'bad'); } } this.coreBlame = null; this.noteHurt(0, 2, dmg, this.coreMax / 3); this.vignette('255,30,30', Math.min(0.55, 0.15 + (dmg / (this.coreMax || 1)) * 25)); this.coreHp -= dmg; this.waveStats.coreHit = true; this.shake = Math.max(this.shake, 0.12); if (from) this.burst(from.x * 0.6, 1, from.z * 0.6, 0x3ff0d0, 6, 2); V.flash(this.reactor, true); this.reactorFlash = 0.06; }
   areaDamage(x, z, radius, dmg, opts = {}) {
-    for (const s of this.structures) if (!s.dead && Math.hypot(s.x - x, s.z - z) < radius) this.damageStructure(s, dmg);
-    for (const r of [...this.robots]) if (Math.hypot(r.pos.x - x, r.pos.z - z) < radius) this.damageRobot(r, dmg);
+    // opts.cap: at most this share of the life of each piece per blow (station events), wear multiplier included.
+    const cap = opts.cap, wear = cap ? M.breakK(M.effWave(this.save)) : 1, hit = (max, k) => Math.min(dmg * k, max * cap);
+    for (const s of this.structures) if (!s.dead && Math.hypot(s.x - x, s.z - z) < radius) { if (cap) this.damageStructure(s, hit(s.maxHp, wear), true); else this.damageStructure(s, dmg); }
+    for (const r of [...this.robots]) if (Math.hypot(r.pos.x - x, r.pos.z - z) < radius) { if (cap) this.damageRobot(r, hit(r.maxHp, wear), true); else this.damageRobot(r, dmg); }
     for (const a of [...this.allies]) if (Math.hypot(a.pos.x - x, a.pos.z - z) < radius) this.damageAlly(a, dmg);
-    for (const m of this.machines) if (!m.dead && Math.hypot(m.x - x, m.z - z) < radius) this.damageMachine(m, dmg);
+    for (const m of this.machines) if (!m.dead && Math.hypot(m.x - x, m.z - z) < radius) this.damageMachine(m, cap ? hit(m.maxHp, 1) : dmg);
     if (!this.player.dead && Math.hypot(this.player.pos.x - x, this.player.pos.z - z) < radius) this.hurtPlayer(opts.playerDmg ?? dmg * 0.4);
     if (!opts.noCore && this.coreDistance({ x, z }) < radius) { this.coreBlame = opts.by || this.coreBlame; this.hurtCore(dmg); }
     for (const h of this.hatches.values()) if (!h.broken && Math.hypot(h.cx - x, h.cz - z) < radius + 0.8) this.damageHatch(h, dmg);
@@ -4405,6 +4424,31 @@ class Game {
     return this.logCache.list;
   }
   logUnread() { const r = new Set(this.save.logSeen || []); return this.logEntries().filter(e => !r.has(e.id)).length; }
+  // ---- The Bitácora's glossary (glossary.js): what each thing is, what it does and what to do; what comes next wave goes first.
+  logViewNow() { if (!this.logView) { try { this.logView = localStorage.getItem('deriva:logview'); } catch {} } return this.logView === 'log' ? 'log' : 'glos'; }
+  logTabs(fresh) { const v = this.logViewNow(); return `<div class="dv-mtabs"><button type="button" class="${v === 'glos' ? 'on' : ''}" data-act="logview" data-arg="glos">¿Qué es cada cosa?</button><button type="button" class="${v === 'log' ? 'on' : ''}" data-act="logview" data-arg="log">Novedades por oleada${fresh ? ` (${fresh})` : ''}</button></div>`; }
+  renderGlossary(el, head) {
+    const s = this.save, g = GL.glossary(s), by = new Map(g.entries.map(e => [e.id, e])), next = this.phase === 'wave' || this.phase === 'build' ? GL.inWave(s.wave + 1, s).map(id => by.get(id)).filter(Boolean) : [];
+    const card = (e, top) => `<article class="dv-gl" ${top ? '' : `data-gl="${esc(e.id)}"`} data-text="${esc(`${e.name} ${e.what} ${e.todo || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}">
+      <h4>${e.color ? `<i style="background:#${e.color.toString(16).padStart(6, '0')}"></i>` : ''}${esc(e.name)}<small>desde la ${e.from}</small></h4>
+      <p>${esc(e.what)}</p>${e.todo ? `<p class="todo"><b>Qué hacer:</b> ${esc(e.todo)}</p>` : ''}
+      ${e.foe && s.seen.includes(e.foe) ? `<button type="button" class="dv-btn small" data-act="bpick" data-arg="${e.foe}">☠ Verlo en el bestiario</button>` : ''}</article>`;
+    const secs = GL.GLOSSARY_SECTIONS.map(([id, icon, label]) => [id, icon, label, g.entries.filter(e => e.sec === id)]).filter(x => x[3].length);
+    el.innerHTML = head('Bitácora', `${g.entries.length} COSAS EXPLICADAS${g.hidden ? ` · ${g.hidden} POR DESCUBRIR` : ''}`) + this.logTabs(this.logUnread()) +
+      `<input type="search" class="dv-glfind" data-glfind placeholder="Busca: cristales, láser, apagón…" aria-label="Buscar en el glosario">
+      <div class="dv-logcats">${secs.map(([id, icon, label, list]) => `<button type="button" data-act="glsec" data-arg="${id}">${icon} ${label} <b>${list.length}</b></button>`).join('')}</div>` +
+      (next.length ? `<section class="dv-glsec next"><h5>▶ En la oleada ${s.wave + 1}${this.phase === 'wave' ? ', ahora mismo' : ''}</h5>${next.map(e => card(e, true)).join('')}</section>` : '') +
+      secs.map(([id, icon, label, list]) => `<section class="dv-glsec" data-glsec="${id}"><h5>${icon} ${label}</h5>${list.map(e => card(e)).join('')}</section>`).join('') +
+      '<p class="dv-meta" data-glnone hidden>Nada con ese nombre. Puede que todavía no haya salido en tu partida.</p>';
+    const at = this.glossAt; this.glossAt = null;
+    if (at) requestAnimationFrame(() => { const c = el.querySelector(`[data-gl="${CSS.escape(at)}"]`); if (c) { c.scrollIntoView({ block: 'center' }); c.classList.add('hit'); } });
+  }
+  filterGlossary(q) {
+    const t = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); let n = 0;
+    for (const c of this.el.panel.querySelectorAll('.dv-gl')) { const ok = !t || c.dataset.text.includes(t); c.hidden = !ok; if (ok) n++; }
+    for (const x of this.el.panel.querySelectorAll('.dv-glsec')) x.hidden = ![...x.querySelectorAll('.dv-gl')].some(c => !c.hidden);
+    this.el.panel.querySelector('[data-glnone]').hidden = n > 0;
+  }
   // Read / unread, one by one or all at once (Bitácora and bestiary).
   markLog(ids, read) { const set = new Set(this.save.logSeen || []); for (const id of ids) { if (read) set.add(id); else set.delete(id); } this.save.logSeen = [...set]; this.persist(); this.renderTools(); }
   markBeast(type, read) { const set = new Set(this.save.bread || []); if (read) set.add(type); else set.delete(type); this.save.bread = [...set]; this.persist(); this.renderTools(); }
@@ -4597,7 +4641,9 @@ class Game {
     { // The sky: its sector follows the wave (a jump with a warp when you reach a new one), and it reacts to the fight.
       const sn = this.mission ? this.spaceN || 1 : (this.save?.wave || 0) + 1;
       if (sn !== this.spaceN) { this.spaceFx.setWave(sn, this.spaceN != null && sn === this.spaceN + 1 && this.phase !== 'title'); this.spaceN = sn; }
-      if ((this.moodT = (this.moodT || 0) - real) <= 0) { this.moodT = 0.4; this.spaceMood = { wave: this.phase === 'wave', boss: this.phase === 'wave' && this.enemies.some(e => e.def?.boss && !e.dead), danger: Boolean(wave && !this.mission && this.coreHp / (this.coreMax || 1) < 0.3) }; }
+      if ((this.moodT = (this.moodT || 0) - real) <= 0) { this.moodT = 0.4; this.spaceMood = { wave: this.phase === 'wave', boss: this.phase === 'wave' && this.enemies.some(e => e.def?.boss && !e.dead), danger: Boolean(wave && !this.mission && this.coreHp / (this.coreMax || 1) < 0.3) };
+        // The music burns with the fight: how many are alive, a boss, the reactor in danger.
+        if (this.phase === 'wave') this.sound.setTension(Math.min(1, Math.max(this.spaceMood.boss ? 0.85 : 0, 0.45 + 0.4 * Math.min(1, this.enemies.length / 250)) + (this.spaceMood.danger ? 0.15 : 0))); }
       const c = this.camera; this.spaceFx.update(real, this.animT, this.camTarget, c, { w: c.right - c.left, h: c.top - c.bottom }, this.spaceMood);
     }
     this.playerLight.position.set(p.pos.x, 1.6, p.pos.z);
