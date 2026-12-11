@@ -229,6 +229,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
     gigante, hambre del cristal, interferencia total (`jamAll`), eclipse rojo, cielo abierto, pozos del vacío, sed de sangre (`bloodK`),
     suelo corrupto (`corrupt`), terremoto, láser orbital y avalancha. Debutan en su oleada y luego vuelven tres de cada cinco; nunca en un
     hito; después de la 1000, dos a la vez. El simulador los cuenta (`sim`: presión, fuego perdido, pérdidas).
+    Un golpe de suceso quita como mucho `EVENT_HIT_CAP` (22 %) de la vida de lo que toca: hasta diciembre de 2026 se le aplicaba `breakK`
+    (×12 en la 244) y cada cristal de la Lluvia de cristal mataba una torreta de un golpe (a CesarVapor le arrasaba las del reactor).
+    `Temporal/deriva-dev/whohits.js` dice quién rompe las torretas cercanas al reactor en una oleada.
   · **Monstruos nuevos de la 210 a la 980** con modelo propio (`beast` con alas): Kamikaze de cristal, Tortuga de cuarzo, Mimético,
     Escindido (`splits`: se parte al morir), Arponero, Escudero (`shieldaura`: mitad de daño a su alrededor), Saltavacío, Ala gélida,
     Titán de cristal, Sirena negra, Gusano de casco, Hidra menor, Espectro de plasma, Coloso del vacío, Ángel de cristal,
@@ -242,17 +245,16 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   especialidad, zona, daño, bajas, reparado], caídos, compuertas, máquinas, marines aliados y el jugador; más investigación y módulos.
   Los contadores por oleada (`wdmg`, `wkills`, `wrep`) se ponen a cero al empezar cada una. Solo números de juego; una fila por oleada
   cada 20 s como mucho (hasta 128 KB). `tools/deriva-sim/telemetry.mjs` lo resume en `Datos/deriva/jugado-AAAA-MM-DD.md`.
-- **Música por eras** (`control/deriva/audio.js`, `TRACKS`, `trackFor`): La Lázaro (1, La menor), El casco cede (25, frigio
-  industrial con golpes metálicos), El Anillo (100, dórico synthwave), La Escarcha (200, medio tiempo de cristal), El Leviatán (300,
-  menor armónica con coro y tambores), El Eclipse (400, locrio oscuro), El Abismo (500, húngara y reese a 172), El Coro (700, frigio
-  dominante con taikos y coro) y Más allá (1000, lidio con arpegios de tres contra cuatro). Cada una con su batería, bajo, pad, arpegio y
-  una melodía que entra cuando la oleada se calienta. Los hitos tienen tema propio (taikos, metales, coro) y hay ráfagas al llegar un
-  hito, al vencerlo y al empezar una era. Se cambia en el compás siguiente con un barrido.
-  **Arreglado (diciembre de 2026)**: el eco (delay) se quedaba en el tempo tranquilo durante la oleada y sus repeticiones caían fuera
-  del compás: sonaba como si la música de preparación siguiera debajo. Ahora sigue el tempo de lo que suena y es más seco en combate,
-  y el paso de tranquilo a combate (`barK`) se hace al empezar compás. El tema de jefe (`HITO`) no se encendía nunca (`setBoss` no se
-  llamaba): ahora entra con cualquier jefe (hito, solitario o normal) con golpe y barrido, abre cada cuatro compases con platillo y
-  metales graves, cierra compases con redobles de taiko, y dura hasta el final de la oleada (`cleanupWave`, `fail`, `abortWave`).
+- **Música** (`control/deriva/music.js`; la pidió César «con más tipos y más frenética», diciembre de 2026). 21 canciones como datos (`SONGS`:
+  tono, modo, acordes, tempo en calma/combate, ritmos de `D`, bajo, riff, arpegio y dos melodías de 32 pasos) que toca una sola banda
+  (`Music`): batería con su compresor, bajo distorsionado, guitarras, línea ácida, supersierras, «growl», coro; todo respira con el
+  bombo (`duck`). 17 de oleada (135–186 ppm, techno, drum & bass, metal, hardstyle, psytrance…) y 4 de jefe (`coloso`, `juicio`,
+  `depredador` y `peregrino`). Cada era tiene su lista (`ERA_LISTS`) y **cada oleada cambia de canción** (`trackFor`); pausa → Canción salta a
+  otra. El combate es una canción de 32 compases (base → melodía → corte con redoble → golpe fuerte), no un bucle, y entra en el
+  tiempo con un platillo. `setTension` sube con los Vítreos vivos, el jefe y el reactor en peligro (bloque `spaceMood`). `setBoss(on, {wave, solo})`
+  pone el tema de jefe hasta el final de la oleada. `audio.js` guarda los efectos y los mandos. No se puede oír desde aquí: se mide
+  con `Temporal/deriva-dev/render-music.html` (OfflineAudioContext: volumen, picos, golpes/s) y `render-extra.js` (cada instrumento solo, y la
+  música vieja para comparar: sonaba 10 dB más floja y sin agudos).
 - **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
   vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja
@@ -312,6 +314,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   encienden en oleada, al ganar cae una lluvia de estrellas (`celebrate`). Clic en el vacío (fuera del suelo): onda y estrellas
   fugaces; en un asteroide lo revienta; en una nave acelera; en un planeta, luna, satélite o casco, VERA dice qué es. El ratón mueve el
   cielo un poco (paralaje). Sonidos en `Sound.space`.
+- **Glosario de la Bitácora** (`control/deriva/glossary.js`, vista por defecto del panel ✎, lo pidió César): qué es cada cosa, qué hace y **qué hacer**,
+  por temas (cristales, sucesos, oleadas especiales, amenazas, alterados, ataques de jefe, estación), con buscador y, arriba del todo, lo
+  que trae la próxima oleada (`inWave`). Solo sale lo que ya ha aparecido. Sucesos, temas y mutaciones entran solos desde las listas del modelo,
+  pero cada uno necesita su consejo en `TIPS` (el test «the glossary…» lo exige). Los avisos de la tarjeta de la próxima oleada (ⓘ) abren su
+  entrada (`gloss`), y ahora incluyen los sucesos. La vista «Novedades por oleada» es la Bitácora de antes.
 - **Bitácora** (panel propio, botón ✎ de la columna, sin tecla porque no quedan letras libres; también desde la bienvenida): todo lo
   que el juego ha anunciado y todo lo que ha llegado hasta tu oleada, para releerlo, por oleada (lo más reciente arriba) y con filtros
   (Nuevo, Mecánicas, Sucesos, Enemigos, Hitos, Investigación, Radio y misiones, Estación y reliquias). Sale de `logbook(save)` en el
@@ -503,7 +510,8 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   Ajustado con `simulateCareer` (cada partida renace de la anterior): un jugador como Sepress (habilidad 0,93) gana ≈ +50 oleadas
   por partida de media (255 → 338 → 414 → 449 → 451; algún renacer se estrella contra un hito). El renacer tiene su animación
   (columna de luz en el reactor y la tarjeta «RENACER · OLEADA N»). El test «rebirth…» lo vigila.
-- **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). El servidor lo dice en `GET /save` (`god: true`);
+- **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). **Escondido** (lo pidió César): sin botón hasta pulsar F9 (en el móvil,
+  cinco toques rápidos en el número de oleada); lo mismo lo esconde (`showGod`). Al recargar vuelve a estar escondido. El servidor lo dice en `GET /save` (`god: true`);
   nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Con dinero infinito todo es gratis, pero lo que se guarda en el servidor
   es siempre el dinero real (`godOn.bank`), que vuelve al quitarlo.
   **Ranking**: `GET /control/api/deriva/ranking` (solo números de juego).
