@@ -725,12 +725,15 @@ test('a soundtrack per era, every pattern well formed', async () => {
   const A = await import('../control/deriva/audio.js');
   // No state field may shadow a sound the engine calls (a `boss` flag once hid boss() and every boss entrance threw).
   const snd = new A.Sound(); for (const fx of ['shot', 'kill', 'hit', 'build', 'boom', 'alarm', 'hurt', 'ui', 'boss', 'drill', 'stinger', 'setWave', 'setBoss', 'setTension']) assert.equal(typeof snd[fx], 'function', `sound.${fx}() is callable`);
-  const seen = new Set(); for (let n = 1; n <= 1200; n += 7) seen.add(A.trackFor(n));
-  assert.ok(seen.size >= 9, `nine eras of music (${[...seen].join(', ')})`);
-  for (const [id, T] of Object.entries(A.TRACKS)) {
-    assert.ok(T.name && T.prog.length && T.bpm[1] > T.bpm[0], id);
-    for (const mode of ['build', 'wave']) for (const k of ['k', 's', 'h', 'p', 'b']) assert.equal(T[mode][k].length, 16, `${id}.${mode}.${k}`);
-    assert.equal(T.lead.length, 32, `${id}: two bars of melody`);
+  const seen = new Set(); for (let n = 1; n <= 1200; n++) { seen.add(A.trackFor(n)); if (n > 1 && ![25, 100, 200, 300, 400, 500, 700, 1000].includes(n)) assert.notEqual(A.trackFor(n), A.trackFor(n - 1), `wave ${n} changes the song`); }
+  assert.ok(seen.size >= 16, `a jukebox (${seen.size})`);
+  assert.equal(A.bossSongFor(280, true), 'peregrino'); for (let n = 1; n < 1200; n++) assert.ok(A.SONGS[A.bossSongFor(n)]?.boss, `boss theme for ${n}`);
+  const { SCALES } = await import('../control/deriva/music.js');
+  for (const [id, S] of Object.entries(A.SONGS)) {
+    assert.ok(S.name && SCALES[S.scale] && S.prog.length === 4 && S.bpm[1] > S.bpm[0], id); assert.ok(S.bpm[1] >= 135, `${id} is fast in a fight`);
+    for (const k of ['bass', 'riff', 'growl', 'stabs']) if (S[k]) assert.equal(S[k].length, 16, `${id}.${k}`);
+    for (const k of ['hookA', 'hookB']) assert.ok(/^[0-9a-f.]{32}$/.test(S[k]), `${id}.${k}: two bars`);
+    assert.ok(/^[0-9a-f]+$/.test(S.arp), `${id}.arp`);
   }
 });
 
@@ -846,8 +849,20 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
 });
+
+test('the glossary explains every event, theme and mutation, and only what has come up', async () => {
+  const G = await import('../control/deriva/glossary.js'), all = G.allEntries(), ids = new Set(all.map(e => e.id)), secs = new Set(G.GLOSSARY_SECTIONS.map(x => x[0]));
+  assert.equal(ids.size, all.length, 'no repeated ids');
+  for (const e of all) assert.ok(e.name && e.what && e.todo && secs.has(e.sec) && e.from >= 1, `${e.id}: what it is and what to do`);
+  for (const e of M.STATION_EVENTS) assert.ok(ids.has(`ev:${e.id}`)); for (const t of Object.keys(M.THEMES)) assert.ok(ids.has(`theme:${t}`)); for (const m of M.MUTATIONS) assert.ok(ids.has(`mut:${m.id}`));
+  const s = M.normaliseSave({ v: M.SAVE_VERSION }); s.wave = 243; s.best = 243; s.modules = { lab: 5, taller: 5 };
+  const g = G.glossary(s); assert.ok(g.entries.every(e => e.from <= 244)); assert.ok(g.hidden > 0); assert.ok(g.entries.some(e => e.id === 'frost') && !g.entries.some(e => e.id === 'ev:avalancha'));
+  for (let n = 1; n <= 1100; n++) { const at = { ...s, wave: n - 1, best: n - 1 }, shown = new Set(G.glossary(at).entries.map(e => e.id)); for (const id of G.inWave(n, at)) assert.ok(shown.has(id), `wave ${n}: ${id} is explained by then`); }
+});
+
+test('a blow of a station event never kills a healthy turret', () => { assert.ok(M.EVENT_HIT_CAP > 0 && M.EVENT_HIT_CAP < 0.34); });

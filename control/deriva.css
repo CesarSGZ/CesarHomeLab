@@ -793,3 +793,18 @@
 .dv-newtag{color:#1a1204;background:#f2c14e;padding:0 4px}
 /* Big moments: the power flickers (a veil over the picture, under the HUD) */
 .dv-veil{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:0;background:#000}
+/* Bitácora: the glossary */
+button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-chipx:focus-visible{background:#ffffff18}
+.dv-glfind{width:100%;box-sizing:border-box;margin:8px 0 0;padding:7px 10px;font:600 13px var(--dv-body,inherit);color:#eaf2fb;background:#0c1626;border:1px solid var(--dv-line)}
+.dv-glfind:focus{outline:none;border-color:#55f0ff}
+.dv-glsec{scroll-margin-top:96px;margin:0 0 14px}
+.dv-glsec h5{margin:12px 0 6px;font:700 12px var(--dv-font);letter-spacing:.08em;color:#8fd8ff;text-transform:uppercase;border-bottom:1px solid var(--dv-line);padding-bottom:4px}
+.dv-glsec.next{border:1px solid #f2c14e88;background:#f2c14e10;padding:2px 10px 8px}.dv-glsec.next h5{color:#f2c14e;border-color:#f2c14e44}
+.dv-gl{padding:8px 10px;margin:0 0 6px;background:#0c1626;border:1px solid var(--dv-line)}
+.dv-gl.hit{border-color:#55f0ff;box-shadow:0 0 0 1px #55f0ff inset}
+.dv-gl h4{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;font-size:14px;text-transform:none;color:#fff}
+.dv-gl h4 i{width:10px;height:10px;flex:none}.dv-gl h4 small{margin-left:auto;font:600 10.5px var(--dv-font);color:#8fa3bd}
+.dv-gl h4 em{font:700 9.5px var(--dv-font);font-style:normal;color:#1a1204;background:#f2c14e;padding:1px 4px}
+.dv-gl p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#c8d2de}.dv-gl p.todo{color:#dff5e6}.dv-gl p.todo b{color:#6dff9c;font-weight:700}
+.dv-gl .dv-btn{margin-top:6px}
+.dv-tl strong{pointer-events:auto}

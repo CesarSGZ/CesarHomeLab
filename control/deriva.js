@@ -1,6 +1,6 @@
 // DERIVA loader: the game (Three.js, ~1 MB with the engine) is only downloaded the first time the section opens.
 (() => {
-  const VERSION = '20261223i';
+  const VERSION = '20261223j';
   let game = null, loading = null, csrf = '', user = null, ready = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {
