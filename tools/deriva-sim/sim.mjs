@@ -158,23 +158,23 @@ export function evalWave(save, p, w, pool, weights, base) {
   const wsum = Object.values(weights).reduce((t, v) => t + v, 0) || 1;
   let robotW = 0; for (const [id, v] of Object.entries(weights)) if (ROBOT_TYPES[id]) robotW += v;
   const place = 0.25 + 0.5 * p.place;                               // share of a turret's time with something in range
-  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0, chillBots = 0; const byId = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, wallL = 1, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
+  let turretCount = 0, turretHp = 0, robotHp = 0, heal = 0, taunt = 0, dps = [0, 0, 0], rdps = [0, 0, 0], sup = {}, cryo = 0, chillBots = 0; const byId = {}, units = {}; let hatchHp = 0, wallHp = 0, wallCount = 0, wallL = 1, mechs = 0, mechRate = 0, robotCount = 0; const hatches = M.waveBreaches(n, save).length;
   const th = M.waveTheme(n), learned = id => M.learnResist(save, id, n);
   for (const [id, v] of Object.entries(weights)) {
     if (v <= 0) continue;
     const share = v / wsum, budget = pool * share;
     if (id === 'hatch') {
       const Hn = Math.max(1, hatches), per = budget / Hn, L = Math.max(1, Math.min(M.hatchMax(save), 1 + Math.floor(Math.log(1 + (per * 0.75) / 120) / Math.log(1.75))));
-      hatchHp = Hn * M.hatchHp(L, save.research, save.perks); continue;
+      hatchHp = Hn * M.hatchHp(L, save.research, save.perks); units.hatch = { K: Hn, L, share }; continue;
     }
     if (id === 'wall') {
       const K = Math.min(Math.floor(budget / M.STRUCTURES.wall.cost), WALL_CAP); if (K < 1) continue;
-      const L = turretLevel('wall', budget / K, M.wallMaxLevel(save)); wallHp = K * base.wall.hp * Math.pow(1.4, L - 1); wallCount = K; wallL = L; continue;
+      const L = turretLevel('wall', budget / K, M.wallMaxLevel(save)); wallHp = K * base.wall.hp * Math.pow(1.4, L - 1); wallCount = K; wallL = L; units.wall = { K, L, share }; continue;
     }
     if (TURRETS[id] || SUPPORT[id]) {
       const d = M.STRUCTURES[id], K = Math.min(Math.floor((power * share) / d.power), Math.floor(budget / d.cost), 200); if (K < 1) continue;
       const L = turretLevel(id, budget / K, tMax), b = base[id], l = L - 1;
-      const hp = b.hp * Math.pow(1.4, l) * K; turretHp += hp;
+      const hp = b.hp * Math.pow(1.4, l) * K; turretHp += hp; units[id] = { K, L, share };
       if (SUPPORT[id]) { sup[id] = { K, L, hp }; continue; }
       turretCount += K;
       const T = TURRETS[id], one = b.dmg * Math.pow(1.45, l) * b.rate * (1 + Math.min(1, 0.05 * l)) * T.k * K * place * (id === 'rail' || id === 'rocket' || id === 'mortar' ? 1.2 : id === 'flame' ? 0.8 : 1);
@@ -189,7 +189,7 @@ export function evalWave(save, p, w, pool, weights, base) {
       const T = ROBOT_TYPES[id], spec = p.specs ? (base['r:' + id].spec || T.spec) : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
       if (R < 1) continue;
       const L = robotLevel(id, budget / R, rMax, spec), b = base['r:' + id], l = L - 1, sk = L >= M.ROBOT_SPEC_LEVEL ? b.specK : {};
-      robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R; robotCount += R;
+      robotHp += b.hp * Math.pow(1.33, l) * (sk.hp || 1) * R; robotCount += R; units[id] = { K: R, L, share, spec: L >= M.ROBOT_SPEC_LEVEL ? spec : null };
       if (T.heals) { mechs += R; mechRate = M.mechanicRate(L, L >= M.ROBOT_SPEC_LEVEL ? spec : null); continue; }
       if (sk.slow) chillBots += R * b.rate * (sk.rate || 1);
       const one = b.dmg * Math.pow(1.4, l) * (sk.dmg || 1) * (sk.mult || 1) * b.rate * (1 + 0.04 * l) * (sk.rate || 1) * (T.k || 1) * R * Math.min(0.9, 0.45 + 0.45 * p.place);
@@ -263,7 +263,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   // Medbays also raise what falls near them (one piece every 6 s): a share of the losses comes back during the wave.
   const loss = (Math.max(0, hits - repair * REPAIR_EFF) / hpAll / (p.boost || 1)) * (1 - 0.35 * (sup.medbay ? cover('medbay', 11) : 0)) + irr + (w.evLoss || 0);
   const eff = ratio * (1 - 0.5 * Math.min(1, loss));
-  return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T, byId, robotShare: robotHp / hpAll };
+  return { ratio: eff, raw: ratio, loss, T, tEff, rEff, gross: hits / hpAll / T, byId, robotShare: robotHp / hpAll, units, rifle: pdps - squad, squad, support: { slow, beacon, amp, held } };
 }
 
 // What a good player wants from a wave: kill it comfortably, and lose as little as possible (repairs cost scrap and a
@@ -352,7 +352,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
       const r2 = evalWave(save, p, w, pool, mix2, base); if (r2.ratio > r.ratio) { r = r2; mix = mix2; mixes[n] = opt2; }
     }
     if (p.probe?.[n]) p.probeOut = Object.fromEntries(Object.entries(p.probe[n]).map(([k, m]) => { const e = evalWave(save, p, w, pool * (p.probeK?.[k] ?? 1), m, base); return [k, { raw: e.raw, offence: (e.raw * w.hp) / 90, loss: e.loss }]; }));
-    if (p.snap && p.snap.includes(n)) (p.snaps ||= {})[n] = { pool, research: { ...research }, reactor: save.reactor, modules: { ...save.modules }, ratio: r.ratio, raw: r.raw, mix: { ...mix }, hp: w.hp, offence: r.raw * w.hp / 90 };
+    if (p.snap && p.snap.includes(n)) (p.snaps ||= {})[n] = { pool, research: { ...research }, reactor: save.reactor, modules: { ...save.modules }, ratio: r.ratio, raw: r.raw, mix: { ...mix }, res: r, hp: w.hp, offence: r.raw * w.hp / 90 };
     ratio[n] = r.ratio; losses[n] = r.loss; gross[n] = r.gross; raws[n] = r.raw;
     // Repairs are paid in scrap (mechanics and medbays already fixed what they could during the wave).
     pool -= pool * 0.25 * Math.min(1, r.loss) * (1 - r.robotShare * (1 - M.rebuildK(research))) * (1 - 0.5 * M.salvageK(save));
