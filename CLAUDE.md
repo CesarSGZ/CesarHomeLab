@@ -526,7 +526,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   por partida de media (255 → 338 → 414 → 449 → 451; algún renacer se estrella contra un hito). El renacer tiene su animación
   (columna de luz en el reactor y la tarjeta «RENACER · OLEADA N»). El test «rebirth…» lo vigila.
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). **Escondido** (lo pidió César): sin botón hasta pulsar F9 (en el móvil,
-  cinco toques rápidos en el número de oleada); lo mismo lo esconde (`showGod`). Al recargar vuelve a estar escondido. El servidor lo dice en `GET /save` (`god: true`);
+  cinco toques rápidos en el número de oleada); lo mismo lo esconde (`showGod`). Al recargar vuelve a estar escondido. «Turbo x10» pone la oleada a x10 y añade x10 al botón de velocidad (pasos de hasta 0,05 s). El servidor lo dice en `GET /save` (`god: true`);
   nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Con dinero infinito todo es gratis, pero lo que se guarda en el servidor
   es siempre el dinero real (`godOn.bank`), que vuelve al quitarlo.
   **Ranking**: `GET /control/api/deriva/ranking` (solo números de juego).
