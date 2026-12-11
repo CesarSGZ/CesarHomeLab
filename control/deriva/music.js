@@ -19,7 +19,9 @@ const D = { // drum grooves shared by the songs
   dnb2: { k: 'X..x......X..x..', s: '....X..o.o..X..o', h: 'x.xxx.x.x.xxx.x.' },
   jungle: { k: 'X.x.......X.....', s: '....X..x.x..X.x.', h: 'x.x.x.x.x.x.x.x.' },
   metal: { k: 'X.xxX.x.X.xxX.x.', s: '....X.......X...', h: 'x...x...x...x...' },
-  blast: { k: 'XxxxXxxxXxxxXxxx', s: '..x...x...x...x.', h: 'x.x.x.x.x.x.x.x.' },
+  // Galloping double bass. It used to hit all sixteen steps, and at 160-186 bpm that sounded like a scratched record.
+  blast: { k: 'X.xxX...X.xxX...', s: '....X.......X..o', h: 'x.x.x.x.x.x.x.x.' },
+  gabber: { k: 'X...X...X...X.x.', s: '....x.......x...', h: '..X...X...X...X.' },
   hard: { k: 'X...X...X...X...', s: '....x.......x...', h: '..X...X...X...X.' },
   breaks: { k: 'X..X..x...X.x...', s: '....X.x...x.X..x', h: 'xxx.xxx.xxx.xxxx' },
   tribal: { k: 'X..x..X.X..x..X.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
@@ -40,7 +42,7 @@ export const SONGS = {
   abismo: { name: 'Horizonte de sucesos', root: 43, scale: 'hungarian', prog: [0, 3, 4, 0], bpm: [110, 176], drum: 'dnb', drum2: 'breaks', perc: 'shaker', choir: 0.3, bass: '0.....0.......0.', bassType: 'sub', growl: '..0.0...3.0.0.4.', arp: '02340234', hookA: '4.3.2.3.0.......4.5.6.5.4.3.2...', hookB: '9.a.b...a.9.7...9.7.6.7.4.3.2...', lead: 'super' },
   coro: { name: 'Catedral en llamas', root: 38, scale: 'phrygdom', prog: [0, 1, 6, 5], bpm: [102, 160], drum: 'tribal', drum2: 'blast', perc: 'tom', choir: 1, bass: '0.0.0.0.0.0.1.1.', bassType: 'saw', riff: '0.00..0.0.00.1..', arp: '01240124', hookA: '0.1.2...4.2.1...0.1.2...5.4.2...', hookB: '7.8.9.b.9.8.7...8.7.5.4.5.4.2.1.', lead: 'guitar' },
   masalla: { name: 'Más allá', root: 41, scale: 'lydian', prog: [0, 1, 4, 5], bpm: [106, 150], drum: 'four', drum2: 'hard', perc: 'clap', choir: 0.5, bell: true, bass: '.0.0.0.7.0.0.0.7', bassType: 'saw', arp: '0246b642', hookA: '4...6...7...9...8...6...4.......', hookB: 'b...a.9.a...9...8.9.b...d.b.9...', lead: 'super' },
-  rojo: { name: 'Código rojo', root: 41, scale: 'phrygian', prog: [0, 0, 1, 1], bpm: [120, 186], drum: 'hard', drum2: 'blast', kick: 'dist', perc: 'clang', bass: '..0...0...0...1.', bassType: 'square', acid: true, arp: '00100131', hookA: '0.0.0.1.0.0.3.1.0.0.0.1.4.3.1.0.', hookB: '7.7.7.8.7.7.a.8.7.7.7.8.b.a.8.7.', lead: 'acid' },
+  rojo: { name: 'Código rojo', root: 41, scale: 'phrygian', prog: [0, 0, 1, 1], bpm: [120, 178], drum: 'hard', drum2: 'gabber', kick: 'dist', perc: 'clang', bass: '..0...0...0...1.', bassType: 'square', acid: true, arp: '00100131', hookA: '0.0.0.1.0.0.3.1.0.0.0.1.4.3.1.0.', hookB: '7.7.7.8.7.7.a.8.7.7.7.8.b.a.8.7.', lead: 'acid' },
   colapso: { name: 'Colapso', root: 45, scale: 'harmonic', prog: [0, 3, 5, 4], bpm: [112, 180], drum: 'breaks', drum2: 'jungle', perc: 'clang', bass: '0..0..0...0..4..', bassType: 'reese', growl: '....0...0...6.0.', arp: '0247b742', hookA: '7.9.b.9.7.6.7...5.7.9.7.5.4.2...', hookB: 'b.b.c.b.9.b.7...a.9.7.6.7.9.b...', lead: 'super' },
   // ---- Bosses ----
   coloso: { name: 'Coloso', boss: true, root: 38, scale: 'phrygian', prog: [0, 0, 1, 3], bpm: [168, 176], drum: 'metal', drum2: 'blast', perc: 'tom', choir: 1, stabs: 'X..x..X.........', bass: '0.000.000.000.1.', bassType: 'reese', riff: '00.00.00.000.1.3', arp: '07870787', hookA: '7.......8...7...5.......4...3...', hookB: 'b...c.b.a...8...7...8.7.5...4...', lead: 'guitar' },
@@ -88,14 +90,15 @@ export class Music {
     this.drums = G(1, comp);
     // Everything melodic goes through the duck, that dips with each kick; the sweep filter opens and closes it in the breaks.
     this.duck = G(1, this.out); this.sweep = F('lowpass', 18000, 0.8, this.duck);
-    const shape = (amount, to) => { const w = ctx.createWaveShaper(), c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 512) - 1; c[i] = Math.tanh(x * amount) / Math.tanh(amount); } w.curve = c; w.oversample = '2x'; w.connect(to); return w; };
+    // Distortion that bends but never breaks: the curve covers inputs up to ±4 (a shaper clips flat whatever goes past its curve).
+    const shape = (amount, to) => { const w = ctx.createWaveShaper(), c = new Float32Array(4097); for (let i = 0; i < 4097; i++) c[i] = Math.tanh((i / 2048 - 1) * 4 * amount) / Math.tanh(amount); w.curve = c; w.oversample = '2x'; w.connect(to); return G(0.25, w); };
     this.bassBus = shape(3, G(0.95, this.duck));
     this.gtrBus = shape(14, F('highpass', 110, 0.7, F('peaking', 1500, 0.9, F('lowpass', 4600, 0.7, G(1.15, this.duck)))));
     this.growlBus = shape(6, G(1.9, this.duck));
     this.acidBus = shape(5, G(1, this.sweep)); this.acidBus.connect(this.echo);
     this.arpBus = G(5.2, this.sweep); this.arpBus.connect(this.echo);
     this.leadBus = G(1.75, this.duck); this.leadBus.connect(this.verb); this.leadBus.connect(this.echo);
-    this.kickShape = shape(9, G(0.62, this.drums));
+    this.kickShape = shape(4, G(0.62, this.drums));
     // Pad: four held voices, plus the same through three formants (the choir).
     this.padGain = G(0.5, this.sweep); this.padGain.connect(this.verb); this.padFilter = F('lowpass', 900, 1, this.padGain);
     this.choirGain = G(0, this.duck); this.choirGain.connect(this.verb);
@@ -132,6 +135,8 @@ export class Music {
     const dur = this.stepDur; if (this.mode === 'fight') this.fight(s, t, dur); else this.calm(s, t, dur);
     this.i++; return dur;
   }
+  // A sixteenth that arrived too late to be played (the game stalled): the song moves on without it, in time.
+  skip() { const dur = this.stepDur; if (this.i % 16 === 0) { this.bar++; if (this.mode === 'fight') this.fightBar = this.bar; } this.i++; return dur; }
   // Preparing: the same song at walking pace: soft four on the floor, muted bass, arpeggio, and the hook now and then on bells.
   calm(s, t, dur) {
     const P = this.song, b = this.bar, root = this.chord();
@@ -192,7 +197,7 @@ export class Music {
   filt(type, f, q, to) { const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; }
   gain(to) { const g = this.ctx.createGain(); g.connect(to); return g; }
   kick(t, v, kind, dur) {
-    const g = this.gain(kind === 'dist' ? this.kickShape : this.drums), len = kind === 'dist' ? 0.26 : kind === 'soft' ? 0.2 : 0.24, o = this.osc('sine', 150, t, t + len + 0.02, g);
+    const g = this.gain(kind === 'dist' ? this.kickShape : this.drums), len = kind === 'dist' ? Math.min(0.24, dur * 2.6) : kind === 'soft' ? 0.2 : 0.24, o = this.osc('sine', 150, t, t + len + 0.02, g);
     o.frequency.setValueAtTime(kind === 'soft' ? 150 : 320, t); o.frequency.exponentialRampToValueAtTime(kind === 'soft' ? 60 : 85, t + 0.03); o.frequency.exponentialRampToValueAtTime(42, t + len);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.setValueAtTime(v, t + len * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     if (kind !== 'soft') { const c = this.gain(this.drums); this.env(c, t, 0.001, v * 0.35, 0.02); this.hiss(t, 0.03, this.filt('highpass', 2500, 0.7, c)); }
@@ -225,7 +230,7 @@ export class Music {
   chug(t, m, v, len) { const g = this.gain(this.gtrBus); this.env(g, t, 0.003, v * 0.55, len); const f = this.filt('lowpass', 2600, 1, g), r = hz(m < 33 ? m + 12 : m); for (const [x, d] of [[1, -5], [1.4983, 5], [2, 0]]) this.osc('sawtooth', r * x, t, t + len + 0.03, f, d); }
   // A bass that speaks: two saws through a resonant filter that opens and closes on every note, in a different shape each time.
   growl(t, m, v, len, shape) { const g = this.gain(this.growlBus); this.env(g, t, 0.004, v * 0.6, len); const f = this.filt('bandpass', 400, 3.2, g), r = hz(m < 33 ? m + 12 : m), a = [300, 1500, 500, 2300, 800][shape], b = [1800, 350, 2500, 450, 1300][shape]; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + len * 0.5); f.frequency.exponentialRampToValueAtTime(a, t + len); const o = this.osc('sawtooth', r, t, t + len + 0.03, f, -12); this.osc('square', r * 1.005, t, t + len + 0.03, f, 12); const mg = this.gain(o.frequency); mg.gain.value = r * 1.2; this.osc('sine', r * 2, t, t + len + 0.03, mg); }
-  acid(t, f0, v, len, open, accent) { const g = this.gain(this.acidBus); this.env(g, t, 0.002, v * (accent ? 0.75 : 0.5), len); const f = this.filt('lowpass', 500, 15, g); f.frequency.setValueAtTime(500 + 3600 * Math.min(1, open) * (accent ? 1.3 : 1), t); f.frequency.exponentialRampToValueAtTime(220 + 300 * open, t + len); this.osc('sawtooth', f0, t, t + len + 0.03, f); }
+  acid(t, f0, v, len, open, accent) { const g = this.gain(this.acidBus); this.env(g, t, 0.002, v * (accent ? 0.75 : 0.5), len); const f = this.filt('lowpass', 500, 9, g); f.frequency.setValueAtTime(500 + 3600 * Math.min(1, open) * (accent ? 1.3 : 1), t); f.frequency.exponentialRampToValueAtTime(220 + 300 * open, t + len); this.osc('sawtooth', f0, t, t + len + 0.03, f); }
   arp(t, f0, v, len, cut) { const g = this.gain(this.arpBus); this.env(g, t, 0.002, v, len); const f = this.filt('lowpass', Math.max(300, cut), 4, g); this.osc('sawtooth', f0, t, t + len + 0.03, f, (this.i % 2 ? 6 : -6)); }
   lead(t, f0, v, len, kind, wide) {
     if (kind === 'guitar') { const g = this.gain(this.gtrBus); this.env(g, t, 0.005, v * 0.2, len + 0.1); const o = this.osc('sawtooth', f0, t, t + len + 0.14, g, -4), p = this.osc('sawtooth', f0 * (wide ? 1.4983 : 1), t, t + len + 0.14, g, 4), vg = this.gain(o.frequency); vg.connect(p.frequency); vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f0 * 0.014, t + len); this.osc('sine', 6, t, t + len + 0.14, vg); return; }
