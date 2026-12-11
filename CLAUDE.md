@@ -117,6 +117,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
      página `Temporal/deriva-dev/index.html`): con el presupuesto e investigación de un perfil (`snap` del simulador) busca el
      presupuesto mínimo con el que cada defensa aguanta una oleada y compáralo con el margen del simulador en ese mismo presupuesto
      (debe salir ≈ 0,6, el umbral). Los `k`/`vs` de `TURRETS` y `EXPOSURE`/`REPAIR_EFF` salen de ahí.
+  2b. **Margen de los jugadores de verdad (obligatorio si tocas la dificultad):** `tools/deriva-sim/field-bench.js` en
+     `Temporal/deriva-dev/play.html?save=NOMBRE` juega en el motor su partida **de hoy** (copia recién bajada, reparada y con los robots repuestos) en
+     la oleada que pidas, con vida ×K y daño ×D hasta que pierda, y con `spend` gastando lo que guardan. Reproduce la realidad (Peregrino: 21 s en
+     el banco, 22 s de verdad). Compáralo con `deriva_waves`: quien lleva muchas oleadas con el reactor al 100 % tiene margen de sobra.
   3. **Partidas en curso:** `tools/deriva-sim/replay.js` en `Temporal/deriva-dev/play.html?save=NOMBRE&base=main|rama` (con un worktree
      de `main` en `Temporal/deriva-main`) juega la siguiente oleada real de cada jugador con la versión publicada y con la nueva.
      César aclaró: los cambios de dificultad pueden entrar de golpe en las partidas en curso; lo que nunca se pierde es el progreso
@@ -151,6 +155,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   300, se aplana hasta la 500 y vuelve a subir hacia la 900 (óptimo ≈ 850). Medido con su partida (`Temporal/deriva-dev/runner.js`,
   `go(K, D)` y `step`): en la 262 gana perdiendo 236 piezas y 25 robots; en la 300 (Leviatán) pierde. El reactor solo nota la raíz del
   daño extra (`coreRampK`): se pierde porque se rompe la defensa, no por un bicho que se cuela.
+- **Por qué era fácil (12 de diciembre de 2026)**: los dos jugadores de la 283 llevaban 15-25 oleadas con el reactor intacto. (1) Los mecánicos
+  curaban una compuerta de nivel 35-42 más rápido de lo que la rompía la oleada entera: los Vítreos se quedaban fuera para siempre. Ahora hay
+  **fatiga del metal** (`hatchFatigue`: con el asedio los golpes pesan ×5 a los 30 s, ×17 al minuto). (2) Algún Vítreo acababa en el vacío, fuera del
+  suelo, y la oleada no terminaba: `backToFloor`. (3) Guardan sin gastar tanto como vale su defensa o más. El apretón sube ahora a ×7/×70 en la 284 (antes ×5/×50)
+  y después +1,2 % por oleada; el Leviatán baja `life` a 3,25 para quedarse igual. En el banco: ganan la 284 y pierden la 290 si no mejoran nada.
 - **Hitos cada 50 oleadas** (`SETPIECES`, `setPieceFor`, `control/deriva/setpieces.js`): 20 encuentros del 50 al 1000 (Coloso Rey, Madre
   del Enjambre, Capitán Garra, Tirano, Ojo de la Tormenta, Leviatán, Devorador de Luz, Eclipse, Arquitecta, Guardián del Abismo,
   Colmena Madre, Hidra, Ser Primigenio, Coro, Gran Ariete, Nigromante, Heraldo de las Estrellas, Fauces Estelares, Prisma Roto, Eco);
@@ -204,10 +213,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   cada golpe que ralentiza le suma frío (`chill`, crio, balas con Escarcha de los enjambres, barricadas eléctricas) y su velocidad es
   `soloSpeedK(chill)` (la barra del jefe la enseña). En el reactor le pega un ~5 % cada 1,6 s y mientras lo toca no se puede reparar.
   Habla (subtítulos dorados `PEREGRINO:`). Al morir, su corazón sube como una luz y revienta; deja el botín de la oleada
-  (`soloLoot`); logros `hito_peregrino` y `peregrino_lejos` (sin tocar el reactor). Vida = `SOLO.life` (0,046) × la oleada que
-  sustituye (`soloLife`): medido en el motor con la partida de Sepress en la 280, jugando como hoy pierde (llega al reactor con ~80 %
-  de vida) y con sus soldados cambiados por enjambres con Escarcha gana con el reactor tocado. Un solo objetivo no recibe nada del
-  daño en área: el simulador lo cuenta con `SOLO_FOCUS` y el frío con `SOLO_REF`. Arreglado de paso: la invulnerabilidad de entrada
+  (`soloLoot`); logros `hito_peregrino` y `peregrino_lejos` (sin tocar el reactor). Vida = `SOLO.life` (0,34) × la oleada que
+  sustituye (`soloLife`). Hasta el 12 de diciembre de 2026 era 0,046, medido con la partida de Sepress en la 261 y sin reparar: a los dos que llegaron
+  les duró 22 y 26 s sin tocar el reactor (César: «demasiado fácil»). Ahora, medido con sus partidas de ese día y el jugador quieto: pelea de
+  70-120 s y reactor en las últimas. Un solo objetivo no recibe nada del daño en área: el simulador lo cuenta con `SOLO_FOCUS` y el frío con `SOLO_REF`. Arreglado de paso: la invulnerabilidad de entrada
   y de fase de los jefes de hito no se gastaba nunca (solo lo hacía `bossEvo`), así que eran intocables.
 - **Multitudes** (`MAX_ALIVE` 520, antes 320): lo que queda fuera de cámara ni se anima ni se recalcula (`offscreen`,
   `matrixWorldAutoUpdate`); con más de 220 vivos, como mucho `DETAIL_MAX` (140) se dibujan enteros y el resto son cristales de su
@@ -432,7 +441,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   paga 60–130 % según el reactor), Kepler y Halcón «Aguantar» (60–120 s sin parar, paga por segundos, +30 % al final). Tu chatarra no
   se toca y lo que construyas allí se queda allí; la radio enseña cuánto se gana y de qué depende.
   Que se vea para qué sirven (César no lo veía): la radio empieza por la llamada con las tres ganancias (`missionWhy`: chatarra en oleadas
-  tuyas, favor ≥ 3 oleadas y escuadrones +4 % para siempre), allí la tarjeta da los tres pasos, arriba se ve lo que cobrarías ahora
+  tuyas con las bajas incluidas, que son casi todo lo que se gana: una misión paga más o menos una oleada entera, `killLoot`; favor ≥ 3 oleadas y escuadrones +4 % para siempre), allí la tarjeta da los tres pasos, arriba se ve lo que cobrarías ahora
   (`missionPayLine`) y al volver sale el informe (`missionReport`). `missionPlan` anuncia justo lo que se paga (en misión no cuenta la veteranía).
 - **Mezclar es obligatorio**: los Vítreos **aprenden** (`learnK`, `learnUpdate`, `learnResist`, `save.learn`): desde la 60 (a fondo
   en la 150) recuerdan con una media móvil qué tipos de torreta y robot les hicieron más daño y resisten lo que pasa del 25 % (un

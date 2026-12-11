@@ -94,7 +94,7 @@ export function waveInfo(n) {
 const SOLO_REF = 5;
 // A single target gets none of what splash, pierce and chains do against a horde: on the engine Sepress's defence does ~1/60 of
 // its horde damage to El Peregrino (Temporal/deriva-dev, December 2026). The simulator's classes do not see that, so it is here.
-const SOLO_FOCUS = 87;
+const SOLO_FOCUS = 8; // fitted with field-bench.js (December 2026): a single target takes far more than the simulator used to think (87)
 // ---------- Habits ----------
 // The optimal player's long-term habits (scrap split between permanent upgrades and the defence), found with optimise().
 export const OPTIMAL = { eff: 1, place: 1, lamps: 1, split: { reactor: 0.14, modules: 0.14 }, research: 'all', shardUse: 1, specs: true, missions: 1, search: 1, legacy: ['veterano', 'casco', 'chatarrero'] };

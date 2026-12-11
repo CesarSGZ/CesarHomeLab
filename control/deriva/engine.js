@@ -2052,7 +2052,7 @@ class Game {
   }
   // What you would be paid if the mission ended like this, always in sight.
   missionPayLine() {
-    const ms = this.mission, pl = ms.plan, held = pl.secs ? Math.min(1, ms.t / pl.secs) : 0, pay = M.missionPay(pl, { won: true, coreFrac: this.coreHp / (this.coreMax || 1), held }), r = M.missionReward(ms.n, this.save, pay);
+    const ms = this.mission, pl = ms.plan, held = pl.secs ? Math.min(1, ms.t / pl.secs) : 0, pay = M.missionPay(pl, { won: true, coreFrac: this.coreHp / (this.coreMax || 1), held }), at = k => k / 1.3, r = { scrap: pl.max.scrap * at(pay), shards: pl.max.shards * at(pay), favor: pl.max.favor * Math.min(1, pay) }; // not recalculated: this runs on every frame
     if (this.phase !== 'wave') return pl.kind === 'aguante' ? `Aguanta ${pl.secs} s y te llevas ${fmt(pl.max.scrap)} de chatarra` : `Que su reactor acabe intacto: ${fmt(pl.max.scrap)} de chatarra`;
     if (!pay) return `Aún no cobras: aguanta al menos ${Math.ceil(pl.secs * 0.3)} s`;
     return `${pl.kind === 'aguante' ? 'Llevas ganado' : 'Si acabara así'}: ${fmt(r.scrap)} de chatarra · ${fmt(r.shards)} esquirlas · ${fmt(r.favor)} favor`;
@@ -2060,7 +2060,7 @@ class Game {
   // Why bother: the three things a mission leaves you.
   missionWhy(pl, n) {
     const s = this.save, w = x => { const v = M.missionWaves(x, n, s); return v >= 10 ? fmt(Math.round(v)) : String(Math.round(v * 10) / 10).replace('.', ','); }, th = M.fleetThanks(s);
-    return `<ul class="dv-why"><li>${ICON.scrap}<span><b>Chatarra y esquirlas de golpe</b>: hasta ${fmt(pl.max.scrap)} y ${fmt(pl.max.shards)}. En chatarra, lo mismo que ganar entre ${w(pl.min.scrap)} y ${w(pl.max.scrap)} oleadas tuyas.</span></li>
+    return `<ul class="dv-why"><li>${ICON.scrap}<span><b>Chatarra y esquirlas de golpe</b>: hasta ${fmt(pl.max.scrap)} y ${fmt(pl.max.shards)}. En chatarra, entre ${w(pl.min.scrap)} y ${w(pl.max.scrap)} veces lo que ganas en una oleada entera, bajas incluidas.</span></li>
       <li>${ICON.favor}<span><b>Favor de la flota</b>: hasta ${fmt(pl.max.favor)}, para pedir refuerzos, suministros o un bombardeo por la radio.</span></li>
       <li>${ICON.memory}<span><b>Aliados más fuertes para siempre</b>: cada misión cumplida da +4 % de fuerza a los escuadrones que aterrizan en tu torre de comunicaciones, y cada 10, un marine más por escuadrón. Llevas ${th} de 50.${M.moduleLevel(s, 'radio') ? '' : ' (La torre se acopla desde la oleada 100; las misiones de ahora ya cuentan.)'}</span></li></ul>`;
   }
@@ -2069,7 +2069,7 @@ class Game {
     const why = plan.kind === 'aguante' ? `Aguantaste ${Math.round(held * plan.secs)} de ${plan.secs} s.` : core > 0 ? `Su reactor acabó al ${Math.round(core * 100)} %.` : 'Su reactor cayó.';
     this.paused = true;
     this.overlay(`<div class="dv-card wide"><small>${esc(m.name.toUpperCase())} · ${esc(M.MISSION_KINDS[plan.kind].name.toUpperCase())}</small><h2>${reward ? 'Misión cumplida' : 'Misión sin recompensa'}</h2><p>${why} ${reward ? `Te pagan el ${Math.round(pay * 100)} %${pay < 1.3 ? ` (lo máximo es el 130 %: ${fmt(best.scrap)} de chatarra)` : ', lo máximo'}.` : 'No has perdido nada: tu estación, tu chatarra y tus robots están como los dejaste.'}</p>
-      ${reward ? `<div class="dv-kpis">${k('Chatarra', `+${fmt(reward.scrap)}`, `como ${w >= 10 ? fmt(Math.round(w)) : String(Math.round(w * 10) / 10).replace('.', ',')} oleadas tuyas`)}${k('Esquirlas', `+${fmt(reward.shards)}`)}${k('Favor', `+${fmt(reward.favor)}`, `tienes ${fmt(s.favor)}`)}${k('Gratitud de la flota', `+${4 * th} %`, `${th} de 50 misiones · para siempre`)}</div><p class="dv-meta">La gratitud hace más fuertes a los escuadrones que aterrizan en tu torre de comunicaciones. El favor se gasta en la radio (C). Lo que construiste allí se queda allí.</p>` : ''}
+      ${reward ? `<div class="dv-kpis">${k('Chatarra', `+${fmt(reward.scrap)}`, `como ${w < 0.95 ? `${Math.round(w * 100)} % de una oleada tuya` : `${w >= 10 ? fmt(Math.round(w)) : String(Math.round(w * 10) / 10).replace('.', ',')} oleadas tuyas`}`)}${k('Esquirlas', `+${fmt(reward.shards)}`)}${k('Favor', `+${fmt(reward.favor)}`, `tienes ${fmt(s.favor)}`)}${k('Gratitud de la flota', `+${4 * th} %`, `${th} de 50 misiones · para siempre`)}</div><p class="dv-meta">La gratitud hace más fuertes a los escuadrones que aterrizan en tu torre de comunicaciones. El favor se gasta en la radio (C). Lo que construiste allí se queda allí.</p>` : ''}
       <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="resume">Seguir en la Lázaro</button></div></div>`);
   }
   missionComplete() { this.sound.setTension(0); this.endMission(true); }
@@ -2137,6 +2137,7 @@ class Game {
     this.variant = this.mission ? null : M.variantFor(n);
     if (!this.mission) M.stationEventsFor(n).forEach((ev, i) => this.after(10 + i * 16 + Math.random() * 6, () => SP.runEvent(this, ev)));
     { const ir = this.mission ? null : M.irruptionFor(n); if (ir?.kind === 'event') this.after(14 + Math.random() * 10, () => { if (this.phase === 'wave') SP.irruptEvent(this, ir.creature); }); }
+    for (const h of this.hatches.values()) { h.siege = 0; h.hitAt = -99; }
     this.zoneHurt = {}; this.zoneKills = {}; this.squadT = 12 + Math.random() * 8; this.waveLostValue = 0; this.oxygen = 1; this.detachPlan = this.mission ? null : M.detachFor(n, this.save); this.detachAt = 20 + Math.random() * 15;
     for (const x of this.structures) if (!x.dead) { const st = M.structureStats(x.type, x.lvl, this.save.research, this.save), f = x.hp / x.maxHp; x.maxHp = st.hp; x.hp = st.hp * f; }
     if (!this.mission) { const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(this.save); this.coreHp = this.coreMax * f; }
@@ -3097,7 +3098,7 @@ class Game {
               <p><b>Cobras entre ${fmt(pl.min.scrap)} y ${fmt(pl.max.scrap)} de chatarra</b> ${pl.kind === 'aguante' ? 'según los segundos que aguantes: menos del 30 % no cobra, llegar al final paga el máximo.' : 'según cuánto quede de su reactor: intacto paga el máximo; si cae, nada.'}</p>
               <small>No arriesgas tu chatarra ni tu estación. Caduca si empiezas tu siguiente oleada.</small></div>
               <button type="button" class="dv-btn small primary" data-act="mission">Ir a ayudar</button></div>`)(M.missionPlan(offer.id, n, s)) : n >= 30 ? '<p class="dv-meta">Sin llamadas de socorro ahora. Suelen llegar cada pocas oleadas.</p>' : '') +
-        `<div class="dv-item"><div><b>Misiones de rescate</b><p>Desde la oleada 30, cada 6 oleadas otra estación pide ayuda. Cada una es un minijuego: su defensa ya está montada y te dan un presupuesto suyo para reforzarla (tu chatarra se queda a salvo en la Lázaro y lo que construyas allí se queda allí). Tus robots vienen contigo y vuelven intactos. Tu partida no corre ningún riesgo, y ganas de golpe la chatarra de varias oleadas, favor y escuadrones aliados más fuertes para siempre.</p><small>${(nx => nx ? `Próxima llamada: al superar la oleada ${nx}` : '')(Array.from({ length: 12 }, (_, i) => Math.max(30, Math.ceil(n / 6) * 6) + i * 6).find(w => M.missionFor(w)))}</small></div></div>` +
+        `<div class="dv-item"><div><b>Misiones de rescate</b><p>Desde la oleada 30, cada 6 oleadas otra estación pide ayuda. Cada una es un minijuego: su defensa ya está montada y te dan un presupuesto suyo para reforzarla (tu chatarra se queda a salvo en la Lázaro y lo que construyas allí se queda allí). Tus robots vienen contigo y vuelven intactos. Tu partida no corre ningún riesgo, y ganas más o menos la chatarra de otra oleada entera, favor y escuadrones aliados más fuertes para siempre.</p><small>${(nx => nx ? `Próxima llamada: al superar la oleada ${nx}` : '')(Array.from({ length: 12 }, (_, i) => Math.max(30, Math.ceil(n / 6) * 6) + i * 6).find(w => M.missionFor(w)))}</small></div></div>` +
         '<h4>Pedir ayuda con favor</h4>' + Object.entries(M.CALLS).filter(([, c]) => c.from <= M.horizon(n)).map(([id, c]) => { const open = n >= c.from, k = M.callCost(id, s);
           return `<div class="dv-item ${open ? '' : 'locked'}"><div><b>${esc(c.name)}${c.key ? ` <kbd>${c.key}</kbd>` : ''}</b><p>${esc(c.text)}</p><small>${open ? `${M.callSpent(id, s) ? 'Ya pedida: otra al superar la oleada' : id === 'reinforce' || id === 'cruiser' ? `Te da para ${fmt(Math.floor(s.favor / k))}` : id === 'supplies' ? 'Una por oleada' : `Cuesta el doble cada vez en la misma oleada`} · ${c.wave ? 'durante una oleada' : 'cuando quieras'}` : `Desde la oleada ${c.from}`}</small></div>
             <button type="button" class="dv-btn small" data-act="call" data-arg="${id}" ${!open || M.callSpent(id, s) || s.favor < k || (c.wave && this.phase !== 'wave') ? 'disabled' : ''}>${k} favor</button></div>`; }).join('') +
@@ -3387,6 +3388,11 @@ class Game {
   }
   coreDistance(pos) { return Math.hypot(Math.max(0, Math.abs(pos.x) - 1.5), Math.max(0, Math.abs(pos.z) - 1.5)); }
   enemyOk(def, x, z) { const rx = Math.round(x), rz = Math.round(z), k = M.tileKey(rx, rz); return this.floor.has(k) && !M.isCoreTile(rx, rz) && (def.air || (!this.structAt.has(k) && !this.decor.has(k))); }
+  backToFloor(e) {
+    const field = e.def.air ? this.airField : this.groundField; let best = null, bd = Infinity;
+    for (const [k, t] of this.floor) { const d = (t.x - e.pos.x) ** 2 + (t.z - e.pos.z) ** 2; if (d < bd && field.has(k) && this.enemyOk(e.def, t.x, t.z)) { bd = d; best = t; } }
+    if (best) { e.pos.x = best.x; e.pos.z = best.z; e.target = null; this.burst(best.x, 0.4, best.z, 0x9ff6ff, 6, 2); }
+  }
   unstick(e, goal) {
     const field = e.def.air ? this.airField : this.groundField, here = { x: Math.round(e.pos.x), z: Math.round(e.pos.z) };
     const step = this.stepAlong(e, field), cands = [step, { x: Math.round(goal.x), z: Math.round(goal.z) }, here].filter(Boolean);
@@ -3624,6 +3630,10 @@ class Game {
           if (e.type === 'roller') e.roll += (speed * dt) / 0.3;
         }
       }
+      // Out in the void (pushed, summoned or split over the edge) nobody can reach it and the wave never ended: back to the nearest floor.
+      if (e.state === 'inside' && !e.float && !e.under && !this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) {
+        if ((e.offT = (e.offT || 0) + dt) > 1.5) { e.offT = 0; this.backToFloor(e); }
+      } else if (e.offT) e.offT = 0;
       // Nobody stays wedged against a corner or a crate: after a moment of no progress, hop to the next free tile.
       if (e.state === 'inside' && goal && !e.attacking) {
         if (Math.hypot(e.pos.x - bx, e.pos.z - bz) < speed * dt * 0.2) { if ((e.stuckT = (e.stuckT || 0) + dt) > 1.2) { e.stuckT = 0; this.unstick(e, goal); } }
@@ -4015,6 +4025,9 @@ class Game {
   // Damage taken per zone this wave, as a share of what was hit (so a scratched turret and a scratched hatch weigh the same).
   noteHurt(x, z, dmg, max) { if (this.phase !== 'wave' || !(max > 0)) return; const zone = this.zoneOf(x, z) || this.zoneOf(x - Math.sign(x) * 0.6, z - Math.sign(z) * 0.6); if (!zone) return; this.zoneHurt ||= {}; this.zoneHurt[zone] = (this.zoneHurt[zone] || 0) + Math.min(1, dmg / max); }
   damageHatch(h, dmg) {
+    // Metal fatigue: the longer they hammer at a hatch in the same wave, the more each blow hurts. Without it, mechanics healed a
+    // good hatch faster than a whole wave broke it and the Vítreos stayed outside for ever (waves of eight minutes, reactor intact).
+    const now = this.waveT || 0, gap = now - (h.hitAt ?? -99); if (gap < 0) h.siege = 0; else if (gap < 2) h.siege = (h.siege || 0) + gap; h.hitAt = now; dmg *= M.hatchFatigue(h.siege);
     this.noteHurt(h.cx - h.def.nx, h.cz - h.def.nz, dmg, h.maxHp);
     h.hp -= dmg * this.shielded(h.cx, h.cz); h.flashT = 0.06; V.flash(h.mesh, true);
     if (Math.random() < 0.3) this.burst(h.cx + h.def.nx * 0.4, 0.6, h.cz + h.def.nz * 0.4, 0xffe27a, 3, 2);
