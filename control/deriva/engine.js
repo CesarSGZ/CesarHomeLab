@@ -534,7 +534,7 @@ class Game {
       else if (this.godOn.bank) { Object.assign(s, this.godOn.bank); delete this.godOn.bank; this.toast('Dinero infinito apagado: tu dinero vuelve a ser el de antes.'); this.persist(true); }
     }
     try { localStorage.setItem(`deriva:god:${this.user?.id}`, JSON.stringify(this.godOn)); } catch {}
-    if (id === 'turbo') { this.speed = this.godOn.turbo ? 6 : 1; this.el.speed.textContent = `x${this.speed}`; }
+    if (id === 'turbo') this.setSpeed(this.godOn.turbo ? 10 : 1);
     this.openPanel('god'); this.updateHud(true);
   }
   godAction(id) {
@@ -599,7 +599,7 @@ class Game {
       ${t('nospawn', 'Sin oleada', 'No sale nadie más en la oleada (los que ya están siguen).')}
       ${t('instabuild', 'Obras al instante', 'Construir, mejorar y levantar lo destruido no tarda nada.')}
       ${t('robotgod', 'Robots inmortales', 'Tus robots no reciben daño.')}
-      ${t('reveal', 'Ver lo invisible', 'Acechadores, sombras y devoradores de luz siempre visibles.')}${t('invincible', 'Invencible', 'Ni tú ni el reactor recibís daño.')}${t('cool', 'Sin recargas', 'Las habilidades están siempre listas.')}${t('turbo', 'Turbo x6', 'El juego va seis veces más rápido.')}
+      ${t('reveal', 'Ver lo invisible', 'Acechadores, sombras y devoradores de luz siempre visibles.')}${t('invincible', 'Invencible', 'Ni tú ni el reactor recibís daño.')}${t('cool', 'Sin recargas', 'Las habilidades están siempre listas.')}${t('turbo', 'Turbo x10', 'La oleada va diez veces más rápido. Con esto activado, el botón de velocidad (X) también llega a x10.')}
       <h4>Ir a una oleada</h4><div class="dv-rename"><input data-godwave type="number" min="1" max="100000" value="${s.wave + 1}">${a('wave', 'Ir')}</div>
       <h4>Invocar</h4><div class="dv-rename"><select data-godtype>${Object.entries(M.ENEMIES).filter(([id]) => id !== 'frigate').map(([id, e]) => `<option value="${id}">${esc(e.name)}${e.boss ? ' (jefe)' : ''}</option>`).join('')}</select><input data-godcount type="number" min="1" max="50" value="5">${a('spawn', 'Invocar')}</div>
       <div class="dv-actions">${a('pirates', 'Abordaje pirata')}${a('church', 'Llega la Iglesia')}${a('meteor', 'Meteorito')}${a('frigate', 'Fragata de prueba')}</div>
@@ -614,7 +614,9 @@ class Game {
       <div class="bar"><i style="width:${(p.best / top) * 100}%"></i></div><small>Récord ${fmt(p.best)} · ahora en la ${fmt(p.wave + 1)} · ${fmt(p.kills)} bajas · ${p.bosses} jefes · ${p.achievements} logros · ${hours(p.playMs)} jugadas</small>
       <small>${p.turrets} torretas · ${p.walls ?? 0} barricadas · ${p.robots} robots · reactor ${p.reactor} · ${p.missions} misiones · ${p.runs} partida${p.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p>Nadie ha jugado todavía.</p>'}</div>`;
   }
-  toggleSpeed() { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 3 : this.speed === 3 ? 5 : 1; this.el.speed.textContent = `x${this.speed}`; this.el.speed.classList.toggle('on', this.speed > 1); }
+  // x10 only with the god mode's turbo on.
+  toggleSpeed() { const list = this.godFlag('turbo') ? [1, 2, 3, 5, 10] : [1, 2, 3, 5]; this.setSpeed(list[(list.indexOf(this.speed) + 1) % list.length]); }
+  setSpeed(v) { this.speed = v; this.el.speed.textContent = `x${v}`; this.el.speed.classList.toggle('on', v > 1); }
   setActive(active) {
     this.active = active; this.sound.suspend(!active);
     if (!active) { this.keys.clear(); if (this.phase === 'wave') this.togglePause(true); this.persist(true); }
@@ -3261,7 +3263,8 @@ class Game {
     this.timers = this.timers.filter(t => !t.done);
     this.updatePings(real);
     this.animT += dt;
-    if (this.playing()) { const k = this.phase === 'wave' ? this.speed : 1; for (let i = 0; i < k; i++) this.update(dt); }
+    if (this.playing()) { const k = this.phase === 'wave' ? this.speed : 1, n = k > 5 ? Math.max(5, Math.ceil((dt * k) / 0.05)) : k; // x10: fewer, longer steps (never over 0.05 s), so it really goes faster
+      for (let i = 0; i < n && this.playing(); i++) this.update((dt * k) / n); }
     this.visuals(dt, real);
     if (this.saveTimer > 0 && (this.saveTimer -= dt) <= 0) this.persist(true);
     const warped = this.warpBegin();
