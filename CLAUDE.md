@@ -97,8 +97,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 
 - **Progresión por eras hasta la 1000 y después infinita** (`ERAS`, `milestones()`, `unlocksAt()`): monstruos, jefes, mutaciones,
   torretas, robots, habilidades, investigación, llamadas de radio, misiones y brechas nuevas van llegando por oleada. El mapa cambia:
-  brechas que se abren (`HATCHES[].from`), la torre cierra las que tapa (`blockedBy`) y la escarcha (`FROST_TIERS`) llena de cristal las
-  zonas amplias sin cerrar nunca una entrada (lo que quedaba debajo se devuelve en chatarra). Eventos: nidos, tormentas, eclipse,
+  brechas que se abren (`HATCHES[].from`), la torre cierra las que tapa (`blockedBy`) y la escarcha (`FROST_TIERS`, `frostLayout`) llena de
+  cristal las zonas amplias **solo mientras dura la oleada** (`growFrost`/`meltFrost`; lo pidió César: entre oleadas estorbaba para construir), nunca
+  sobre algo construido ni cerrando una entrada; construir encima de uno lo rompe. `decorTiles` es solo el decorado fijo. Eventos: nidos, tormentas, eclipse,
   grietas y corrupción (`waveEvents`). Desde la 1000, un logro nuevo cada cien oleadas (`infiniteAchievement`).
 - **Flota**: favor por oleada desde la 20; la radio (tecla C) pide refuerzos (nave con marines aliados), suministros, bombardeo o el
   crucero (`CALLS`). Llamadas de socorro cada 6 oleadas desde la 30 (`missionFor`): una oleada en otra estación (`MISSIONS`, mapas
@@ -135,7 +136,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   investigación y legado. `evalWave`: la oleada dura lo que tardas en matar la clase en la que peor vas (media armónica) y mientras
   dura te rompen cosas. El óptimo rehace la defensa cada oleada (`bestMix`, búsqueda local que mira una oleada adelante para que no
   le aprendan ni se adapten). Un perfil de habilidad s (`profile(s)`) pierde (1 − s) del dinero en pulso y recoge, coloca, ilumina e investiga peor.
-  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min). Con el apretón, las irrupciones y los cazamecánicos (diciembre de 2026):
+  `node tools/deriva-sim/sim.mjs` imprime la escalera (~1 min) y `tools/deriva-sim/base.mjs <oleada> [habilidad]` la base del óptimo (piezas, niveles, dinero y daño). Con el apretón, las irrupciones y los cazamecánicos (diciembre de 2026):
   óptimo sin legado 925; perfiles 0,5 → 143, 0,7 → 185, 0,85 → ~240; con legado el de la 250 hace 250 → 358 → 391. Los hitos son muros.
   El simulador da **segundo intento** en cada oleada (como el juego: rehace la defensa buscando más a fondo) y su desgaste crece con
   el apretón (`SQUEEZE_HITS` 0,6; más alto vuelve caótico al óptimo). Infravalora reparar: mecánicos y torres de reparación se validan
@@ -297,6 +298,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   focos y minas, o todo; nunca módulos, máquinas ni la guarnición de las misiones. **Reparar** (B, modos `fix-*`, `isFix`) repara lo
   dañado o destruido que pisas pagando `repairCostOf` (todo con compuertas, solo torretas o solo barricadas); su panel dice cuánto hay
   y cuánto cuesta cada grupo y trae «Reparar todo de una vez» (`repairAll`). El botón de la barra cuenta las piezas dañadas.
+- **Construir arrastrando y duplicar** (lo pidió César): con cualquier herramienta, mantener y arrastrar pone una en cada casilla libre
+  (`dragBuild`, `dragTo`, `endDrag`; ratón y táctil) hasta quedarse sin chatarra o energía, y al soltar dice cuántas y cuánto. **Duplicar** en el
+  panel de cada torreta, barricada, foco, mina o robot (`duplicate`): mismo tipo y nivel (los robots, también especialidad y órdenes),
+  con el precio total en el botón.
+- **Favor** (arriba, junto a esquirlas, desde la oleada 20; al pulsarlo abre la radio): los jugadores acumulan miles, así que la radio tiene
+  límites por oleada (`save.calls`, `callsUsed`, `callSpent`, `callCost`): una cápsula de suministros por oleada y cada bombardeo cuesta el doble que el
+  anterior. Sin ellos, 6000 favores compraban la chatarra de miles de oleadas.
 - **Bestiario** (panel propio, tecla I, botón ☠ de la columna): el Vítreo elegido en grande y girando en 3D (retrato `panel` con
   `enemy:<tipo>:spin`), su tipo, desde qué oleada, qué hace y sus rasgos con cómo pararlo (`enemyTraits`), y debajo la cuadrícula de
   todos los vistos (`save.seen`) para elegir (`bpick`). Antes era una lista de texto al final de Hitos y nadie lo encontraba.
@@ -423,6 +431,9 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Misiones = minijuegos** (`missionPlan`, `missionPay`): Vega y Orfeo «Guarnición» (defensa ya montada, presupuesto de la estación,
   paga 60–130 % según el reactor), Kepler y Halcón «Aguantar» (60–120 s sin parar, paga por segundos, +30 % al final). Tu chatarra no
   se toca y lo que construyas allí se queda allí; la radio enseña cuánto se gana y de qué depende.
+  Que se vea para qué sirven (César no lo veía): la radio empieza por la llamada con las tres ganancias (`missionWhy`: chatarra en oleadas
+  tuyas, favor ≥ 3 oleadas y escuadrones +4 % para siempre), allí la tarjeta da los tres pasos, arriba se ve lo que cobrarías ahora
+  (`missionPayLine`) y al volver sale el informe (`missionReport`). `missionPlan` anuncia justo lo que se paga (en misión no cuenta la veteranía).
 - **Mezclar es obligatorio**: los Vítreos **aprenden** (`learnK`, `learnUpdate`, `learnResist`, `save.learn`): desde la 60 (a fondo
   en la 150) recuerdan con una media móvil qué tipos de torreta y robot les hicieron más daño y resisten lo que pasa del 25 % (un
   solo tipo acaba en ~30 %; cambiar de arma cada oleada no cuela). La tarjeta lo enseña. **Oleadas temáticas** (`THEMES`,
@@ -458,7 +469,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   taller repone a los caídos pagando el 60 % × 0,85 por nivel, `rebuildK`, y vuelve a dejar pagar sus reparaciones). Para que no
   se queden atrás al final: ×1,4 de daño y ×1,33 de vida por nivel, Ingeniería también sube su nivel máximo y tienen sus líneas
   Actuadores (cadencia, oleada 100) y Sincronía (daño, oleada 200, precio como Resonancia).
-- **Robots**: tope (`robotCap`: 2 + 1 cada 2 niveles de taller + 2 por nivel de la investigación `hangarrobots`, máximo `ROBOT_CAP_MAX` = 30; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
+- **Robots**: tope (`robotCap`: 2 + 1 cada 2 niveles de taller + 2 por nivel de la investigación `hangarrobots`, sin máximo fijo; al cargar, los que sobran se devuelven en chatarra y se quedan los más fuertes). No crecen solos con la oleada. Desde la 30 (`ROBOT_NO_REPAIR_WAVE`) no se pueden pagar sus reparaciones: solo los mecánicos los reparan (a soldados y entre ellos).
 - **Pantalla completa**: se pide sobre el propio juego (`enterFullscreen`, no sobre toda la página: se descolocaba) con el bloqueo de Esc pedido antes. Si el navegador la cierra con Esc, el juego pasa a `is-max` (llena la ventana)
   y vuelve a la pantalla completa real con el siguiente clic o tecla. Solo F o el botón la quitan.
 - **Hasta la 1000 y más**: Invocatormentas (450), Sanguijuela del núcleo (500), Caparazón errante (550), Reina del enjambre (600),

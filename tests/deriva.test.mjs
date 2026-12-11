@@ -217,19 +217,20 @@ test('the map adapts: the radio tower closes the hatches it covers, frost grows 
   let last = 0;
   for (const w of [0, 199, 299, 449, 599, 799, 999]) {
     s.wave = w;
-    const areas = M.builtAreas(s), floor = M.floorTiles(areas), deco = M.decorTiles(areas, w);
-    const extra = new Map([...deco.keys()].map(k => [k, Infinity])); for (const m of M.machineTiles(s)) extra.set(M.tileKey(m.x, m.z), Infinity);
+    const areas = M.builtAreas(s), floor = M.floorTiles(areas), deco = M.decorTiles(areas), ice = M.frostLayout(s);
+    const extra = new Map([...deco.keys(), ...ice.map(([x, z]) => M.tileKey(x, z))].map(k => [k, Infinity])); for (const m of M.machineTiles(s)) extra.set(M.tileKey(m.x, m.z), Infinity);
     const field = M.costField(floor, extra);
     for (const h of M.activeHatches(s)) for (const [x, z] of h.tiles) assert.ok(field.has(M.tileKey(x - h.nx, z - h.nz)), `${h.id} reachable at wave ${w}`);
-    const frost = [...deco.values()].filter(d => d.kind === 'crystal').length;
-    assert.ok(frost >= last, 'frost only grows'); last = frost;
+    assert.ok(ice.length >= last, 'frost only grows'); last = ice.length;
   }
   assert.ok(last > 40, 'by wave 1000 the frost has changed the map');
-  // A turret on a tile that frost later takes comes back as scrap.
-  const old = fullStation(150); old.structures = [];
-  const tile = [...M.decorTiles(M.builtAreas({ ...old, wave: 999 }), 999).values()].find(d => d.kind === 'crystal');
-  const v4 = M.normaliseSave({ ...old, v: 4, wave: 999, scrap: 0, structures: [{ type: 'pulse', x: tile.x, z: tile.z, lvl: 3, hp: 1 }] });
-  assert.equal(v4.structures.length, 0); assert.equal(v4.scrap, M.invested('pulse', 3));
+  // The frost never takes a tile from you: between waves you can build where it grows, and it does not grow on what you built.
+  const old = fullStation(999); old.structures = [];
+  const [x, z] = M.frostLayout(old)[0]; assert.ok(M.canPlace(old, x, z), 'the tile is free to build on');
+  const v4 = M.normaliseSave({ ...old, scrap: 0, structures: [{ type: 'pulse', x, z, lvl: 3, hp: 1 }] });
+  assert.equal(v4.structures.length, 1, 'and what stands there is kept'); assert.equal(v4.scrap, 0);
+  assert.ok(!M.frostLayout(v4).some(([a, b]) => a === x && b === z), 'and no crystal comes out of it');
+  assert.equal(M.frostLayout({ ...old, wave: 150 }).length, 0); assert.equal(M.frostLayout({ ...old, mission: 'vega' }).length, 0);
 });
 
 test('rescue missions: every allied station is playable and pays well', () => {
@@ -245,6 +246,8 @@ test('rescue missions: every allied station is playable and pays well', () => {
   assert.ok(Object.keys(M.MISSIONS).includes(M.missionFor(600).id));
   const s = M.newSave(); s.wave = 60;
   assert.ok(M.missionReward(60, s).scrap > M.waveReward(60, s).scrap * 2);
+  { const v = { ...fullStation(251), legacy: 250, perks: { veterano: 20 } }, pl = M.missionPlan('vega', 252, v); assert.deepEqual(M.missionReward(252, { ...v, mission: 'vega' }, 1.3), pl.max, 'what is announced is what is paid'); }
+  assert.ok(M.missionReward(60, s).favor >= 3 * M.favorPerWave(60, s), 'a mission is worth at least three waves of favour');
   assert.equal(M.favorPerWave(10, s), 0); assert.ok(M.favorPerWave(150, s) >= 2);
 });
 
@@ -784,7 +787,7 @@ test('rebirth keeping the station: everything built stays, repaired, and for 5 w
 
 test('saving never drops what you built: hundreds of pieces, focos and mines survive a reload, the rest comes back as scrap', async () => {
   const s = M.newSave(); s.wave = 261; s.modules = { taller: 20, lab: 20, refineria: 20, radio: 10 }; s.research = { ingenieria: 10 }; s.scrap = 0;
-  const areas = M.builtAreas(s), deco = M.decorTiles(areas, s.wave), foot = M.machineFootprint(s), machines = new Set(M.machineTiles(s).map(m => M.tileKey(m.x, m.z)));
+  const areas = M.builtAreas(s), deco = M.decorTiles(areas), foot = M.machineFootprint(s), machines = new Set(M.machineTiles(s).map(m => M.tileKey(m.x, m.z)));
   const free = [...M.floorTiles(areas).values()].filter(t => !deco.has(M.tileKey(t.x, t.z)) && !foot.has(M.tileKey(t.x, t.z)) && !machines.has(M.tileKey(t.x, t.z)) && !M.isCoreTile(t.x, t.z));
   assert.ok(free.length > 650, `room for many (${free.length})`);
   s.structures = free.slice(0, 650).map((t, i) => ({ type: i % 5 ? 'wall' : 'pulse', x: t.x, z: t.z, lvl: i % 5 ? 3 : 600, hp: 1 }));
@@ -875,4 +878,12 @@ test('the music never plays late notes piled up when the game stalls', async () 
     for (let t = 0, i = 0; t < 60; t += gap(i++)) { S.ctx.currentTime = t; S.tick(); }
     assert.ok(plays.every(([t, now]) => t >= now), 'nothing is scheduled in the past'); assert.ok(plays.length > 60 / 0.083 * 0.95, `and hardly a note is lost (${plays.length})`);
   }
+});
+
+test('favour cannot buy endless supplies: one capsule per wave, dearer bombardments, remembered by the save', () => {
+  const s = fullStation(252); s.favor = 6000; const base = M.callCost('barrage', s);
+  assert.ok(!M.callSpent('supplies', s)); M.noteCall('supplies', s); M.noteCall('barrage', s); M.noteCall('barrage', s);
+  assert.ok(M.callSpent('supplies', s)); assert.equal(M.callCost('barrage', s), base * 4);
+  const back = M.normaliseSave(JSON.parse(JSON.stringify(s))); assert.ok(M.callSpent('supplies', back), 'reloading does not give another one'); assert.equal(back.favor, 6000);
+  back.wave++; assert.ok(!M.callSpent('supplies', back), 'the next wave brings a new one'); assert.equal(M.callCost('barrage', back), base);
 });
