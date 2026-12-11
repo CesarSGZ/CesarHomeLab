@@ -255,6 +255,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   pone el tema de jefe hasta el final de la oleada. `audio.js` guarda los efectos y los mandos. No se puede oír desde aquí: se mide
   con `Temporal/deriva-dev/render-music.html` (OfflineAudioContext: volumen, picos, golpes/s) y `render-extra.js` (cada instrumento solo, y la
   música vieja para comparar: sonaba 10 dB más floja y sin agudos).
+  **No se raya ni se satura** (César lo notó): las notas se escriben por delante (`ahead`, 0,35 s y hasta 1,6 s si el juego se atasca, como a x5) y
+  las que ya llegan tarde se saltan (`skip`), porque antes salían todas de golpe; test «the music never plays late notes…». Las distorsiones
+  aguantan entradas de ±4 sin recortar. Nada de 16 bombos por compás a más de 150 ppm: suena a disco rayado. Los efectos tienen su propio
+  compresor (las bajas aplastaban la música) y un mínimo de tiempo entre iguales (`every`). `Temporal/deriva-dev/saturation.js` lo mide por canción.
 - **Bienvenida** (`showWelcome`): al abrir el juego, «Bienvenido de nuevo a la estación»: cifras, la última oleada, bromas según cómo
   vas (`welcomeLines`), el próximo hito con el nombre oculto hasta vencerlo, jefes por descubrir, el pique del ranking y lo que ha cambiado.
 - **Curva** (`HP_STEPS`, tramos de 50 oleadas ajustados con el simulador sobre la media de cinco perfiles): el margen de todos baja

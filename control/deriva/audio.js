@@ -22,9 +22,10 @@ export class Sound {
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
     // And a limiter at the very end: with the music at full volume and a boss on, nothing crackles.
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
-    this.master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
+    this.master.connect(comp); comp.connect(lim); const end = ctx.createGain(); end.gain.value = 0.88; lim.connect(end); end.connect(ctx.destination);
     this.musicBus = ctx.createGain(); this.musicBus.gain.value = this.music * 0.5; this.musicBus.connect(this.master);
-    this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfx * 0.6; this.sfxBus.connect(this.master);
+    // The effects have their own compressor and go straight to the limiter: a massacre no longer squashes the music.
+    this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfx * 0.6; const sc = ctx.createDynamicsCompressor(); sc.threshold.value = -20; sc.ratio.value = 6; sc.attack.value = 0.003; sc.release.value = 0.12; const trim = ctx.createGain(); trim.gain.value = 0.62; this.sfxBus.connect(sc); sc.connect(trim); trim.connect(lim); // trim: the compressor's own make-up gain
     const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.noiseBuf = noise;
@@ -54,9 +55,16 @@ export class Sound {
   }
   tick() {
     const now = this.ctx.currentTime; if (this.ctx.state !== 'running') return;
-    if (this.nextStep < now - 0.3) this.nextStep = now + 0.05;
-    while (this.nextStep < now + 0.22) this.nextStep += this.band.step(this.nextStep, this.tension);
+    // How far ahead the notes are written: at least 0.35 s, and more when the game is stalling (a full station at x5), so a slow
+    // frame never leaves a hole. What is already late is skipped, not played: late notes used to come out all at once.
+    const gap = this.lastTick ? now - this.lastTick : 0; this.lastTick = now;
+    this.ahead = Math.min(1.6, Math.max(0.35, gap * 2.2, (this.ahead || 0.35) - 0.01));
+    if (this.nextStep < now - 4) this.nextStep = now + 0.05;
+    while (this.nextStep < now + 0.01) this.nextStep += this.band.skip();
+    while (this.nextStep < now + this.ahead) this.nextStep += this.band.step(this.nextStep, this.tension);
   }
+  // At most one of each effect every few milliseconds: hundreds of kills a second piled up into noise.
+  every(id, secs) { if (!this.ctx) return false; const t = this.ctx.currentTime, l = (this.lastFx ||= {}); if (t - (l[id] ?? -9) < secs) return false; l[id] = t; return true; }
   bell(freq, vol) { if (this.band) this.band.bell(this.ctx.currentTime + 0.01, freq, vol * 2); }
   riser() { if (this.band) this.band.rise(this.ctx.currentTime + 0.02, 1.8); }
   // Big moments: a boss arrives, a milestone falls, a new era starts.
@@ -83,12 +91,12 @@ export class Sound {
     s.connect(f); f.connect(g); g.connect(this.sfxBus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
   }
   shot() { if (!this.ctx || this.ctx.currentTime - this.lastShot < 0.05) return; this.lastShot = this.ctx.currentTime; this.blip(880 + Math.random() * 80, 0.06, 0.05, 'square', 0.5); }
-  kill() { this.noise(0.12, 0.08, 2200, 1.5); this.blip(300, 0.1, 0.03, 'triangle', 0.4); }
-  hit() { this.noise(0.05, 0.03, 3000, 2); }
+  kill() { if (!this.every('kill', 0.06)) return; this.noise(0.12, 0.08, 2200, 1.5); this.blip(300, 0.1, 0.03, 'triangle', 0.4); }
+  hit() { if (!this.every('hit', 0.07)) return; this.noise(0.05, 0.03, 3000, 2); }
   build() { this.blip(330, 0.12, 0.06, 'triangle', 2); setTimeout(() => this.blip(660, 0.12, 0.05, 'triangle', 1.5), 90); }
-  boom() { this.noise(0.8, 0.25, 180, 0.6); this.blip(90, 0.6, 0.15, 'sine', 0.4); }
+  boom() { if (!this.every('boom', 0.12)) return; this.noise(0.8, 0.25, 180, 0.6); this.blip(90, 0.6, 0.15, 'sine', 0.4); }
   alarm() { this.blip(520, 0.35, 0.06, 'sawtooth', 0.7); setTimeout(() => this.blip(520, 0.35, 0.06, 'sawtooth', 0.7), 450); }
-  hurt() { this.blip(180, 0.15, 0.08, 'sawtooth', 0.5); }
+  hurt() { if (!this.every('hurt', 0.15)) return; this.blip(180, 0.15, 0.08, 'sawtooth', 0.5); }
   ui() { this.blip(1200, 0.04, 0.03, 'square', 1); }
   // The sky: a click on empty space, a rock that shatters, a crystal, a ship that boosts, thunder in the ion storm, the jump.
   space(kind) {
