@@ -665,7 +665,7 @@ test('news cards explain each new thing once, and old saves are not flooded', ()
 
 test('the squeeze and the milestones: harder from 80, a set piece every 50 waves, and a normal player never sees 750', async () => {
   assert.deepEqual(M.ramp(80), { hp: 1, dmg: 1 }, 'the first 80 waves are as they were');
-  assert.ok(Math.abs(M.ramp(262).dmg - 40) < 1e-6 && Math.abs(M.ramp(300).hp - 6) < 1e-6, 'the knots measured on the engine with a real save');
+  assert.ok(Math.abs(M.ramp(262).dmg - 40) < 1e-6 && Math.abs(M.ramp(284).hp - 7) < 1e-6 && Math.abs(M.ramp(300).hp - 7.4) < 1e-6, 'the knots measured on the engine with a real save');
   assert.ok(M.coreRampK(262) > 6 && M.coreRampK(262) < 7, 'the reactor only feels the square root of the squeeze');
   for (let n = 50; n <= 1000; n += 50) { const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
   assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(1300).name.includes('Retorno'), 'after 1000 they come back stronger');
@@ -886,4 +886,12 @@ test('favour cannot buy endless supplies: one capsule per wave, dearer bombardme
   assert.ok(M.callSpent('supplies', s)); assert.equal(M.callCost('barrage', s), base * 4);
   const back = M.normaliseSave(JSON.parse(JSON.stringify(s))); assert.ok(M.callSpent('supplies', back), 'reloading does not give another one'); assert.equal(back.favor, 6000);
   back.wave++; assert.ok(!M.callSpent('supplies', back), 'the next wave brings a new one'); assert.equal(M.callCost('barrage', back), base);
+});
+
+test('a hatch cannot be healed for ever, and a mission is announced for what it is worth', () => {
+  assert.equal(M.hatchFatigue(0), 1); assert.ok(M.hatchFatigue(30) === 5 && M.hatchFatigue(120) > 60);
+  // Even a crowd that barely scratches it breaks it in under four minutes while the mechanics heal all they can (MECH_CAP).
+  let hp = 1, t = 0; while (hp > 0 && t < 600) { hp = Math.min(1, hp + M.MECH_CAP * 0.1) - 0.0005 * M.hatchFatigue(t) * 0.1; t += 0.1; } assert.ok(t < 240, `${t}`);
+  const s = fullStation(283); s.research.diplomacia = 40; const pl = M.missionPlan('vega', 284, s), w = M.missionWaves(pl.max.scrap, 284, s);
+  assert.ok(w > 0.7 && w < 2, `a mission is about one whole wave, kills included (${w.toFixed(2)})`);
 });

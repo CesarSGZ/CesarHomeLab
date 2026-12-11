@@ -184,6 +184,8 @@ export const frostTier = n => FROST_TIERS.filter(w => n >= w).length;
 // reinforced a dozen times plus a few mechanics never fell).
 export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.6, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0));
 // No absolute ceiling: how far hatches can be reinforced grows with the wave and with Ingeniería (like turrets and robots).
+// A hatch under attack tires: blows ×1 at first, ×5 after 30 s of siege in the same wave, ×17 after a minute, ×65 after two.
+export const hatchFatigue = (secs = 0) => 1 + (Math.max(0, secs) / 15) ** 2;
 export const hatchMax = save => 20 + Math.floor((save?.wave || 0) / 5) + 2 * (save?.research?.ingenieria || 0);
 export const hatchInvested = lvl => { let t = 0; for (let l = 1; l < lvl; l++) t += hatchUpgradeCost(l); return t; };
 export const hatchUpgradeCost = lvl => Math.round(120 * Math.pow(1.75, lvl - 1));
@@ -571,7 +573,7 @@ export const RESEARCH = Object.freeze({
   tirador: { name: 'Robot tirador', lab: 3, base: 8, max: 1, wave: 25, text: 'El taller puede fabricar tiradores.' },
   orbital: { name: 'Ataque orbital', lab: 3, base: 10, max: 1, wave: 25, text: 'Desbloquea la habilidad R.' },
   sobrecarga: { name: 'Sobrecarga', lab: 3, base: 12, max: INF, wave: 25, text: '+6 % de todo el daño por nivel (se multiplica).' },
-  diplomacia: { name: 'Diplomacia', lab: 3, base: 8, max: INF, wave: 30, text: '+1 de favor por oleada y misiones mejor pagadas, por nivel.' },
+  diplomacia: { name: 'Diplomacia', lab: 3, base: 8, max: INF, wave: 30, text: '+1 de favor por oleada y misiones un 1 % mejor pagadas (hasta un 50 %), por nivel.' },
   laser: { name: 'Láser', lab: 4, base: 10, max: 1, wave: 40, text: 'Desbloquea el láser.' },
   escudo: { name: 'Escudo', lab: 4, base: 15, max: 1, wave: 50, text: 'Desbloquea el escudo.' },
   enjambre: { name: 'Enjambre', lab: 4, base: 15, max: 1, wave: 50, text: 'El taller puede fabricar enjambres de drones.' },
@@ -729,8 +731,9 @@ export const missionFor = n => {
   return { id, wave: n };
 };
 export const missionReward = (n, save, k = 1) => {
-  const w = waveReward(n, save), d = 1 + 0.2 * (save.research.diplomacia || 0);
-  return { scrap: Math.round(w.scrap * 3 * d * k), shards: Math.round(w.shards * 2 * d * k), favor: Math.round(Math.max(5 + Math.floor(n / 50), 3 * favorPerWave(n, save)) * Math.min(1, k)), memory: Math.round((2 + Math.floor(n / 50)) * Math.min(1, k)) };
+  // What a whole wave of yours gives, kills included (they are nearly everything: 20 times the prize for clearing it late on).
+  const w = waveReward(n, save), loot = killLoot(n, save), d = 0.6 * (1 + 0.01 * Math.min(50, save.research.diplomacia || 0));
+  return { scrap: Math.round((w.scrap + loot.scrap) * d * k), shards: Math.round((w.shards + loot.shards) * d * k), favor: Math.round(Math.max(5 + Math.floor(n / 50), 3 * favorPerWave(n, save)) * Math.min(1, k)), memory: Math.round((2 + Math.floor(n / 50)) * Math.min(1, k)) };
 };
 // Each station is its own mini-game. It comes with its own defence already in place (the garrison) and a budget of the
 // station to reinforce it: your scrap stays safe on the Lázaro, and what you build there stays there. Your robots come along
@@ -743,8 +746,8 @@ export const MISSION_KINDS = Object.freeze({
 });
 const GARRISON = { vega: [['pulse', 6], ['arc', 2]], kepler: [['flame', 6], ['pulse', 2]], orfeo: [['rail', 4], ['laser', 4], ['cryo', 2]], halcon: [['rocket', 4], ['laser', 3], ['beacon', 1]] };
 const KIND_OF = { vega: 'guarnicion', kepler: 'aguante', orfeo: 'guarnicion', halcon: 'aguante' };
-// How many of your own waves a reward is worth, in scrap (what makes a mission worth the trip).
-export const missionWaves = (scrap, n, save) => scrap / Math.max(1, waveReward(n, save).scrap);
+// How many of your own waves a reward is worth, in scrap, kills included (what makes a mission worth the trip).
+export const missionWaves = (scrap, n, save) => scrap / Math.max(1, waveReward(n, save).scrap + killLoot(n, save).scrap);
 export function missionPlan(id, n, save) {
   const kind = KIND_OF[id] || 'guarnicion', lvl = Math.max(1, Math.min(maxLevel({ ...save, wave: n - 1 }), 1 + Math.floor(n / 5)));
   const base = missionReward(n, save), secs = kind === 'aguante' ? Math.min(120, 60 + Math.floor(n / 10)) : 0;
@@ -1150,8 +1153,9 @@ const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(ju
 // between 300 and 600: past the Leviatán a good player was never in danger again until ~750. Now a player like Sepress
 // (skill ≈ 0,93) walls around 300 and each rebirth takes him ~50 waves further (fitted with simulateCareer); the optimal
 // player without legacy walls around 350.
-export const RAMP = [[80, 1, 1], [262, 4, 40], [300, 6, 60]];
-export const RAMP_AFTER = { hp: 1.008, dmg: 1.008 };
+// December 2026: 262-299 up to ×1.4 tougher. The two players who got to 283 had the reactor untouched for 15-25 waves in a row.
+export const RAMP = [[80, 1, 1], [262, 4, 40], [284, 7, 70], [300, 7.4, 74]];
+export const RAMP_AFTER = { hp: 1.012, dmg: 1.012 };
 const rampMemo = new Map();
 export function ramp(n) {
   if (n <= RAMP[0][0]) return { hp: 1, dmg: 1 };
@@ -1811,7 +1815,7 @@ export const SETPIECES = Object.freeze([
     irrupt: true, intro: 'No viene por las compuertas. Viene por debajo del suelo.', phases: [['burrow', 'slam'], ['charge', 'burrow', 'quake'], ['pylons', 'burrow', 'slam']], enrage: 130 },
   { n: 250, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
-  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 4, press: 2.3,
+  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 3.25, press: 1.9,
     irrupt: true, intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
   { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'lightmaw', scale: 2.4, color: 0xffb060, life: 1, press: 1.1, dark: true,
     intro: 'Las luces se apagan una a una. Algo se las está comiendo.', phases: [['blackout', 'summon:stalker'], ['split', 'blackout'], ['drain', 'split', 'blackout']], enrage: 140 },
@@ -1861,7 +1865,7 @@ const scaleSp = sp => ({ ...sp, life: sp.life * SP_K, press: sp.press * SP_K });
 // wave (no events, variants, meteors, nests, frigates). Its life is `life` × what the wave would have been (soloLife); it walks
 // straight to the reactor (through what you built), and only chill slows it. The engine plays it (setpieces.js, SoloRun).
 export const SOLO_FROM = 280, SOLO_EVERY = 100;
-export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.046, press: 1.4,
+export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.34, press: 1.4,
   intro: 'Los sensores solo marcan una firma. Una. No viene a por tus torretas: viene a por el reactor.',
   phases: [['stride'], ['stride', 'quake'], ['stride', 'quake', 'meteors']] });
 export function soloBossFor(n) {
@@ -1873,10 +1877,12 @@ export function soloBossFor(n) {
 export const SOLO_CHILL = { fade: 0.8, k: 0.15, min: 0.1, max: 400 };
 export const soloSpeedK = chill => Math.max(SOLO_CHILL.min, 1 / (1 + SOLO_CHILL.k * Math.max(0, chill || 0)));
 // What it leaves when it falls: the kill loot of the wave it replaces.
-export const soloLoot = (n, save) => { let scrap = 0, shards = 0; for (const e of waveSchedule(n, { ...save, noSolo: true })) { const k = e.hk || 1; scrap += killScrap(e.type, n, save, e.elite) * k; shards += killShards(e.type, n, e.elite) * k; } return { scrap, shards }; };
+export const soloLoot = (n, save) => killLoot(n, save);
+export const killLoot = (n, save) => { let scrap = 0, shards = 0; for (const e of waveSchedule(n, { ...save, noSolo: true })) { const k = e.hk || 1; scrap += killScrap(e.type, n, save, e.elite) * k; shards += killShards(e.type, n, e.elite) * k; } return { scrap, shards }; };
 // What the boss is worth: `life` × the life of the wave it replaces. Small, because a single target gets none of what area weapons
-// do against a horde: measured on the engine with Sepress's save at 280 (December 2026), 0.046 makes him lose as he plays (it
-// reaches the reactor with most of its life) and win, with the reactor in tatters, only if he slows it hard.
+// do against a horde. It used to be 0.046, measured with a save from wave 261 that nobody had repaired: the two real players killed
+// it in 22 and 26 s without losing a piece. Now it is measured with tools/deriva-sim/field-bench.js on their saves of the day they
+// got there (repaired, robots back, the player standing still): they stood up to 5-9 times that life.
 
 export const soloLife = (n, save) => { const sb = soloBossFor(n); return sb ? sb.life * waveLife(waveSchedule(n, { ...save, noSolo: true }), effWave(save, n)) : 0; };
 // Irruptions: something smashes through the hull of one zone and wrecks everything built in it (never the reactor's room nor the
