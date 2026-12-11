@@ -24,6 +24,8 @@
 .dv-res b.full{color:var(--dv-red)}
 .dv-tr button{width:36px;height:36px;padding:0;border:2px solid var(--dv-line);background:var(--dv-panel);color:var(--dv-ink);font-size:14px;cursor:pointer}
 .dv-tr button:hover,.dv-tr button.on{border-color:var(--dv-cyan);color:var(--dv-cyan)}
+.dv-fav{cursor:pointer}.dv-fav[hidden]{display:none}.dv-fav:hover,.dv-fav:focus-visible{border-color:var(--dv-green);outline:none}
+.dv-tl .dv-pay{font-style:normal;font-size:13px;font-weight:600;color:var(--dv-green);max-width:340px}
 /* Bars */
 .dv-bars{position:absolute;left:14px;bottom:92px;display:grid;gap:6px;width:230px;pointer-events:none}
 .dv-bar label{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--dv-dim);margin-bottom:2px;text-transform:uppercase;text-shadow:0 2px 0 #000}
@@ -808,3 +810,12 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .dv-gl p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#c8d2de}.dv-gl p.todo{color:#dff5e6}.dv-gl p.todo b{color:#6dff9c;font-weight:700}
 .dv-gl .dv-btn{margin-top:6px}
 .dv-tl strong{pointer-events:auto}
+
+/* Rescue missions: what they are for, and the three steps once you are there */
+.dv-why{list-style:none;margin:8px 0;padding:0;display:grid;gap:5px}
+.dv-why li{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;background:#ffffff0a;border-left:3px solid var(--dv-green);font-size:13px;line-height:1.4}
+.dv-why .ico{margin-top:2px}
+.dv-brief{margin:8px 0;padding-left:20px;display:grid;gap:4px;font-size:13px;line-height:1.4;color:#c8d2de}
+.dv-brief b{color:var(--dv-green)}
+.dv-overlay{z-index:60} /* pause, defeat, mission report… above the next-wave card and the side buttons */
+@media (max-width:480px){.dv-tr{gap:3px}.dv-tr .dv-res{padding:3px 4px;font-size:12px;gap:4px}.dv-tr .dv-res .ico{width:12px;height:12px}.dv-tr button{width:27px;height:27px;font-size:12px}.dv-tl .dv-pay{font-size:12px}}

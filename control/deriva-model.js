@@ -18,7 +18,7 @@ export const ERAS = Object.freeze([
   { from: 1, name: 'La Lázaro', text: 'La estación, sola sobre Tántalo.' },
   { from: 25, name: 'El casco cede', text: 'Se abren brechas nuevas y los Vítreos llegan acorazados.' },
   { from: 100, name: 'El Anillo', text: 'La flota responde. Torre de comunicaciones, la Madre del Enjambre y un casco que no deja de abrirse.' },
-  { from: 200, name: 'La Escarcha', text: 'El cristal crece dentro de la estación y cambia los caminos.' },
+  { from: 200, name: 'La Escarcha', text: 'Durante las oleadas el cristal crece dentro de la estación y cambia los caminos.' },
   { from: 400, name: 'El Eclipse', text: 'Oleadas a oscuras. Sin focos no ves nada.' },
   { from: 500, name: 'El Abismo', text: 'Se abren grietas dentro de la base: ya no todo entra por las compuertas.' },
   { from: 700, name: 'El Coro', text: 'Los Vítreos cantan, y lo que canta se cura.' },
@@ -451,7 +451,7 @@ export const EVENTS = Object.freeze({
   church: { from: 300, name: 'La Iglesia del Cristal', text: 'Los fieles del cristal llegan en naves: fanáticos que se inmolan contra tus torretas, acólitos que curan a los Vítreos e inquisidores blindados.' },
   meteors: { from: 30, name: 'Meteoritos', text: 'Cada pocas oleadas cae un meteorito en un pasillo y lo corta: ni tú ni tus robots podéis pasar hasta que despejes los escombros (o pongas portales). Los Vítreos sí trepan por encima.' },
   nests: { from: 150, name: 'Nidos', text: 'Al empezar la oleada brotan nidos dentro de las zonas amplias.' },
-  frost: { from: 200, name: 'La Escarcha', text: 'El cristal crece dentro de la estación y cambia los caminos.' },
+  frost: { from: 200, name: 'La Escarcha', text: 'En cada oleada el cristal crece en el suelo libre de las zonas amplias y cambia los caminos; al acabar se deshace.' },
   storms: { from: 250, name: 'Tormentas iónicas', text: 'Durante la oleada, rayos de iones apagan las torretas de una zona entera.' },
   eclipse: { from: 400, name: 'Eclipse', text: 'Una de cada cuatro oleadas es a oscuras: solo ves con focos, bengalas y tu linterna.' },
   rifts: { from: 500, name: 'Grietas', text: 'Se abren grietas dentro de las zonas amplias y salen Vítreos de ellas.' },
@@ -711,12 +711,17 @@ export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor((n * n) / 4000)
 // ---------- Radio: favour, calls and rescue missions ----------
 export const CALLS = Object.freeze({
   reinforce: { name: 'Refuerzos', key: 'V', favor: 3, from: 20, wave: true, text: 'Una nave aterriza y suelta marines que luchan contigo hasta caer.' },
-  supplies: { name: 'Suministros', favor: 2, from: 45, text: 'Una cápsula con chatarra y esquirlas cae en el hangar.' },
-  barrage: { name: 'Bombardeo', favor: 6, from: 100, wave: true, text: 'La flota bombardea los tres grupos más grandes de Vítreos.' },
+  supplies: { name: 'Suministros', favor: 2, from: 45, text: 'Una cápsula con chatarra (el 60 % de lo que da una oleada) y esquirlas cae en el hangar. Una por oleada.' },
+  barrage: { name: 'Bombardeo', favor: 6, from: 100, wave: true, text: 'La flota bombardea los tres grupos más grandes de Vítreos. Cada bombardeo en la misma oleada cuesta el doble que el anterior.' },
   cruiser: { name: 'Crucero Halcón', favor: 12, from: 450, wave: true, text: 'Un crucero se pone encima de la estación y dispara a todo durante 15 segundos.' },
 });
 export const favorPerWave = (n, save) => (n < 20 ? 0 : Math.round((1 + Math.floor(n / 100) + (save.research.diplomacia || 0) + moduleLevel(save, 'radio')) * (1 + 0.05 * ((save.perks || {}).contactos || 0))));
-export const callCost = (id, save) => Math.max(1, CALLS[id].favor - (moduleLevel(save, 'radio') > 0 ? 1 : 0));
+// Calls made since the last wave was cleared (`save.calls`). Supplies come once per wave and every bombardment of the same wave
+// costs twice the last one: favour piles up in the thousands, and without this it would buy the scrap of thousands of waves.
+export const callsUsed = (id, save) => (save.calls?.wave === save.wave + 1 ? save.calls[id] || 0 : 0);
+export const callSpent = (id, save) => id === 'supplies' && callsUsed(id, save) > 0;
+export const callCost = (id, save) => Math.max(1, CALLS[id].favor - (moduleLevel(save, 'radio') > 0 ? 1 : 0)) * (id === 'barrage' ? 2 ** Math.min(40, callsUsed(id, save)) : 1);
+export const noteCall = (id, save) => { if (save.calls?.wave !== save.wave + 1) save.calls = { wave: save.wave + 1 }; save.calls[id] = (save.calls[id] || 0) + 1; };
 export const missionFor = n => {
   if (n < 30 || n % 6 !== 0) return null;
   const open = Object.entries(MISSIONS).filter(([, m]) => n >= m.from);
@@ -725,7 +730,7 @@ export const missionFor = n => {
 };
 export const missionReward = (n, save, k = 1) => {
   const w = waveReward(n, save), d = 1 + 0.2 * (save.research.diplomacia || 0);
-  return { scrap: Math.round(w.scrap * 3 * d * k), shards: Math.round(w.shards * 2 * d * k), favor: Math.round((5 + Math.floor(n / 50)) * Math.min(1, k)), memory: Math.round((2 + Math.floor(n / 50)) * Math.min(1, k)) };
+  return { scrap: Math.round(w.scrap * 3 * d * k), shards: Math.round(w.shards * 2 * d * k), favor: Math.round(Math.max(5 + Math.floor(n / 50), 3 * favorPerWave(n, save)) * Math.min(1, k)), memory: Math.round((2 + Math.floor(n / 50)) * Math.min(1, k)) };
 };
 // Each station is its own mini-game. It comes with its own defence already in place (the garrison) and a budget of the
 // station to reinforce it: your scrap stays safe on the Lázaro, and what you build there stays there. Your robots come along
@@ -738,12 +743,15 @@ export const MISSION_KINDS = Object.freeze({
 });
 const GARRISON = { vega: [['pulse', 6], ['arc', 2]], kepler: [['flame', 6], ['pulse', 2]], orfeo: [['rail', 4], ['laser', 4], ['cryo', 2]], halcon: [['rocket', 4], ['laser', 3], ['beacon', 1]] };
 const KIND_OF = { vega: 'guarnicion', kepler: 'aguante', orfeo: 'guarnicion', halcon: 'aguante' };
+// How many of your own waves a reward is worth, in scrap (what makes a mission worth the trip).
+export const missionWaves = (scrap, n, save) => scrap / Math.max(1, waveReward(n, save).scrap);
 export function missionPlan(id, n, save) {
   const kind = KIND_OF[id] || 'guarnicion', lvl = Math.max(1, Math.min(maxLevel({ ...save, wave: n - 1 }), 1 + Math.floor(n / 5)));
   const base = missionReward(n, save), secs = kind === 'aguante' ? Math.min(120, 60 + Math.floor(n / 10)) : 0;
-  const lo = kind === 'aguante' ? 0.3 : 0.6, hi = 1.3;
+  // Out there neither your veterancy nor your momentum count (the Vítreos are those of wave n), and so it is paid: announce that.
+  const there = { ...save, mission: id }, lo = kind === 'aguante' ? 0.3 : 0.6, hi = 1.3;
   return { id, kind, n, secs, lvl, garrison: (GARRISON[id] || GARRISON.vega).map(([type, count]) => ({ type, count, lvl })), budget: Math.round(waveReward(n, save).scrap * 2.5),
-    base, min: missionReward(n, save, lo), max: missionReward(n, save, hi) };
+    base, min: missionReward(n, there, lo), max: missionReward(n, there, hi) };
 }
 // What you are paid: guarnicion by how much of their reactor is left; aguante by the share of the time held (nothing under 30 %).
 export const missionPay = (plan, { won, coreFrac = 0, held = 0 }) => (plan.kind === 'aguante'
@@ -911,7 +919,7 @@ export const machineFootprint = save => {
 };
 // Where a structure under a new machine goes: the nearest free tile (never lost; if there is none it is paid back).
 export function freeTileNear(save, x, z, taken = new Set(save.structures.map(s => tileKey(s.x, s.z)))) {
-  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), foot = machineFootprint(save), entry = entryTiles(save);
+  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas), foot = machineFootprint(save), entry = entryTiles(save);
   const rubble = new Set((save.rubble || []).flatMap(id => rubbleTiles(id).map(([a, b]) => tileKey(a, b))));
   let best = null, bd = Infinity;
   for (const [k, t] of floor) { const d = Math.hypot(t.x - x, t.z - z); if (d >= bd || d > 12) continue; if (isCoreTile(t.x, t.z) || deco.has(k) || foot.has(k) || entry.has(k) || rubble.has(k) || taken.has(k)) continue; best = { x: t.x, z: t.z }; bd = d; }
@@ -946,14 +954,16 @@ function frostTiles(areas, tier, hatches) {
   frostCache.set(key, out);
   return out;
 }
-export function decorTiles(areas, wave = 0, hatches = null) {
+// Fixed scenery. The frost is not here: it only grows during the waves (`frostLayout`), so it never takes a tile from you.
+export function decorTiles(areas) {
   const list = areas.flatMap(a => (DECOR[a] || []).map(([x, z, kind]) => [x, z, kind, a]));
-  const isHome = areas.includes('core');
-  if (isHome && frostTier(wave + 1)) {
-    const save = { modules: Object.fromEntries(Object.entries(MODULES).filter(([, m]) => areas.includes(m.areas[0])).map(([id]) => [id, 1])), wave };
-    for (const [x, z, kind] of frostTiles(areas, frostTier(wave + 1), hatches || activeHatches(save))) list.push([x, z, kind, 'frost']);
-  }
   return new Map(list.map(([x, z, kind, area]) => [tileKey(x, z), { x, z, kind, area }]));
+}
+// Where the Escarcha grows while wave `save.wave + 1` lasts: never on what you have built, on machines nor on rubble.
+export function frostLayout(save) {
+  const tier = save.mission ? 0 : frostTier(save.wave + 1); if (!tier) return [];
+  const areas = builtAreas(save), foot = machineFootprint(save), taken = new Set([...(save.structures || []).map(s => [s.x, s.z]), ...(save.lamps || []), ...(save.mines || []), ...(save.rubble || []).flatMap(id => rubbleTiles(id))].map(([x, z]) => tileKey(x, z)));
+  return frostTiles(areas, tier, activeHatches(save)).filter(([x, z]) => !taken.has(tileKey(x, z)) && !foot.has(tileKey(x, z))).map(([x, z]) => [x, z]);
 }
 export function entryTiles(save) {
   const out = new Set();
@@ -986,7 +996,7 @@ export function costField(floor, extra = new Map()) {
 }
 export function canPlace(save, x, z, type = 'pulse') {
   const areas = builtAreas(save), floor = floorTiles(areas), key = tileKey(x, z);
-  if (!floor.has(key) || isCoreTile(x, z) || decorTiles(areas, save.wave).has(key)) return false;
+  if (!floor.has(key) || isCoreTile(x, z) || decorTiles(areas).has(key)) return false;
   if (machineFootprint(save).has(key)) return false;
   if ((save.rubble || []).some(id => rubbleTiles(id).some(([rx, rz]) => rx === x && rz === z))) return false;
   if (type === 'lamp') return !(save.lamps || []).some(([lx, lz]) => lx === x && lz === z);
@@ -1512,6 +1522,8 @@ export function normaliseSave(input) {
   save.wave = int(input.wave, 0, 1e7); save.best = Math.max(save.best, save.wave);
   { const fs = int(input.freeSell, 0, 1e7, 0); if (fs > save.wave) save.freeSell = fs; } // the free-sell window of a rebirth
   // Each wave can be tried twice (the first go and one retry); losing the second time ends the run.
+  const calls = input.calls && typeof input.calls === 'object' ? input.calls : null;
+  if (calls && int(calls.wave, 1, 1e9, 0) === save.wave + 1) { save.calls = { wave: save.wave + 1 }; for (const id of Object.keys(CALLS)) { const c = int(calls[id], 0, 1e6, 0); if (c) save.calls[id] = c; } }
   const tries = input.tries && typeof input.tries === 'object' ? input.tries : null;
   if (tries && int(tries.wave, 1, 1e9, 0) === save.wave + 1) save.tries = { wave: save.wave + 1, count: int(tries.count, 0, MAX_TRIES, 0) };
   if (input.lost === true) save.lost = true;
@@ -1526,7 +1538,7 @@ export function normaliseSave(input) {
   for (const id of Object.keys(RESEARCH)) { const l = int(input.research?.[id], 0, RESEARCH[id].max, 0); if (l) save.research[id] = l; }
   save.hatches = {};
   for (const h of activeHatches(save)) { const s = input.hatches?.[h.id]; if (s) save.hatches[h.id] = { lvl: int(s.lvl, 1, 1e6, 1), hp: frac(s.hp) }; }
-  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas, save.wave), taken = new Set(machineTiles(save).map(m => tileKey(m.x, m.z))), foot = machineFootprint(save), moved = [];
+  const areas = builtAreas(save), floor = floorTiles(areas), deco = decorTiles(areas), taken = new Set(machineTiles(save).map(m => tileKey(m.x, m.z))), foot = machineFootprint(save), moved = [];
   save.rubble = [...new Set((Array.isArray(input.rubble) ? input.rubble : []).filter(id => CORRIDORS[id] && areas.includes(id)))];
   const rubbleKeys = new Set(save.rubble.flatMap(id => rubbleTiles(id).map(([x, z]) => tileKey(x, z))));
   save.structures = [];
@@ -1541,7 +1553,7 @@ export function normaliseSave(input) {
   for (const s of inStructs.slice(0, SAVE_CAPS.structures)) {
     if (!s || !STRUCTURES[s.type] || STRUCTURES[s.type].free) continue;
     const x = int(s.x, -GRID, GRID), z = int(s.z, -GRID, GRID), key = tileKey(x, z), lvl = int(s.lvl, 1, 1e6, 1), hp = frac(s.hp);
-    // A tile that frost has taken gives its turret back as scrap: nothing is ever lost.
+    // On top of scenery (only in very old saves): it goes back as scrap, nothing is ever lost.
     if (!floor.has(key) || isCoreTile(x, z)) continue;
     if (deco.has(key)) { refund += invested(s.type, lvl) * hp; continue; }
     if (foot.has(key)) { moved.push({ type: s.type, lvl, hp, rec: record(s), x, z }); continue; }
@@ -1718,7 +1730,7 @@ export const MECHANICS = Object.freeze([
   { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
   { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },
   { id: 'bossevo', from: 45, name: 'Jefes que evolucionan', text: 'Cada jefe que vuelve 40 oleadas después de su debut (y luego cada 80) gana algo nuevo: Furia, Coraza de cristal, Prole y Onda de choque.' },
-  ...FROST_TIERS.slice(1).map((w, i) => ({ id: `frost${i + 2}`, from: w, name: `La Escarcha crece (nivel ${i + 2})`, text: 'El cristal cubre más suelo de las zonas amplias y cambia los caminos. Nunca cierra una entrada; lo que quedaba debajo se te devuelve en chatarra.' })),
+  ...FROST_TIERS.slice(1).map((w, i) => ({ id: `frost${i + 2}`, from: w, name: `La Escarcha crece (nivel ${i + 2})`, text: 'Durante las oleadas el cristal cubre más suelo libre de las zonas amplias y cambia los caminos. Nunca cierra una entrada ni crece sobre lo que has construido, y al acabar se deshace.' })),
 ]);
 // Where the Lázaro is drifting: the sky behind the station changes with the wave (control/deriva/space.js paints each one).
 // After the last one, a new unknown sector every 100 waves, each with its own colours (seeded by the wave).
