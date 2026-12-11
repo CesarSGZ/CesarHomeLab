@@ -1,0 +1,116 @@
+// DERIVA · the glossary of the Bitácora: what each thing you run into IS, what it does and what to do about it, by subject (the
+// «Por oleadas» view of the same panel keeps the news in order). Only what has already come up to your wave is shown; the rest
+// counts as «por descubrir». Names and facts come from the model's lists (STATION_EVENTS, THEMES, MUTATIONS…), so a new event or
+// theme appears here by itself; TIPS adds the advice (the test «the glossary…» asks for one for each).
+import * as M from '../deriva-model.js';
+
+export const GLOSSARY_SECTIONS = [['crystal', '❄', 'Cristales'], ['event', '⚠', 'Sucesos de la estación'], ['theme', '≋', 'Oleadas especiales'], ['threat', '☠', 'Amenazas y cambios'], ['mutation', '✹', 'Vítreos alterados'], ['attack', '◎', 'Ataques de los jefes'], ['station', '⌂', 'Tu estación']];
+
+// What to do about each one.
+export const TIPS = {
+  ev: {
+    cristales: 'Saca a tus robots de los círculos. Las torretas no se pueden apartar: cada cristal les quita como mucho una quinta parte de la vida, y los mecánicos y las torres de reparación lo arreglan.',
+    gravedad: 'Todo va más lento, también ellos: buen momento para reparar. No cuentes con correr.',
+    plasma: 'Saca a los robots de la zona naranja. Quema también a los Vítreos: si están dentro, déjalos.',
+    nube: 'Daño en área (lanzallamas, arco, mortero) donde pase, y focos: debajo no se ve nada.',
+    sobrecarga: 'Las marcadas con un círculo van a reventar. Repara en cuanto pase, y no pegues unas torretas a otras.',
+    grietas: 'Son nidos: dispara a las grietas, no solo a lo que sale de ellas. Cuanto antes las cierres, menos salen.',
+    acido: 'Torre de reparación o mecánicos en esa zona. El ácido también frena a los Vítreos: aprovéchalo.',
+    solar: 'Los escudos no funcionan mientras dura. Aparta a los robots de los círculos.',
+    reactor: 'Las ondas llegan a 6 casillas del reactor: ahí dentro, pocas torretas y buenas.',
+    ecos: 'Remata rápido y con daño en área: los espectros atraviesan las compuertas.',
+    apagon: 'Focos, bengalas (E) y hangares de drones. Tus torretas no ven a los acechadores sin luz.',
+    meteoro: 'Seis segundos de aviso: saca a los robots. Los escudos aguantan parte del golpe.',
+    interferencia: 'Los mecánicos se paran, las torres de reparación no: ten alguna.',
+    cielo: 'Todos vuelan: las compuertas y las barricadas no sirven. Arco, pulso y cohetes.',
+    sangre: 'Concentra el fuego: lo que no matas, se cura.',
+    temblor: 'Se resienten piezas al azar cada tres segundos. Reparación constante.',
+    chatarra: 'Cada pecio da chatarra y hace daño donde cae. Merece la pena: solo aparta a los robots.',
+    magnetico: 'Las torretas disparan más despacio y los robots más deprisa. Que los robots lleven el peso.',
+    hambre: 'Rompe los cristales: cada uno pudre la torreta que tiene al lado hasta que cae.',
+    eclipserojo: 'Más rápidos y más fuertes durante veinte segundos. Guarda la granada, el orbital y el escudo para ahora.',
+    pozos: 'Lo arrastran todo, también a los Vítreos: un mortero sobre el pozo hace estragos.',
+    corrupto: 'Mátalos fuera de las manchas moradas. Encima, se curan.',
+    orbital: 'La línea roja dice por dónde pasa. Saca a los robots de ahí.',
+    avalancha: 'Daño en área en todas las entradas, y las compuertas enteras antes de empezar.',
+  },
+  theme: {
+    chatarra: 'La buena: doble de chatarra. Gasta antes en defensa y recoge.', enjambre: 'Lanzallamas, arco y mortero. El láser y el raíl, casi de adorno.', acorazada: 'Láser (hace el triple a los blindados), raíl y tiradores.',
+    fantasma: 'Focos por todo el recorrido y hangares de drones, que los ven.', cazadores: 'Bastiones delante y los robots cerca de las torretas, nunca solos.', asedio: 'Barricadas delante, escudos y torres de reparación detrás.',
+    relampago: 'Proyectores crio, barricadas y compuertas reforzadas: hay que frenar la primera ola.', tormenta: 'La tarjeta de la próxima oleada dice qué torreta se apaga. Refuerza otro tipo antes de empezar.',
+    sabotaje: 'Torretas junto al purificador y las demás máquinas.', aereo: 'Repartir torretas por todo el camino: no se paran en ninguna puerta.', colosos: 'Láser, raíl y tiradores. El daño en área se queda corto.',
+    plaga: 'Mecánicos cerca de los robots y área alrededor del reactor.', nocheeterna: 'Luz en todas partes: sin ella no disparas a casi nadie.', catedral: 'Cada disparo te vuelve en parte. Reparte el fuego, usa robots y tu rifle.', espejos: 'Los espejos devuelven parte del daño a quien dispara: tu rifle y los robots, mejor que las torretas.',
+  },
+  mut: {
+    turretproof: 'Robots, marines o tu rifle.', botproof: 'Torretas o tu rifle.', armored: 'Láser y raíl.', fast: 'Crio y barricadas.', regen: 'Concentra el fuego para que no les dé tiempo.', shielded: 'Más daño por golpe: raíl, láser, mortero.',
+    splitter: 'Daño en área para limpiar las dos mitades.', vampire: 'Que no lleguen a tocar nada: frénalos lejos.', phasing: 'Muchas armas a la vez: alguna los pilla sólidos.', unstoppable: 'El crio no les hace nada: daño puro.', volatile: 'Mátalos lejos de tus torretas.',
+  },
+};
+const ATTACKS = {
+  slam: ['Un pisotón en un círculo a su alrededor.', 'Aparta a los robots del círculo rojo.'], quake: ['Varios círculos por el suelo que se hunden uno tras otro.', 'Sal de los círculos y saca a los robots.'],
+  charge: ['Embiste en línea recta y se lleva por delante lo que pille.', 'La línea roja dice por dónde: no estés ahí.'], beam: ['Un rayo que barre la zona girando.', 'Muévete en el sentido del giro o ponte lejos.'],
+  meteors: ['Rocas sobre tus torretas y robots.', 'Mira los círculos: ahí cae una.'], eggs: ['Pone huevos que, si eclosionan, sueltan un enjambre.', 'Rómpelos antes de que se abran: laten más rápido cuanto menos falta.'],
+  pylons: ['Levanta pilares de cristal. Mientras quede uno, es invulnerable.', 'Olvídate del jefe y rompe los pilares: al caer el último se queda aturdido y recibe un 50 % más.'],
+  hack: ['Te roba torretas unos diez segundos: disparan contra ti, con un núcleo rojo encima.', 'Destruye el núcleo rojo y vuelven a ser tuyas.'], blackout: ['Deja una zona a oscuras y sin energía.', 'Ten defensa en las zonas de al lado.'],
+  drain: ['Se engancha al reactor y lo drena.', 'Hazle mucho daño seguido: el rayo se rompe.'], burrow: ['Se mete bajo tierra y sale en otro sitio.', 'Sigue el círculo: por ahí sale.'],
+  split: ['Crea copias de sí mismo. Solo una es la de verdad.', 'Solo la de verdad baja la barra de vida. Las falsas revientan al morir: que caigan lejos de tus torretas.'], shield: ['Se encierra en una cúpula que para casi todo.', 'Tu rifle y tu granada le hacen daño completo: acércate tú.'],
+  summon: ['Llama a otros Vítreos.', 'Daño en área alrededor del jefe.'], pull: ['Un pozo de gravedad que arrastra todo hacia él.', 'Aléjate antes de que se abra.'], crystal: ['Brotan cristales junto a tus torretas y las van pudriendo.', 'Rómpelos: cuanto más tiempo, más se come.'],
+  storm: ['Rayos que apagan torretas por toda la zona.', 'No pongas toda la defensa junta.'],
+};
+const FACTS = [ // everything that is not in a list of the model
+  { id: 'frost', sec: 'crystal', from: M.FROST_TIERS[0], name: 'La Escarcha (los cristales que crecen en el suelo)', log: 'event:frost', what: `Bloques de cristal que van ocupando las zonas grandes. Crecen en las oleadas ${M.FROST_TIERS.join(', ')}: cada vez hay más y ya no se quitan.`, todo: 'No hacen daño ni se pueden romper: son paredes. Cambian por dónde pasan los Vítreos, así que mira otra vez dónde tienes las torretas. Lo que había debajo se te devuelve en chatarra, y nunca tapan una entrada.' },
+  { id: 'evil', sec: 'crystal', from: 205, name: 'Cristales malignos', what: 'Brotan pegados a tus torretas y las van pudriendo hasta que caen. Los ponen algunos jefes y el suceso «Hambre del cristal».', todo: 'Se rompen como un Vítreo más. Dispárales tú si tus torretas están ocupadas.' },
+  { id: 'crystallizer', sec: 'crystal', from: 200, name: 'Cristalizador', foe: 'crystallizer', what: 'Un Vítreo que congela las torretas que toca: se quedan heladas y no disparan.', todo: 'Mátalo antes de que llegue y ten torretas de sobra.' },
+  { id: 'rain', sec: 'crystal', from: 205, name: 'Cristales que caen del techo', log: 'ev:cristales', what: 'Es el suceso «Lluvia de cristal»: cada cinco segundos, cuatro esquirlas sobre tus torretas y robots, durante cuarenta.', todo: 'Robots fuera de los círculos, y reparación para las torretas.' },
+  { id: 'nests', sec: 'crystal', from: 150, name: 'Nidos', log: 'event:nests', foe: 'nest', what: 'Bultos de cristal que brotan dentro de tus zonas al empezar la oleada y sueltan Vítreos sin parar.', todo: 'Rómpelos los primeros: mientras vivan, salen más.' },
+  { id: 'holes', sec: 'threat', from: M.ENEMIES.drill.from, name: 'Agujeros en el casco', what: 'Los abren los perforadores, los abordajes y las irrupciones. Por ahí siguen entrando.', todo: 'Suéldalos entre oleadas: cuentan en «Reparar todo».' },
+  { id: 'irr', sec: 'threat', from: M.IRRUPT_FROM, name: 'Irrupciones', log: 'irrupciones', what: 'Algo enorme atraviesa el casco de una zona y destroza lo que hay construido en ella. Nunca la del reactor ni la del purificador.', todo: 'Cinco segundos de aviso, con la zona en rojo: saca a los robots. Un escudo deja las piezas tocadas en vez de rotas.' },
+  { id: 'detach', sec: 'threat', from: M.DETACH_WAVE + 15, name: 'Desacoples', log: 'detach', what: 'Un meteorito parte el pasillo de un módulo y el módulo entero se separa hasta el final de la oleada.', todo: 'Solo se llega con portales. Lo de dentro tiene que aguantar solo: no lo dejes sin torretas.' },
+  { id: 'meteors', sec: 'threat', from: 30, name: 'Meteoritos y escombros', log: 'event:meteors', what: 'Cortan un pasillo: ni tú ni tus robots pasáis, los Vítreos sí.', todo: 'Pulsa los escombros para despejarlos, o usa portales.' },
+  { id: 'storms', sec: 'threat', from: 250, name: 'Tormentas iónicas', log: 'event:storms', what: 'Rayos que apagan todas las torretas de una zona unos segundos.', todo: 'Reparte la defensa entre zonas y ten robots: a ellos no los apagan.' },
+  { id: 'eclipse', sec: 'threat', from: 400, name: 'Eclipse', log: 'event:eclipse', what: 'Una de cada cuatro oleadas es a oscuras.', todo: 'Focos en todos los caminos, bengalas y tu linterna.' },
+  { id: 'rifts', sec: 'threat', from: 500, name: 'Grietas', log: 'event:rifts', what: 'Se abren dentro de las zonas grandes: los Vítreos salen ya dentro, sin pasar por las compuertas.', todo: 'Defensa también en el centro de las zonas, no solo en las puertas.' },
+  { id: 'pirates', sec: 'threat', from: 150, name: 'Abordajes piratas', log: 'event:pirates', what: 'Una nave se pega al casco, abre un boquete y suelta asaltantes armados.', todo: 'Investiga Antiabordaje y Mamparos. Después, suelda el agujero.' },
+  { id: 'church', sec: 'threat', from: 300, name: 'La Iglesia del Cristal', log: 'event:church', what: 'Fanáticos que se inmolan contra tus torretas, acólitos que curan e inquisidores que ponen a tus robots de su parte.', todo: 'Mata primero a los acólitos, y que los inquisidores no se acerquen a tus robots. La investigación Fe ayuda.' },
+  { id: 'corruption', sec: 'threat', from: 1000, name: 'Corrupción', log: 'event:corruption', what: 'Cada cien oleadas sube un nivel: más rápidos, más élites y más mutaciones.', todo: 'No se quita. Es el precio de seguir.' },
+  { id: 'solo', sec: 'threat', from: M.SOLO_FROM, name: 'El Peregrino', log: `solo:${M.SOLO_FROM}`, foe: 'pilgrim', what: 'Un jefe que viene solo y camina recto hacia el reactor, atravesando lo que haya.', todo: 'Solo el frío lo frena: enjambres con Escarcha, crio y barricadas electrificadas. Los robots, lejos de él.' },
+  { id: 'elite', sec: 'mutation', from: 5, name: 'Élites', what: 'Los que llevan un aura roja: más vida, más daño y mejor botín.', todo: 'Que los reciba tu zona más fuerte.' },
+  { id: 'hatch', sec: 'station', from: 1, name: 'Compuertas', what: 'Por donde entran. Mientras aguantan, se amontonan fuera a tiro de tus torretas.', todo: 'Refuérzalas en el Mando → Compuertas. Rotas, entran sin parar.' },
+  { id: 'energy', sec: 'station', from: 1, name: 'Energía', what: 'Cada torreta y cada robot gasta. El límite lo pone el reactor.', todo: 'Sube el reactor (+5 por nivel). Las barricadas, los focos y las minas no gastan.' },
+  { id: 'wear', sec: 'station', from: 100, name: 'Desgaste', what: 'Cuanto más avanzas, más daño hacen los Vítreos a tus torretas y robots (no al reactor ni a las compuertas).', todo: 'Mecánicos, torres de reparación, escudos y barricadas delante.' },
+  { id: 'air', sec: 'station', from: M.MODULES.lab.unlock, name: 'Oxígeno', what: `Lo da el purificador del invernadero. Si lo rompen, queda aire para ${M.OXYGEN_SECS} segundos: después no disparas y los robots se apagan.`, todo: 'Defiende el purificador. Cualquier mecánico cercano va a arreglarlo antes que nada.' },
+];
+const MECH_TIPS = { robotfix: 'Dos o tres mecánicos cerca de donde pelean los demás.', adapt: 'Que ni torretas ni robots pasen del 70 % del daño.', frigates: 'Si te mandan una, derríbala: te quedas con lo que costó.', threat: 'Guarda dinero para esas oleadas.', learn: 'Cuatro tipos de arma o más. La tarjeta de la próxima oleada dice a qué resisten ya.', horde: 'Lanzallamas, arco, mortero y enjambres.', bossevo: 'Cuanto más tarde vuelve, más trucos trae: míralo en el bestiario.' };
+
+// Every entry, unlocked or not.
+export function allEntries() {
+  const out = FACTS.map(f => ({ ...f }));
+  for (const e of M.STATION_EVENTS) out.push({ id: `ev:${e.id}`, sec: 'event', from: e.from, name: e.name, what: e.text, todo: TIPS.ev[e.id], log: `ev:${e.id}` });
+  for (const [id, t] of Object.entries(M.THEMES)) out.push({ id: `theme:${id}`, sec: 'theme', from: t.from, name: t.name, what: t.text, todo: TIPS.theme[id], log: `theme:${id}` });
+  for (const m of M.MUTATIONS) out.push({ id: `mut:${m.id}`, sec: 'mutation', from: m.from, name: m.name, what: m.text, todo: TIPS.mut[m.id], color: m.color, log: `mut:${m.id}` });
+  for (const m of M.MECHANICS) if (!m.id.startsWith('frost')) out.push({ id: `mech:${m.id}`, sec: 'threat', from: m.from, name: m.name, what: m.text, todo: MECH_TIPS[m.id], log: `mech:${m.id}` });
+  const first = {}; for (const sp of M.SETPIECES) for (const a of sp.phases.flat()) { const k = a.split(':')[0]; first[k] ??= sp.n; }
+  for (const [id, [what, todo]] of Object.entries(ATTACKS)) out.push({ id: `atk:${id}`, sec: 'attack', from: first[id] || 50, name: M.spAttackName(id), what, todo });
+  return out;
+}
+export function glossary(save) {
+  const reach = Math.max(save.best || 0, (save.wave || 0) + 1), all = allEntries(), now = new Set(inWave((save.wave || 0) + 1, save)), open = all.filter(e => e.from <= reach || now.has(e.id));
+  return { hidden: all.length - open.length, entries: open.sort((a, b) => a.from - b.from || a.name.localeCompare(b.name, 'es')) };
+}
+// What of all this the coming wave brings (ids of entries), so the panel can put it first.
+export function inWave(n, save) {
+  if (save.mission) return [];
+  const ids = [], ev = M.waveEvents(n), th = M.waveTheme(n), sched = M.waveSchedule(n, save), has = f => sched.some(f);
+  for (const e of M.stationEventsFor(n)) ids.push(`ev:${e.id}`);
+  if (th) ids.push(`theme:${th.id}`);
+  if (M.soloBossFor(n)) ids.push('solo');
+  if (M.irruptionFor(n)) ids.push('irr');
+  if (M.detachFor(n, save)) ids.push('detach');
+  if (M.isThreatJump(M.effWave(save, n))) ids.push('mech:threat');
+  for (const b of M.boardingsFor(n, save)) ids.push(b.faction === 'pirates' ? 'pirates' : 'church');
+  if (ev.nests) ids.push('nests'); if (ev.meteors) ids.push('meteors'); if (ev.storms) ids.push('storms'); if (ev.eclipse) ids.push('eclipse'); if (ev.rifts) ids.push('rifts'); if (ev.corruption) ids.push('corruption');
+  const sp = M.setPieceFor(n); if (sp) for (const a of new Set(sp.phases.flat().map(x => x.split(':')[0]))) if (ATTACKS[a]) ids.push(`atk:${a}`);
+  if (has(e => e.type === 'crystallizer')) ids.push('crystallizer');
+  for (const m of M.MUTATIONS) if (has(e => e.mutation === m.id)) ids.push(`mut:${m.id}`);
+  return [...new Set(ids)];
+}

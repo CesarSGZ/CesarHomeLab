@@ -1917,6 +1917,9 @@ export function normaliseWaveLog(input = {}) {
 // Something happens in the station during the wave: each one debuts on its wave (it is announced the wave before) and then comes
 // back now and then, mixed with the others. Never on a milestone wave. After 1000, two at a time. `sim` is what the simulator
 // adds: extra pressure on your defence, share of your fire lost, and losses.
+// One blow of a station event (a shard of the crystal rain, a flare, the orbital ray…) takes at most this share of what it hits.
+// Turrets cannot step out of the circle, and breakK (×12 at wave 244) was multiplying it: each shard killed a turret outright.
+export const EVENT_HIT_CAP = 0.22;
 export const STATION_EVENTS = Object.freeze([
   { id: 'cristales', from: 205, name: 'Lluvia de cristal', text: 'Del techo caen esquirlas gigantes. Mira el suelo: donde sale un círculo, cae una.', sim: { press: 0.15 } },
   { id: 'gravedad', from: 225, name: 'Fallo de gravedad', text: 'La gravedad falla un rato: tú, tus robots y los Vítreos os movéis a cámara lenta, y los escombros flotan.', sim: { off: 0.05 } },
