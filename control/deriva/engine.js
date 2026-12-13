@@ -4607,8 +4607,24 @@ class Game {
     if ((st.t -= real) <= 0) { st.n = 0; st.name = null; const el = this.stage.querySelector('.dv-streak'); if (el) el.style.opacity = 0; }
   }
   // A death you can see: a white flash, it swells, collapses and sinks (fliers drop), with shards of its colour.
+  // Light that drips off its back, dust where the body leaves the floor, and the ground trembling as it crawls.
+  wormFx(e, dt) {
+    const segs = e.mesh.userData.parts.segs, v = this._wormV || (this._wormV = new THREE.Vector3()), hue = e.mesh.userData.hue?.getHex() || 0x36b4ff;
+    if (Math.random() < dt * 14) { segs[Math.floor(Math.random() * segs.length)].getWorldPosition(v); if (v.y > 0.2) this.burst(v.x + (Math.random() - 0.5), v.y + 0.9, v.z + (Math.random() - 0.5), hue, 1, 0.9); }
+    const hole = e.trail?.[e.trail.length - 1]; if (hole && segs[segs.length - 1].position.y < 0.2 && Math.random() < dt * 16) { this.burst(hole.x + (Math.random() - 0.5) * 2.4, 0.15, hole.z + (Math.random() - 0.5) * 2.4, 0x6a7484, 2, 2.4); if (Math.random() < 0.3) this.debris(hole.x, 0.2, hole.z, 0x3a4452, 1, 4); }
+    const mv = Math.hypot(e.pos.x - (e.lx ?? e.pos.x), e.pos.z - (e.lz ?? e.pos.z)); e.lx = e.pos.x; e.lz = e.pos.z; if (mv > 0.004 && !this.paused) this.addShake(0.03);
+    if (e.enraged && Math.random() < dt * 10) this.burst(e.pos.x, 2 + Math.random(), e.pos.z, 0xff3030, 1, 1.5);
+  }
+  // Its death runs along the body: ring after ring bursts from the tail to the head, and the head goes last.
+  wormDeath(e) {
+    const m = e.mesh, p = m.userData.parts, n = p.segs.length, v = new THREE.Vector3(), hue = m.userData.hue?.getHex() || 0x36b4ff; e.sp = { phase: 2 }; e.castT = 0; e.attacking = true; e.intro = 0;
+    this.dying.push({ m, t: 0, worm: e }); const gone = o => { o.getWorldPosition(v); o.visible = false; if (v.y < 0) return; this.explosionFx(v.x, v.z, 1.5, hue, 0.8); this.burst(v.x, v.y + 0.4, v.z, hue, 16, 5); this.debris(v.x, 0.6, v.z, 0x1c3766, 5, 6); };
+    for (let i = 0; i < n; i++) this.after(0.1 + (i / n) * 1.5, () => gone(p.segs[n - 1 - i]));
+    this.after(1.72, () => { gone(p.skull); this.scene.remove(m); this.dying = this.dying.filter(d => d.m !== m); });
+  }
   dieFx(e) {
     const m = e.mesh; this.dying ||= [];
+    if (m.userData.parts?.worm) { this.wormDeath(e); return; }
     if (this.dying.length > 50 || e.def.frigate || e.def.static) { this.scene.remove(m); return; }
     V.flash(m, true); this.dying.push({ m, t: 0, s0: m.scale.x, y0: m.position.y, rz: (Math.random() - 0.5) * 1.6, air: e.def.air });
     if ((e.def.radius || 0) >= 0.4 || e.elite) this.debris(e.pos.x, e.def.air ? 0.9 : 0.4, e.pos.z, ENEMY_COLOR[e.type] || 0x9ff6ff, e.def.boss ? 30 : 5, e.def.boss ? 7 : 3);
@@ -4616,7 +4632,8 @@ class Game {
   updateDying(dt) {
     if (!this.dying?.length) return;
     for (const d of this.dying) {
-      d.t += dt; const k = Math.min(1, d.t / 0.42); if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
+      d.t += dt; if (d.worm) { V.animateEnemy(d.m, d.worm.type, this.animT * 2.5, d.worm); if (d.t > 8) { this.scene.remove(d.m); d.done = true; } continue; }
+      const k = Math.min(1, d.t / 0.42); if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
       d.m.scale.set(d.s0 * (1 + 0.3 * k), d.s0 * Math.max(0.02, 1 - k), d.s0 * (1 + 0.3 * k)); d.m.rotation.z = d.rz * k; d.m.position.y = d.air ? d.y0 - 1.4 * k * k : d.y0 - 0.15 * k;
       if (k >= 1) { this.scene.remove(d.m); d.done = true; }
     }
@@ -4765,6 +4782,11 @@ class Game {
       if (crowd && !e.def.boss && (i & 1) === odd && dist > 9) continue;
       if (e.dir.lengthSq() > 0.0001) { const want = Math.atan2(e.dir.x, e.dir.z); let diff = want - e.mesh.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); e.mesh.rotation.y += diff * Math.min(1, dt * 10); }
       if (e.type === 'herald') e.mesh.userData.parts.pupil.position.x = clamp((p.pos.x - e.pos.x) * 0.03, -0.18, 0.18);
+      // The Leviathan's body lies along its path: no squash, lean or pop (they would swing twenty tiles of tail).
+      if (e.mesh.userData.parts?.worm) {
+        const want = e.baseScale || e.def.meshScale || 1.4, s1 = e.mesh.scale.x; e.mesh.scale.setScalar(s1 + (want - s1) * Math.min(1, dt * 3)); e.mesh.rotation.x = e.mesh.rotation.z = 0; if (e.pulseT > 0) e.pulseT -= dt; e.popT = e.squash = e.rise = 0;
+        V.animateEnemy(e.mesh, e.type, t, e); this.wormFx(e, dt); continue;
+      }
       V.animateEnemy(e.mesh, e.type, t, e);
       if (e.pulseT > 0) { e.pulseT -= dt; const k = 1 + Math.sin((1 - e.pulseT) * 18) * 0.18 * e.pulseT; e.mesh.scale.setScalar((e.baseScale || 1) * k); } else if (e.baseScale && e.mesh.scale.x !== e.baseScale) e.mesh.scale.setScalar(e.baseScale);
       // Life: a pop when it arrives, a squash when hit, a bob and a lean when it walks.
