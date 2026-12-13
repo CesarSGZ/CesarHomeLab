@@ -85,6 +85,7 @@ export function cloneModel(tpl) {
 
 // Swap every mesh to white for a frame or two when hit.
 export function flash(group, on) {
+  if (group.userData.parts?.worm) { group.userData.hit = on ? 1 : 0; return; } // under constant fire it would stay red: its lights flare instead
   group.traverse(o => {
     if (!o.isMesh || o.userData.noFlash) return;
     if (on) { if (!o.userData.base) o.userData.base = o.material; o.material = o.userData.base.vertexColors ? HIT_VC : WHITE; }
@@ -423,6 +424,7 @@ function pilgrim() {
 // Every boss carries a slow crown of crystal shards orbiting round it.
 export function bossCrown(g, color = 0xffffff, radius = 1.4) {
   const crown = new THREE.Group(); crown.position.y = 1.6;
+  if (g.userData.parts?.worm) { g.userData.crown = crown; return crown; } // it already wears horns
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, m = shape(crown, OCTA, [0.1, 0.32, 0.1], Math.cos(a) * radius, Math.sin(i * 2.3) * 0.25, Math.sin(a) * radius, color, color); m.userData.noFlash = true; }
   g.add(crown); g.userData.crown = crown; return crown;
 }
@@ -520,20 +522,114 @@ function mother() {
   for (let i = 0; i < 5; i++) shape(b, OCTA, [0.15, 0.7, 0.15], (i - 2) * 0.4, -1.4, 0, 0xf2a020, 0x6a3a00);
   g.userData.parts = p; return g;
 }
+// ---------- El Leviatán: a sea dragon of wet black scale and living light ----------
+// A head and LEV_N rings that follow, in the world, the exact path the head took (animateLeviathan): it crawls through the station,
+// and what has not come out of the crater yet is still under the floor. `parts.worm` tells the engine not to squash or lean it.
+const LEV_N = 20, LEV_L = 0.6;
+const SHELL = new THREE.CylinderGeometry(0.84, 1.1, 1, 10, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2); // half a ring of armour, wider behind
+const BARREL = new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2), SPIKE = new THREE.ConeGeometry(1, 1, 4).translate(0, 0.5, 0), CONE6 = new THREE.ConeGeometry(1, 1, 6).rotateX(Math.PI / 2);
+const FIN = (() => { const g = new THREE.BufferGeometry(); // a swept fin with three ribs, flat, pointing to +x
+  const P = [[0, 0.5], [0.55, 0.35], [1, -0.35], [0.72, -0.4], [0.62, -0.8], [0.42, -0.6], [0.22, -0.95], [0, -0.5]], v = []; for (let i = 1; i < P.length - 1; i++) for (const tri of [[0, i, i + 1], [0, i + 1, i]]) for (const k of tri) v.push(P[k][0], Math.sin(P[k][0] * 3) * 0.08, P[k][1]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; })();
+const WET = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x6f9be8, shininess: 42 });
+const LEV_HUES = [0x36b4ff, 0x9a5cff, 0xff2f3f]; // its light by phase: deep blue, violet, blood
+const levR = i => { const k = i / (LEV_N - 1); return (k < 0.28 ? 0.5 + 0.24 * Math.sin((k / 0.28) * Math.PI / 2) : 0.74 * Math.pow(1 - (k - 0.28) / 0.72, 0.8) + 0.06); };
 function leviathan() {
-  const g = new THREE.Group(), p = { segs: [] };
-  for (let i = 0; i < 8; i++) {
-    const s = 1.2 - i * 0.1, seg = pivot(g, 0, 0.6, 0.9 - i * 0.75);
-    box(seg, s * 1.2, s * 0.9, 0.7, 0, 0, 0, i % 2 ? 0x1f4a5a : 0x2a5a6a); box(seg, s * 0.9, 0.12, 0.5, 0, s * 0.48, 0, 0x3f8aa0);
-    shape(seg, OCTA, [0.12, 0.4, 0.12], 0, s * 0.7, 0, 0x9ff6ff, 0x2a9fc0);
-    for (const sx of [-1, 1]) box(seg, 0.12, 0.3, 0.12, sx * s * 0.62, -0.35, 0, 0x16323e);
-    p.segs.push(seg);
+  const g = new THREE.Group(), p = { segs: [], fins: [], whisk: [], horns: [], worm: true };
+  const NAVY = 0x101f42, PLATE = 0x28508c, EDGE = 0x5086d0, PALE = 0x8fb4d8, GOLD = 0xc9a256, G1 = 0xffffff, G2 = 0xb8b8b8, G3 = 0x707070, E = 0x010101;
+  const glow = m => { m.userData.noFlash = true; return m; };
+  for (let i = 1; i < LEV_N; i++) {
+    const r = levR(i), s = pivot(g, 0, 0.6, -i * LEV_L), k = i / (LEV_N - 1);
+    shape(s, BARREL, [r * 0.9, r * 0.74, LEV_L * 1.15], 0, 0, 0, NAVY); shape(s, BARREL, [r * 0.72, r * 0.4, LEV_L * 1.2], 0, -r * 0.42, 0, PALE);
+    // Armour that overlaps like a lobster's tail, with light leaking under the edge of every plate.
+    glow(shape(s, SHELL, [r * 0.96, r * 0.8, LEV_L * 1.06], 0, 0.01, -0.06, G2, E));
+    shape(s, SHELL, [r * 1.02, r * 0.86, LEV_L * 0.94], 0, 0.02, 0.03, i % 2 ? PLATE : 0x1f3f74); shape(s, SHELL, [r * 0.6, r * 0.98, LEV_L * 0.8], 0, 0.02, 0.05, i % 2 ? EDGE : 0x3c6bb0);
+    // Lights along the flanks, and the crest: crystal blades with a bright core, tallest over the shoulders.
+    for (const sx of [-1, 1]) { glow(shape(s, OCTA, [r * 0.09, r * 0.09, r * 0.2], sx * r * 0.93, r * 0.16, 0.02, G1, E)); if (i % 3) { const sp = shape(s, SPIKE, [r * 0.1, r * 0.55, r * 0.16], sx * r * 0.9, -r * 0.05, 0, EDGE); sp.rotation.set(-0.5, 0, -sx * 1.75); } }
+    const h = r * (0.55 + 0.75 * Math.sin(Math.min(1, k * 1.25) * Math.PI)) * (i % 2 ? 1 : 0.68), blade = shape(s, SPIKE, [r * 0.11, h * 1.15, r * 0.36], 0, r * 0.72, 0.04, 0x24508f); blade.rotation.x = -0.62;
+    const core = glow(shape(s, SPIKE, [r * 0.07, h * 1.32, r * 0.2], 0, r * 0.74, -0.02, G1, E)); core.rotation.x = -0.62;
+    // Great swept fins every third ring.
+    if (i % 3 === 0 && i < LEV_N - 2) for (const sx of [-1, 1]) {
+      const f = pivot(s, sx * r * 0.8, 0.02, 0), w = r * (i === 3 ? 2.3 : 1.75); f.userData.side = sx; f.userData.ph = i * 0.6;
+      const m = shape(f, FIN, [sx * w, 1, w], 0, 0, 0, 0x3350b0); m.material = sx > 0 ? mat(0x3350b0) : mat(0x3350b0);
+      for (const [rx, rz, l] of [[0.5, 0.05, 1.12], [0.36, -0.28, 0.86], [0.18, -0.42, 0.62]]) { const rib = glow(box(f, w * l, 0.035, 0.05, sx * w * rx, 0.07, w * rz * 0.9, G2, E)); rib.rotation.y = sx * (0.42 + (1 - l)); }
+      p.fins.push(f);
+    }
+    if (i === LEV_N - 1) for (let q = -2; q <= 2; q++) { const c = shape(s, SPIKE, [0.09, 0.95 - Math.abs(q) * 0.16, 0.16], 0, 0, -0.1, 0x24508f); c.rotation.set(-Math.PI / 2, 0, q * 0.42); const c2 = glow(shape(s, SPIKE, [0.05, 1.1 - Math.abs(q) * 0.16, 0.1], 0, 0.03, -0.1, G1, E)); c2.rotation.copy(c.rotation); }
+    p.segs.push(s);
   }
-  const head = p.segs[0];
-  box(head, 0.12, 0.12, 0.05, -0.35, 0.2, 0.38, 0xff3a3a, 0xff1010); box(head, 0.12, 0.12, 0.05, 0.35, 0.2, 0.38, 0xff3a3a, 0xff1010);
-  p.jaw = pivot(head, 0, -0.25, 0.3); box(p.jaw, 1.0, 0.2, 0.6, 0, -0.05, 0.2, 0x16323e);
-  for (let i = 0; i < 5; i++) box(p.jaw, 0.08, 0.2, 0.08, -0.32 + i * 0.16, 0.12, 0.45, 0xf4f0ff);
-  g.scale.setScalar(1.4); g.userData.parts = p; return g;
+  // ---- The head ----
+  const H = p.skull = pivot(g, 0, 2, 0);
+  shape(H, ICO, [0.62, 0.46, 0.66], 0, 0.02, -0.05, NAVY); shape(H, CONE6, [0.5, 0.3, 1.15], 0, 0.04, 0.62, PLATE); // skull and long snout
+  box(H, 0.5, 0.16, 0.8, 0, 0.2, 0.42, EDGE).rotation.x = 0.16; box(H, 0.3, 0.12, 0.62, 0, 0.27, 0.62, PLATE).rotation.x = 0.2;
+  for (const sx of [-1, 1]) {
+    const brow = shape(H, SPIKE, [0.24, 1.05, 0.13], sx * 0.4, 0.33, -0.28, PLATE); brow.rotation.set(Math.PI / 2 + 0.08, 0, sx * 0.22); const bl = shape(H, SPIKE, [0.1, 1.0, 0.07], sx * 0.43, 0.43, -0.26, GOLD); bl.rotation.set(Math.PI / 2 + 0.1, 0, sx * 0.24);
+    const cheek = shape(H, SPIKE, [0.2, 0.85, 0.3], sx * 0.5, -0.05, -0.05, 0x172e58); cheek.rotation.set(-1.35, 0, -sx * 0.5);
+    // Four eyes: two big slits under the brow and two small ones behind.
+    const eye = glow(shape(H, OCTA, [0.13, 0.12, 0.25], sx * 0.47, 0.22, 0.32, G1, E)); eye.rotation.set(0.25, -sx * 0.35, 0); (p.eyes ||= []).push(eye); glow(shape(H, OCTA, [0.06, 0.055, 0.11], sx * 0.5, 0.18, 0.04, G1, E)); glow(box(H, 0.05, 0.04, 0.1, sx * 0.13, 0.22, 1.02, G2, E));
+    for (let i = 0; i < 6; i++) { const tt = shape(H, SPIKE, [0.045, i === 1 ? 0.42 : 0.2 + 0.03 * (i % 2), 0.045], sx * (0.14 + i * 0.055), -0.06, 1.0 - i * 0.16, 0xf2ecd8); tt.rotation.x = Math.PI; }
+    // Horns: long, curved back in five pieces, gold rings and burning tips; and a shorter pair under them.
+    let hp = pivot(H, sx * 0.34, 0.36, -0.2); hp.rotation.set(-1.0, 0, -sx * 0.5); p.horns.push(hp);
+    for (let q = 0; q < 5; q++) { const w = 0.15 - q * 0.025, last = q === 4; const c = shape(hp, SPIKE, [w, last ? 0.5 : 0.46, w], 0, 0, 0, 0x2a2f45); if (last) { c.material = mat(G1, E); glow(c); } else { shape(hp, BARREL, [w * 0.92, w * 0.92, 0.4], 0, 0.17, 0, q % 2 ? 0x3a4160 : 0x2a2f45).rotation.x = Math.PI / 2; if (q % 2 === 0) box(hp, w * 2.1, 0.06, w * 2.1, 0, 0.02, 0, GOLD); } const nx = pivot(hp, 0, 0.34, 0); nx.rotation.set(-0.2, 0, sx * 0.14); hp = nx; }
+    const h2 = shape(H, SPIKE, [0.1, 0.9, 0.1], sx * 0.52, 0.12, -0.28, 0x3a4160); h2.rotation.set(-1.45, 0, -sx * 0.75);
+    // The hood: three fins a side that open like a cobra's when it strikes.
+    for (let q = 0; q < 3; q++) { const f = pivot(H, sx * 0.42, 0.1 - q * 0.12, -0.35 - q * 0.08); f.userData.side = sx; f.userData.q = q; const w = 1.25 - q * 0.2; shape(f, FIN, [sx * w, 1, w * 0.9], 0, 0, 0, q % 2 ? 0x3a2f9a : 0x3350b0); const rib = glow(box(f, w * 1.1, 0.04, 0.05, sx * w * 0.5, 0.07, 0.02, G1, E)); rib.rotation.y = sx * 0.45; (p.hood ||= []).push(f); }
+    // Whiskers that trail in the air.
+    let wp = pivot(H, sx * 0.26, 0.06, 1.0); wp.rotation.y = sx * 1.1; for (let q = 0; q < 6; q++) { glow(box(wp, 0.035, 0.035, 0.34, 0, 0, 0.17, q > 3 ? G1 : G3, E)); wp.userData.ph = q; wp.userData.side = sx; p.whisk.push(wp); wp = pivot(wp, 0, 0, 0.33); }
+  }
+  for (let q = 0; q < 4; q++) { const c = shape(H, SPIKE, [0.07, 0.62 - q * 0.09, 0.2], 0, 0.3, 0.2 - q * 0.22, 0x24508f); c.rotation.x = -0.8; const c2 = glow(shape(H, SPIKE, [0.04, 0.74 - q * 0.09, 0.12], 0, 0.31, 0.17 - q * 0.22, G1, E)); c2.rotation.x = -0.8; }
+  p.maw = glow(shape(H, ICO, [0.2, 0.12, 0.34], 0, -0.14, 0.2, G1, E)); // the light in its throat
+  p.jaw = pivot(H, 0, -0.14, 0.02); shape(p.jaw, CONE6, [0.42, 0.16, 1.1], 0, -0.1, 0.5, 0x172e58); box(p.jaw, 0.46, 0.12, 0.5, 0, -0.12, 0.16, NAVY);
+  for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) shape(p.jaw, SPIKE, [0.04, i === 0 ? 0.36 : 0.18, 0.04], sx * (0.1 + i * 0.06), -0.06, 0.92 - i * 0.17, 0xf2ecd8);
+  for (let i = 0; i < 3; i++) shape(p.jaw, SPIKE, [0.06, 0.4 - i * 0.08, 0.06], 0, -0.2, 0.5 - i * 0.2, EDGE).rotation.x = Math.PI + 0.7;
+  g.userData.parts = p; levPose(p, levRest(0), 0.3, 0); return g;
+}
+// At rest (portraits): a loose S with the head up.
+const levRest = t => Array.from({ length: LEV_N }, (_, i) => { const a = i * 0.42, k = Math.min(1, i / 5); return { x: Math.sin(a + t * 0.8) * (0.25 + i * 0.1) * k, y: 0.6 + 1.5 * Math.pow(1 - k, 1.6), z: -i * LEV_L * 0.55 + Math.cos(a) * 0.5 * k }; });
+// Rings look at the one in front; the skull looks where the creature does.
+function levPose(p, P, headPitch, headYaw) {
+  p.skull.position.set(P[0].x, P[0].y + 0.15, P[0].z + 0.25); p.skull.rotation.set(headPitch, headYaw, 0);
+  for (let i = 1; i < LEV_N; i++) { const s = p.segs[i - 1], a = P[i], b = P[i - 1], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, h = Math.hypot(dx, dz); s.position.set(a.x, a.y, a.z); s.rotation.order = 'YXZ'; s.rotation.set(-Math.atan2(dy, h), h > 0.06 ? Math.atan2(dx, dz) : 0, 0); }
+}
+function animateLeviathan(g, t, e) {
+  const p = g.userData.parts, live = e.mesh === g, S = g.scale.x || 1;
+  if (!g.userData.lights) { // its own light on every ring (a pulse runs along the body) and a wet shine
+    g.userData.lights = []; g.updateMatrixWorld(true);
+    const order = new Map([[p.skull, 0], ...p.segs.map((s, i) => [s, i + 1])]), own = new Map();
+    g.traverse(o => { if (!o.isMesh || o.material.transparent) return; let n = o, i = 0; while (n && n !== g) { if (order.has(n)) { i = order.get(n); break; } n = n.parent; }
+      if (o.material === VC_LIT) o.material = WET; else if (o.material === VC_GLOW || o === p.maw || p.eyes.includes(o)) { if (!own.has(i)) { own.set(i, new THREE.MeshBasicMaterial({ vertexColors: true })); g.userData.lights[i] = own.get(i); } if (p.eyes.includes(o)) o.material = g.userData.eyeMat ||= new THREE.MeshBasicMaterial({ color: 0xffffff }); else if (o === p.maw) { o.material = g.userData.mawMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); } else o.material = own.get(i); } });
+  }
+  const phase = e.sp?.fury ? 2 : e.sp?.phase || 0, cast = e.castT > 0 ? 1 - e.castT / 1.6 : -1, intro = live && e.intro > 0 && e.spBoss ? 1 - e.intro / 3.2 : -1;
+  const strike = e.attacking || e.charging || cast >= 0, open = g.userData.open = (g.userData.open || 0) + ((strike || (intro > 0.25 && intro < 0.8) ? 1 : 0) - (g.userData.open || 0)) * 0.12;
+  let P;
+  if (live) {
+    // The path of the head, newest first. A jump (burrowing) starts a new one: it comes up out of the floor there.
+    const tr = e.trail ||= [{ x: e.pos.x, z: e.pos.z }], d0 = Math.hypot(e.pos.x - tr[0].x, e.pos.z - tr[0].z);
+    if (d0 > 4) { tr.length = 0; tr.push({ x: e.pos.x, z: e.pos.z }); } else if (d0 > 0.15) { tr.unshift({ x: e.pos.x, z: e.pos.z }); if (tr.length > 420) tr.pop(); }
+    const c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y); P = []; let j = -1, ax = e.pos.x, az = e.pos.z, acc = 0, len = Math.hypot(tr[0].x - ax, tr[0].z - az);
+    for (let i = 0; i < LEV_N; i++) {
+      const want = i * LEV_L * S; while (want > acc + len && j < tr.length - 2) { acc += len; j++; ax = tr[j].x; az = tr[j].z; len = Math.hypot(tr[j + 1].x - ax, tr[j + 1].z - az); }
+      const q = tr[Math.min(tr.length - 1, j + 1)], f = len > 0 ? Math.min(1, (want - acc) / len) : 1, left = Math.max(0, want - acc - len) / S, ux = len > 0 ? (q.x - ax) / len : 0, uz = len > 0 ? (q.z - az) / len : 0;
+      const wob = Math.sin(t * 2.6 - i * 0.6) * Math.min(1, i / 5) * 0.26 * (e.charging ? 0.25 : 1) * (left > 0 ? 0 : 1), wx = ax + (q.x - ax) * f - uz * wob * S - e.pos.x, wz = az + (q.z - az) * f + ux * wob * S - e.pos.z;
+      const k = Math.max(0, 1 - i / 5.5), up = (e.charging ? 0.35 : 1.75 + (cast >= 0 ? Math.sin(cast * Math.PI) * 0.7 : 0)) * k * k * (3 - 2 * k);
+      P.push({ x: (wx * c - wz * sn) / S, y: left > 0.02 ? Math.min(0.55, 0.45 + up - left) : 0.5 + up + Math.sin(t * 1.7 - i * 0.5) * 0.06, z: (wx * sn + wz * c) / S });
+    }
+    if (intro >= 0) { // it shoots up out of the crater, towers over the station, roars and comes down
+      const rise = Math.min(1, intro / 0.32), H = -1 + 6.4 * (1 - Math.pow(1 - rise, 3)), down = Math.max(0, (intro - 0.74) / 0.26), m = down * down * (3 - 2 * down);
+      for (let i = 0; i < LEV_N; i++) { const q = P[i], bend = Math.max(0, 1 - i / 4), cx = Math.sin(t * 2.2 - i * 0.45) * 0.3 * Math.min(1, i / 3), cy = H - i * LEV_L + (i < 3 ? -0.25 * (3 - i) * 0.4 : 0), cz = bend * bend * 0.9; P[i] = { x: cx + (q.x - cx) * m, y: cy + (q.y - cy) * m, z: cz + (q.z - cz) * m }; }
+    }
+  } else P = levRest(t);
+  const shake = intro > 0.3 && intro < 0.75 ? Math.sin(t * 38) * 0.07 : 0;
+  levPose(p, P, (intro >= 0 && intro < 0.8 ? -0.15 : 0.3) - open * 0.28 + Math.sin(t * 1.4) * 0.05, Math.sin(t * 1.1 + (e.seed || 0) * 3) * 0.2 * (1 - open) + shake);
+  p.skull.rotation.z = Math.sin(t * 0.9) * 0.06 + shake;
+  p.jaw.rotation.x = 0.1 + open * (0.62 + Math.sin(t * 16) * 0.08) + Math.max(0, Math.sin(t * 1.8)) * 0.07;
+  p.hood.forEach(f => { const s = f.userData.side, q = f.userData.q; f.rotation.set(0, s * (0.95 - open * 0.75 + q * 0.12), s * (0.25 + open * (0.55 - q * 0.35) + Math.sin(t * 3 + q) * 0.07)); });
+  p.fins.forEach(f => { const s = f.userData.side; f.rotation.set(0, s * 0.15, s * (0.12 + Math.sin(t * 2.6 - f.userData.ph) * 0.3)); });
+  p.whisk.forEach(w => { const q = w.userData.ph, s = w.userData.side; w.rotation.y = q ? s * (0.14 + Math.sin(t * 2.4 - q * 0.7) * 0.2) : s * (1.25 + Math.sin(t * 1.3) * 0.15); w.rotation.x = q ? Math.sin(t * 1.9 - q * 0.8 + s) * 0.16 : -0.15; });
+  const hue = (g.userData.hue ||= new THREE.Color(LEV_HUES[0])), to = (g.userData.hueTo ||= new THREE.Color()).setHex(LEV_HUES[phase]); hue.lerp(to, 0.04);
+  g.userData.lights.forEach((m, i) => { const run = cast >= 0 ? Math.exp(-Math.pow((i / LEV_N - (1 - cast * 1.25)) * 5, 2)) * 1.5 : 0, k = 1.05 + 0.35 * Math.sin(t * 3 + i * 0.55) + run + (g.userData.hit ? 0.3 : 0) + (phase === 2 ? 0.2 * Math.sin(t * 11) : 0); m.color.copy(hue).multiplyScalar(Math.max(0.3, k)); if (run > 0.4) m.color.lerp(WHITE.color, Math.min(0.7, run * 0.45)); });
+  if (g.userData.mawMat) g.userData.mawMat.color.copy(hue).multiplyScalar(0.5 + open * 1.1).lerp(WHITE.color, open * 0.45); p.maw.scale.set(0.2 * (0.7 + open * 0.7), 0.12 * (0.6 + open * 1.3), 0.34);
+  if (g.userData.eyeMat) g.userData.eyeMat.color.copy(hue).multiplyScalar(1.2).lerp(WHITE.color, 0.5 + 0.25 * Math.sin(t * 5) * open);
 }
 function choir() {
   const g = new THREE.Group(), p = { voices: [] };
@@ -553,6 +649,7 @@ function echo() {
   g.userData.parts = p; return g;
 }
 export function eliteAura(g, radius, color = 0xff2a2a) {
+  if (g.userData.parts?.worm) return; // the Leviathan needs no ring on the floor to be noticed
   const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.9, radius * 1.15, 16), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; g.add(ring);
 }
@@ -681,6 +778,7 @@ function enemyBase(type) {
   return moth();
 }
 export function animateEnemy(g, type, t, e) {
+  if (type === 'leviathan') { animateLeviathan(g, t, e); return; }
   animateEnemyBase(g, type, t, e);
   const p = g.userData.parts; if (!p) return;
   // Shared life for the built creatures: the jaw snaps when they attack, the head looks around, the tail sways, saws and rings spin.
@@ -798,9 +896,6 @@ function animateEnemyBase(g, type, t, e) {
     p.b.position.y = 2.6 + Math.sin(t * 1.1) * 0.25; p.b.rotation.y = t * 0.3;
     p.wings.forEach((w, i) => { w.rotation.z = w.userData.side * (0.4 + Math.sin(t * 22 + i) * 0.5); });
     p.cells.forEach((c, i) => { c.scale.setScalar(0.8 + Math.sin(t * 4 + i * 0.7) * 0.25); });
-  } else if (type === 'leviathan') {
-    p.segs.forEach((sg, i) => { sg.position.x = Math.sin(t * 4 - i * 0.7) * (0.15 + i * 0.05) * (e.charging ? 0.3 : 1); sg.position.y = 0.6 + Math.abs(Math.sin(t * 4 - i * 0.7)) * 0.1; sg.rotation.y = Math.cos(t * 4 - i * 0.7) * 0.25; });
-    p.jaw.rotation.x = e.attacking || e.charging ? 0.5 + Math.sin(t * 12) * 0.3 : 0.15;
   } else if (type === 'choir') {
     p.voices.forEach((v, i) => { const a = t * 0.9 + i * 2.094; v.position.set(Math.cos(a) * 1.6, 2.4 + Math.sin(t * 2 + i) * 0.3, Math.sin(a) * 1.6); v.rotation.y = -a; rel(v.children[0], 1, 1 + Math.abs(Math.sin(t * 6 + i)) * 0.6, 1); });
     p.core.rotation.y = t * 0.5; p.core.position.y = 2.4 + Math.sin(t * 1.3) * 0.2;

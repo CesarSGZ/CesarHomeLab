@@ -895,3 +895,11 @@ test('a hatch cannot be healed for ever, and a mission is announced for what it 
   const s = fullStation(283); s.research.diplomacia = 40; const pl = M.missionPlan('vega', 284, s), w = M.missionWaves(pl.max.scrap, 284, s);
   assert.ok(w > 0.7 && w < 2, `a mission is about one whole wave, kills included (${w.toFixed(2)})`);
 });
+
+test('the Leviathan: its body lies along the path of its head and comes up out of the floor', async () => {
+  const V = await import('../control/deriva/models.js'), g = V.cloneModel(V.bake(V.enemy('leviathan'))), p = g.userData.parts, e = { seed: 0.3, mesh: g, pos: { x: 0, y: 0, z: 0 }, hp: 1, maxHp: 1 };
+  V.animateEnemy(g, 'leviathan', 1, e); assert.ok(p.segs.at(-1).position.y < -5, 'nothing but the neck is out at first');
+  for (let i = 0; i < 300; i++) { e.pos.z += 0.1; e.pos.x = Math.sin(i / 30) * 2; V.animateEnemy(g, 'leviathan', 1 + i / 60, e); }
+  for (const s of p.segs) assert.ok(s.position.y > 0.2 && Number.isFinite(s.position.x + s.position.z)); assert.ok(p.segs.at(-1).position.z < -8, 'then the whole body trails behind');
+  e.pos.x += 30; V.animateEnemy(g, 'leviathan', 7, e); assert.ok(p.segs.at(-1).position.y < -5, 'after a jump it comes out of the floor again');
+});
