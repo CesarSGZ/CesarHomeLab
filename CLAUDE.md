@@ -160,7 +160,13 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   garras y cola; animación compartida (mandíbula, cabeza, cola). Todos los Vítreos aparecen con un salto, se aplastan al recibir,
   se balancean al andar, se inclinan al atacar y al morir se hinchan, se derrumban y sueltan esquirlas (`dieFx`). Los jefes llevan una
   corona de cristales que orbita (`bossCrown`) y entran con ondas y escombros.
-- **La 300 es el gran muro** (Leviatán, `life` 4): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
+- **El Leviatán** (`leviathan()` y `animateLeviathan` en `models.js`; lo pidió César «mucho más guapo y épico», diciembre de 2026): dragón marino de
+  ~21 casillas, cabeza con cuernos, capucha que se abre al atacar, bigotes y garganta encendida, y 19 anillos (`LEV_N`) con placas, cresta y aletas. El cuerpo
+  sigue en el mundo el camino exacto de la cabeza (`e.trail`); lo que no ha salido del cráter sigue bajo el suelo. Entrada: sube en columna, ruge y baja
+  (`e.intro`); al atacar (`e.castT`) una ola de luz va de la cola a la cabeza; su luz cambia por fase (azul, violeta, rojo); muere anillo a anillo (`wormDeath`).
+  `parts.worm` le quita al motor el aplastado, la inclinación, el aro del suelo, la corona y el destello de impacto (con 21 casillas de cola no valen).
+  Solo es dibujo: vida, daño y alcance no cambian. Fotos: `Temporal/deriva-dev/model.html` y `levshot.js`.
+- **La 300 es el gran muro** (Leviatán, `life` 3,25): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
   bueno pero no perfecto o tal como juega hoy, no. El test «wave 300…» lo vigila. (Las medidas de motor de antes del 8 de diciembre de
   2026 valen poco para los hitos: la invulnerabilidad de entrada de sus jefes no se gastaba nunca, ver «Jefe solitario».)
 - **No infravalores a los jugadores** (lo pidió César): el dinero solo dice poco; quien ha llegado a la N sin perder y sin legado juega

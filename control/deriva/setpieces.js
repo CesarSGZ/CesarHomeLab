@@ -343,7 +343,7 @@ export class SetPieceRun {
     // An irruption that never opened (the wave ended first) still lets the boss in by the door.
     if (!this.boss && !this.done && this.sp.irrupt && this.irr?.zone && this.t >= this.arrive + 6) this.enter();
     const e = this.boss; if (!e) return;
-    if (!g.enemies.includes(e)) return;
+    if (!g.enemies.includes(e)) return; if (e.castT > 0) e.castT -= dt;
     // Entrance and phase invulnerability wear off (until December 2026 they never did: milestone bosses stayed untouchable).
     if (e.inv > 0) { e.inv -= dt; if (Math.random() < dt * 10) g.burst(e.pos.x, 1.4, e.pos.z, 0x9ff6ff, 1, 1.2); }
     // Phases by life: each one with a roar, new attacks and a bit more speed.
@@ -357,7 +357,7 @@ export class SetPieceRun {
     if (e.holdT > 0 || e.under || e.intro > 0) { if (e.intro > 0) e.intro -= dt; return; }
     if ((this.cool -= dt) <= 0) {
       const list = this.sp.phases[this.phase] || this.sp.phases[0];
-      for (let tries = 0; tries < list.length; tries++) { const id = list[this.next++ % list.length]; if (attack(id, this.ctx())) { this.lastAttack = M.spAttackName(id); break; } }
+      for (let tries = 0; tries < list.length; tries++) { const id = list[this.next++ % list.length]; if (attack(id, this.ctx())) { this.lastAttack = M.spAttackName(id); e.castT = 1.6; break; } }
       this.cool = (this.fury ? 0.55 : 1) * (5.5 - this.phase * 1.1) + Math.random();
     }
   }
