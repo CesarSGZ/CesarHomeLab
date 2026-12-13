@@ -68,14 +68,14 @@ export class Hazards {
 const alive = g => g.phase === 'wave';
 const turrets = g => g.structures.filter(s => !s.dead && s.type !== 'wall');
 // The spot with most of your defence within `r` of it (a few candidates tried).
-function densest(g, near, r = 4, within = 16) {
+export function densest(g, near, r = 4, within = 16) {
   const list = turrets(g).filter(s => !near || Math.hypot(s.x - near.x, s.z - near.z) < within);
   let best = null, bc = -1;
   for (const s of list.length > 40 ? list.sort(() => Math.random() - 0.5).slice(0, 40) : list) { const c = list.filter(o => Math.hypot(o.x - s.x, o.z - s.z) < r).length; if (c > bc) { bc = c; best = s; } }
   return best ? { x: best.x, z: best.z } : near ? { x: near.x, z: near.z } : { x: 0, z: 3 };
 }
 function wideTiles(g, far = null, min = 0) {
-  const out = []; for (const t of g.floor.values()) if (M.AREAS[t.area]?.wide && !g.decor.has(M.tileKey(t.x, t.z)) && !g.structAt?.has(M.tileKey(t.x, t.z)) && (!far || Math.hypot(t.x - far.x, t.z - far.z) >= min)) out.push(t);
+  const out = []; for (const t of g.floor.values()) if (M.AREAS[t.area]?.wide && !g.eaten?.has(M.tileKey(t.x, t.z)) && !g.decor.has(M.tileKey(t.x, t.z)) && !g.structAt?.has(M.tileKey(t.x, t.z)) && (!far || Math.hypot(t.x - far.x, t.z - far.z) >= min)) out.push(t);
   return out;
 }
 // One tile in each of n different wide zones (as far apart as it gets).
@@ -89,9 +89,9 @@ const rock = (color = 0x6a5a4a, s = 0.6) => { const m = new THREE.Mesh(new THREE
 // Every boss hit goes through here: the reactor never loses more than CORE_CAP of its life to one hit (it is telegraphed, but
 // you cannot move the reactor).
 const CORE_CAP = 0.08;
-const coreCap = g => g.coreMax * CORE_CAP * M.coreRampK(M.effWave(g.save, g.save.wave + 1)); // hurtCore divides by coreRampK
-const area = (g, x, z, r, dmg, by, playerDmg) => { if (g.coreDistance({ x, z }) < r) { g.coreBlame = by; g.hurtCore(Math.min(dmg, coreCap(g))); } g.areaDamage(x, z, r, dmg, { by, noCore: true, ...(by === 'event' ? { cap: M.EVENT_HIT_CAP } : {}), ...(playerDmg != null ? { playerDmg } : {}) }); };
-const boom = (g, x, z, r, dmg, by, color = 0xff6a3a, size = 1) => { g.explosionFx(x, z, size, color, 0.5); area(g, x, z, r, dmg, by); };
+export const coreCap = g => g.coreMax * CORE_CAP * M.coreRampK(M.effWave(g.save, g.save.wave + 1)); // hurtCore divides by coreRampK
+export const area = (g, x, z, r, dmg, by, playerDmg) => { if (g.coreDistance({ x, z }) < r) { g.coreBlame = by; g.hurtCore(Math.min(dmg, coreCap(g))); } g.areaDamage(x, z, r, dmg, { by, noCore: true, ...(by === 'event' ? { cap: M.EVENT_HIT_CAP } : {}), ...(playerDmg != null ? { playerDmg } : {}) }); };
+export const boom = (g, x, z, r, dmg, by, color = 0xff6a3a, size = 1) => { g.explosionFx(x, z, size, color, 0.5); area(g, x, z, r, dmg, by); };
 
 // ---------------- The attacks ----------------
 // ctx: { g, e (the boss), k (damage factor), phase (0-2), sp (the set piece run, if any) }. Each returns true if it went off.
@@ -311,6 +311,7 @@ export function spStatic(g, e, dt) {
   } else if (e.type === 'sp_crystal') {
     if ((e.t4 = (e.t4 || 0) + dt) >= 1) { e.t4 = 0; area(g, e.pos.x, e.pos.z, 2.4, e.dmg, 'sp_crystal', e.dmg * 0.2); g.ringFx(e.pos.x, 0.2, e.pos.z, 0xb0ff40, 2.4, 0.4); }
   } else if (e.type === 'sp_pylon') {
+    if ((e.age = (e.age || 0) + dt) > 45) { g.killEnemy(e, 'self'); return; } // never a boss nobody can hurt for good
     if (e.boss && g.enemies.includes(e.boss) && Math.random() < dt * 8) g.lightning([new THREE.Vector3(e.pos.x, 2.2, e.pos.z), new THREE.Vector3(e.boss.pos.x, 1.6, e.boss.pos.z)], 0x9fe8ff);
   }
 }
@@ -331,9 +332,10 @@ export class SetPieceRun {
     this.arrive = 9;
     if (sp.solo) return;
     g.after(1.5, () => { if (alive(g)) g.whisper(`VERA: ${sp.intro}`); });
+    if (sp.eater) return; // it has its own build-up (grand.js)
     g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`HITO · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
     // The omen: where it will come in, the floor cracks and glows, sparks are sucked in and the station's power flickers.
-    if (!sp.irrupt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
+    if (!sp.irrupt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); SetPieceRun.omen?.(g, this, t); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
   }
   get bossLife() { return this.life || 0; }
   update(dt) {
@@ -351,6 +353,7 @@ export class SetPieceRun {
     if (ph > this.phase) this.phaseUp(ph);
     if (!this.fury && this.sp.enrage && this.t - this.arrive > this.sp.enrage) this.finalFury();
     if (e.vuln > 0) e.vuln -= dt;
+    if (M.GREAT.includes(e.type)) { if (!(e.intro > 0)) this.atCore = 1; const per = e.maxHp / M.GREAT_SECS * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per, (e.room ?? per) + per * dt); }
     // In its fury it pulses red every few seconds (only light: the attacks already come twice as fast).
     if (this.fury && (this.furyT = (this.furyT ?? 4) - dt) <= 0) { this.furyT = 4; W.shockwave(g, e.pos.x, e.pos.z, { color: 0xff2020, radius: 6, secs: 0.7, tilt: false }); }
     if (e.shielded && !(e.pylons || []).some(p => g.enemies.includes(p))) this.pylonsDown();
@@ -362,13 +365,16 @@ export class SetPieceRun {
     }
   }
   ctx() { return { g: this.g, e: this.boss, k: (this.fury ? 1.5 : 1) * (1 + 0.15 * (this.sp.tier - 1)), phase: this.phase, sp: this, color: this.color }; }
+  // The creature itself: its life is a share of the whole wave's.
+  raise(t, secs) {
+    const g = this.g, sp = this.sp, e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)), ne = M.effWave(g.save, this.n); this.boss = e;
+    this.life = Math.max(M.GREAT.includes(sp.base) ? 0 : e.maxHp * 4, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
+    e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5; e.vis = 1; e.inv = e.intro = secs; e.rise = 1; e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale);
+    if (!g.save.seen.includes(sp.base)) g.save.seen.push(sp.base); return e;
+  }
   enter(at = null) {
     const g = this.g, sp = this.sp, t = at || (this.entryAt && g.floor.has(M.tileKey(this.entryAt.x, this.entryAt.z)) ? this.entryAt : null) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
-    const e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)); this.boss = e;
-    const ne = M.effWave(g.save, this.n);
-    this.life = Math.max(e.maxHp * 4, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
-    e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5; e.vis = 1; e.inv = 3.2; e.intro = 3.2; e.rise = 1;
-    e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color); if (!e.mesh.userData.crown) V.bossCrown(e.mesh, this.color, (e.def.radius || 0.6) * 2.4); else e.mesh.userData.crown.children.forEach(c => { c.material = V.mat(this.color, this.color); });
+    const e = this.raise(t, 3.2); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color); if (!e.mesh.userData.crown) V.bossCrown(e.mesh, this.color, (e.def.radius || 0.6) * 2.4); else e.mesh.userData.crown.children.forEach(c => { c.material = V.mat(this.color, this.color); });
     // Entrance: a column of light, the floor bursting, slow motion and the name card.
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     col.position.set(t.x, 15, t.z); g.scene.add(col);
@@ -382,7 +388,7 @@ export class SetPieceRun {
   }
   phaseUp(ph) {
     const g = this.g, e = this.boss; this.phase = ph; this.cool = 2.2; this.next = 0;
-    e.inv = Math.max(e.inv || 0, 1.6); e.pulseT = 1.4; e.baseScale = (e.baseScale || 1) * 1.1; e.speedK = (e.speedK || 1) * 1.2;
+    e.inv = Math.max(e.inv || 0, 1.6); e.pulseT = 1.4; e.baseScale = (e.baseScale || 1) * (e.def.eater ? 1 : 1.1); e.speedK = (e.speedK || 1) * 1.2;
     const news = (this.sp.phases[ph] || []).map(id => M.spAttackName(id)).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
     g.cinematic({ eyebrow: this.sp.name.toUpperCase(), title: PHASE_NAMES[ph], sub: news, kind: 'boss hito', secs: 2.2, slow: 0.35, focus: { x: e.pos.x, z: e.pos.z } });
     g.explosionFx(e.pos.x, e.pos.z, 2.8, this.color, 1); for (let i = 0; i < 4; i++) g.after(i * 0.15, () => g.ringFx(e.pos.x, 0.3, e.pos.z, this.color, 3 + i * 2.5, 0.6));
@@ -403,16 +409,20 @@ export class SetPieceRun {
     g.explosionFx(e.pos.x, e.pos.z, 2, 0x9fe8ff, 1);
   }
   // Damage the boss takes: nothing while protected by pillars, little through the dome (except your rifle), more when stunned.
+  // A blow to the reactor as a share of its life, harder each time (bites, feasts, totalities): no squeeze, no cap.
+  hurtHeart(base, more) { const g = this.g, n = this.blows = (this.blows || 0) + 1, share = base + more * (n - 1); g.coreBlame = this.boss?.type; g.hurtCore(g.coreMax * share * M.coreRampK(M.effWave(g.save, this.n))); g.floatText(`−${Math.round(share * 100)} % reactor`, 0, 2.8, 0, 'count'); g.ringFx(0, 0.4, 0, this.color, 6, 0.7); g.burst(0, 1.6, 0, this.color, 14, 3); }
   adjustHit(e, dmg, source) {
     if (e.shielded) { if (Math.random() < 0.06) this.g.floatText('INVULNERABLE', e.pos.x, 2.4, e.pos.z, 'count'); return 0; }
     if (e.domeT > 0 && source !== 'player' && source !== 'grenade') dmg *= 0.15;
     if (e.vuln > 0) dmg *= 1.5;
-    if (e.draining) e.drainHit = (e.drainHit || 0) + dmg;
+    // What it can still lose now (M.GREAT_SECS); the armour is taken off later, in hitEnemy.
+    if (e.room !== undefined && !this.g.godFlag('oneshot')) { const k = 1 - Math.min(0.8, e.armor); dmg = Math.min(dmg, e.room / k); e.room -= dmg * k; }
+    if (e.draining) e.drainHit = (e.drainHit || 0) + dmg; if (e.drinking) e.drinkHit = (e.drinkHit || 0) + dmg;
     return dmg;
   }
   // The boss falls: everything it made goes with it, and a death you remember.
   bossDown(e) {
-    const g = this.g, x = e.pos.x, z = e.pos.z, sp = this.sp; this.done = true;
+    const g = this.g, x = e.pos.x, z = e.pos.z, sp = this.sp; this.done = true; this.atCore = 0;
     for (const o of [...g.enemies]) if (o.boss === e || o.decoy === e || (o.host && o.def.sentry)) { o.hp = 0; g.killEnemy(o, 'self'); }
     g.hz.clear();
     g.slowmo(0.2, 2.6); g.autoFocus(x, z, 3.4, true); g.letterbox(3.8); g.punch(0.4); W.bossDeathOmen(g, x, z, this.color);

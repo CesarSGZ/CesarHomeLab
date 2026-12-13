@@ -87,7 +87,8 @@ export function waveInfo(n) {
   let spHp = 0; if (sp) { const all = hp.swarm + hp.normal + hp.heavy; spHp = all * sp.life; hp.heavy += spHp; breaks += spHp; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
   const info = { spHeavy: hp.heavy ? spHp / hp.heavy : 0, hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
-    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n)), evOff, evLoss, ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
+    stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n) || sp?.eater), // the one that eats a zone costs what an irruption does
+     evOff, evLoss, ground: groundHp / total, groundPress: press ? groundPress / press : 0 };
   waveCache.set(n, info); return info;
 }
 

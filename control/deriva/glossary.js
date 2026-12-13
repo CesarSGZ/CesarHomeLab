@@ -47,6 +47,14 @@ export const TIPS = {
   },
 };
 const ATTACKS = {
+  bite: ['Arranca un trozo de suelo con todo lo que hay encima y sacude el reactor, cada vez más.', 'El círculo rojo dice dónde muerde: saca a los robots y a ti. Lo único que lo para es matarlo.'],
+  lash: ['Uno de sus látigos cae en línea recta sobre lo que tengas más junto.', 'La línea roja avisa. Reparte las torretas.'],
+  spew: ['Escupe por toda la estación los trozos que ha masticado.', 'Fuera de los círculos.'],
+  feast: ['Se bebe la luz de tus focos durante cinco segundos. Si se llena, la suelta en una explosión enorme a su alrededor y le arranca un trozo al reactor, mayor cada vez.', 'Todo el fuego a la vez: si le quitas un 4,5 % de vida mientras bebe, se atraganta, queda aturdido y la luz vuelve.'],
+  shadows: ['Manos de sombra salen del suelo, agarran tus torretas y las apagan mientras las estrujan.', 'No pueden agarrar lo que tiene un foco a menos de 3,5 casillas. Una bengala también las quema.'],
+  moons: ['Sus lunas dejan la órbita y caen sobre lo que tengas más junto.', 'Los círculos violetas son grandes: sal en cuanto salgan.'],
+  corona: ['Brazos de fuego que giran a su alrededor.', 'La línea dice dónde empiezan. Aléjate más de once casillas o gira con ellos.'],
+  totality: ['El ojo se cierra, todo se apaga y, al abrirse, arde lo que no esté iluminado. El reactor también, más cada vez.', 'Se salva lo que tenga un foco a menos de 3,5 casillas (los círculos dorados). Lánzate una bengala y pon focos entre las torretas y uno junto al reactor (le duele la mitad).'],
   slam: ['Un pisotón en un círculo a su alrededor.', 'Aparta a los robots del círculo rojo.'], quake: ['Varios círculos por el suelo que se hunden uno tras otro.', 'Sal de los círculos y saca a los robots.'],
   charge: ['Embiste en línea recta y se lleva por delante lo que pille.', 'La línea roja dice por dónde: no estés ahí.'], beam: ['Un rayo que barre la zona girando.', 'Muévete en el sentido del giro o ponte lejos.'],
   meteors: ['Rocas sobre tus torretas y robots.', 'Mira los círculos: ahí cae una.'], eggs: ['Pone huevos que, si eclosionan, sueltan un enjambre.', 'Rómpelos antes de que se abran: laten más rápido cuanto menos falta.'],
@@ -74,6 +82,7 @@ const FACTS = [ // everything that is not in a list of the model
   { id: 'church', sec: 'threat', from: 300, name: 'La Iglesia del Cristal', log: 'event:church', what: 'Fanáticos que se inmolan contra tus torretas, acólitos que curan e inquisidores que ponen a tus robots de su parte.', todo: 'Mata primero a los acólitos, y que los inquisidores no se acerquen a tus robots. La investigación Fe ayuda.' },
   { id: 'corruption', sec: 'threat', from: 1000, name: 'Corrupción', log: 'event:corruption', what: 'Cada cien oleadas sube un nivel: más rápidos, más élites y más mutaciones.', todo: 'No se quita. Es el precio de seguir.' },
   { id: 'solo', sec: 'threat', from: M.SOLO_FROM, name: 'El Peregrino', log: `solo:${M.SOLO_FROM}`, foe: 'pilgrim', what: 'Un jefe que viene solo y camina recto hacia el reactor, atravesando lo que haya.', todo: 'Solo el frío lo frena: enjambres con Escarcha, crio y barricadas electrificadas. Los robots, lejos de él.' },
+  { id: 'eater', sec: 'threat', from: M.EATER_FROM, name: 'El Tragamundos', log: `hito:${M.EATER_FROM}`, foe: 'worldeater', what: 'Se agarra por fuera al lado norte de una zona y la arranca a mordiscos, con lo que haya encima. Cada mordisco sacude el reactor más que el anterior y, mientras siga ahí, el reactor no se repara.', todo: 'La tarjeta dice qué zona: lleva allí tus mejores torretas, al alcance del borde pero no pegadas, y los robots. Tienes unos dos minutos. El suelo comido se queda así hasta que lo pagas en «Reparar todo».' },
   { id: 'elite', sec: 'mutation', from: 5, name: 'Élites', what: 'Los que llevan un aura roja: más vida, más daño y mejor botín.', todo: 'Que los reciba tu zona más fuerte.' },
   { id: 'hatch', sec: 'station', from: 1, name: 'Compuertas', what: 'Por donde entran. Mientras aguantan, se amontonan fuera a tiro de tus torretas.', todo: 'Refuérzalas en el Mando → Compuertas. Rotas, entran sin parar.' },
   { id: 'energy', sec: 'station', from: 1, name: 'Energía', what: 'Cada torreta y cada robot gasta. El límite lo pone el reactor.', todo: 'Sube el reactor (+5 por nivel). Las barricadas, los focos y las minas no gastan.' },
@@ -89,7 +98,7 @@ export function allEntries() {
   for (const [id, t] of Object.entries(M.THEMES)) out.push({ id: `theme:${id}`, sec: 'theme', from: t.from, name: t.name, what: t.text, todo: TIPS.theme[id], log: `theme:${id}` });
   for (const m of M.MUTATIONS) out.push({ id: `mut:${m.id}`, sec: 'mutation', from: m.from, name: m.name, what: m.text, todo: TIPS.mut[m.id], color: m.color, log: `mut:${m.id}` });
   for (const m of M.MECHANICS) if (!m.id.startsWith('frost')) out.push({ id: `mech:${m.id}`, sec: 'threat', from: m.from, name: m.name, what: m.text, todo: MECH_TIPS[m.id], log: `mech:${m.id}` });
-  const first = {}; for (const sp of M.SETPIECES) for (const a of sp.phases.flat()) { const k = a.split(':')[0]; first[k] ??= sp.n; }
+  const first = {}; for (const sp of [...M.SETPIECES, { ...M.EATER, n: M.EATER_FROM }]) for (const a of sp.phases.flat()) { const k = a.split(':')[0]; first[k] ??= sp.n; }
   for (const [id, [what, todo]] of Object.entries(ATTACKS)) out.push({ id: `atk:${id}`, sec: 'attack', from: first[id] || 50, name: M.spAttackName(id), what, todo });
   return out;
 }
@@ -104,6 +113,7 @@ export function inWave(n, save) {
   for (const e of M.stationEventsFor(n)) ids.push(`ev:${e.id}`);
   if (th) ids.push(`theme:${th.id}`);
   if (M.soloBossFor(n)) ids.push('solo');
+  if (M.isEaterWave(n)) ids.push('eater');
   if (M.irruptionFor(n)) ids.push('irr');
   if (M.detachFor(n, save)) ids.push('detach');
   if (M.isThreatJump(M.effWave(save, n))) ids.push('mech:threat');
