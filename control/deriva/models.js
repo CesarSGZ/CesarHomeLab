@@ -1,6 +1,7 @@
 // Voxel models for DERIVA. Everything is built from a few shared geometries with flat-shaded materials;
 // the engine renders at low resolution so it reads as pixel art in 3D. Animations are procedural (see animate*).
 import * as THREE from '../vendor/three.module.min.js';
+import { GRAND } from './bosses.js';
 
 export const BOX = new THREE.BoxGeometry(1, 1, 1);
 const OCTA = new THREE.OctahedronGeometry(1, 0);
@@ -23,12 +24,12 @@ export function box(parent, w, h, d, x, y, z, color, emissive = 0, opacity = 1) 
   m.castShadow = opacity >= 1; m.receiveShadow = true;
   parent.add(m); return m;
 }
-function shape(parent, geo, s, x, y, z, color, emissive = 0, opacity = 1) {
+export function shape(parent, geo, s, x, y, z, color, emissive = 0, opacity = 1) {
   const m = new THREE.Mesh(geo, mat(color, emissive, opacity));
   if (Array.isArray(s)) m.scale.set(...s); else m.scale.setScalar(s);
   m.position.set(x, y, z); m.castShadow = opacity >= 1; parent.add(m); return m;
 }
-function pivot(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+export function pivot(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
 // Animate a part's size relative to the size it was built with (setting an absolute scale turns a small box into a 1x1 cube).
 const clamp01 = v => Math.max(0, Math.min(1, v));
 function rel(o, kx, ky = kx, kz = kx) { const b = o.userData.s0 || (o.userData.s0 = o.scale.clone()); o.scale.set(b.x * kx, b.y * ky, b.z * kz); }
@@ -85,7 +86,7 @@ export function cloneModel(tpl) {
 
 // Swap every mesh to white for a frame or two when hit.
 export function flash(group, on) {
-  if (group.userData.parts?.worm) { group.userData.hit = on ? 1 : 0; return; } // under constant fire it would stay red: its lights flare instead
+  if (group.userData.parts?.worm || group.userData.parts?.grand) { group.userData.hit = on ? 1 : 0; return; } // under constant fire it would stay red: its lights flare instead
   group.traverse(o => {
     if (!o.isMesh || o.userData.noFlash) return;
     if (on) { if (!o.userData.base) o.userData.base = o.material; o.material = o.userData.base.vertexColors ? HIT_VC : WHITE; }
@@ -424,7 +425,7 @@ function pilgrim() {
 // Every boss carries a slow crown of crystal shards orbiting round it.
 export function bossCrown(g, color = 0xffffff, radius = 1.4) {
   const crown = new THREE.Group(); crown.position.y = 1.6;
-  if (g.userData.parts?.worm) { g.userData.crown = crown; return crown; } // it already wears horns
+  if (g.userData.parts?.worm || g.userData.parts?.grand) { g.userData.crown = crown; return crown; } // it already wears horns
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, m = shape(crown, OCTA, [0.1, 0.32, 0.1], Math.cos(a) * radius, Math.sin(i * 2.3) * 0.25, Math.sin(a) * radius, color, color); m.userData.noFlash = true; }
   g.add(crown); g.userData.crown = crown; return crown;
 }
@@ -649,7 +650,7 @@ function echo() {
   g.userData.parts = p; return g;
 }
 export function eliteAura(g, radius, color = 0xff2a2a) {
-  if (g.userData.parts?.worm) return; // the Leviathan needs no ring on the floor to be noticed
+  if (g.userData.parts?.worm || g.userData.parts?.grand) return; // the great ones need no ring on the floor to be noticed
   const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.9, radius * 1.15, 16), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; g.add(ring);
 }
@@ -672,6 +673,7 @@ function crystalize(g, color) {
   g.userData.crystals = true;
 }
 function enemyBase(type) {
+  if (GRAND[type]) return GRAND[type][0]();
   switch (type) {
     case 'stalker': return stalker();
     case 'drill': return drill();
@@ -779,6 +781,7 @@ function enemyBase(type) {
 }
 export function animateEnemy(g, type, t, e) {
   if (type === 'leviathan') { animateLeviathan(g, t, e); return; }
+  if (GRAND[type]) { GRAND[type][1](g, t, e); return; }
   animateEnemyBase(g, type, t, e);
   const p = g.userData.parts; if (!p) return;
   // Shared life for the built creatures: the jaw snaps when they attack, the head looks around, the tail sways, saws and rings spin.
