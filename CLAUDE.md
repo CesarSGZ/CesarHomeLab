@@ -166,6 +166,30 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   (`e.intro`); al atacar (`e.castT`) una ola de luz va de la cola a la cabeza; su luz cambia por fase (azul, violeta, rojo); muere anillo a anillo (`wormDeath`).
   `parts.worm` le quita al motor el aplastado, la inclinación, el aro del suelo, la corona y el destello de impacto (con 21 casillas de cola no valen).
   Solo es dibujo: vida, daño y alcance no cambian. Fotos: `Temporal/deriva-dev/model.html` y `levshot.js`.
+- **Los grandes jefes** (`control/deriva/bosses.js` cuerpos, `control/deriva/grand.js` lo que hacen; los pidió César: «cada uno debe ser un buen muro
+  y hacer cosas muy guapas»). `parts.grand` le quita al motor el aplastado, la inclinación, la corona, el aro y el destello; brillan con luz propia
+  (`selfLit`, porque se pelea a oscuras) y cada uno muere a su manera (`e.deadT`). Comunes (`M.GREAT`): nadie los mata en menos de `GREAT_SECS`
+  (60 s: quien vuelve de un renacer fundía al Tragamundos en 8 s, antes del primer mordisco), mientras viven el reactor no se repara (`atCore`) y
+  le quitan un trozo cada vez mayor (`hurtHeart`: `BITE_CORE`, `FEAST_CORE`, `TOTAL_CORE`), así que son una carrera.
+  · **El Tragamundos** (`worldeater`, `EATER`, `EaterRun`; oleadas 240, 340, 440…, `isEaterWave`, entra por `setPieceFor` con `eater: true`): no entra,
+    se agarra por fuera al lado norte de una zona (`eaterSide`: fija por oleada y anunciada en la tarjeta; siempre el norte porque la cámara mira hacia
+    allí y se le ve la cara) y la arranca a mordiscos con lo construido encima. Hay que llevar allí las mejores torretas: las que lo alcancen (y los robots de esa zona) le disparan
+    a él primero (`eaterIn`), y los robots se apartan del mordisco (`danger`). Ataques: mordisco, latigazo, escupitajo y tirón.
+  · **Suelo devorado** (`eatTiles`, `applyEaten`, `mendFloor`, `save.eaten` = claves `tileKey`, que son **números**): la losa, los muros y lo de encima
+    desaparecen y se ven las vigas. Ni tú, ni robots, ni marines pasáis (`walkable`) ni se construye (`canPlace`); los Vítreos trepan. Nunca junto a una
+    máquina ni a una compuerta (`eatable`). Se queda así, también al recargar, hasta pagar `floorRepairCost` (va el primero en «Reparar todo»);
+    entonces vuelve casilla a casilla y los restos de encima se pueden reparar.
+  · **El Devorador de Luz** (350, `nightmaw`): `feast` (se bebe los focos 5 s; quitarle un 4,5 % de vida lo atraganta y lo aturde, si no, explota) y
+    `shadows` (manos que agarran torretas). **El Eclipse** (400, `blacksun`): `moons`, `corona` y `totality` (arde lo que no tenga un foco a
+    menos de `SAFE` 3,5 casillas). Los focos por fin importan.
+  · Su vida es justo `life` × `SP_K` × la de la oleada; los demás hitos tienen un suelo (4 × la de la criatura) que casi siempre manda más que su `life`.
+  · Medirlos: `field-bench.js` con `foe: 'tragamundos'` (o el id de cualquier hito) lo pone en la oleada que toque a ese jugador, y `boss: k` cambia
+    solo su vida. Fotos: `Temporal/deriva-dev/bosshot.js` (en el juego) y `boss.html?t=<tipo>` (solo el modelo).
+- **`adjustHit` no se llamaba** (arreglado el 14 de diciembre de 2026): desde que existen los hitos, pilares, cúpula, aturdido y «rompe el lazo» del drenaje no
+  hacían nada. Los pilares caen solos a los 45 s para que ningún jefe quede imposible. Las medidas anteriores de hitos con esos ataques valen poco.
+- **Reparar tiene tope** (`REPAIR_CAP`, `repairCap`; César: «a veces cuesta una millonada y a veces es tan barato»): costaba el 40 % de lo invertido y cada nivel
+  vale ×1,7, así que un lanzacohetes de nivel 45 pedía 14 billones (600 oleadas de ingresos tras renacer) y una barricada 6. Ahora una pieza o compuerta nunca
+  pasa del 4 % de lo que da una oleada, y el botón y el modo Reparar dicen en qué se va el dinero (`repairNote`).
 - **La 300 es el gran muro** (Leviatán, `life` 3,25): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
   bueno pero no perfecto o tal como juega hoy, no. El test «wave 300…» lo vigila. (Las medidas de motor de antes del 8 de diciembre de
   2026 valen poco para los hitos: la invulnerabilidad de entrada de sus jefes no se gastaba nunca, ver «Jefe solitario».)

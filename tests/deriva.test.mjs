@@ -744,7 +744,7 @@ test('something new all the way to 1000, and forever after', () => {
   // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
   for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
   for (let n = 205; n < 1200; n++) if (n % 50 === 0) assert.equal(M.stationEventsFor(n).length, 0, `no event on milestone ${n}`);
-  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
+  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n) && !M.isEaterWave(n)) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
   // A new creature every few dozen waves between 200 and 1000, each with its text and a weight in the waves.
   const late = Object.entries(M.ENEMIES).filter(([, e]) => e.from >= 200 && e.from <= 1000 && e.weight && !e.boss);
   assert.ok(late.length >= 25, `plenty of new creatures between 200 and 1000 (${late.length})`);
@@ -757,6 +757,39 @@ test('something new all the way to 1000, and forever after', () => {
   assert.ok(M.unlocksAt(DETACH()).includes('Desacoples de módulos'), 'the detaching modules are announced');
 });
 function DETACH() { return M.DETACH_WAVE + 15; }
+
+test('El Tragamundos: every 100 from 240, never with another encounter; it eats floor, the save keeps it and paying puts it back', async () => {
+  for (let n = 1; n < 3000; n++) if (M.isEaterWave(n)) {
+    const sp = M.setPieceFor(n); assert.ok(sp.eater && sp.n === n && n % 50 && !M.soloBossFor(n), `an eater wave (${n})`);
+    assert.equal(M.stationEventsFor(n).length, 0); assert.equal(M.irruptionFor(n), null); assert.equal(M.detachFor(n, { modules: { lab: 1 } }), null);
+  }
+  for (const n of [240, 340, 440, 1040]) assert.ok(M.isEaterWave(n)); assert.ok(M.setPieceFor(440).life > M.setPieceFor(240).life);
+  assert.equal(M.nextSetPiece(231).n, 240); for (const a of M.EATER.phases.flat()) assert.ok(M.SP_ATTACKS[a], a); assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_tragamundos'));
+  // Whatever modules you have there is a side to grab, never the reactor nor the purifier's zone, with plenty to eat.
+  for (const modules of [{}, { taller: 1 }, { lab: 2 }, { radio: 1 }, { taller: 5, lab: 5, refineria: 5, radio: 5 }]) for (const n of [240, 340, 440, 540]) {
+    const s = { ...M.newSave(), wave: n - 1, modules }, at = M.eaterSide(n, s); assert.ok(at && M.AREAS[at.zone].wide && at.zone !== 'garden' && at.z === M.AREAS[at.zone].z0);
+    const near = M.eatable(s, at.zone).filter(t => Math.abs(t.x - at.x) <= 7 && t.z - at.z < 9), foot = M.machineFootprint(s); assert.ok(near.length > 50, `${at.zone}: ${near.length}`); assert.ok(near.every(t => !foot.has(M.tileKey(t.x, t.z))));
+  }
+  // The save: the hole and the wrecks on it survive a reload; nothing is built there; rubbish is dropped.
+  const s = M.normaliseSave({ v: M.SAVE_VERSION, wave: 240, best: 240, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
+  assert.deepEqual(s.eaten, [M.tileKey(-8, -31), M.tileKey(-7, -31)]); assert.deepEqual(M.normaliseSave(JSON.parse(JSON.stringify(s))).eaten, s.eaten); assert.equal(s.structures.length, 2, 'the wreck over the hole is still yours');
+  assert.equal(M.canPlace(s, -7, -31), false); assert.equal(M.canPlace({ ...s, eaten: undefined }, -7, -31), true); assert.ok(M.floorRepairCost(s, 100) < M.waveIncome(241, s), 'putting a hundred tiles back costs less than a wave gives');
+  assert.ok(M.logbook(s).some(e => e.id === 'hito:240')); s.wave = 239; assert.ok(M.newsFor(s).some(c => c.id === 'hito:240' && /Desguace/.test(c.text)), 'the card says which zone');
+});
+
+test('what protects a milestone boss is really applied to every hit', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../control/deriva/engine.js', import.meta.url), 'utf8'); assert.ok(/adjustHit\(e, dmg, source\)/.test(src), 'hitEnemy asks the set piece');
+  const { SetPieceRun } = await import('../control/deriva/setpieces.js'), g = { floatText() {}, godFlag: () => false }, hit = (e, dmg, src = 'turret') => SetPieceRun.prototype.adjustHit.call({ g }, { armor: 0, ...e }, dmg, src);
+  assert.equal(hit({ shielded: true }, 100), 0, 'pillars'); assert.equal(hit({ domeT: 3 }, 100), 15, 'dome'); assert.equal(hit({ domeT: 3 }, 100, 'player'), 100, 'but not your rifle'); assert.equal(hit({ vuln: 2 }, 100), 150, 'stunned');
+  const e = { armor: 0.5, drinking: true, room: 30 }; assert.equal(SetPieceRun.prototype.adjustHit.call({ g }, e, 1000, 'turret'), 60, 'a great boss loses at most what it has room for'); assert.equal(e.room, 0);
+});
+
+test('repairing one piece never costs more than a small share of a wave', () => {
+  const s = { ...M.newSave(), wave: 230, modules: { refineria: 40 } }, cap = M.repairCap(s); assert.ok(cap > 0 && cap <= M.waveIncome(231, s) * M.REPAIR_CAP + 1);
+  assert.ok(M.repairCost({ type: 'rocket', lvl: 45, hp: 0 }) > 50 * M.waveIncome(231, s), 'without it, a launcher brought from a later run was worth hundreds of waves');
+  assert.ok(M.repairCost({ type: 'rocket', lvl: 45, hp: 0 }, cap) <= cap + 1); assert.ok(Math.abs(M.repairCost({ type: 'rocket', lvl: 45, hp: 0.5 }, cap) - cap / 2) <= 1); assert.equal(M.repairCost({ type: 'wall', lvl: 1, hp: 0 }, cap), M.repairCost({ type: 'wall', lvl: 1, hp: 0 }), 'cheap things cost what they did');
+  assert.ok(M.hatchRepairCost(42, 0, cap) <= cap + 1);
+});
 
 test('El Peregrino: alone in its wave, every 100 from 280, never on a milestone; only chill slows it', () => {
   assert.equal(M.soloBossFor(279), null); for (const n of [280, 380, 480, 1080]) assert.ok(M.soloBossFor(n), `solo boss on ${n}`);
@@ -852,7 +885,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
