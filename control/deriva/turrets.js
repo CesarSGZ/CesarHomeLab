@@ -146,3 +146,13 @@ export function animate(g, type, t, s = {}) {
   else if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.06);
   else if (type === 'mine') p.led.visible = Math.sin(t * 6) > 0;
 }
+// The second life of four of them (M.EVOLUTIONS): what is added to the model when its research is done.
+const halo = (g, c, r, y) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.025, 5, 28), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85 })); m.rotation.x = Math.PI / 2; m.position.y = y; m.userData.noFlash = m.userData.keep = true; g.add(m); return m; };
+export function evolve(g, type) {
+  const p = g.userData.parts, c = TURRET_COLOR[type]; if (p.evo) return; const e = p.evo = new THREE.Group(); e.userData.keep = true; g.add(e);
+  if (type === 'pulse') { p.evoA = halo(e, c, 0.46, 0.98); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; shape(e, OCTA, [0.06, 0.2, 0.06], Math.sin(a) * 0.46, 0.98, Math.cos(a) * 0.46, 0xffffff, c).userData.noFlash = true; } }
+  else if (type === 'cryo') { for (let i = 0; i < 6; i++) { const a = i * 1.047, s = shape(e, OCTA, [0.07, 0.42, 0.07], Math.sin(a) * 0.42, 0.5, Math.cos(a) * 0.42, 0xe8fbff, 0x55c8ff); s.rotation.set(Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45); s.userData.noFlash = true; } p.evoA = halo(e, 0xe8fbff, 0.55, 0.16); }
+  else if (type === 'carrier') { p.evoA = halo(e, c, 0.55, 1.25); for (const s of [-1, 1]) { box(e, 0.16, 0.08, 0.5, s * 0.5, 0.62, 0, 0x3b4452); box(e, 0.05, 0.05, 0.4, s * 0.58, 0.68, 0, c, c).userData.noFlash = true; } for (let i = 0; i < 2; i++) { const d = pivot(g, 0, 1, 0); box(d, 0.2, 0.06, 0.14, 0, 0, 0, 0x2b3038); box(d, 0.06, 0.05, 0.16, 0, 0.02, 0, c, c).userData.noFlash = true; p.drones?.push(d); } }
+  else if (type === 'singularity') { p.evoA = halo(e, 0xd0a0ff, 0.62, 0.95); p.evoB = halo(e, 0xffffff, 0.5, 0.95); }
+}
+export function animateEvo(g, t) { const p = g.userData.parts; if (!p.evo) return; if (p.evoA) { p.evoA.rotation.z = t * 1.4; p.evoA.scale.setScalar(1 + Math.sin(t * 3) * 0.05); } if (p.evoB) { p.evoB.rotation.set(t * 1.3, t * 0.9, 0); p.evoA.rotation.set(-t * 0.8, t * 0.6, 0); } if (!p.evoB) p.evo.rotation.y = t * 0.5; }

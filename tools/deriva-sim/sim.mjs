@@ -46,8 +46,12 @@ const OPTIONS = [...Object.keys(TURRETS).map(id => ({ id, kind: 'turret' })), ..
 const DAMAGE = ['balistica', 'calibre', 'sobrecarga', 'resonancia', 'trascendencia', 'omega', 'eco', 'explosivos'];
 const ALL = [...DAMAGE, 'servos', 'reciclaje', 'robotica', 'ingenieria', 'blindaje', 'hangarrobots', 'autorreparacion', 'reconstruccion', 'actuadores', 'sincronia', 'escuadrones', 'hidroponia', 'mineria', 'prensa', 'gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado', 'coraza', 'sifon', 'muralla', 'espinas', 'electrica', 'trampa', ...Object.keys(M.FAMILY)];
 const RIFLE = new Set(['gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado']);
-const UNLOCKS = [...new Set([...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
+const UNLOCKS = [...new Set([...Object.values(M.EVOLUTIONS).map(e => e.research), ...Object.values(TURRETS).map(t => t.r), ...Object.values(ROBOT_TYPES).map(t => t.r), ...Object.values(SUPPORT)].filter(Boolean))];
 const CLS = ['swarm', 'normal', 'heavy'];
+// The evolutions (M.EVOLUTIONS): structureStats already counts their damage; here, the extra ones each shot reaches, and how much of
+// what is being shot at carries their weakness (brittle, marked, crushed), by how many there are and how well they are placed.
+const evoHits = { pulse: 2.4, carrier: 1.7, singularity: 1.5, cryo: 1.6 };
+const weakness = (units, save, p) => { let k = 1; for (const [id, e] of Object.entries(M.EVOLUTIONS)) if (e.vuln && units[id] && M.evolved(id, save.research)) k *= 1 + e.vuln * Math.min(1, units[id].K / 8) * (0.35 + 0.55 * p.place); return k; };
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
 export const EXPOSURE = 0.01;
 export const REPAIR_EFF = +(process.env.REPAIR_EFF || 0.3);
@@ -186,7 +190,7 @@ export function evalWave(save, p, w, pool, weights, base) {
       const seeK = T.sees ? 1 / Math.max(0.05, 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps))) : 1;
       // The laser's bonus against tanks does not reach milestone bosses nor El Peregrino (their share of the heavy life).
       const vs = T.spHeavy ? [T.vs[0], T.vs[1], T.vs[2] * (1 - (w.spHeavy || 0)) + T.spHeavy * (w.spHeavy || 0)] : T.vs;
-      for (let c = 0; c < 3; c++) dps[c] += one * live * seeK * vs[c];
+      for (let c = 0; c < 3; c++) dps[c] += one * live * seeK * vs[c] * (evoHits[id] && M.evolved(id, save.research) ? evoHits[id] : 1);
       byId[id] = one * live * vs.reduce((t, v, c) => t + v * w.share[c], 0);
     } else {
       const T = ROBOT_TYPES[id], spec = p.specs ? (base['r:' + id].spec || T.spec) : null, R = Math.min(Math.floor(cap * (v / (robotW || 1)) + 0.0001), Math.floor((power * share) / M.ROBOTS[id].power), Math.floor(budget / M.ROBOTS[id].cost));
@@ -218,7 +222,7 @@ export function evalWave(save, p, w, pool, weights, base) {
   // along its path and Escarcha swarms near it. SOLO_REF: the chill at which it is as exposed as a normal wave is. Its shock
   // waves knock robots out (they lose a share of their fire).
   const soloK = w.solo ? (1 / M.soloSpeedK((cryo * 1.5 * 0.35 * (0.4 + 0.6 * p.place) + chillBots * 0.6 * (0.5 + 0.5 * p.place)) / M.SOLO_CHILL.fade)) / SOLO_REF : 1;
-  const tK = (1 - (w.evOff || 0)) * beacon * amp * (w.solo ? soloK : slow) * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = beacon * (w.solo ? soloK * 0.8 : slow) * vis * (adapt?.robot || 1);
+  const weak = weakness(units, save, p), tK = weak * (1 - (w.evOff || 0)) * beacon * amp * (w.solo ? soloK : slow) * vis * (1 - 0.35 * w.off) * (adapt?.turret || 1), rK = weak * beacon * (w.solo ? soloK * 0.8 : slow) * vis * (adapt?.robot || 1);
   // Fleet squads from the comms tower (M.squadSize/squadK): marines that land every ~30 s and fight until they fall (≈ half the wave).
   const ally = save.modules.radio && !process.env.NOSQUAD ? M.allyStats(save, n) : null, squad = ally ? Math.max(ally.dmg * ally.rate * M.squadSize(save) * M.squadK(save), (M.squadShare(save) * w.hp) / 90) * 0.5 * (0.5 + 0.5 * p.place) : 0;
   const pdps = M.playerDamage(save) * M.rifleK(save) * Math.pow(1.06, n - 1) * 6.5 * 0.5 * (0.5 + 0.5 * p.place) + squad;
