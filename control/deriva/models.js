@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { GRAND } from './bosses.js';
 import { DEEP } from './deep.js';
 import { TITANS } from './titans.js';
+import { FOES } from './foes.js';
 import * as TU from './turrets.js';
 
 export const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -679,6 +680,7 @@ function enemyBase(type) {
   if (GRAND[type]) return GRAND[type][0]();
   if (DEEP[type]) return DEEP[type][0]();
   if (TITANS[type]) return TITANS[type][0]();
+  if (FOES[type]) return FOES[type][0]();
   switch (type) {
     case 'stalker': return stalker();
     case 'drill': return drill();
@@ -789,6 +791,7 @@ export function animateEnemy(g, type, t, e) {
   if (GRAND[type]) { GRAND[type][1](g, t, e); return; }
   if (DEEP[type]) { DEEP[type][1](g, t, e); return; }
   if (TITANS[type]) { TITANS[type][1](g, t, e); return; }
+  if (FOES[type]) { FOES[type][1](g, t, e); return; }
   animateEnemyBase(g, type, t, e);
   const p = g.userData.parts; if (!p) return;
   // Shared life for the built creatures: the jaw snaps when they attack, the head looks around, the tail sways, saws and rings spin.

@@ -89,7 +89,7 @@ test('turrets cost power; selling gives back everything that is not broken; lamp
 
 test('research is gated by wave and capped by the lab', () => {
   assert.equal(M.researchCap('riel', 3, 24), 0); assert.equal(M.researchCap('riel', 3, 25), 1);
-  assert.equal(M.researchCap('calibre', 2), 12); assert.equal(M.researchCap('calibre', 2, 400), 112); assert.equal(M.researchCap('singularidad', 8, 99), 0);
+  assert.equal(M.researchCap('calibre', 2), 12); assert.equal(M.researchCap('calibre', 2, 400), 112); assert.equal(M.researchCap('titan', 8, 99), 0);
   const save = M.newSave();
   assert.equal(M.moduleState(save, 'taller'), 'locked'); save.wave = 1; assert.equal(M.moduleState(save, 'taller'), 'available');
   assert.ok(M.perkCost('veterano', 5) > M.perkCost('veterano', 0));
@@ -315,7 +315,7 @@ test('hatches and barricades: no fixed ceiling, saves are never cut down, and th
   const saved = M.normaliseSave({ ...M.newSave(), wave: 5, hatches: { 'hangar-s': { lvl: 150, hp: 1 } } });
   assert.equal(saved.hatches['hangar-s'].lvl, 150, 'a reinforced hatch is never lowered');
   // Without hatches or barricades a top player does clearly worse late in the game, but they are not mandatory.
-  const all = simulateRun(OPTIMAL, {}, { cap: 600, noWall: true }), none = simulateRun({ ...OPTIMAL, only: ['pulse', 'flame', 'arc', 'cryo', 'mortar', 'laser', 'rail', 'carrier', 'rocket', 'singularity', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic'] }, {}, { cap: 600, noWall: true });
+  const all = simulateRun(OPTIMAL, {}, { cap: 600, noWall: true }), none = simulateRun({ ...OPTIMAL, only: ['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'rocket', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic'] }, {}, { cap: 600, noWall: true });
   let a = 0, b = 0; for (let n = 300; n < 600; n++) { a += Math.log(all.ratio[n]); b += Math.log(none.ratio[n]); }
   const k = Math.exp((b - a) / 300); assert.ok(k < 0.97 && k > 0.4, `passive defence helps (${k.toFixed(2)})`);
 });
@@ -428,7 +428,7 @@ test('the record carries a new run: huge momentum early, gone near the record, a
 });
 
 test('falling: back to the last boss (or 25 waves) with the whole station repaired, the insurance, a trophy to change and a pact', async () => {
-  const s = M.newSave(); s.wave = 331; s.best = 331; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9, taller: 7, refineria: 3 }; s.machines = { lab: 0, taller: 0.4 }; s.research = { balistica: 40, crio: 1 };
+  const s = M.newSave(); s.wave = 331; s.best = 331; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9, taller: 7, refineria: 3 }; s.machines = { lab: 0, taller: 0.4 }; s.research = { balistica: 40, mortero: 1 };
   s.structures = [{ type: 'pulse', x: 2, z: 3, lvl: 10, hp: 0 }, { type: 'wall', x: 3, z: 3, lvl: 4, hp: 0.3 }]; s.robots = [{ type: 'soldier', lvl: 5, hp: 0.2 }]; s.hatches = { 'hangar-s': { lvl: 3, hp: 0 } }; s.lost = true; s.tries = { wave: 332, count: 2 }; s.trophies = { colosorey: ['puno'] }; s.eaten = [1, 2];
   assert.deepEqual([331, 349, 300, 301, 40, 12].map(M.fallWave), [306, 324, 300, 300, 15, 0]);
   const k = M.fallSave(s, 'vidrio'), n = M.normaliseSave(k);

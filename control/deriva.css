@@ -953,3 +953,8 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .dv-stage:not(.is-touch):has(.dv-news:not(.mini)) .dv-toasts{top:auto;bottom:calc(var(--tools,96px) + 96px);left:50%;transform:translateX(-50%)}
 .dv-stage.is-raid.is-touch .dv-raidyou{width:190px;top:8px}.dv-raidyou label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dv-raidyou em{white-space:nowrap;flex:none}.dv-stage.is-raid.is-touch .dv-raidtop{top:96px;width:88vw}.dv-stage.is-raid.is-touch .dv-raidpause{top:44px;right:6px;width:36px;height:36px}.dv-stage.is-raid :is(.dv-toasts,.dv-zoom){display:none!important}
 .dv-float.cast{--c:#ffd24a;color:var(--c);font-size:13px;font-weight:700;letter-spacing:.03em;padding:1px 7px;background:rgba(6,9,18,.72);border-left:3px solid var(--c);text-shadow:none}
+.dv-stage.is-stopped canvas{filter:saturate(.22) contrast(1.12) brightness(1.06)}
+.dv-tint.hush{background:radial-gradient(ellipse at 50% 50%,transparent 18%,rgba(0,0,0,.72) 62%,rgba(0,0,0,.93) 100%)}
+.dv-tint.hole::after{content:'';position:absolute;right:-14vmin;top:-16vmin;width:62vmin;height:62vmin;border-radius:50%;background:radial-gradient(circle,#000 0 46%,#fff3d0 48%,#ff9a3c 52%,rgba(160,60,255,.55) 60%,transparent 72%);filter:blur(1px);animation:dvHole 9s linear infinite}
+@keyframes dvHole{to{transform:rotate(360deg) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.dv-tint.hole::after{animation:none}}

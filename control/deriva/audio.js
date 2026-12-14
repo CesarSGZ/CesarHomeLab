@@ -40,6 +40,8 @@ export class Sound {
     this.musicBus.gain.setTargetAtTime(music * 0.5, this.ctx.currentTime, 0.1);
     this.sfxBus.gain.setTargetAtTime(sfx * 0.6, this.ctx.currentTime, 0.1);
   }
+  // Everything fades to k of its volume (time stopped, the Silence); 1 brings it back.
+  hush(k) { if (this.ctx) this.master.gain.setTargetAtTime(0.9 * k, this.ctx.currentTime, k < 1 ? 0.12 : 0.4); }
   suspend(off) { if (!this.ctx) return; if (off) this.ctx.suspend?.(); else this.ctx.resume?.(); }
   // 0: preparing. Over 0.15: fighting, and the more, the hotter (the engine raises it with what is going on).
   setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }
