@@ -1006,7 +1006,9 @@ test('raids: from 375 every 150 waves, 25 waves to try again, none is ever misse
 test('the alert climbs only while you win easily, and comes down', () => {
   const s = { alert: 5 }; assert.equal(M.alertAfter(s, 200, { won: true, minCore: 1 }), 6); assert.equal(M.alertAfter(s, 200, { won: true, minCore: 0.75 }), 5); assert.equal(M.alertAfter(s, 200, { won: true, minCore: 0.3 }), 3); assert.equal(M.alertAfter(s, 200, { won: false }), 0);
   assert.equal(M.alertAfter({}, 50, { won: true, minCore: 1 }), 0); assert.equal(M.alertAfter({ alert: 30 }, 999, { won: true }), M.ALERT_MAX); assert.equal(M.alertHp({ alert: 9, mission: 'vega' }), 1);
-  assert.equal(M.monoliths(119), 0); assert.equal(M.monoliths(300), 0, 'never on a boss wave'); assert.equal(M.monoliths(313), 3);
+  assert.equal(M.monoliths(119), 0); assert.equal(M.monoliths(300), 0, 'never on a boss wave'); { const l = []; for (let n = 120; n < 1000; n++) if (M.monoliths(n)) l.push(n); assert.ok(l.every(n => M.monoliths(n) === 1), 'one at a time'); assert.ok(l.length > 80 && l.length < 120 && l.slice(1).every((n, i) => n - l[i] >= 4 || l[i] === 121 || n === 121), `about one wave in eight (${l.length} of 880)`); assert.ok(M.monoBite(0) >= 0.08 && M.monoBite(4) > 0.25, 'each beat worse'); }
+  // The marine can die: a plain blow of the hordes is felt, big ones do not change, and nobody goes down in one second.
+  assert.ok(M.youFeel(0.004, 330) > 0.03 && M.youFeel(0.004, 330) < 0.06); assert.equal(M.youFeel(0.4, 330), 0.4); assert.equal(M.youFeel(0.004, 40), 0.004); assert.ok(M.YOU_PER_SEC <= 0.35 && M.youDown(1) < M.youDown(3));
 });
 
 test('every milestone boss has a body of its own', () => {
