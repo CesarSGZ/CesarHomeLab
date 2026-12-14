@@ -353,7 +353,9 @@ export class SetPieceRun {
     if (ph > this.phase) this.phaseUp(ph);
     if (!this.fury && this.sp.enrage && this.t - this.arrive > this.sp.enrage) this.finalFury();
     if (e.vuln > 0) e.vuln -= dt;
-    if (M.GREAT.includes(e.type)) { if (!(e.intro > 0)) this.atCore = 1; const per = e.maxHp / M.GREAT_SECS * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per, (e.room ?? per) + per * dt); }
+    // While it lives nobody repairs the reactor, and it goes for it: every milestone is a race (El Peregrino keeps his own way).
+    { const per = e.maxHp / M.GREAT_SECS * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per * 2, (e.room ?? per) + per * dt); }
+    if (!this.sp.solo) { if (!(e.intro > 0)) { this.atCore = 1; if (!e.def.eater && !e.drinking && !e.lid && (this.heartT = (this.heartT ?? M.HEART_EVERY) - dt) <= 0) this.strikeHeart(); } }
     // In its fury it pulses red every few seconds (only light: the attacks already come twice as fast).
     if (this.fury && (this.furyT = (this.furyT ?? 4) - dt) <= 0) { this.furyT = 4; W.shockwave(g, e.pos.x, e.pos.z, { color: 0xff2020, radius: 6, secs: 0.7, tilt: false }); }
     if (e.shielded && !(e.pylons || []).some(p => g.enemies.includes(p))) this.pylonsDown();
@@ -368,7 +370,7 @@ export class SetPieceRun {
   // The creature itself: its life is a share of the whole wave's.
   raise(t, secs) {
     const g = this.g, sp = this.sp, e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)), ne = M.effWave(g.save, this.n); this.boss = e;
-    this.life = Math.max(M.GREAT.includes(sp.base) ? 0 : e.maxHp * 4, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
+    this.life = Math.max(e.maxHp * 0.01, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
     e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5; e.vis = 1; e.inv = e.intro = secs; e.rise = 1; e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale);
     if (!g.save.seen.includes(sp.base)) g.save.seen.push(sp.base); return e;
   }
@@ -409,6 +411,18 @@ export class SetPieceRun {
     g.explosionFx(e.pos.x, e.pos.z, 2, 0x9fe8ff, 1);
   }
   // Damage the boss takes: nothing while protected by pillars, little through the dome (except your rifle), more when stunned.
+  // The blow to the reactor every milestone boss has: it charges (a thread of light to the reactor that thickens) and strikes.
+  strikeHeart() {
+    const g = this.g, e = this.boss, need = e.maxHp * M.HEART_CUT, from = e.hp, secs = M.HEART_CHARGE; this.heartT = M.HEART_EVERY - this.phase * 2; this.charging = true;
+    const ray = new THREE.Mesh(V.BOX, new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.35, depthWrite: false })), white = new THREE.Mesh(V.BOX, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })); g.scene.add(ray, white); e.castT = 1.6; g.sound.alarm();
+    if (!this.toldHeart) { this.toldHeart = true; g.banner('¡VA A POR EL REACTOR!', `Está cargando. Quítale un ${M.HEART_CUT * 100} % de vida antes de que dispare y perderá el golpe. Cada uno duele más, y mientras viva el reactor no se repara.`, 'bad'); }
+    g.hz.custom(h => {
+      const gone = !g.enemies.includes(e) || !alive(g), k = Math.min(1, h.t / secs), x = e.pos.x, z = e.pos.z, L = Math.hypot(x, z) || 1; for (const [m, w] of [[ray, 0.15 + 0.75 * k], [white, 0.04 + 0.2 * k * k]]) { m.position.set(x / 2, 1.5, z / 2); m.rotation.y = Math.atan2(x, z); m.scale.set(w, w, L); } ray.material.opacity = 0.25 + 0.5 * k * Math.abs(Math.sin(h.t * (8 + 14 * k)));
+      if (gone) { h.done = true; return; }
+      if (from - e.hp >= need) { h.done = true; e.vuln = Math.max(e.vuln || 0, 2); g.explosionFx(x, z, 2, 0x9ff6ff, 1.5); g.ringFx(x, 0.4, z, 0x9ff6ff, 4, 0.6); g.floatText('GOLPE CORTADO', x, 3, z, 'shard'); g.sound.build(); return; }
+      if (k >= 1) { h.done = true; W.shockwave(g, 0, 0, { color: this.color, radius: 8, secs: 0.9 }); W.impact(g); g.explosionFx(0, 0, 2.6, this.color, 1.4); g.addShake(1.2); g.sound.boom(); this.hurtHeart(M.HEART_CORE[0], M.HEART_CORE[1]); }
+    }, [ray, white], () => { this.charging = false; ray.material.dispose(); white.material.dispose(); });
+  }
   // A blow to the reactor as a share of its life, harder each time (bites, feasts, totalities): no squeeze, no cap.
   hurtHeart(base, more) { const g = this.g, n = this.blows = (this.blows || 0) + 1, share = base + more * (n - 1); g.coreBlame = this.boss?.type; g.hurtCore(g.coreMax * share * M.coreRampK(M.effWave(g.save, this.n))); g.floatText(`−${Math.round(share * 100)} % reactor`, 0, 2.8, 0, 'count'); g.ringFx(0, 0.4, 0, this.color, 6, 0.7); g.burst(0, 1.6, 0, this.color, 14, 3); }
   adjustHit(e, dmg, source) {
@@ -432,6 +446,7 @@ export class SetPieceRun {
       g.debris(x, 1.2, z, this.color, 60, 10); for (let i = 0; i < 5; i++) g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : this.color, 4 + i * 3, 1);
       const r = M.waveReward(this.n, g.save), shards = Math.round(r.shards * 0.6);
       g.save.shards += shards; g.floatText(`+${shards}`, x, 2, z, 'shard');
+      const loot = sp.solo ? 0 : Math.round(M.killLoot(this.n, g.save).scrap * (1 / M.MILESTONE_HORDE - 1)); if (loot) { g.save.scrap += loot; g.after(0.5, () => g.floatText(`+${loot.toLocaleString('es-ES')}`, x, 2.8, z, 'scrap')); }
       g.sound.stinger?.('victory');
       g.cinematic({ eyebrow: `HITO · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${shards.toLocaleString('es-ES')} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
       g.unlock?.(`hito_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
