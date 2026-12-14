@@ -47,6 +47,14 @@ export const TIPS = {
   },
 };
 const ATTACKS = {
+  cocoon: ['Escupe seda a tus torretas y las envuelve en capullos: no disparan, y a los diez segundos revientan en crías.', 'Dispárale a los capullos: tienen poca vida y la torreta vuelve al momento.'],
+  nuptial: ['Se eleva hasta que no la ves, nada le da, y cae en picado sobre lo que más tengas junto.', 'El círculo rosa dice dónde. Vacíalo y ten torretas alrededor: al caer se queda quieta un momento.'],
+  gale: ['Bate las alas hacia tu grupo más denso: te empuja a ti y a tus robots, apaga bengalas y tus torretas disparan a la mitad.', 'Sal del cono por un lado, no hacia atrás.'],
+  tentacles: ['Un tentáculo en cada zona. Mientras quede uno en pie, el ojo está cerrado y solo recibe una quinta parte del daño.', 'Por eso hay que tener defensa en todas las zonas. Al caer el último, el ojo se abre: 8 s con un 50 % más de daño.'],
+  grasp: ['Cada tentáculo agarra tu mejor torreta a su alcance y la hunde en siete segundos.', 'Corta el tentáculo antes: la torreta sale ilesa.'],
+  maelstrom: ['Un remolino te arrastra a ti y a tus robots hacia el pozo; al parar, escupe rocas por toda la estación.', 'Corre hacia fuera y de lado. Después, fuera de los círculos.'],
+  ink: ['Lanza tinta sobre tus torretas: las apaga unos segundos.', 'Las que tienen un foco a menos de 3,5 casillas se la sacuden enseguida.'],
+  gaze: ['El ojo mira una franja entera: las torretas se quedan de piedra ocho segundos y los robots, aturdidos.', 'La franja se marca dos segundos antes. Reparte torretas en varias direcciones.'],
   bite: ['Arranca un trozo de suelo con todo lo que hay encima y sacude el reactor, cada vez más.', 'El círculo rojo dice dónde muerde: saca a los robots y a ti. Lo único que lo para es matarlo.'],
   lash: ['Uno de sus látigos cae en línea recta sobre lo que tengas más junto.', 'La línea roja avisa. Reparte las torretas.'],
   spew: ['Escupe por toda la estación los trozos que ha masticado.', 'Fuera de los círculos.'],
@@ -90,7 +98,7 @@ const FACTS = [ // everything that is not in a list of the model
   { id: 'wear', sec: 'station', from: 100, name: 'Desgaste', what: 'Cuanto más avanzas, más daño hacen los Vítreos a tus torretas y robots (no al reactor ni a las compuertas).', todo: 'Mecánicos, torres de reparación, escudos y barricadas delante.' },
   { id: 'air', sec: 'station', from: M.MODULES.lab.unlock, name: 'Oxígeno', what: `Lo da el purificador del invernadero. Si lo rompen, queda aire para ${M.OXYGEN_SECS} segundos: después no disparas y los robots se apagan.`, todo: 'Defiende el purificador. Cualquier mecánico cercano va a arreglarlo antes que nada.' },
 ];
-const MECH_TIPS = { bossrace: 'Ten torretas de un solo objetivo también cerca del reactor, y guarda la granada y el orbital para cuando cargue.', robotfix: 'Dos o tres mecánicos cerca de donde pelean los demás.', adapt: 'Que ni torretas ni robots pasen del 70 % del daño.', frigates: 'Si te mandan una, derríbala: te quedas con lo que costó.', threat: 'Guarda dinero para esas oleadas.', learn: 'Cuatro tipos de arma o más. La tarjeta de la próxima oleada dice a qué resisten ya.', horde: 'Lanzallamas, arco, mortero y enjambres.', bossevo: 'Cuanto más tarde vuelve, más trucos trae: míralo en el bestiario.' };
+const MECH_TIPS = { leads: 'La tarjeta de la próxima oleada dice quiénes vienen. Láser, raíl y tiradores para ellos; el área, para el resto.', trophies: 'Elige lo que arregle tu punto flojo: si te rompen la defensa, algo que la levante; si te sobra aguante, daño contra jefes.', pacts: 'Mira qué haces ya mejor que nadie y firma el que lo premie: con muchos robots, Hijos del acero; sin barricadas, Puertas abiertas.', falls: 'No dejes para luego la venta al 100 % y el mover gratis: duran cinco oleadas.', bossrace: 'Ten torretas de un solo objetivo también cerca del reactor, y guarda la granada y el orbital para cuando cargue.', robotfix: 'Dos o tres mecánicos cerca de donde pelean los demás.', adapt: 'Que ni torretas ni robots pasen del 70 % del daño.', frigates: 'Si te mandan una, derríbala: te quedas con lo que costó.', threat: 'Guarda dinero para esas oleadas.', learn: 'Cuatro tipos de arma o más. La tarjeta de la próxima oleada dice a qué resisten ya.', horde: 'Lanzallamas, arco, mortero y enjambres.', bossevo: 'Cuanto más tarde vuelve, más trucos trae: míralo en el bestiario.' };
 
 // Every entry, unlocked or not.
 export function allEntries() {
