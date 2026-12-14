@@ -2,6 +2,10 @@
 // map and its eras, hatches, scenery, enemies, bosses, structures, robots, allies, abilities, research, legacy,
 // radio and rescue missions, endless waves, achievements and the save format (with migrations: progress is never wiped).
 
+import { TROPHIES, PACTS, SEAL_MAX, pactGoal, freeSeals } from './deriva-powers.js';
+import { powK, powAdd, pactFlag } from './deriva-powers.js';
+export * from './deriva-powers.js';
+
 export const SAVE_VERSION = 5;
 export const GRID = 50; // the map goes from -GRID to +GRID on both axes
 export const START = Object.freeze({ scrap: 500, shards: 4 });
@@ -52,6 +56,19 @@ export const AREAS = Object.freeze({
   rdcor: { name: 'Acceso a la torre', x0: -17, x1: -15, z0: -14, z1: -11, tint: 0x2a3142, trim: 0x55f0ff, grate: true },
   radio: { name: 'Torre de comunicaciones', x0: -21, x1: -13, z0: -22, z1: -15, tint: 0x2a2f3e, trim: 0x55c8ff },
   pad: { name: 'Plataforma de aterrizaje', x0: -30, x1: -14, z0: -36, z1: -23, tint: 0x2c2f36, trim: 0x55c8ff, wide: true },
+  // Late wrecks that dock by themselves (MODULES with `auto`): each one a room and a wide zone more to defend.
+  arcor: { name: 'Pasarela del arsenal', x0: 20, x1: 24, z0: -15, z1: -12, tint: 0x2a3142, trim: 0xff5a5a, grate: true },
+  arsenal: { name: 'Arsenal a la deriva', x0: 17, x1: 27, z0: -24, z1: -16, tint: 0x35292c, trim: 0xff5a5a },
+  patio: { name: 'Patio de armas', x0: 28, x1: 45, z0: -34, z1: -15, tint: 0x2f2629, trim: 0xff5a5a, wide: true },
+  clcor: { name: 'Pasarela de la capilla', x0: 29, x1: 33, z0: 12, z1: 15, tint: 0x2a3142, trim: 0xffe066, grate: true },
+  capilla: { name: 'Capilla del Cristal', x0: 26, x1: 36, z0: 16, z1: 24, tint: 0x35302a, trim: 0xffe066 },
+  claustro: { name: 'Claustro', x0: 22, x1: 43, z0: 25, z1: 39, tint: 0x2e2b26, trim: 0xffe066, wide: true },
+  crcor: { name: 'Pasarela de las criptas', x0: -25, x1: -21, z0: 11, z1: 14, tint: 0x2a3142, trim: 0x9fe8ff, grate: true },
+  cripta: { name: 'Criptas criogénicas', x0: -32, x1: -21, z0: 15, z1: 23, tint: 0x273340, trim: 0x9fe8ff },
+  glaciar: { name: 'Galería helada', x0: -42, x1: -20, z0: 24, z1: 38, tint: 0x24303c, trim: 0x9fe8ff, wide: true },
+  pucor: { name: 'Pasarela del puente', x0: -2, x1: 2, z0: -37, z1: -34, tint: 0x2a3142, trim: 0xb07aff, grate: true },
+  puente: { name: 'Puente de mando', x0: -7, x1: 7, z0: -46, z1: -38, tint: 0x2d2a3a, trim: 0xb07aff },
+  mirador: { name: 'Mirador', x0: 8, x1: 26, z0: -46, z1: -36, tint: 0x28263a, trim: 0xb07aff, wide: true },
   // Rescue-mission stations (only loaded during a mission).
   vega_core: { name: 'Reactor de Vega', x0: -4, x1: 4, z0: -4, z1: 4, tint: 0x2c3446, trim: 0x55c8ff },
   vega_w: { name: 'Pasillo oeste', x0: -14, x1: -5, z0: -1, z1: 1, tint: 0x2a3142, trim: 0x55c8ff, grate: true },
@@ -81,7 +98,19 @@ export const MODULES = Object.freeze({
   lab: { name: 'Laboratorio', areas: ['scor', 'lab', 'garden'], machine: [0, 14], cost: 350, unlock: 2, text: 'Investiga con esquirlas; cada nivel sube el tope. Trae el Invernadero, con sus propias compuertas.' },
   refineria: { name: 'Refinería', areas: ['ecor', 'refineria', 'dock'], machine: [14, 0], cost: 450, unlock: 4, text: 'Más chatarra al acabar cada oleada. Trae el Muelle minero, con sus propias compuertas.' },
   radio: { name: 'Torre de comunicaciones', areas: ['rdcor', 'radio', 'pad'], machine: [-17, -18], cost: 150000, unlock: 100, text: 'Abre la pista de la flota: durante las oleadas aterrizan escuadrones de marines fuertes cada poco (más grandes y duros con niveles, con Escuadrones y con cada misión de socorro que cumplas). También más favor por oleada y llamadas más baratas. Su zona amplia trae compuertas propias.' },
+  // Wrecks the drift brings: nobody asks you. They dock by themselves once you clear the wave before `unlock`, with their own
+  // breaches (and they seal the ones they cover). Each has a machine that helps while it stands and can be upgraded.
+  arsenal: { name: 'Arsenal a la deriva', auto: true, needs: 'refineria', areas: ['arcor', 'arsenal', 'patio'], machine: [22, -20], cost: 5e5, unlock: 520, color: 0xff5a5a, text: 'Un pecio militar se engancha al muelle. Su fragua refuerza todas tus torretas (hasta +30 % de daño con niveles) mientras siga en pie. Trae el Patio de armas, con tres brechas nuevas.' },
+  capilla: { name: 'Capilla del Cristal', auto: true, needs: 'refineria', areas: ['clcor', 'capilla', 'claustro'], machine: [31, 20], cost: 5e5, unlock: 620, color: 0xffe066, text: 'La nave abandonada de la Iglesia del Cristal. Su altar convierte las bajas en esquirlas (hasta +80 % por oleada con niveles) y cura el reactor muy despacio. Trae el Claustro, con tres brechas nuevas.' },
+  cripta: { name: 'Criptas criogénicas', auto: true, areas: ['crcor', 'cripta', 'glaciar'], machine: [-27, 19], cost: 5e5, unlock: 720, color: 0x9fe8ff, text: 'Un carguero de hibernación. Su compresor enfría la estación entera: los Vítreos van hasta un 22 % más lentos mientras funcione. Trae la Galería helada, con tres brechas nuevas.' },
+  puente: { name: 'Puente de mando', auto: true, needs: 'taller', areas: ['pucor', 'puente', 'mirador'], machine: [0, -42], cost: 5e5, unlock: 820, color: 0xb07aff, text: 'La proa de la nave gemela de la Lázaro. Su ordenador acelera tus habilidades (hasta −35 % de recarga) y afina a tus robots (hasta +30 % de daño). Trae el Mirador, con tres brechas nuevas.' },
 });
+export const AUTO_MODULES = Object.freeze(Object.keys(MODULES).filter(id => MODULES[id].auto));
+// The wrecks that should be docked by now and are not yet (after clearing a wave, or when an old save is loaded).
+export const autoDocks = save => (save.mission ? [] : AUTO_MODULES.filter(id => !(save.modules?.[id] > 0) && (save.wave || 0) + 1 >= MODULES[id].unlock && (!MODULES[id].needs || save.modules?.[MODULES[id].needs] > 0)));
+const working = (save, id) => (save?.mission || save?.machines?.[id] === 0 ? 0 : save?.modules?.[id] || 0);
+export const chapelK = save => { const l = working(save, 'capilla'); return l ? 1 + 0.8 * (1 - Math.pow(0.93, l)) : 1; };
+export const cryptK = save => { const l = working(save, 'cripta'); return l ? 1 - 0.22 * (1 - Math.pow(0.9, l)) : 1; };
 // Facilities in the wide area of each module: researched in the lab, much later, and stronger with each level of research.
 export const FACILITIES = Object.freeze({
   oxigeno: { name: 'Purificador de oxígeno', module: 'lab', area: 'garden', at: [0, 28], research: null, text: 'Da aire a la estación desde que acoplas el laboratorio. Si lo rompen, el aire dura 75 s; después no puedes disparar ni usar habilidades, tus robots se apagan y los marines aliados se ahogan poco a poco hasta que lo repares. Los mecánicos cercanos lo reparan antes que nada y entre oleadas el aire se rellena. Con Hidroponía, su jardín da esquirlas al acabar cada oleada.' },
@@ -120,25 +149,37 @@ export const HATCHES = Object.freeze([
   { id: 'hangar-s', area: 'hangar', name: 'Portón sur del hangar', tiles: [[-18, 11], [-17, 11], [-16, 11], [-15, 11], [-14, 11]], nx: 0, nz: 1 },
   { id: 'hangar-w', area: 'hangar', name: 'Hangar oeste', tiles: [[-28, -8], [-28, -7], [-28, -6]], nx: -1, nz: 0, from: 25 },
   { id: 'conduit-n', area: 'conduit', name: 'Conducto norte', tiles: [[-37, -2], [-36, -2], [-35, -2]], nx: 0, nz: -1, from: 100 },
-  { id: 'hangar-s2', area: 'hangar', name: 'Hangar suroeste', tiles: [[-24, 11], [-23, 11], [-22, 11]], nx: 0, nz: 1, from: 400 },
+  { id: 'hangar-s2', area: 'hangar', name: 'Hangar suroeste', tiles: [[-24, 11], [-23, 11], [-22, 11]], nx: 0, nz: 1, from: 400, blockedBy: 'cripta' },
   { id: 'conduit-s', area: 'conduit', name: 'Conducto sur', tiles: [[-40, 2], [-39, 2], [-38, 2]], nx: 0, nz: 1, from: 800 },
-  { id: 'yard-n', area: 'scrapyard', name: 'Desguace norte', tiles: [[-2, -34], [-1, -34], [0, -34], [1, -34], [2, -34]], nx: 0, nz: -1 },
+  { id: 'yard-n', area: 'scrapyard', name: 'Desguace norte', tiles: [[-2, -34], [-1, -34], [0, -34], [1, -34], [2, -34]], nx: 0, nz: -1, blockedBy: 'puente' },
   { id: 'yard-w', area: 'scrapyard', name: 'Desguace oeste', tiles: [[-12, -28], [-12, -27], [-12, -26]], nx: -1, nz: 0, blockedBy: 'radio' },
-  { id: 'yard-e', area: 'scrapyard', name: 'Desguace este', tiles: [[12, -24], [12, -23], [12, -22]], nx: 1, nz: 0, from: 25 },
-  { id: 'yard-n2', area: 'scrapyard', name: 'Desguace noreste', tiles: [[7, -34], [8, -34], [9, -34]], nx: 0, nz: -1, from: 600 },
+  { id: 'yard-e', area: 'scrapyard', name: 'Desguace este', tiles: [[12, -24], [12, -23], [12, -22]], nx: 1, nz: 0, from: 25, blockedBy: 'arsenal' },
+  { id: 'yard-n2', area: 'scrapyard', name: 'Desguace noreste', tiles: [[7, -34], [8, -34], [9, -34]], nx: 0, nz: -1, from: 600, blockedBy: 'puente' },
   { id: 'garden-s', area: 'garden', name: 'Invernadero sur', tiles: [[-2, 34], [-1, 34], [0, 34], [1, 34], [2, 34]], nx: 0, nz: 1 },
   { id: 'garden-e', area: 'garden', name: 'Invernadero este', tiles: [[12, 28], [12, 29], [12, 30]], nx: 1, nz: 0 },
   { id: 'garden-w', area: 'garden', name: 'Invernadero oeste', tiles: [[-12, 23], [-12, 24], [-12, 25]], nx: -1, nz: 0, from: 50 },
   { id: 'garden-e2', area: 'garden', name: 'Invernadero noreste', tiles: [[12, 21], [12, 22], [12, 23]], nx: 1, nz: 0, from: 200 },
   { id: 'garden-s2', area: 'garden', name: 'Invernadero sureste', tiles: [[7, 34], [8, 34], [9, 34]], nx: 0, nz: 1, from: 700 },
   { id: 'dock-e', area: 'dock', name: 'Muelle de atraque', tiles: [[36, -2], [36, -1], [36, 0], [36, 1], [36, 2]], nx: 1, nz: 0 },
-  { id: 'dock-n', area: 'dock', name: 'Muelle norte', tiles: [[26, -12], [27, -12], [28, -12]], nx: 0, nz: -1 },
-  { id: 'dock-s', area: 'dock', name: 'Muelle sur', tiles: [[30, 12], [31, 12], [32, 12]], nx: 0, nz: 1, from: 50 },
-  { id: 'dock-n2', area: 'dock', name: 'Muelle noreste', tiles: [[32, -12], [33, -12], [34, -12]], nx: 0, nz: -1, from: 150 },
+  { id: 'dock-n', area: 'dock', name: 'Muelle norte', tiles: [[26, -12], [27, -12], [28, -12]], nx: 0, nz: -1, blockedBy: 'arsenal' },
+  { id: 'dock-s', area: 'dock', name: 'Muelle sur', tiles: [[30, 12], [31, 12], [32, 12]], nx: 0, nz: 1, from: 50, blockedBy: 'capilla' },
+  { id: 'dock-n2', area: 'dock', name: 'Muelle noreste', tiles: [[32, -12], [33, -12], [34, -12]], nx: 0, nz: -1, from: 150, blockedBy: 'arsenal' },
   { id: 'dock-e2', area: 'dock', name: 'Muelle sureste', tiles: [[36, 7], [36, 8], [36, 9]], nx: 1, nz: 0, from: 500 },
   { id: 'pad-w', area: 'pad', name: 'Plataforma oeste', tiles: [[-31, -31], [-31, -30], [-31, -29]], nx: -1, nz: 0 },
   { id: 'pad-n', area: 'pad', name: 'Plataforma norte', tiles: [[-24, -37], [-23, -37], [-22, -37], [-21, -37], [-20, -37]], nx: 0, nz: -1 },
   { id: 'pad-w2', area: 'pad', name: 'Plataforma suroeste', tiles: [[-31, -26], [-31, -25], [-31, -24]], nx: -1, nz: 0, from: 300 },
+  { id: 'patio-n', area: 'patio', name: 'Patio norte', tiles: [[34, -35], [35, -35], [36, -35], [37, -35], [38, -35]], nx: 0, nz: -1 },
+  { id: 'patio-e', area: 'patio', name: 'Patio este', tiles: [[46, -27], [46, -26], [46, -25]], nx: 1, nz: 0 },
+  { id: 'patio-e2', area: 'patio', name: 'Patio sureste', tiles: [[46, -20], [46, -19], [46, -18]], nx: 1, nz: 0 },
+  { id: 'claustro-s', area: 'claustro', name: 'Claustro sur', tiles: [[30, 40], [31, 40], [32, 40], [33, 40], [34, 40]], nx: 0, nz: 1 },
+  { id: 'claustro-e', area: 'claustro', name: 'Claustro este', tiles: [[44, 30], [44, 31], [44, 32]], nx: 1, nz: 0 },
+  { id: 'claustro-w', area: 'claustro', name: 'Claustro oeste', tiles: [[21, 34], [21, 35], [21, 36]], nx: -1, nz: 0 },
+  { id: 'glaciar-s', area: 'glaciar', name: 'Galería sur', tiles: [[-33, 39], [-32, 39], [-31, 39], [-30, 39], [-29, 39]], nx: 0, nz: 1 },
+  { id: 'glaciar-w', area: 'glaciar', name: 'Galería oeste', tiles: [[-43, 30], [-43, 31], [-43, 32]], nx: -1, nz: 0 },
+  { id: 'glaciar-e', area: 'glaciar', name: 'Galería este', tiles: [[-19, 33], [-19, 34], [-19, 35]], nx: 1, nz: 0 },
+  { id: 'mirador-n', area: 'mirador', name: 'Mirador norte', tiles: [[14, -47], [15, -47], [16, -47], [17, -47], [18, -47]], nx: 0, nz: -1 },
+  { id: 'mirador-e', area: 'mirador', name: 'Mirador este', tiles: [[27, -43], [27, -42], [27, -41]], nx: 1, nz: 0 },
+  { id: 'mirador-s', area: 'mirador', name: 'Mirador sur', tiles: [[18, -35], [19, -35], [20, -35]], nx: 0, nz: 1 },
 ]);
 // Mission stations: smaller bases of the allied fleet that you go to defend.
 export const MISSIONS = Object.freeze({
@@ -171,6 +212,10 @@ export const DECOR = Object.freeze({
   dock: [[19, -11, 'ore'], [20, -11, 'ore'], [35, 11, 'ore'], [34, 11, 'ore'], [35, -11, 'ore'], [19, 11, 'ore'], [26, -1, 'rig'], [27, -1, 'rig'], [26, 0, 'rig'], [27, 0, 'rig'], [22, 6, 'conveyor'], [23, 6, 'conveyor'], [24, 6, 'conveyor']],
   radio: [[-21, -22, 'console'], [-13, -22, 'console'], [-21, -15, 'antenna'], [-13, -15, 'antenna']],
   pad: [[-30, -36, 'crates'], [-14, -36, 'crate'], [-30, -23, 'barrels'], [-14, -23, 'beacon'], [-14, -30, 'beacon']],
+  arsenal: [[17, -24, 'crates'], [27, -24, 'crates'], [17, -16, 'barrels'], [27, -16, 'crate']], patio: [[28, -34, 'wreck'], [45, -34, 'junk'], [45, -15, 'crates'], [28, -28, 'barrels'], [33, -22, 'wreck'], [41, -29, 'crates']],
+  capilla: [[26, 16, 'beacon'], [36, 16, 'beacon'], [26, 24, 'beacon'], [36, 24, 'beacon']], claustro: [[22, 25, 'pod'], [43, 25, 'pod'], [22, 39, 'pod'], [43, 39, 'pod'], [27, 32, 'bed'], [38, 32, 'bed'], [27, 33, 'bed'], [38, 33, 'bed']],
+  cripta: [[-32, 15, 'tube'], [-21, 15, 'tube'], [-32, 23, 'tube'], [-21, 23, 'tube']], glaciar: [[-42, 24, 'tube'], [-42, 26, 'tube'], [-42, 38, 'tube'], [-20, 38, 'tube'], [-36, 31, 'pod'], [-26, 31, 'pod']],
+  puente: [[-7, -46, 'console'], [7, -46, 'console'], [-3, -46, 'console'], [3, -46, 'console']], mirador: [[8, -46, 'antenna'], [26, -46, 'antenna'], [26, -36, 'crates'], [12, -38, 'bench']],
   vega_core: [[-4, -4, 'console'], [4, 4, 'console']], vega_wz: [[-24, -7, 'crates'], [-24, 7, 'barrels'], [-16, -7, 'crate']], vega_ez: [[24, -7, 'crates'], [24, 7, 'barrels'], [16, 7, 'crate']],
   kep_core: [[-4, -4, 'vat'], [4, 4, 'vat']], kep_nz: [[-9, -26, 'ore'], [9, -26, 'ore'], [-9, -17, 'junk'], [5, -22, 'rig']], kep_sz: [[-9, 26, 'ore'], [9, 26, 'ore'], [9, 17, 'junk'], [-5, 22, 'rig']],
   orf_core: [[-3, -3, 'antenna'], [3, 3, 'antenna']], orf_n: [[-12, -12, 'beacon'], [12, -12, 'beacon']], orf_s: [[-12, 12, 'beacon'], [12, 12, 'beacon']],
@@ -182,7 +227,7 @@ export const frostTier = n => FROST_TIERS.filter(w => n >= w).length;
 
 // Each level ×1.6 life for ×1.75 price: kept up with the waves they hold well, but they are no longer a free wall (at ×1.9 a hatch
 // reinforced a dozen times plus a few mechanics never fell).
-export const hatchHp = (lvl, research = {}, perks = {}) => Math.round(500 * Math.pow(1.6, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0));
+export const hatchHp = (lvl, research = {}, perks = {}, save = null) => Math.round(500 * Math.pow(1.6, lvl - 1) * Math.pow(1.1, research.blindaje || 0) * legacyK('casco', perks.casco || 0) * powK(save, 'hatchHp'));
 // No absolute ceiling: how far hatches can be reinforced grows with the wave and with Ingeniería (like turrets and robots).
 // A hatch under attack tires: blows ×1 at first, ×5 after 30 s of siege in the same wave, ×17 after a minute, ×65 after two.
 export const hatchFatigue = (secs = 0) => 1 + (Math.max(0, secs) / 15) ** 2;
@@ -316,6 +361,12 @@ export const ENEMIES = Object.freeze({
     text: 'Late y crece. Si no lo rompes a tiempo, eclosiona y suelta un enjambre entero.' },
   sp_pylon: { name: 'Pilar de cristal', hp: 1400, speed: 0, dmg: 0, rate: 0, range: 0, radius: 0.6, static: true, spRole: 'pylon', scrap: 40, shard: 2, cost: 0, from: 0, weight: 0,
     text: 'Mientras quede uno en pie, el jefe es invulnerable. Están repartidos por la estación: hay que ir a por ellos.' },
+  sp_cocoon: { name: 'Capullo de seda', hp: 900, speed: 0, dmg: 0, rate: 0, range: 0, radius: 0.6, static: true, spRole: 'cocoon', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
+    text: 'Envuelve una de tus torretas. Rómpelo antes de que reviente en crías y la torreta vuelve a disparar.' },
+  sp_heir: { name: 'Vientre de la Madre', hp: 5000, speed: 0, dmg: 0, rate: 0, range: 0, radius: 1.5, static: true, spRole: 'heir', scrap: 200, shard: 6, cost: 0, from: 0, weight: 0,
+    text: 'Se lo ha arrancado para correr más. Dentro late la heredera: rómpelo antes de que nazca.' },
+  sp_tentacle: { name: 'Tentáculo del abismo', hp: 5000, speed: 0, dmg: 0, rate: 0, range: 0, radius: 0.8, static: true, spRole: 'tentacle', scrap: 200, shard: 6, cost: 0, from: 0, weight: 0,
+    text: 'Sale del suelo, azota y hunde torretas. Mientras quede uno en pie, el ojo del Guardián sigue cerrado.' },
   sp_crystal: { name: 'Cristal maligno', hp: 1100, speed: 0, dmg: 40, rate: 0.5, range: 2.4, radius: 0.55, static: true, spRole: 'crystal', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
     text: 'Brota del suelo y va pudriendo todo lo que tiene alrededor hasta que lo rompes.' },
   // ---- From 200 to 1000: a new creature every few dozen waves (December 2026). Models in models.js (beastSpec). ----
@@ -370,7 +421,7 @@ export const ENEMIES = Object.freeze({
     text: 'Lo que canta en el cristal. Dispara orbes y llama a los rodadores.' },
   colossus: { name: 'El Coloso', hp: 2600, speed: 0.55, dmg: 70, rate: 0.5, range: 2, radius: 1.3, scrap: 400, shard: 15, breaker: true, boss: true, armor: 0.4, noslow: true, from: 15, slam: true,
     text: 'Un cangrejo de cristal del tamaño de un módulo. Aplasta todo a su alrededor y aguanta muchísimo.' },
-  mother: { name: 'La Madre del Enjambre', hp: 9000, speed: 0.5, dmg: 40, rate: 0.5, range: 1.8, radius: 1.3, air: true, ghost: true, scrap: 700, shard: 25, boss: true, from: 100, spawns: 'wasp',
+  mother: { name: 'Matrona del enjambre', hp: 9000, speed: 0.5, dmg: 40, rate: 0.5, range: 1.8, radius: 1.3, air: true, ghost: true, scrap: 700, shard: 25, boss: true, from: 100, spawns: 'wasp',
     text: 'Una colmena viva que vuela. Escupe aguijones sin parar.' },
   // The solo boss (SOLO, soloBossFor): alone in its wave, it walks straight to the reactor, flinging and blowing up what is round
   // it. Fast; only chill stops it (each slowing hit adds chill, `soloSpeedK`): Escarcha swarms and cryo, as many as you can.
@@ -379,6 +430,10 @@ export const ENEMIES = Object.freeze({
   // Milestone bosses with a body of their own (control/deriva/bosses.js). Never in a normal wave.
   worldeater: { name: 'El Tragamundos', hp: 26000, speed: 0, dmg: 150, rate: 0.5, range: 3, radius: 2.3, scrap: 1800, shard: 45, boss: true, noslow: true, armor: 0.25, eater: true, from: 240, weight: 0,
     text: 'No entra en la estación: se la come. Se agarra al casco por fuera de una zona y la arranca a mordiscos, con todo lo que hayas construido encima.' },
+  broodqueen: { name: 'La Madre del Enjambre', hp: 14000, speed: 0.7, dmg: 60, rate: 0.6, range: 2.2, radius: 1.6, air: true, ghost: true, scrap: 900, shard: 30, boss: true, noslow: true, armor: 0.15, spawns: 'wasp', from: 100, weight: 0,
+    text: 'La reina de todas las alas. Envuelve tus torretas en capullos, se eleva y cae en picado sobre lo que más tengas junto, y cuando se ve perdida se arranca el vientre: ella corre más y lo que dejó atrás está a punto de nacer.' },
+  abysseye: { name: 'El Guardián del Abismo', hp: 26000, speed: 0, dmg: 160, rate: 0.5, range: 3, radius: 2.2, scrap: 2600, shard: 70, boss: true, noslow: true, armor: 0.25, rooted: true, from: 500, weight: 0,
+    text: 'No entra: sube. Abre un pozo en una de tus zonas, asoma un ojo del tamaño de un hangar y saca un tentáculo en cada una de las demás. Con los tentáculos en pie el ojo está cerrado y casi no recibe daño: córtalos todos y se abre.' },
   nightmaw: { name: 'El Devorador de Luz', hp: 22000, speed: 0.75, dmg: 130, rate: 0.6, range: 2.4, radius: 1.7, air: true, ghost: true, scrap: 2000, shard: 50, boss: true, noslow: true, armor: 0.25, lighteater: true, from: 350, weight: 0,
     text: 'Un pez de las profundidades del vacío con un sol robado en la garganta. Se bebe tus focos y, cuando está lleno, lo suelta todo de golpe.' },
   blacksun: { name: 'El Eclipse', hp: 24000, speed: 0.55, dmg: 140, rate: 0.5, range: 2.6, radius: 1.8, air: true, ghost: true, scrap: 2400, shard: 60, boss: true, noslow: true, armor: 0.25, from: 400, weight: 0,
@@ -433,7 +488,7 @@ export const bossTitle = (type, n) => { const t = bossTier(type, n); return `${E
 export const DETACH_WAVE = 200;
 export function detachFor(n, save) {
   if (n < DETACH_WAVE || n % 20 !== 15 || save?.mission) return null;
-  const mods = Object.keys(MODULES).filter(id => moduleLevel(save, id) > 0); if (!mods.length) return null;
+  const on = Object.keys(MODULES).filter(id => moduleLevel(save, id) > 0), mods = on.filter(id => !on.some(o => MODULES[o].needs === id)); if (!mods.length) return null; // never one that another hangs from
   const id = mods[Math.floor(rng(n * 977 + 3)() * mods.length)], a = MODULES[id].areas;
   return { module: id, cut: a[0], areas: [a[1], a[2]] };
 }
@@ -645,12 +700,13 @@ export const LEGACY_K = Object.freeze({ casco: 0.1, chatarrero: 0.2 });
 export const legacyK = (id, level) => 1 + (LEGACY_K[id] || 0) * Math.log1p(Math.max(0, level || 0) / 4);
 // Veterano is counted in waves: with N waves of veterancy the Vítreos (life, damage, what they break) and the loot are those
 // of N waves earlier. Whatever your level of play, that is about N waves further. No ceiling: it keeps growing, slowly
-// (30 waves at level 10, 50 at level 30, 67 at level 60…). Not in missions (other stations do not know you).
-export const VET_WAVES = 24;
-// It is for getting back to your record. Past it (save.legacy, the record of earlier runs) it wears off, one wave of it for each new
-// wave: with a record of 300 a player used to fight wave 303 as if it were 254, and held it with the Vítreos 16 times tougher.
+// (16 waves at level 10, 27 at level 30, 36 at level 60…). Not in missions (other stations do not know you).
+export const VET_WAVES = 13, VET_FADE = 0.5;
+// It is for getting back to your record. Past it (save.legacy, the record of earlier runs) it wears off, one wave of it every two new
+// waves. It was twice as strong and wore off twice as fast until falling stopped sending you a hundred waves back: wave 303 was a walk
+// with a record of 300 and by 330 everything fell at once (measured with César's save: 2 pieces lost, then 331).
 export const veteranFull = save => (save && !save.mission ? Math.floor(VET_WAVES * Math.log1p(P(save, 'veterano') / 4)) : 0);
-export const veteranWaves = (save, n = (save?.wave || 0) + 1) => Math.max(0, veteranFull(save) - (save?.legacy ? Math.max(0, n - save.legacy) : 0));
+export const veteranWaves = (save, n = (save?.wave || 0) + 1) => Math.max(0, Math.floor(veteranFull(save) - (save?.legacy ? VET_FADE * Math.max(0, n - save.legacy) : 0)));
 // The legacy applies itself: everything comes from your record in previous runs (save.legacy), nothing to buy. The record of
 // the run you are playing does not count, so a first run is never made easier by itself. Anything bought before with
 // memories is kept: each perk is the higher of the two.
@@ -662,7 +718,7 @@ export const mergePerks = (bought = {}, record = 0) => { const auto = legacyPerk
 export const effWave = (save, n = (save?.wave || 0) + 1) => Math.max(1, n - veteranWaves(save, n));
 export const PERKS = Object.freeze({
   herencia: { name: 'Herencia', max: INF, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veteranía', max: INF, text: 'Los Vítreos (vida, daño y destrozos) y el botín son los de varias oleadas antes: 38 con un récord de 100, 61 con 300, 99 con 1500. Sin techo. Es para volver a tu récord: al pasarlo se gasta, una por cada oleada nueva.' },
+  veterano: { name: 'Veteranía', max: INF, text: 'Los Vítreos (vida, daño y destrozos) y el botín son los de varias oleadas antes: 21 con un récord de 100, 33 con 300, 54 con 1500. Sin techo. Es para volver a tu récord: al pasarlo se gasta, una cada dos oleadas nuevas.' },
   casco: { name: 'Casco reforzado', max: INF, text: 'Más vida para todo lo tuyo (torretas, robots, reactor y compuertas): +7 % al nivel 4, +20 % al 25, y sin techo.' },
   chatarrero: { name: 'Chatarrero', max: INF, text: 'Más chatarra: +14 % al nivel 4, +40 % al 25, y sin techo.' },
   archivista: { name: 'Archivista', max: INF, text: '+3 esquirlas al empezar, por nivel.' },
@@ -685,18 +741,31 @@ export function momentum(save) {
   const value = f ? { dmg: Math.pow(ratio, 0.5 * f), hp: Math.pow(ratio, 0.4 * f), loot: 1 + 0.3 * f, f } : NO_MOMENTUM;
   momentumMemo = { key, value }; return value;
 }
-// ---------- Rebirth (part of the legacy) ----------
-// A new run does not start from nothing: it starts REBIRTH_BACK waves before where the last one ended, with all its research,
-// its modules and its reactor (nothing to research or dock again), and REBIRTH_KEEP of what it was worth (scrap in hand plus
-// everything built, robots and hatches, and the shards left). Tuned with the simulator so a player who keeps playing as well
-// as before goes ~50 waves further with each rebirth (tools/deriva-sim/sim.mjs, simulateCareer).
-export const REBIRTH_BACK = 100;
-export const REBIRTH_KEEP = 1;
-export function rebirthFrom({ wave = 0, research = {}, modules = {}, reactor = 1, worth = 0, shards = 0 }, keep = REBIRTH_KEEP, back = REBIRTH_BACK) {
-  return { wave: Math.max(0, Math.floor(wave) - back), research: { ...research }, modules: { ...modules }, reactor: Math.max(1, reactor || 1),
-    scrap: Math.round(Math.max(0, worth) * keep), shards: Math.round(Math.max(0, shards) * keep) };
+// ---------- Falling (what used to be the rebirth) ----------
+// Losing a wave twice no longer means starting again a hundred waves back (César: «el renacer es insuficiente y aburrido», «que sea
+// divertido, rápido y te ayude a progresar»). You fall back to the last boss you beat, or FALL_BACK waves if that is nearer, with the
+// whole station as it was, repaired; the fleet's insurance pays RESCUE_WAVES waves of income; for FREE_SELL_WAVES waves selling gives
+// back everything and moving is free; your record becomes your legacy (veterancy starts again from it), you may change one trophy,
+// and you choose a pact that changes the rules on the way back.
+export const FALL_BACK = 25, RESCUE_WAVES = 3, FREE_SELL_WAVES = 5;
+export const lastBoss = wave => Math.floor(Math.max(0, wave) / 50) * 50;
+export const fallWave = wave => Math.max(0, lastBoss(wave), Math.floor(wave) - FALL_BACK);
+export const rescueScrap = save => Math.round(RESCUE_WAVES * waveIncome((save.wave || 0) + 1, save));
+export const freeSell = save => Boolean(save && !save.mission && save.freeSell && (save.wave || 0) < save.freeSell);
+export const freeSellLeft = save => (freeSell(save) ? save.freeSell - (save.wave || 0) : 0);
+// The save after falling (a new object). Nothing built, researched or earned is ever lost.
+export function fallSave(save, pactId = null) {
+  const s = JSON.parse(JSON.stringify(save)), wave = fallWave(s.wave || 0), full = o => ({ ...o, hp: 1 }); const beaten = save.lost === true;
+  if (beaten) { s.scrap = Math.round((s.scrap || 0) + rescueScrap(save)); s.reforge = (s.reforge || 0) + 1; } // only when you really lost: going back on purpose pays nothing
+  s.legacy = Math.max(s.legacy || 0, s.best || 0, s.wave || 0); s.perks = mergePerks(s.perks, s.legacy); s.wave = wave;
+  s.structures = (s.structures || []).map(full); s.robots = (s.robots || []).map(x => full(x)); s.hatches = Object.fromEntries(Object.entries(s.hatches || {}).map(([id, h]) => [id, full(h)]));
+  s.machines = Object.fromEntries(Object.keys(s.machines || {}).map(id => [id, 1])); s.holes = []; s.rubble = []; delete s.eaten; s.core = 1; s.freeSell = wave + FREE_SELL_WAVES;
+  for (const k of ['lost', 'tries', 'adapt', 'calls', 'pact', 'pactLock']) delete s[k];
+  s.stats = { ...s.stats, runs: (s.stats?.runs || 0) + 1 };
+  if (pactId) signPact(s, pactId);
+  return s;
 }
-// What a save is worth for the rebirth: scrap plus what everything built cost (what selling it would give back, broken or not).
+// What a save is worth: scrap plus what everything built cost (the simulator's careers and the tests use it).
 export function saveWorth(save) {
   let worth = save.scrap || 0;
   for (const st of save.structures || []) if (STRUCTURES[st.type]) worth += invested(st.type, st.lvl || 1);
@@ -704,18 +773,60 @@ export function saveWorth(save) {
   for (const h of Object.values(save.hatches || {})) worth += hatchInvested(h.lvl || 1);
   return worth;
 }
-export const rebirthKit = save => rebirthFrom({ wave: save.wave || 0, research: save.research, modules: save.modules, reactor: save.reactor, worth: saveWorth(save), shards: save.shards });
-// The other way to be reborn (César, December 2026): keep the station exactly as it is (everything built, robots, hatches, focos
-// and mines, repaired) and only the scrap in hand; for FREE_SELL_WAVES waves selling gives back 100 % and moving is free, so you can
-// rebuild it bit by bit. Research, modules and reactor are kept either way. The simulator treats both the same (same worth).
-export const FREE_SELL_WAVES = 5;
-export const freeSell = save => Boolean(save && !save.mission && save.freeSell && (save.wave || 0) < save.freeSell);
-export const freeSellLeft = save => (freeSell(save) ? save.freeSell - (save.wave || 0) : 0);
-export function rebirthKeepKit(save) {
-  const k = rebirthKit(save), full = o => ({ ...o, hp: 1 });
-  return { ...k, keep: true, scrap: Math.round(Math.max(0, save.scrap || 0) * REBIRTH_KEEP), structures: (save.structures || []).map(full), robots: (save.robots || []).map(r => ({ ...full(r), dead: undefined })),
-    hatches: Object.fromEntries(Object.entries(save.hatches || {}).map(([id, h]) => [id, { ...h, hp: 1 }])), lamps: (save.lamps || []).map(l => [...l]), mines: (save.mines || []).map(m => [...m]), freeSell: k.wave + FREE_SELL_WAVES };
+// ---------- Trophies ----------
+// One choice for every milestone your record has gone past: whoever was already further picks theirs the next time they enter.
+// After MILESTONE_CYCLE the same boss comes back and gives a second one of its three.
+export function trophySlots(save) {
+  const out = []; for (let w = 50; w <= (save.best || 0); w += 50) { const b = soloBossFor(w) || setPieceFor(w); if (b && TROPHIES[b.id]) out.push({ wave: w, boss: b.id, name: b.name, base: b.base, color: b.color }); } return out;
 }
+export function trophiesPending(save) {
+  const left = {}; for (const [b, l] of Object.entries(save.trophies || {})) left[b] = l.length;
+  return trophySlots(save).filter(x => { if (left[x.boss] > 0) { left[x.boss]--; return false; } return (save.trophies?.[x.boss]?.length || 0) < 3; });
+}
+export function takeTrophy(save, boss, id) {
+  if (!TROPHIES[boss]?.some(t => t.id === id) || save.trophies?.[boss]?.includes(id) || !trophiesPending(save).some(x => x.boss === boss)) return false;
+  save.trophies = { ...save.trophies, [boss]: [...(save.trophies?.[boss] || []), id] }; return true;
+}
+// Changing one costs a «fragua»: you get one each time you fall and one for each boss beaten for the first time.
+export function swapTrophy(save, boss, from, to) {
+  const l = save.trophies?.[boss]; if (!(save.reforge > 0) || !l?.includes(from) || l.includes(to) || !TROPHIES[boss].some(t => t.id === to)) return false;
+  save.trophies = { ...save.trophies, [boss]: l.map(x => (x === from ? to : x)) }; save.reforge--; return true;
+}
+export const hasPower = (save, id) => { const [b, k] = id.split(':'); return Boolean(!save?.mission && save?.trophies?.[b]?.includes(k)); };
+// Every trophy also counts against the next bosses: more damage to milestone bosses and less from them.
+export const TROPHY_EDGE = 0.1, TROPHY_GUARD = 0.06;
+export const trophyCount = save => (save?.mission ? 0 : Object.values(save?.trophies || {}).reduce((t, l) => t + l.length, 0));
+export const powerList = save => Object.entries(save?.trophies || {}).flatMap(([b, l]) => l.map(k => `${b}:${k}`));
+// ---------- Pacts ----------
+export const PACT_FROM = 50; // you need to have beaten a boss
+// Why you cannot sign one now ('' if you can). Near your record only: an old wave would be a free seal.
+export function pactBlock(save) {
+  if (save.mission) return 'En una misión no se firman pactos.';
+  if ((save.best || 0) < PACT_FROM) return 'Necesitas haber vencido a tu primer jefe (oleada 50).';
+  if (save.pact) return 'Ya tienes un pacto firmado.';
+  if (save.pactLock && (save.wave || 0) < save.pactLock) return `Rompiste el último: podrás firmar otro al superar la oleada ${save.pactLock}.`;
+  if (pactGoal(save.wave || 0) < lastBoss(save.best || 0)) return `Estás muy por debajo de tu récord: vuelve a acercarte a la oleada ${lastBoss(save.best) - 49} para firmar uno.`;
+  return '';
+}
+// Three to choose from, one of each hardness, the same until you sign (they change with the goal and each time you fall).
+export function pactOffers(save) {
+  const rr = rng(pactGoal(save.wave || 0) * 7001 + (save.stats?.runs || 0) * 131 + Object.values(save.seals || {}).reduce((t, l) => t + l, 0) * 17 + 5);
+  return [1, 2, 3].map(sk => { const pool = Object.keys(PACTS).filter(id => PACTS[id].skulls === sk), fresh = pool.filter(id => (save.seals?.[id] || 0) < SEAL_MAX), from = fresh.length ? fresh : pool; return from[Math.floor(rr() * from.length)]; });
+}
+export function signPact(save, id) {
+  if (!PACTS[id] || pactBlock(save)) return false;
+  save.pact = { id, at: save.wave || 0, goal: pactGoal(save.wave || 0) }; return true;
+}
+export function breakPact(save) { if (!save.pact) return false; save.pactLock = save.pact.goal; delete save.pact; return true; }
+export const pactPay = save => Math.round(4 * waveIncome(Math.max(1, save.wave || 1), save));
+// After clearing a wave: the pact kept to its goal leaves its seal (and four waves of income). Returns what was won, or null.
+export function settlePact(save) {
+  const p = save.pact; if (!p || (save.wave || 0) < p.goal) return null;
+  const pay = pactPay(save); delete save.pact; const had = save.seals?.[p.id] || 0; if (had < SEAL_MAX) save.seals = { ...save.seals, [p.id]: had + 1 };
+  save.scrap += pay; return { id: p.id, pay, level: Math.min(SEAL_MAX, had + 1), full: had >= SEAL_MAX };
+}
+// A free seal (for those who were already far along when pacts arrived).
+export function takeSeal(save, id) { if (!(save.sealFree > 0) || !PACTS[id] || (save.seals?.[id] || 0) >= SEAL_MAX) return false; save.seals = { ...save.seals, [id]: (save.seals?.[id] || 0) + 1 }; save.sealFree--; return true; }
 export const perkCost = (id, level) => Math.ceil(3 * Math.pow(1.45, level));
 // Memories grow exponentially with the wave: a deeper run buys much more legacy, and the legacy is what gets you further next time.
 export const memoryFor = n => 1 + Math.floor(n / 5) + Math.floor((n * n) / 4000);
@@ -822,7 +933,7 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'muro', name: 'Por encima del muro', text: 'Supera el cuarto salto de amenaza (oleada 100).' },
   { id: 'herencia', name: 'Herencia pesada', text: 'Ten 25 niveles de legado en total.' },
   { id: 'almando', name: 'Al mando', text: 'Usa el puesto de mando para mejorar en masa.' },
-  { id: 'renacer', name: 'Renacer', text: 'Renace: vuelve atrás con toda tu investigación y lo que valía tu estación.' },
+  { id: 'renacer', name: 'En pie otra vez', text: 'Cae y vuelve a levantarte con toda tu estación.' },
   { id: 'ultimointento', name: 'Al límite', text: 'Supera una oleada en su último intento.' },
   { id: 'sinrobots', name: 'A la antigua', text: 'Supera una oleada de la 50 en adelante sin ningún robot.' },
   { id: 'tirano', name: 'Regicida', text: 'Derrota al Tirano.' },
@@ -1061,10 +1172,10 @@ export const opticsK = research => 1 + 2 * (1 - Math.pow(0.88, research.optica |
 export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = save ? globalDamage(save) : 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
-  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp),
-    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg,
-    range: (s.range || 0) * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l)),
-    rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
+  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp * powK(save, type === 'wall' ? 'wallHp' : 'turretHp')),
+    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg * powK(save, 'turretDmg'),
+    range: ((s.range || 0) * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l))) * (['lamp', 'mine', 'shield', 'amplifier', 'medbay', 'beacon'].includes(type) ? 1 : powK(save, 'turretRange')),
+    rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)) * powK(save, 'turretRate'), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
     heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
 export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
@@ -1073,13 +1184,13 @@ export function robotStats(type, research = {}, save = null, lvl = 1, spec = nul
   const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0) * familyK(type, research), kh = familyHpK(type, research), g = save ? globalDamage(save) : 1, wh = 1;
   const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
   return { ...r, spec: sp, lvl: Math.max(1, lvl),
-    hp: Math.round(r.hp * (k / familyK(type, research)) * kh * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.33, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp),
-    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(1.4, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg, heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
-    rate: (r.rate || 0) * (1 + 0.04 * L) * (1 + 0.06 * (research.actuadores || 0)) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed'), range: (r.range || 0) * (sp.range || 1),
+    hp: Math.round(r.hp * (k / familyK(type, research)) * kh * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.33, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp * powK(save, 'robotHp')),
+    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(1.4, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg * powK(save, 'robotDmg'), heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
+    rate: (r.rate || 0) * (1 + 0.04 * L) * (1 + 0.06 * (research.actuadores || 0)) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed') * powK(save, 'robotSpeed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
 // The whole life of a wave (what bench and simulator call `life`).
-export const waveLife = (schedule, n) => schedule.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * hpScale(n) * (e.hk || 1) * (e.elite ? 2.5 : 1) * (ENEMIES[e.type]?.boss ? bossHpK(n, e.type) : 1), 0);
+export const waveLife = (schedule, n) => schedule.reduce((t, e) => t + (e.extra ? 0 : 1) * (ENEMIES[e.type]?.hp || 0) * hpScale(n) * (e.hk || 1) * (e.elite ? 2.5 : 1) * (ENEMIES[e.type]?.boss ? bossHpK(n, e.type) : 1), 0);
 // A squad marine is measured against the wave, not against a fixed curve: a whole squad chews a share of the wave's life every
 // 90 s (squadShare: 10 % at first, towards SQUAD_SHARE with Escuadrones and favours), so the tower stays useful at any wave and never wins on its own.
 export const SQUAD_SHARE = 0.3;
@@ -1104,7 +1215,7 @@ export function rifleK(save) {
   const r = rifle(save);
   return r.rate * (1 + r.spread * 2 * r.sideK * 0.45) * (1 + r.splashK * 2) * (1 + 0.25 * r.pierce) * (1 + 0.3 * r.bounce) * (r.chargeEvery ? 1 + (r.chargeK * 2 - 1) / r.chargeEvery : 1);
 }
-export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg;
+export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg; // (powK player is only for the rifle: the engine applies it to its bullets)
 // Robots: 2 with the workshop, one more every 2 workshop levels, and 2 more per level of the "Hangar de robots" research.
 export const robotCap = save => (moduleLevel(save, 'taller') ? 2 + Math.floor(moduleLevel(save, 'taller') / 2) + 2 * (save.research?.hangarrobots || 0) : 0);
 // The command post (Mando): turret and robot statistics and mass upgrades.
@@ -1143,7 +1254,7 @@ export function moduleGun(save, id) {
 export const robotMaxLevel = (tallerLvl, research = {}) => 3 + 2 * tallerLvl + 2 * (research?.ingenieria || 0);
 export const powerCap = save => 10 + 5 * (save.reactor - 1);
 export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
-export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp);
+export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp * powK(save, 'core'));
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
 export const coreRepairCost = (save, hpFrac) => Math.ceil(80 * lootScale(save.wave + 1) * (1 - hpFrac));
@@ -1210,16 +1321,16 @@ export const dmgScale = n => ramp(n).dmg * Math.pow(1.057, n - 1) * (1 + Math.mi
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
-export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(effWave(save, wave)) * (!save.mission && waveTheme(wave)?.id === 'chatarra' ? 2 : 1) * (1 + 0.1 * (save.research.reciclaje || 0)) * legacyK('chatarrero', P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot));
+export const killScrap = (type, wave, save, elite = false) => Math.max(1, Math.round(ENEMIES[type].scrap * lootScale(effWave(save, wave)) * (!save.mission && waveTheme(wave)?.id === 'chatarra' ? 2 : 1) * (1 + 0.1 * (save.research.reciclaje || 0)) * legacyK('chatarrero', P(save, 'chatarrero')) * (elite ? 3 : 1) * relicK(save, 'scrap') * momentum(save).loot * powK(save, 'loot')));
 export const killShards = (type, wave, elite = false) => { const d = ENEMIES[type]; const base = (d.shard || 0) + (elite ? 1 : 0); return base ? base * shardScale(wave) : 0; };
 export const waveReward = (n, save) => ({
-  scrap: Math.round((70 * lootScale(effWave(save, n)) + 60 * moduleLevel(save, 'refineria') * lootScale(effWave(save, n))) * legacyK('chatarrero', P(save, 'chatarrero')) * momentum(save).loot),
-  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(effWave(save, n)) + effWave(save, n) / 4) * relicK(save, 'shards') * momentum(save).loot),
+  scrap: Math.round((70 * lootScale(effWave(save, n)) + 60 * moduleLevel(save, 'refineria') * lootScale(effWave(save, n))) * legacyK('chatarrero', P(save, 'chatarrero')) * momentum(save).loot * powK(save, 'loot')),
+  shards: Math.round(((2 + (n <= 8 ? 2 : 0)) * shardScale(effWave(save, n)) + effWave(save, n) / 4) * relicK(save, 'shards') * momentum(save).loot * powK(save, 'shards') * chapelK(save)),
   memory: memoryFor(n),
 });
 // How far ahead the game shows what is coming: a little at first, more as you go (wave 25 sees the radio at 100).
 export const horizon = n => Math.max(n + 10, n * 4);
-export const moduleVisible = (save, id) => moduleLevel(save, id) > 0 || save.wave + 1 >= Math.floor(MODULES[id].unlock / 4);
+export const moduleVisible = (save, id) => moduleLevel(save, id) > 0 || (!MODULES[id].auto && save.wave + 1 >= Math.floor(MODULES[id].unlock / 4));
 // First run only (no record, no legacy): a few steps over the first waves that you must do to go on, so you learn by doing.
 export const TUTORIAL = Object.freeze([
   { id: 'build', wave: 1, text: 'Construye una torreta de pulso: pulsa el botón 1 de la barra de abajo y haz clic en el suelo, cerca de la entrada del hangar (el círculo azul).', hl: '[data-act="tool"][data-arg="pulse"]', done: s => s.structures.some(x => x.type !== 'wall'), cost: () => STRUCTURES.pulse.cost },
@@ -1241,7 +1352,7 @@ export function tutorialStep(save) {
 }
 export function moduleState(save, id) {
   if (moduleLevel(save, id) > 0) return 'built';
-  return save.wave >= MODULES[id].unlock ? 'available' : 'locked';
+  return !MODULES[id].auto && save.wave >= MODULES[id].unlock ? 'available' : 'locked';
 }
 // Everything that opens at a given wave (banners, the progress timeline and the tests use it).
 // ---------- Relics ----------
@@ -1311,7 +1422,7 @@ export const MILESTONE_HORDE = 0.4;
 // the milestone brings one of the ordinary ones as its escort (the newest, on its debut); El Peregrino nobody.
 export const bossesFor = n => {
   if (!n || n % 50 || soloBossFor(n)) return [];
-  const lead = setPieceFor(n)?.base, open = BOSS_ORDER.filter(b => ENEMIES[b].from <= n && b !== lead), i = n / 50 - 1, debut = open.find(b => ENEMIES[b].from === n), escort = debut || open[i % open.length];
+  const sp = setPieceFor(n), lead = sp?.base, open = BOSS_ORDER.filter(b => ENEMIES[b].from <= n && b !== lead && b !== sp?.kin), i = n / 50 - 1, debut = open.find(b => ENEMIES[b].from === n), escort = debut || open[i % open.length];
   return escort ? [escort] : [];
 };
 // ---------- Meteors ----------
@@ -1393,7 +1504,13 @@ export function learnUpdate(mix = {}, dmgByType = {}) {
   }
   return out;
 }
-export const learnResist = (save, type, n = (save?.wave || 0) + 1) => (!type || !save || save.mission ? 1 : 1 - learnK(n) * Math.max(0, (save.learn?.[type] || 0) - LEARN_FREE) / (1 - LEARN_FREE));
+// Trophies and seals that make them forget (powK learn) weaken it; the pact «Memoria de elefante» does the opposite, but what you
+// hardly use (under a fifth of your damage) hits harder while it lasts.
+export const learnResist = (save, type, n = (save?.wave || 0) + 1) => {
+  if (!type || !save || save.mission) return 1;
+  const share = save.learn?.[type] || 0, elephant = pactFlag(save, 'memory'), k = Math.min(0.92, learnK(n) * powK(save, 'learn') * (elephant ? 1.3 : 1));
+  return (1 - k * Math.max(0, share - LEARN_FREE) / (1 - LEARN_FREE)) * (elephant && share < 0.2 ? 1.35 : 1);
+};
 // Themed waves: from wave 35, one wave in four comes with a theme that asks for a different answer (plus a good surprise now and then).
 export const THEMES = Object.freeze({
   chatarra: { from: 35, name: 'Lluvia de chatarra', text: 'Pecios de la flota caen con los Vítreos: esta oleada da el doble de chatarra.', good: true },
@@ -1444,11 +1561,29 @@ export function waveBreaches(n, save) {
 // Hordes: there is no cap on how many come. From wave 60 every wave brings HORDE(n) times the ~400 it used to (≈ 1000 at
 // 120, ≈ 4000 at 300, ≈ 40 000 at 1500). Each creature of a horde carries `hk` = 1/HORDE of the life, damage and loot, so
 // the wave weighs the same in total, but it takes many more shots: area damage and piercing matter more and more.
+// Leaders (December 2026, César: «hay tantos que los efectos de los que vienen apenas se notan porque los destrozo»): from LEAD_FROM,
+// up to three kinds of the wave with something of their own send two leaders each. A leader is many of its kind in one body: it
+// carries LEAD_SHARE of the wave's life (taken from the horde, so the wave weighs the same), is bigger, wears a crown of light
+// and its name with what it does, and lasts long enough for you to see it do it.
+export const LEAD_FROM = 40, LEAD_SHARE = 0.03;
+// [trait, what it does in three words (over its head)] in order of how much it matters that you know.
+export const LEAD_TAGS = Object.freeze([['jammer', 'Corta a tus mecánicos'], ['shieldaura', 'Protege a los suyos'], ['converts', 'Roba robots'], ['mechhunter', 'Caza mecánicos'], ['freezer', 'Congela torretas'], ['disruptor', 'Apaga torretas'], ['emp', 'Apaga torretas'], ['singer', 'Cura a los suyos'], ['mirror', 'Devuelve el daño'], ['sapper', 'Revienta torretas'], ['robothunter', 'Caza robots'], ['lighteater', 'Se come los focos'], ['corerunner', 'Va al reactor'], ['lancer', 'Dispara de lejos'], ['shredder', 'Destroza torretas'], ['splits', 'Se parte al morir'], ['blink', 'Se teletransporta'], ['pull', 'Arrastra todo'], ['spawns', 'Suelta crías'], ['latch', 'Se pega a tus robots'], ['charge', 'Embiste'], ['slam', 'Aplasta en área'], ['bloat', 'Revienta al llegar'], ['grows', 'Crece al destruir'], ['volley', 'Dispara en ráfagas'], ['webber', 'Teje redes'], ['saboteur', 'Va a por tus máquinas'], ['stalker', 'Invisible sin luz'], ['drill', 'Abre brechas'], ['leaper', 'Salta sobre ti'], ['breaker', 'Rompe compuertas']]);
+export const leadTag = def => LEAD_TAGS.find(([k]) => def?.[k])?.[1] || '';
+function addLeads(n, list, breaches) {
+  const lr = rng(n * 1291 + 31), life = list.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * (e.hk || 1), 0), kinds = [...new Set(list.map(e => e.type))].filter(t => leadTag(ENEMIES[t]) && !ENEMIES[t].boss && !ENEMIES[t].static);
+  if (!kinds.length || !life) return;
+  // The newest one always (that is the one to learn), the others by lot; never two with the same ability.
+  const lot = kinds.map(t => [t, lr()]).sort((a, b) => a[1] - b[1]).map(x => x[0]), newest = kinds.reduce((a, b) => (ENEMIES[b].from > ENEMIES[a].from ? b : a)), picks = [], tags = new Set();
+  for (const t of [newest, ...lot]) { const tag = leadTag(ENEMIES[t]); if (picks.length < (n < 100 ? 2 : 3) && !tags.has(tag)) { picks.push(t); tags.add(tag); } }
+  const each = n < 100 ? 1 : 2; let take = life * LEAD_SHARE * picks.length * each;
+  for (let i = list.length - 1; i >= 0 && take > 0; i--) if (lr() < 0.5) { take -= (ENEMIES[list[i].type]?.hp || 0) * (list[i].hk || 1); list.splice(i, 1); }
+  picks.forEach((type, i) => { for (let k = 0; k < each; k++) list.push({ type, lead: true, hk: Math.max(1, Math.round((life * LEAD_SHARE / ENEMIES[type].hp) * 100) / 100), t: 3 + i * 5 + k * 18, breach: ENEMIES[type].drill ? null : breaches[Math.floor(lr() * breaches.length)].id, elite: false, mutation: null }); });
+}
 export const HORDE_FROM = 60, HORDE_EXP = 1.43;
 export const horde = n => (n <= HORDE_FROM ? 1 : Math.pow(n / HORDE_FROM, HORDE_EXP));
 const schedCache = new Map();
 export function waveSchedule(n, save) {
-  const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
+  const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${pactFlag(save, 'horde') ? 'h' : ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
   if (schedCache.has(key)) return schedCache.get(key).map(e => ({ ...e }));
   const out = buildSchedule(n, save);
   if (schedCache.size > 40) schedCache.delete(schedCache.keys().next().value);
@@ -1498,6 +1633,9 @@ function buildSchedule(n, save) {
     for (const e of list) { const c = Math.floor(H) + (hr() < H - Math.floor(H) ? 1 : 0); for (let k = 0; k < c; k++) big.push({ ...e, hk: 1 / H, t: Math.round((e.t + hr() * 6) * 100) / 100 }); }
     list.length = 0; for (const e of big) list.push(e);
   }
+  if (!save.mission && n >= LEAD_FROM && !bosses.length) addLeads(n, list, breaches);
+  // The pact «La marea negra»: 60 % more of them (not counted in the wave's life, which is what bosses are measured by).
+  if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null }));
   return list.sort((a, b) => a.t - b.t);
 }
@@ -1508,7 +1646,7 @@ export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
     stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0 }, memory: 0, perks: { ...perks },
-    favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, updatedAt: 0 };
+    favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, crio: 1 });
   return save;
@@ -1541,11 +1679,19 @@ export function normaliseSave(input) {
   save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
 
   save.updatedAt = int(input.updatedAt, 0, 9e15);
+  // Trophies, seals and pacts. Whoever had none of this yet (powV) and was already far along gets free seals for their record.
+  for (const [b, list] of Object.entries(TROPHIES)) { const l = (Array.isArray(input.trophies?.[b]) ? input.trophies[b] : []).filter((x, i, a) => list.some(t => t.id === x) && a.indexOf(x) === i); if (l.length) save.trophies[b] = l; }
+  for (const id of Object.keys(PACTS)) { const l = int(input.seals?.[id], 0, SEAL_MAX, 0); if (l) save.seals[id] = l; }
+  { const free = input.powV ? int(input.sealFree, 0, 3, 0) : freeSeals(Math.max(save.best, int(input.wave, 0, 1e7))); if (free) save.sealFree = free; const rf = int(input.reforge, 0, 99, 0); if (rf) save.reforge = rf; }
   if (v < 3) return migrate(input, save);
   // v3 and v4 share the same shape; v4 only adds favour, radio and new content.
   save.perks = mergePerks(perks, save.legacy); save.memory = num(input.memory, 0, BIG);
   save.wave = int(input.wave, 0, 1e7); save.best = Math.max(save.best, save.wave);
-  { const fs = int(input.freeSell, 0, 1e7, 0); if (fs > save.wave) save.freeSell = fs; } // the free-sell window of a rebirth
+  { const fs = int(input.freeSell, 0, 1e7, 0); if (fs > save.wave) save.freeSell = fs; } // the free-sell window after a fall
+  if (input.pact && PACTS[input.pact.id]) { const goal = int(input.pact.goal, 50, 1e7, 50); if (goal % 50 === 0 && goal > save.wave) save.pact = { id: input.pact.id, at: int(input.pact.at, 0, save.wave, 0), goal }; }
+  { const pl = int(input.pactLock, 0, 1e7, 0); if (pl > save.wave) save.pactLock = pl; }
+  // Trophies only for bosses your record has gone past (never more than its milestones allow).
+  { const can = {}; for (const x of trophySlots(save)) can[x.boss] = (can[x.boss] || 0) + 1; for (const b of Object.keys(save.trophies)) { save.trophies[b] = save.trophies[b].slice(0, can[b] || 0); if (!save.trophies[b].length) delete save.trophies[b]; } }
   // Each wave can be tried twice (the first go and one retry); losing the second time ends the run.
   const calls = input.calls && typeof input.calls === 'object' ? input.calls : null;
   if (calls && int(calls.wave, 1, 1e9, 0) === save.wave + 1) { save.calls = { wave: save.wave + 1 }; for (const id of Object.keys(CALLS)) { const c = int(calls[id], 0, 1e6, 0); if (c) save.calls[id] = c; } }
@@ -1559,6 +1705,7 @@ export function normaliseSave(input) {
   save.core = frac(input.core); save.reactor = int(input.reactor, 1, REACTOR_MAX, 1);
   save.modules = {}; save.machines = {}; save.research = {};
   for (const id of Object.keys(MODULES)) { const l = int(input.modules?.[id], 0, MODULE_MAX, 0); if (l) { save.modules[id] = l; save.machines[id] = frac(input.machines?.[id]); } }
+  for (const id of autoDocks(save)) { save.modules[id] = 1; save.machines[id] = 1; } // the wrecks that should be docked by this wave
   for (const id of Object.keys(FACILITIES)) if (input.machines?.[id] != null) save.machines[id] = frac(input.machines[id]);
   for (const id of Object.keys(RESEARCH)) { const l = int(input.research?.[id], 0, RESEARCH[id].max, 0); if (l) save.research[id] = l; }
   save.hatches = {};
@@ -1733,7 +1880,8 @@ export function newsFor(save) {
   for (const [id, e] of Object.entries(EVENTS)) if (e.from === n) add(`event:${id}`, { kind: 'event', title: e.name, text: e.text || '' });
   for (const [id, c] of Object.entries(CALLS)) if (c.from === n) add(`call:${id}`, { kind: 'call', title: `Radio: ${c.name}`, text: `${c.text || ''} Se pide desde la radio (tecla C) con favor de la flota.` });
   for (const [id, m] of Object.entries(MISSIONS)) if (m.from === n) add(`mission:${id}`, { kind: 'mission', title: `Misión: ${m.name}`, text: `${m.text || ''} Llegará como llamada de socorro por la radio.` });
-  for (const [id, m] of Object.entries(MODULES)) if (m.unlock === n && n > 1) add(`module:${id}`, { kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Acóplalo desde la Estación (tecla M).` });
+  for (const [id, m] of Object.entries(MODULES)) if (m.unlock === n && n > 1) add(`module:${id}`, { kind: 'module', title: `Módulo: ${m.name}`, text: m.auto ? `${m.text} Se ha acoplado solo: ya está aquí.` : `${m.text || ''} Acóplalo desde la Estación (tecla M).` });
+  for (const id of AUTO_MODULES) { const m = MODULES[id]; if (m.unlock - 15 === n) add(`wreck:${id}`, { kind: 'module', title: `Un pecio se acerca: ${m.name}`, text: `Se acoplará solo al superar la oleada ${m.unlock - 1}, te guste o no. ${m.text} Ahorra para defenderlo.` }); }
   for (const [id, t] of Object.entries(THEMES)) if (t.from === n) add(`theme:${id}`, { kind: 'theme', title: `Oleada temática: ${t.name}`, text: `${t.text || ''} Desde ahora puede tocar alguna oleada así.` });
   for (const e of ERAS) if (e.from === n && n > 1) add(`era:${e.from}`, { kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
   for (const e of stationEventsFor(n)) if (e.from === n) add(`ev:${e.id}`, { kind: 'event', title: `Suceso nuevo: ${e.name}`, text: `${e.text} Pasa en esta oleada y, desde ahora, volverá de vez en cuando.` });
@@ -1755,6 +1903,10 @@ export const MECHANICS = Object.freeze([
   { id: 'adapt', from: ADAPT_WAVE, name: 'Adaptación', text: 'Si un solo tipo de defensa (torretas o robots) hace más del 70 % del daño en una oleada, la siguiente le resiste un 40 %. Mezcla.' },
   { id: 'frigates', from: FRIGATE_WAVE, name: 'Fragatas entre jugadores', text: 'Con este récord puedes mandar fragatas a la estación de otro jugador (tecla J) y él a la tuya. Si la derribas, te quedas con lo que costó.' },
   { id: 'bossrace', from: 49, name: 'Jefes: uno cada 50 oleadas', text: 'Solo hay jefe en la 50, la 100, la 150… y cada uno es un muro. Mientras vive, el reactor no se puede reparar y cada poco carga contra él: cada golpe duele más. Quítale un 3 % de vida mientras carga y lo pierde. Las torretas que lo tengan a tiro le disparan a él primero.' },
+  { id: 'leads', from: LEAD_FROM, name: 'Cabecillas', text: 'En cada oleada vienen unos pocos cabecillas: más grandes, con corona de luz y un letrero que dice qué hacen. Cada uno vale por muchos de los suyos y aguanta lo bastante para usar lo que sabe. Míralos: son lo que más daño hace de cada oleada.' },
+  { id: 'trophies', from: 51, name: 'Trofeos de jefe', text: 'Cada jefe vencido te da a elegir uno de tres poderes, para siempre. Van cambiando cómo juega tu estación. Se ven girando alrededor del reactor y en la sala de trofeos (panel Trofeos).' },
+  { id: 'pacts', from: 51, name: 'Pactos', text: 'Firma un pacto y cambia una regla hasta vencer al siguiente jefe: algo se complica, algo se dispara. Si lo cumples te quedas su sello para siempre y cuatro oleadas de chatarra. Solo uno a la vez; romperlo te deja sin pactos hasta ese jefe.' },
+  { id: 'falls', from: 50, name: 'Caer ya no es empezar de nuevo', text: `Si pierdes una oleada dos veces vuelves al último jefe que venciste (o ${FALL_BACK} oleadas atrás, si queda más cerca) con toda tu estación reparada, ${RESCUE_WAVES} oleadas de chatarra del seguro, tu récord convertido en legado, un trofeo que puedes cambiar y un pacto por elegir.` },
   { id: 'threat', from: 2 * THREAT_STEP + 1, name: 'Saltos de amenaza', text: 'Cada 25 oleadas (51, 76, 101…) la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
   { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
   { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },
@@ -1809,7 +1961,7 @@ export function logbook(save) {
   for (const m of MECHANICS) add(m.from, 'mechanic', { id: `mech:${m.id}`, kind: 'event', title: m.name, text: m.text });
   for (const [id, c] of Object.entries(CALLS)) add(c.from, 'radio', { id: `call:${id}`, kind: 'call', title: `Radio: ${c.name}`, text: `${c.text || ''} Se pide desde la radio (tecla C) con favor de la flota.` });
   for (const [id, m] of Object.entries(MISSIONS)) add(m.from, 'radio', { id: `mission:${id}`, kind: 'mission', title: `Misión: ${m.name}`, text: `${m.text || ''} Llega como llamada de socorro por la radio.` });
-  for (const [id, m] of Object.entries(MODULES)) if (m.unlock > 1) add(m.unlock, 'station', { id: `module:${id}`, kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} Se acopla desde la Estación (tecla M).` });
+  for (const [id, m] of Object.entries(MODULES)) if (m.unlock > 1) add(m.unlock, 'station', { id: `module:${id}`, kind: 'module', title: `Módulo: ${m.name}`, text: `${m.text || ''} ${m.auto ? 'Se acopla solo.' : 'Se acopla desde la Estación (tecla M).'}` });
   for (const [id, t] of Object.entries(THEMES)) add(t.from, 'mechanic', { id: `theme:${id}`, kind: 'theme', title: `Oleada temática: ${t.name}`, text: t.text || '' });
   for (const e of ERAS) if (e.from > 1) add(e.from, 'mechanic', { id: `era:${e.from}`, kind: 'era', title: `Era: ${e.name}`, text: e.text || '' });
   for (const e of STATION_EVENTS) add(e.from, 'event', { id: `ev:${e.id}`, kind: 'event', title: `Suceso: ${e.name}`, text: `${e.text} Desde que aparece, vuelve de vez en cuando.` });
@@ -1835,8 +1987,8 @@ export function logbook(save) {
 export const SETPIECES = Object.freeze([
   { n: 50, id: 'colosorey', name: 'El Coloso Rey', title: 'El que abrió el casco', base: 'colossus', scale: 2.1, color: 0xf2c14e, life: 0.7, press: 0.6,
     irrupt: true, intro: 'El casco tiembla bajo algo enorme. VERA: «Eso no es un Coloso… es el que los manda».', phases: [['slam', 'quake'], ['charge', 'quake', 'summon:roller'], ['charge', 'slam', 'quake']], enrage: 110 },
-  { n: 100, id: 'madre', name: 'La Madre del Enjambre', title: 'Reina de la colmena', base: 'mother', scale: 1.7, color: 0xff6fd8, life: 0.8, press: 0.7,
-    intro: 'Algo pone huevos en tus hangares. Si eclosionan, la estación se llena de alas.', phases: [['eggs', 'summon:moth'], ['eggs', 'meteors'], ['eggs', 'pull', 'eggs']], enrage: 120 },
+  { n: 100, id: 'madre', name: 'La Madre del Enjambre', title: 'Reina de la colmena', base: 'broodqueen', kin: 'mother', scale: 1, color: 0xff6fd8, life: 0.6, press: 0.7,
+    intro: 'Algo enorme cuelga del techo del hangar. Y está tejiendo.', phases: [['cocoon', 'eggs', 'summon:moth'], ['nuptial', 'cocoon', 'gale'], ['nuptial', 'cocoon', 'eggs', 'nuptial']], enrage: 120 },
   { n: 150, id: 'garra', name: 'Capitán Garra', title: 'El pirata que no muere', base: 'captain', scale: 2.3, color: 0xff4a4a, life: 0.8, press: 0.8,
     intro: 'RADIO: «Lázaro, aquí el Capitán Garra. Vuestras torretas ahora son mías». Se ríe.', phases: [['hack', 'quake'], ['shield', 'summon:pirate', 'hack'], ['hack', 'charge', 'quake']], enrage: 120 },
   { n: 200, id: 'tirano', name: 'El Tirano', title: 'Bajo tus pies', base: 'tyrant', scale: 1.6, color: 0xd0a040, life: 0.9, press: 0.9,
@@ -1846,7 +1998,7 @@ export const SETPIECES = Object.freeze([
     intro: 'VERA: «Algo se ha agarrado al casco. Por fuera. Y… ¿eso que se oye es… masticar?».', phases: [['bite', 'lash'], ['bite', 'spew', 'bite', 'lash'], ['bite', 'pull', 'bite', 'spew']], enrage: 110 },
   { n: 1050, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
-  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 0.22, press: 1.9,
+  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 0.13, press: 1.9,
     irrupt: true, intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
   { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'nightmaw', scale: 1, color: 0xffb060, life: 1, press: 1.4, dark: true,
     intro: 'Las luces se apagan una a una. Algo se las está comiendo. Mientras viva, el reactor no se puede reparar, y cada banquete de luz que termine le arranca un trozo.', phases: [['feast', 'shadows'], ['feast', 'blackout', 'shadows', 'summon:stalker'], ['feast', 'shadows', 'drain', 'split']], enrage: 130 },
@@ -1854,8 +2006,8 @@ export const SETPIECES = Object.freeze([
     intro: 'El sol se apaga detrás de un ojo de cristal negro. Te ha encontrado. Mientras viva, el reactor no se puede reparar, y cada totalidad lo quema más que la anterior.', phases: [['moons', 'corona'], ['totality', 'corona', 'pull'], ['totality', 'moons', 'corona', 'shield']], enrage: 130 },
   { n: 1100, id: 'arquitecta', name: 'La Arquitecta', title: 'Constructora de muros', base: 'architect', scale: 1.5, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Cristales que crecen solos, pilares que la protegen… está construyendo algo dentro de tu estación.', phases: [['crystal', 'meteors'], ['pylons', 'crystal'], ['meteors', 'hack', 'crystal']], enrage: 150 },
-  { n: 500, id: 'abismo', name: 'El Guardián del Abismo', title: 'Lo que hay debajo', base: 'abyssal', scale: 1.6, color: 0x3a6aff, life: 1.2, press: 1.2,
-    irrupt: true, intro: 'El suelo se abre. Del fondo sube algo que tira de todo hacia abajo.', phases: [['pull', 'summon:voidling'], ['drain', 'pull', 'quake'], ['burrow', 'drain', 'beam']], enrage: 150 },
+  { n: 500, id: 'abismo', name: 'El Guardián del Abismo', title: 'Lo que hay debajo', base: 'abysseye', scale: 1, color: 0x2ad0ff, life: 1, press: 1.2, rooted: true,
+    intro: 'VERA: «El sónar marca fondo… debajo de la estación no hay fondo. ¿Entonces qué es eso que sube?».', phases: [['tentacles', 'grasp', 'ink'], ['tentacles', 'maelstrom', 'grasp', 'summon:voidling'], ['tentacles', 'gaze', 'maelstrom', 'grasp', 'ink']], enrage: 150 },
   { n: 550, id: 'plaga', name: 'La Colmena Madre', title: 'La plaga', base: 'swarmqueen', scale: 2.2, color: 0xb0ff40, life: 1.1, press: 1.2,
     intro: 'Huevos por todas partes y algo verde que se come las máquinas. Es una plaga.', phases: [['eggs', 'summon:parasite'], ['eggs', 'crystal'], ['eggs', 'hack', 'crystal']], enrage: 150 },
   { n: 600, id: 'hidra', name: 'La Hidra', title: 'Corta una, salen dos', base: 'hydra', scale: 1.3, color: 0x6dffb0, life: 1.2, press: 1.2,
@@ -1902,7 +2054,7 @@ export function setPieceFor(n) {
 export const EATER_AT = 250;
 export const isEaterWave = n => n >= EATER_AT && (n - EATER_AT) % MILESTONE_CYCLE === 0;
 // The zone it eats: always from the north side (the camera looks north: you see its face), where there is open space behind.
-const EATER_ZONES = [['scrapyard', 'taller'], ['dock', 'refineria'], ['pad', 'radio'], ['hangar', null]];
+const EATER_ZONES = [['mirador', 'puente'], ['patio', 'arsenal'], ['scrapyard', 'taller'], ['dock', 'refineria'], ['pad', 'radio'], ['hangar', null]];
 // The tiles it can tear off in a zone: not the ones round a machine nor in front of a hatch.
 export function eatable(save, zone) {
   const a = AREAS[zone], foot = machineFootprint(save), doors = activeHatches(save).flatMap(h => h.tiles), out = [];
@@ -1915,7 +2067,7 @@ export function eatable(save, zone) {
 }
 export function eaterSide(n, save) {
   if (save?.mission) return null;
-  const open = EATER_ZONES.filter(([zone, mod]) => (mod ? moduleLevel(save, mod) > 0 : !moduleLevel(save, 'radio'))), pool = open.length > 1 ? open.filter(([z]) => z !== 'hangar') : open;
+  const covered = { scrapyard: 'puente', dock: 'arsenal' }, open = EATER_ZONES.filter(([zone]) => !moduleLevel(save, covered[zone])).filter(([zone, mod]) => (mod ? moduleLevel(save, mod) > 0 : !moduleLevel(save, 'radio'))), pool = open.length > 1 ? open.filter(([z]) => z !== 'hangar') : open;
   if (!pool.length) return null;
   const r = rng(n * 1543 + 11), zone = pool[Math.max(0, Math.round((n - EATER_AT) / MILESTONE_CYCLE)) % pool.length][0], a = AREAS[zone], tiles = eatable(save, zone);
   let best = null, bs = -1; for (let x = a.x0 + 5; x <= a.x1 - 5; x++) { const c = tiles.filter(t => Math.abs(t.x - x) <= 5 && t.z - a.z0 < 8).length + r() * 2; if (c > bs) { bs = c; best = x; } }
@@ -1968,6 +2120,7 @@ export const SP_ATTACKS = Object.freeze({
   pylons: 'Pilares de cristal', hack: 'Pirateo', blackout: 'Apagón', drain: 'Drenaje del reactor', burrow: 'Bajo tierra', split: 'Reflejos',
   shield: 'Cúpula', summon: 'Llamada', pull: 'Pozo de gravedad', crystal: 'Cristales malignos', storm: 'Tormenta',
   bite: 'Mordisco', lash: 'Latigazo', spew: 'Escupitajo', feast: 'Banquete de luz', shadows: 'Manos de sombra', moons: 'Caída de lunas', corona: 'Llamaradas', totality: 'Totalidad',
+  cocoon: 'Capullos de seda', nuptial: 'Vuelo nupcial', gale: 'Vendaval', tentacles: 'Tentáculos', grasp: 'Al fondo', maelstrom: 'Remolino', ink: 'Tinta', gaze: 'La mirada',
 });
 // Every other milestone boss goes for the reactor itself every HEART_EVERY seconds (less in each phase): it charges for a moment
 // and hits it, harder each time (HEART_CORE). Take HEART_CUT of its life while it charges and the blow is lost.
@@ -1975,7 +2128,7 @@ export const HEART_CORE = [0.05, 0.02], HEART_EVERY = 14, HEART_CUT = 0.03, HEAR
 // No milestone boss falls in less than GREAT_SECS, however strong you are: each second it can
 // only lose 1/GREAT_SECS of its life. A player back from a rebirth killed El Tragamundos in 8 s, before its first bite.
 // GREAT: the ones that already have their own way of hurting the reactor.
-export const GREAT_SECS = 60, GREAT = Object.freeze(['worldeater', 'nightmaw', 'blacksun']);
+export const GREAT_SECS = 60, GREAT = Object.freeze(['worldeater', 'nightmaw', 'blacksun', 'broodqueen', 'abysseye']);
 export const spAttackName = id => SP_ATTACKS[id.split(':')[0]] || id;
 
 // ---------- Wave log (what each player did on each wave, for tuning) ----------

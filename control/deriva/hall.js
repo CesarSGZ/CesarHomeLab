@@ -1,0 +1,50 @@
+// DERIVA: the screens of the trophies, the pacts and the fall (HTML only; what they do is in the engine's actions: tropick, troswap,
+// pactsign, pactbreak, sealpick, fallgo).
+import * as M from '../deriva-model.js';
+import { icon } from './icons.js';
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), hex = c => `#${(c || 0xffffff).toString(16).padStart(6, '0')}`;
+const BOSS = Object.fromEntries([...M.SETPIECES, M.SOLO].map(x => [x.id, x]));
+const clockOf = (clocks, id) => (clocks[id] ? `cada ${clocks[id]} s` : '');
+const skulls = n => `<span class="dv-skulls" title="Dureza ${n} de 3">${[1, 2, 3].map(i => icon('skull', i <= n ? '#ff5a5a' : '#3a4058')).join('')}</span>`;
+
+// ---------------- Choosing a trophy ----------------
+export function chooseHtml(save, clocks) {
+  const pending = M.trophiesPending(save), x = pending[0]; if (!x) return ''; const c = hex(x.color), had = save.trophies?.[x.boss] || [];
+  return `<div class="dv-card dv-hall" style="--c:${c}"><small>TROFEO DE JEFE · OLEADA ${x.wave}${pending.length > 1 ? ` · TE QUEDAN ${pending.length} POR ELEGIR` : ''}</small>
+    <div class="dv-hallboss"><div data-portrait="hall" data-pv="enemy:${x.base}:spin"></div><div><h2>${esc(x.name)}</h2><p>Lo venciste. Llévate <b>uno</b> de sus tres poderes: es tuyo para siempre, en esta partida y en las que vengan.</p></div></div>
+    <div class="dv-trocards">${M.TROPHIES[x.boss].map((t, i) => { const id = `${x.boss}:${t.id}`, got = had.includes(t.id); return `<button type="button" class="dv-trocard" data-act="tropick" data-arg="${id}" style="--n:${i}" ${got ? 'disabled' : ''}><i>${icon(t.icon, c)}</i><b>${esc(t.name)}</b><p>${esc(t.text)}</p><em>${got ? 'Ya lo tienes' : clockOf(clocks, id) || 'siempre activo'}</em></button>`; }).join('')}</div>
+    <div class="dv-actions"><button type="button" class="dv-btn small" data-act="trolater">Decidir luego (panel Trofeos)</button></div></div>`;
+}
+// ---------------- Pact cards ----------------
+export function pactCard(save, id, { act = 'pactsign', label = 'Firmar', i = 0 } = {}) {
+  const p = M.PACTS[id], l = save.seals?.[id] || 0, c = hex(p.color);
+  return `<button type="button" class="dv-pactcard" data-act="${act}" data-arg="${id}" style="--c:${c};--n:${i}"><header><i>${icon(p.icon, c)}</i><div><b>${esc(p.name)}</b>${skulls(p.skulls)}</div></header>
+    <p class="curse"><span>SE COMPLICA</span>${esc(p.curse)}</p><p class="boon"><span>A CAMBIO</span>${esc(p.boon)}</p><p class="seal"><span>SELLO ${l ? `${'I'.repeat(l)} → ${'I'.repeat(Math.min(M.SEAL_MAX, l + 1))}` : 'I'}</span>${l >= M.SEAL_MAX ? 'Ya está al máximo: solo cobras la chatarra.' : `${esc(p.seal.text)}, para siempre.`}</p><em>${label}</em></button>`;
+}
+// ---------------- The fall: what replaces the rebirth ----------------
+export function fallInfo(save) { const to = M.fallWave(save.wave || 0), boss = M.lastBoss(save.wave || 0); return { to, back: (save.wave || 0) - to, fromBoss: boss && to === boss ? (M.soloBossFor(boss) || M.setPieceFor(boss))?.name : null, scrap: M.rescueScrap(save) }; }
+export function fallHtml(save, fmt, { lost = true, report = '' } = {}) {
+  const k = fallInfo(save), after = M.fallSave(save), offers = M.pactBlock(after) ? [] : M.pactOffers(after), goal = M.pactGoal(k.to), boss = M.soloBossFor(goal) || M.setPieceFor(goal);
+  return `<div class="dv-card dv-fall wide"><small>OLEADA ${(save.wave || 0) + 1}${lost ? ' · SEGUNDO INTENTO' : ''}</small><h2>${lost ? 'La Lázaro ha caído… de rodillas' : 'Volver atrás con un pacto'}</h2>
+    <div class="dv-fallrow"><div class="dv-fallto">${icon('rewind', '#55f0ff')}<b>Oleada ${k.to + 1}</b><span>${k.back ? `${k.back} oleada${k.back > 1 ? 's' : ''} atrás` : 'justo donde estabas'}${k.fromBoss ? `, después de ${esc(k.fromBoss)}` : ''}</span></div>
+      <ul><li>${icon('station', '#9fb4ff')}<span><b>Toda tu estación, reparada</b> y con los robots que tenías.</span></li>${lost ? `<li>${icon('coins', '#f2c14e')}<span><b>+${fmt(k.scrap)} de chatarra</b> del seguro de la flota.</span></li>` : ''}<li>${icon('gear', '#6dff9c')}<span><b>${M.FREE_SELL_WAVES} oleadas</b> para vender al 100 % y mover gratis.</span></li><li>${icon('legacy', '#b7a6ff')}<span><b>Tu récord es tu legado:</b> los Vítreos empiezan ${M.veteranWaves(after)} oleadas más flojos hasta que lo pases.</span></li>${lost ? `<li>${icon('trophy', '#f2c14e')}<span><b>Puedes cambiar un trofeo</b> por otro del mismo jefe.</span></li>` : ''}</ul></div>
+    ${offers.length ? `<h3>Firma un pacto para la vuelta</h3><p class="dv-meta">Dura hasta vencer a ${boss ? esc(boss.name) : 'el próximo jefe'} (oleada ${goal}). Si lo cumples, te quedas su sello para siempre y cuatro oleadas de chatarra.</p><div class="dv-pactcards">${offers.map((id, i) => pactCard(after, id, { act: 'fallgo', label: 'Firmar y volver', i })).join('')}</div>` : ''}
+    <div class="dv-actions"><button type="button" class="dv-btn ${offers.length ? '' : 'primary'}" data-act="fallgo" data-arg="">Volver ${offers.length ? 'sin pacto' : `a la oleada ${k.to + 1}`}</button>${lost ? '' : '<button type="button" class="dv-btn" data-act="title">Dejarlo</button>'}<button type="button" class="dv-btn danger" data-act="reallynew" data-arg="0">Empezar de cero</button></div>
+    <p class="dv-meta">Empezar de cero lo borra todo menos los logros, el récord, los trofeos y los sellos.</p>${report}</div>`;
+}
+// ---------------- The panel ----------------
+export function panelHtml(save, fmt, clocks, ui = {}) {
+  const slots = M.trophySlots(save), pend = M.trophiesPending(save), block = M.pactBlock(save), seals = Object.entries(save.seals || {}), next = M.nextSetPiece((save.best || 0) + 1), pact = save.pact && M.PACTS[save.pact.id]; let h = '';
+  // The pact.
+  if (pact) { const c = hex(pact.color), from = save.pact.at, k = Math.max(0, Math.min(1, (save.wave - from) / Math.max(1, save.pact.goal - from))), boss = M.soloBossFor(save.pact.goal) || M.setPieceFor(save.pact.goal);
+    h += `<section class="dv-pacton" style="--c:${c}"><header><i>${icon(pact.icon, c)}</i><div><small>PACTO EN VIGOR</small><b>${esc(pact.name)}</b>${skulls(pact.skulls)}</div></header><p class="curse"><span>SE COMPLICA</span>${esc(pact.curse)}</p><p class="boon"><span>A CAMBIO</span>${esc(pact.boon)}</p><div class="dv-wbar"><i style="width:${k * 100}%"></i></div><p>Vence a <b>${esc(boss?.name || '')}</b> en la oleada ${save.pact.goal} y te quedas el sello: ${esc(pact.seal.text)}. Más ${fmt(M.pactPay(save))} de chatarra.</p><div class="dv-actions"><button type="button" class="dv-btn small danger" data-act="pactbreak">${ui.sure ? 'Seguro: romperlo' : 'Romper el pacto'}</button></div></section>`; }
+  else h += `<h4>${icon('pact', '#ff6fd8')} Firmar un pacto</h4>${block ? `<p class="dv-meta">${esc(block)}</p>` : `<p class="dv-meta">Cambia una regla hasta el jefe de la oleada ${M.pactGoal(save.wave)}. Uno a la vez. Romperlo te deja sin pactos hasta entonces; perder la oleada dos veces también lo rompe.</p><div class="dv-pactcards col">${M.pactOffers(save).map((id, i) => pactCard(save, id, { i })).join('')}</div>`}`;
+  if (save.sealFree > 0) h += `<section class="dv-sealfree"><b>${icon('star', '#f2c14e')} ${save.sealFree} sello${save.sealFree > 1 ? 's' : ''} gratis por tu récord</b><p class="dv-meta">Ya habías llegado lejos antes de que hubiera pactos. Elige ${save.sealFree > 1 ? 'cuáles te quedas' : 'el que quieras'}:</p><div class="dv-sealpick">${Object.entries(M.PACTS).filter(([id]) => (save.seals?.[id] || 0) < M.SEAL_MAX).map(([id, p]) => `<button type="button" data-act="sealpick" data-arg="${id}" style="--c:${hex(p.color)}">${icon(p.icon, hex(p.color))}<span><b>${esc(p.seal.text)}</b><small>${esc(p.name)}${save.seals?.[id] ? ` · tienes ${save.seals[id]}` : ''}</small></span></button>`).join('')}</div></section>`;
+  if (seals.length) h += `<h4>${icon('medal', '#ffb060')} Sellos</h4><div class="dv-seals">${seals.map(([id, l]) => { const p = M.PACTS[id]; return `<span style="--c:${hex(p.color)}" title="${esc(p.name)}">${icon(p.icon, hex(p.color))}<b>${esc(p.seal.text)}</b><em>${l}/${M.SEAL_MAX}</em></span>`; }).join('')}</div>`;
+  // The trophies.
+  h += `<h4>${icon('trophy', '#f2c14e')} Trofeos de jefe · ${slots.length - pend.length} de ${slots.length}</h4>${(n => (n ? `<p class="dv-meta">Además, cada trofeo cuenta contra el siguiente jefe: ahora les haces un <b>${Math.round(n * M.TROPHY_EDGE * 100)} % más</b> de daño y sus golpes duelen un <b>${Math.round((1 - 1 / (1 + M.TROPHY_GUARD * n)) * 100)} % menos</b>.</p>` : ''))(M.trophyCount(save))}`; if (pend.length) h += `<div class="dv-actions"><button type="button" class="dv-btn primary" data-act="trochoose">Elegir ${pend.length > 1 ? `${pend.length} trofeos` : 'tu trofeo'}</button></div>`;
+  if (!slots.length) h += '<p class="dv-meta">Vence a tu primer jefe (oleada 50) y podrás quedarte uno de sus tres poderes.</p>'; else h += `<p class="dv-meta">${save.reforge > 0 ? `Puedes cambiar ${save.reforge} trofeo${save.reforge > 1 ? 's' : ''} por otro del mismo jefe: pulsa el que quieras en su lugar.` : 'Al caer, o al vencer a un jefe nuevo, podrás cambiar uno por otro del mismo jefe.'}</p>`;
+  for (const [boss, list] of Object.entries(save.trophies || {})) { const b = BOSS[boss], c = hex(b.color); h += `<section class="dv-tro" style="--c:${c}"><header><small>${esc(b.name)}</small></header><div>${M.TROPHIES[boss].map(t => { const on = list.includes(t.id), id = `${boss}:${t.id}`, can = !on && save.reforge > 0; return `<${can ? 'button type="button" data-act="troswap" data-arg="' + id + '"' : 'div'} class="dv-troone ${on ? 'on' : ''}" title="${esc(t.text)}">${icon(t.icon, on ? c : '#56607a')}<span><b>${esc(t.name)}</b>${on || can ? `<small>${esc(t.text)}${on && clocks[id] ? ` (${clockOf(clocks, id)})` : ''}</small>` : ''}</span>${can ? '<em>Cambiar</em>' : ''}</${can ? 'button' : 'div'}>`; }).join('')}</div></section>`; }
+  if (next) h += `<p class="dv-meta">El siguiente te espera en la oleada ${next.n}${save.achievements?.[`hito_${next.id}`] ? `: ${esc(next.name)}` : ''}.</p>`; return h;
+}
