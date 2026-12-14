@@ -647,7 +647,10 @@ export const legacyK = (id, level) => 1 + (LEGACY_K[id] || 0) * Math.log1p(Math.
 // of N waves earlier. Whatever your level of play, that is about N waves further. No ceiling: it keeps growing, slowly
 // (30 waves at level 10, 50 at level 30, 67 at level 60…). Not in missions (other stations do not know you).
 export const VET_WAVES = 24;
-export const veteranWaves = save => (save && !save.mission ? Math.floor(VET_WAVES * Math.log1p(P(save, 'veterano') / 4)) : 0);
+// It is for getting back to your record. Past it (save.legacy, the record of earlier runs) it wears off, one wave of it for each new
+// wave: with a record of 300 a player used to fight wave 303 as if it were 254, and held it with the Vítreos 16 times tougher.
+export const veteranFull = save => (save && !save.mission ? Math.floor(VET_WAVES * Math.log1p(P(save, 'veterano') / 4)) : 0);
+export const veteranWaves = (save, n = (save?.wave || 0) + 1) => Math.max(0, veteranFull(save) - (save?.legacy ? Math.max(0, n - save.legacy) : 0));
 // The legacy applies itself: everything comes from your record in previous runs (save.legacy), nothing to buy. The record of
 // the run you are playing does not count, so a first run is never made easier by itself. Anything bought before with
 // memories is kept: each perk is the higher of the two.
@@ -656,10 +659,10 @@ export function legacyPerks(record = 0) {
   return { veterano: Math.floor(r / 6), casco: Math.floor(r / 20), chatarrero: Math.floor(r / 20), herencia: Math.floor(r / 10), archivista: Math.floor(r / 10), contactos: Math.floor(r / 50), escolta: r >= 20 ? 1 : 0, arsenal: r >= 30 ? 1 : 0 };
 }
 export const mergePerks = (bought = {}, record = 0) => { const auto = legacyPerks(record), out = {}; for (const id of Object.keys(PERKS)) { const l = Math.max(bought?.[id] || 0, auto[id] || 0); if (l) out[id] = l; } return out; };
-export const effWave = (save, n = (save?.wave || 0) + 1) => Math.max(1, n - veteranWaves(save));
+export const effWave = (save, n = (save?.wave || 0) + 1) => Math.max(1, n - veteranWaves(save, n));
 export const PERKS = Object.freeze({
   herencia: { name: 'Herencia', max: INF, text: '+250 de chatarra al empezar, por nivel.' },
-  veterano: { name: 'Veteranía', max: INF, text: 'Los Vítreos (vida, daño y destrozos) y el botín son los de varias oleadas antes: 38 con un récord de 100, 61 con 300, 99 con 1500. Sin techo.' },
+  veterano: { name: 'Veteranía', max: INF, text: 'Los Vítreos (vida, daño y destrozos) y el botín son los de varias oleadas antes: 38 con un récord de 100, 61 con 300, 99 con 1500. Sin techo. Es para volver a tu récord: al pasarlo se gasta, una por cada oleada nueva.' },
   casco: { name: 'Casco reforzado', max: INF, text: 'Más vida para todo lo tuyo (torretas, robots, reactor y compuertas): +7 % al nivel 4, +20 % al 25, y sin techo.' },
   chatarrero: { name: 'Chatarrero', max: INF, text: 'Más chatarra: +14 % al nivel 4, +40 % al 25, y sin techo.' },
   archivista: { name: 'Archivista', max: INF, text: '+3 esquirlas al empezar, por nivel.' },
@@ -775,10 +778,9 @@ const WAVE_NAMES = { 5: 'Superviviente', 10: 'Veterano del casco', 15: 'Sigues a
   500: 'Al borde del abismo', 600: 'La canción no te alcanza', 700: 'El Coro calla', 800: 'Fractura', 900: 'Estrella moribunda', 1000: 'Mil oleadas' };
 // One achievement per milestone (ids `hito_<id>`, never renamed): the names are written here because ACHIEVEMENTS is built
 // before SETPIECES is defined.
-const SETPIECE_ACH = [['colosorey', 'El Coloso Rey'], ['madre', 'La Madre del Enjambre'], ['garra', 'Capitán Garra'], ['tirano', 'El Tirano'], ['tormenta', 'El Ojo de la Tormenta'],
-  ['leviatan', 'El Leviatán'], ['devoraluz', 'El Devorador de Luz'], ['eclipse', 'El Eclipse'], ['arquitecta', 'La Arquitecta'], ['abismo', 'El Guardián del Abismo'], ['plaga', 'La Colmena Madre'],
+const SETPIECE_ACH = [['colosorey', 'El Coloso Rey'], ['madre', 'La Madre del Enjambre'], ['garra', 'Capitán Garra'], ['tirano', 'El Tirano'],   ['leviatan', 'El Leviatán'], ['devoraluz', 'El Devorador de Luz'], ['eclipse', 'El Eclipse'], ['abismo', 'El Guardián del Abismo'], ['plaga', 'La Colmena Madre'],
   ['hidra', 'La Hidra'], ['primigenio', 'El Ser Primigenio'], ['coro', 'El Coro'], ['ariete', 'El Gran Ariete'], ['nigromante', 'El Nigromante'], ['heraldo', 'El Heraldo de las Estrellas'],
-  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco']].map(([id, name], i) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name} en la oleada ${(i + 1) * 50}.` }))
+  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco'], ['tormenta', 'El Ojo de la Tormenta'], ['arquitecta', 'La Arquitecta']].map(([id, name]) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name}.` }))
   .concat([{ id: 'hito_tragamundos', name: 'Indigestión', text: 'Derrota al Tragamundos antes de que se coma la estación.' }, { id: 'hito_peregrino', name: 'El último paso', text: 'Detén al Peregrino, que viene solo a por el corazón de la estación.' }, { id: 'peregrino_lejos', name: 'Ni un paso más', text: 'Mata al Peregrino sin que llegue a tocar el reactor.' }]);
 export const ACHIEVEMENTS = Object.freeze([
   { id: 'primer', name: 'Primer contacto', text: 'Elimina a tu primer Vítreo.' },
@@ -1155,10 +1157,11 @@ const HP_STEPS = [[1, 1.07], [15, 1.1], [50, 1.0917], [100, 1.1109], [150, 1.094
 export const THREAT_STEP = 25;
 // Optional extra climb per wave from LEGACY_FROM (kept at 1: the fitted HP_STEPS already do that job).
 const LEGACY_WALL = 1.0, LEGACY_FROM = 100;
-export const threatLevel = n => Math.floor(n / THREAT_STEP);
-export const isThreatJump = n => n >= 2 * THREAT_STEP && n % THREAT_STEP === 0;
+export const threatLevel = n => Math.floor((n - 1) / THREAT_STEP);
+export const isThreatJump = n => n > 2 * THREAT_STEP && n % THREAT_STEP === 1;
 // The first jump comes at wave 50: the first fifty waves are for learning.
-const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(n / THREAT_STEP) - n / THREAT_STEP));
+// They come on the wave after (51, 76, 101… 301): on a boss's wave the wall is the boss, and once it falls everything goes up a step.
+const threatK = (n, base, jump) => { const m = n - 1; return m < 2 * THREAT_STEP ? 1 : base * Math.pow(jump, 1 + Math.floor(m / THREAT_STEP) - m / THREAT_STEP); };
 // The squeeze (December 2026). Sepress reached wave 262 in one run with a defence that the real engine showed untouchable:
 // 40× the creatures' life and nothing broke, because a wall of barricades, level-35 hatches and an army of mechanics
 // repaired everything faster than the Vítreos could hit. What decides a fight late on is their damage against your repairs,
@@ -1170,7 +1173,9 @@ const threatK = (n, base, jump) => (n < 2 * THREAT_STEP ? 1 : base * Math.pow(ju
 // (skill ≈ 0,93) walls around 300 and each rebirth takes him ~50 waves further (fitted with simulateCareer); the optimal
 // player without legacy walls around 350.
 // December 2026: 262-299 up to ×1.4 tougher. The two players who got to 283 had the reactor untouched for 15-25 waves in a row.
-export const RAMP = [[80, 1, 1], [262, 4, 40], [284, 7, 70], [300, 7.4, 74]];
+// And all of it up again from wave 20 (César: «que cada ronda haya que currársela»): in 9 of every 10 waves played without god mode
+// the reactor was never touched, and Sepress, standing still, held 292 with everything ×1.4.
+export const RAMP = [[20, 1, 1], [80, 1.15, 1.25], [262, 5.4, 54], [284, 9.6, 96], [300, 10.2, 102]];
 export const RAMP_AFTER = { hp: 1.012, dmg: 1.012 };
 const rampMemo = new Map();
 export function ramp(n) {
@@ -1299,15 +1304,15 @@ export function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+// On a boss's wave the horde is this share of a normal one: the wall is the boss (wave 300 is also a threat jump, and the horde
+// alone wiped out Sepress's robots before he could shoot at the Leviathan). What the missing ones would have left, the boss drops.
+export const MILESTONE_HORDE = 0.4;
+// Bosses come only every 50 waves (César, December 2026: «jefes solo cada 50 rondas, pero que sean muros de verdad»). On those waves
+// the milestone brings one of the ordinary ones as its escort (the newest, on its debut); El Peregrino nobody.
 export const bossesFor = n => {
-  if (n % 5) return [];
-  const open = BOSS_ORDER.filter(b => ENEMIES[b].from <= n), i = n / 5 - 1;
-  const count = n >= 500 ? 4 : n >= 60 ? 3 : n >= 30 ? 2 : 1;
-  // The newest boss always comes on its debut wave.
-  const debut = open.find(b => ENEMIES[b].from === n);
-  const list = Array.from({ length: count }, (_, k) => open[(i + k) % open.length]);
-  if (debut && !list.includes(debut)) list[0] = debut;
-  return list;
+  if (!n || n % 50 || soloBossFor(n)) return [];
+  const lead = setPieceFor(n)?.base, open = BOSS_ORDER.filter(b => ENEMIES[b].from <= n && b !== lead), i = n / 50 - 1, debut = open.find(b => ENEMIES[b].from === n), escort = debut || open[i % open.length];
+  return escort ? [escort] : [];
 };
 // ---------- Meteors ----------
 // A meteor cuts a corridor with a line of rubble across it. Rubble blocks you and your robots (not the crawling Vítreos) until you clear it.
@@ -1453,7 +1458,7 @@ function buildSchedule(n, save) {
   const breaches = waveBreaches(n, save), random = rng(n * 7919 + 17 + (save.mission ? 3 : 0)), list = [];
   if (!breaches.length || (!save.mission && !save.noSolo && soloBossFor(n))) return [];
   const bosses = bossesFor(n), ev = waveEvents(n);
-  let budget = (10 + 7 * n + 0.4 * n * Math.min(n, 300)) * (n >= 6 ? 1.25 : 1) * (bosses.length ? 0.7 : 1) * (save.mission ? 0.8 : 1);
+  let budget = (10 + 7 * n + 0.4 * n * Math.min(n, 300)) * (n >= 6 ? 1.25 : 1) * (bosses.length ? MILESTONE_HORDE : 1) * (save.mission ? 0.8 : 1);
   const pool = Object.entries(ENEMIES).filter(([, e]) => e.from && e.from <= n && e.weight);
   const total = pool.reduce((t, [, e]) => t + e.weight, 0);
   while (budget > 0 && list.length < 400) {
@@ -1749,7 +1754,8 @@ export const MECHANICS = Object.freeze([
   { id: 'robotfix', from: ROBOT_NO_REPAIR_WAVE, name: 'Robots: solo los mecánicos', text: 'Desde esta oleada los robots ya no se reparan pagando: solo los arreglan los mecánicos (a los soldados y entre ellos). Ten alguno.' },
   { id: 'adapt', from: ADAPT_WAVE, name: 'Adaptación', text: 'Si un solo tipo de defensa (torretas o robots) hace más del 70 % del daño en una oleada, la siguiente le resiste un 40 %. Mezcla.' },
   { id: 'frigates', from: FRIGATE_WAVE, name: 'Fragatas entre jugadores', text: 'Con este récord puedes mandar fragatas a la estación de otro jugador (tecla J) y él a la tuya. Si la derribas, te quedas con lo que costó.' },
-  { id: 'threat', from: 2 * THREAT_STEP, name: 'Saltos de amenaza', text: 'Cada 25 oleadas la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
+  { id: 'bossrace', from: 49, name: 'Jefes: uno cada 50 oleadas', text: 'Solo hay jefe en la 50, la 100, la 150… y cada uno es un muro. Mientras vive, el reactor no se puede reparar y cada poco carga contra él: cada golpe duele más. Quítale un 3 % de vida mientras carga y lo pierde. Las torretas que lo tengan a tiro le disparan a él primero.' },
+  { id: 'threat', from: 2 * THREAT_STEP + 1, name: 'Saltos de amenaza', text: 'Cada 25 oleadas (51, 76, 101…) la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
   { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
   { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },
   { id: 'bossevo', from: 45, name: 'Jefes que evolucionan', text: 'Cada jefe que vuelve 40 oleadas después de su debut (y luego cada 80) gana algo nuevo: Furia, Coraza de cristal, Prole y Onda de choque.' },
@@ -1809,9 +1815,11 @@ export function logbook(save) {
   for (const e of STATION_EVENTS) add(e.from, 'event', { id: `ev:${e.id}`, kind: 'event', title: `Suceso: ${e.name}`, text: `${e.text} Desde que aparece, vuelve de vez en cuando.` });
   add(DETACH_WAVE + 15, 'event', { id: 'detach', kind: 'event', title: 'Desacoples de módulos', text: 'Cada 20 oleadas, a mitad de oleada uno de tus módulos se suelta: su pasillo se abre al vacío y solo llegas con portales. Lo de dentro aguanta solo; si cae, los Vítreos cruzan flotando hacia el reactor. Al acabar se vuelve a acoplar.' });
   add(IRRUPT_FROM, 'event', { id: 'irrupciones', kind: 'event', title: 'Irrupciones', text: 'Cada 20 oleadas entre hitos algo enorme revienta el casco de una zona (nunca la del reactor ni la del purificador) y arrasa lo construido ahí. Avisa 5 s antes: saca a tus robots. Lo que cubre un escudo queda tocado en vez de roto.' });
-  for (let w = 50; w <= reach; w += 50) { const sp = setPieceFor(w); if (sp) out.push({ wave: w, cat: 'milestone', id: `hito:${w}`, kind: 'hito', type: sp.base, title: sp.name, sub: sp.title, text: sp.intro, attacks: [...new Set(sp.phases.flat().map(spAttackName))], beaten: (save.best || 0) >= w || (save.achievements || {})[`hito_${sp.id}`] != null }); }
-  for (let w = EATER_FROM; w <= reach; w += EATER_EVERY) { const sp = setPieceFor(w); if (sp) out.push({ wave: w, cat: 'milestone', id: `hito:${w}`, kind: 'hito', type: sp.base, title: sp.name, sub: sp.title, text: `${sp.intro} Se agarra por fuera a una de tus zonas y la arranca a mordiscos. Cada mordisco sacude el reactor más que el anterior. El suelo comido se repara pagando.`, attacks: [...new Set(sp.phases.flat().map(spAttackName))], beaten: (save.best || 0) >= w }); }
-  for (let w = SOLO_FROM; w <= reach; w += SOLO_EVERY) { const sb = soloBossFor(w); if (sb) out.push({ wave: w, cat: 'milestone', id: `solo:${w}`, kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} Viene solo, en línea recta al reactor, apartando y reventando lo que tiene cerca. Solo el frío lo frena (enjambres con Escarcha, crio, barricadas eléctricas). Si toca el reactor, no se puede reparar mientras siga ahí.`, attacks: [], beaten: (save.best || 0) >= w }); }
+  for (let w = 50; w <= reach; w += 50) {
+    const beaten = (save.best || 0) >= w, sb = soloBossFor(w), sp = setPieceFor(w);
+    if (sb) out.push({ wave: w, cat: 'milestone', id: `solo:${w}`, kind: 'hito', type: sb.base, title: sb.name, sub: sb.title, text: `${sb.intro} Viene solo, en línea recta al reactor, apartando y reventando lo que tiene cerca. Solo el frío lo frena (enjambres con Escarcha, crio, barricadas eléctricas). Si toca el reactor, no se puede reparar mientras siga ahí.`, attacks: [], beaten });
+    if (sp) out.push({ wave: w, cat: 'milestone', id: `hito:${w}`, kind: 'hito', type: sp.base, title: sp.name, sub: sp.title, text: sp.eater ? `${sp.intro} Se agarra por fuera a una de tus zonas y la arranca a mordiscos. El suelo comido se repara pagando.` : sp.intro, attacks: [...new Set(sp.phases.flat().map(spAttackName))], beaten: beaten || (save.achievements || {})[`hito_${sp.id}`] != null });
+  }
   for (let w = VARIANT_FROM; w <= reach; w += 10) { const va = variantFor(w); if (va) out.push({ wave: w, cat: 'enemy', id: `var:${w}`, kind: 'enemy', type: va.base, title: va.name, text: `Variante de ${ENEMIES[va.base]?.name || va.base}, más dura y con habilidades que no tenía.`, traits: enemyTraits(Object.fromEntries(va.flags.map(f => [f, true]))) }); }
   for (let w = 10; w <= (save.best || 0); w += 10) { const r = relicAt(w); if (r) out.push({ wave: w, cat: 'station', id: `relic:${w}`, kind: 'relic', title: `Reliquia: ${r.name}`, text: `${r.text}. Tuya para siempre, también en partidas nuevas.` }); }
   const KIND_ORDER = ['sector', 'era', 'hito', 'boss', 'enemy', 'event', 'mutation', 'hatch', 'theme', 'module', 'call', 'mission', 'research', 'relic'];
@@ -1833,15 +1841,18 @@ export const SETPIECES = Object.freeze([
     intro: 'RADIO: «Lázaro, aquí el Capitán Garra. Vuestras torretas ahora son mías». Se ríe.', phases: [['hack', 'quake'], ['shield', 'summon:pirate', 'hack'], ['hack', 'charge', 'quake']], enrage: 120 },
   { n: 200, id: 'tirano', name: 'El Tirano', title: 'Bajo tus pies', base: 'tyrant', scale: 1.6, color: 0xd0a040, life: 0.9, press: 0.9,
     irrupt: true, intro: 'No viene por las compuertas. Viene por debajo del suelo.', phases: [['burrow', 'slam'], ['charge', 'burrow', 'quake'], ['pylons', 'burrow', 'slam']], enrage: 130 },
-  { n: 250, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
+  // El Tragamundos grabs the hull from outside and eats a zone (see isEaterWave below).
+  { n: 250, id: 'tragamundos', name: 'El Tragamundos', title: 'Se come la estación', base: 'worldeater', scale: 1, color: 0xff5a2a, life: 0.25, press: 1, eater: true,
+    intro: 'VERA: «Algo se ha agarrado al casco. Por fuera. Y… ¿eso que se oye es… masticar?».', phases: [['bite', 'lash'], ['bite', 'spew', 'bite', 'lash'], ['bite', 'pull', 'bite', 'spew']], enrage: 110 },
+  { n: 1050, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
-  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 3.25, press: 1.9,
+  { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 0.22, press: 1.9,
     irrupt: true, intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
-  { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'nightmaw', scale: 1, color: 0xffb060, life: 1.15, press: 1.4, dark: true,
+  { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'nightmaw', scale: 1, color: 0xffb060, life: 1, press: 1.4, dark: true,
     intro: 'Las luces se apagan una a una. Algo se las está comiendo. Mientras viva, el reactor no se puede reparar, y cada banquete de luz que termine le arranca un trozo.', phases: [['feast', 'shadows'], ['feast', 'blackout', 'shadows', 'summon:stalker'], ['feast', 'shadows', 'drain', 'split']], enrage: 130 },
-  { n: 400, id: 'eclipse', name: 'El Eclipse', title: 'Cuando se apaga el sol', base: 'blacksun', scale: 1, color: 0x9a5cff, life: 1.6, press: 1.4, dark: true,
+  { n: 400, id: 'eclipse', name: 'El Eclipse', title: 'Cuando se apaga el sol', base: 'blacksun', scale: 1, color: 0x9a5cff, life: 1.1, press: 1.4, dark: true,
     intro: 'El sol se apaga detrás de un ojo de cristal negro. Te ha encontrado. Mientras viva, el reactor no se puede reparar, y cada totalidad lo quema más que la anterior.', phases: [['moons', 'corona'], ['totality', 'corona', 'pull'], ['totality', 'moons', 'corona', 'shield']], enrage: 130 },
-  { n: 450, id: 'arquitecta', name: 'La Arquitecta', title: 'Constructora de muros', base: 'architect', scale: 1.5, color: 0x9fe8ff, life: 0.9, press: 1,
+  { n: 1100, id: 'arquitecta', name: 'La Arquitecta', title: 'Constructora de muros', base: 'architect', scale: 1.5, color: 0x9fe8ff, life: 0.9, press: 1,
     intro: 'Cristales que crecen solos, pilares que la protegen… está construyendo algo dentro de tu estación.', phases: [['crystal', 'meteors'], ['pylons', 'crystal'], ['meteors', 'hack', 'crystal']], enrage: 150 },
   { n: 500, id: 'abismo', name: 'El Guardián del Abismo', title: 'Lo que hay debajo', base: 'abyssal', scale: 1.6, color: 0x3a6aff, life: 1.2, press: 1.2,
     irrupt: true, intro: 'El suelo se abre. Del fondo sube algo que tira de todo hacia abajo.', phases: [['pull', 'summon:voidling'], ['drain', 'pull', 'quake'], ['burrow', 'drain', 'beam']], enrage: 150 },
@@ -1868,19 +1879,28 @@ export const SETPIECES = Object.freeze([
 ]);
 // Which set piece (if any) a wave brings: the twenty, and after 1000 they come back stronger («Retorno»), each with one
 // attack of the next one added to every phase.
-// El Tragamundos: from wave EATER_FROM, every EATER_EVERY waves (240, 340, 440…), on top of an ordinary wave. It never walks in: it
-// grabs the hull of one zone from outside (eaterSide: the same one for everybody on that wave, announced in the preparation)
-// and tears the floor off in bites, with whatever you built on it. Every bite also shakes the reactor, harder each time, so
-// it has to die in about two minutes. The eaten floor stays eaten until you pay for it (save.eaten, floorRepairCost).
-export const EATER_FROM = 240, EATER_EVERY = 100;
-export const EATER = Object.freeze({ id: 'tragamundos', name: 'El Tragamundos', title: 'Se come la estación', base: 'worldeater', scale: 1, color: 0xff5a2a, life: 0.25, press: 1,
-  intro: 'VERA: «Algo se ha agarrado al casco. Por fuera. Y… ¿eso que se oye es… masticar?».', phases: [['bite', 'lash'], ['bite', 'spew', 'bite', 'lash'], ['bite', 'pull', 'bite', 'spew']], enrage: 110 });
 // What each bite, each finished feast (Devorador de Luz) and each totality (Eclipse; half the first part if the reactor is lit)
 // takes from the reactor: [share of its life the first time, how much more each time]. While one of them lives nobody can repair
 // it, so they are a race: some twelve bites, seven feasts or six totalities finish it.
 export const BITE_CORE = [0.04, 0.008], FEAST_CORE = [0.07, 0.025], TOTAL_CORE = [0.1, 0.03];
+// After the last one they all come back, MILESTONE_CYCLE waves later.
+export const MILESTONE_CYCLE = 1100;
 const ROMAN = ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-export const isEaterWave = n => n >= EATER_FROM && (n - EATER_FROM) % EATER_EVERY === 0 && n % 50 !== 0;
+const slotOf = n => ((n - 50) % MILESTONE_CYCLE) + 50, SP_AT = new Map(SETPIECES.map(x => [x.n, x]));
+export function setPieceFor(n) {
+  if (!n || n % 50 || n < 50 || soloBossFor(n)) return null;
+  const base = SP_AT.get(slotOf(n)), tier = 1 + Math.floor((n - 50) / MILESTONE_CYCLE);
+  if (tier === 1) return scaleSp({ ...base, tier });
+  const next = SP_AT.get(slotOf(n + 50)) || SP_AT.get(slotOf(n + 100)), extra = next.eater ? 'quake' : next.phases[1][0];
+  return scaleSp({ ...base, n, tier, name: `${base.name} · Retorno ${tier > 2 ? tier - 1 : ''}`.trim(), title: `${base.title}, otra vez`, life: base.life * (1 + 0.15 * (tier - 1)), press: base.press + 0.1 * (tier - 1),
+    phases: base.phases.map(ph => [...ph, extra]), intro: `Vuelve ${base.name}. Más fuerte, y ha aprendido algo nuevo.` });
+}
+// ---------- El Tragamundos' wave ----------
+// He never walks in: he grabs the hull of one zone from outside (eaterSide: the same one for everybody on that wave, announced in
+// the preparation) and tears the floor off in bites, with whatever you built on it. The eaten floor stays eaten until you pay
+// for it (save.eaten, floorRepairCost).
+export const EATER_AT = 250;
+export const isEaterWave = n => n >= EATER_AT && (n - EATER_AT) % MILESTONE_CYCLE === 0;
 // The zone it eats: always from the north side (the camera looks north: you see its face), where there is open space behind.
 const EATER_ZONES = [['scrapyard', 'taller'], ['dock', 'refineria'], ['pad', 'radio'], ['hangar', null]];
 // The tiles it can tear off in a zone: not the ones round a machine nor in front of a hatch.
@@ -1897,35 +1917,26 @@ export function eaterSide(n, save) {
   if (save?.mission) return null;
   const open = EATER_ZONES.filter(([zone, mod]) => (mod ? moduleLevel(save, mod) > 0 : !moduleLevel(save, 'radio'))), pool = open.length > 1 ? open.filter(([z]) => z !== 'hangar') : open;
   if (!pool.length) return null;
-  const r = rng(n * 1543 + 11), zone = pool[Math.max(0, Math.round((n - EATER_FROM) / EATER_EVERY)) % pool.length][0], a = AREAS[zone], tiles = eatable(save, zone);
+  const r = rng(n * 1543 + 11), zone = pool[Math.max(0, Math.round((n - EATER_AT) / MILESTONE_CYCLE)) % pool.length][0], a = AREAS[zone], tiles = eatable(save, zone);
   let best = null, bs = -1; for (let x = a.x0 + 5; x <= a.x1 - 5; x++) { const c = tiles.filter(t => Math.abs(t.x - x) <= 5 && t.z - a.z0 < 8).length + r() * 2; if (c > bs) { bs = c; best = x; } }
   return { zone, x: best ?? Math.round((a.x0 + a.x1) / 2), z: a.z0 };
 }
-export function setPieceFor(n) {
-  if (isEaterWave(n)) { const tier = 1 + (n - EATER_FROM) / EATER_EVERY; return scaleSp({ ...EATER, n, eater: true, tier, name: tier > 1 ? `${EATER.name} ${ROMAN[tier] || tier}` : EATER.name, life: EATER.life * (1 + 0.1 * (Math.min(tier, 12) - 1)) }); }
-  if (!n || n % 50 || n < 50) return null;
-  const i = n / 50 - 1;
-  if (i < SETPIECES.length) return scaleSp({ ...SETPIECES[i], tier: 1 });
-  const base = SETPIECES[i % SETPIECES.length], next = SETPIECES[(i + 1) % SETPIECES.length], tier = 1 + Math.floor(i / SETPIECES.length);
-  const extra = next.phases[1][0];
-  return scaleSp({ ...base, n, tier, name: `${base.name} · Retorno ${tier > 2 ? tier - 1 : ''}`.trim(), title: `${base.title}, otra vez`, life: base.life + 0.15 * (tier - 1), press: base.press + 0.1 * (tier - 1),
-    phases: base.phases.map(ph => [...ph, extra]), intro: `Vuelve ${base.name}. Más fuerte, y ha aprendido algo nuevo.` });
-}
 // The listed life/press are relative weights; SP_K turns them into the real share (fitted with the simulator).
 export const SP_K = 0.35;
-const scaleSp = sp => ({ ...sp, life: sp.life * SP_K, press: sp.press * SP_K });
+// (the lives were measured against a wave at 0.7 of its horde, hence the 0.7)
+const scaleSp = sp => ({ ...sp, life: sp.life * SP_K * 0.7 / MILESTONE_HORDE, press: sp.press * SP_K });
 // ---------- The solo boss: one creature, the whole wave ----------
-// From SOLO_FROM, every SOLO_EVERY waves (280, 380, 480…, never on a milestone): El Peregrino comes alone. Nothing else in the
-// wave (no events, variants, meteors, nests, frigates). Its life is `life` × what the wave would have been (soloLife); it walks
-// straight to the reactor (through what you built), and only chill slows it. The engine plays it (setpieces.js, SoloRun).
-export const SOLO_FROM = 280, SOLO_EVERY = 100;
-export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.34, press: 1.4,
+// El Peregrino is the milestone of wave SOLO_AT (and again every MILESTONE_CYCLE waves): he comes alone. Nothing else in the
+// wave (no events, variants, meteors, nests, frigates). His life is `life` × what the wave would have been (soloLife); he walks
+// straight to the reactor (through what you built), and only chill slows him. The engine plays it (setpieces.js, SoloRun).
+export const SOLO_AT = 450;
+export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.28, press: 1.4,
   intro: 'Los sensores solo marcan una firma. Una. No viene a por tus torretas: viene a por el reactor.',
   phases: [['stride'], ['stride', 'quake'], ['stride', 'quake', 'meteors']] });
 export function soloBossFor(n) {
-  if (!n || n < SOLO_FROM || (n - SOLO_FROM) % SOLO_EVERY || n % 50 === 0) return null;
-  const tier = 1 + (n - SOLO_FROM) / SOLO_EVERY;
-  return { ...SOLO, solo: true, n, tier, life: SOLO.life * (1 + 0.1 * (tier - 1)), name: tier > 1 ? `${SOLO.name} · ${['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][tier - 1] || tier}` : SOLO.name };
+  if (!n || n < SOLO_AT || (n - SOLO_AT) % MILESTONE_CYCLE) return null;
+  const tier = 1 + (n - SOLO_AT) / MILESTONE_CYCLE;
+  return { ...SOLO, solo: true, n, tier, life: SOLO.life * (1 + 0.1 * (tier - 1)), name: tier > 1 ? `${SOLO.name} · ${ROMAN[tier] || tier}` : SOLO.name };
 }
 // Chill: every slowing hit adds 1 (cryo, Escarcha bullets, electrified walls), it fades by itself, and the more there is the slower.
 export const SOLO_CHILL = { fade: 0.8, k: 0.15, min: 0.1, max: 400 };
@@ -1950,7 +1961,7 @@ export function irruptionFor(n) {
   const pool = ['brute', 'colossling', 'juggernaut', 'shredder', 'ram', 'carapace', 'abyssal'].filter(t => ENEMIES[t] && (ENEMIES[t].from || 1) <= n);
   return { kind: 'event', creature: pool[Math.floor(n / 20) % pool.length] || 'brute' };
 }
-export const nextSetPiece = n => { for (let k = Math.ceil(Math.max(1, n) / 10) * 10; k < n + 5000; k += 10) { const sp = setPieceFor(k); if (sp) return sp; } return null; };
+export const nextSetPiece = n => { const k = Math.ceil(Math.max(1, n) / 50) * 50; return soloBossFor(k) || setPieceFor(k); };
 // The names of the attacks, for the cards and the boss bar.
 export const SP_ATTACKS = Object.freeze({
   slam: 'Pisotón', quake: 'Derrumbe', charge: 'Embestida', beam: 'Rayo barredor', meteors: 'Lluvia de meteoritos', eggs: 'Puesta de huevos',
@@ -1958,8 +1969,12 @@ export const SP_ATTACKS = Object.freeze({
   shield: 'Cúpula', summon: 'Llamada', pull: 'Pozo de gravedad', crystal: 'Cristales malignos', storm: 'Tormenta',
   bite: 'Mordisco', lash: 'Latigazo', spew: 'Escupitajo', feast: 'Banquete de luz', shadows: 'Manos de sombra', moons: 'Caída de lunas', corona: 'Llamaradas', totality: 'Totalidad',
 });
-// The great bosses (worldeater, nightmaw, blacksun) never fall in less than this, however strong you are: each second they can
-// only lose 1/GREAT_SECS of their life. A player back from a rebirth killed El Tragamundos in 8 s, before its first bite.
+// Every other milestone boss goes for the reactor itself every HEART_EVERY seconds (less in each phase): it charges for a moment
+// and hits it, harder each time (HEART_CORE). Take HEART_CUT of its life while it charges and the blow is lost.
+export const HEART_CORE = [0.05, 0.02], HEART_EVERY = 14, HEART_CUT = 0.03, HEART_CHARGE = 2.6;
+// No milestone boss falls in less than GREAT_SECS, however strong you are: each second it can
+// only lose 1/GREAT_SECS of its life. A player back from a rebirth killed El Tragamundos in 8 s, before its first bite.
+// GREAT: the ones that already have their own way of hurting the reactor.
 export const GREAT_SECS = 60, GREAT = Object.freeze(['worldeater', 'nightmaw', 'blacksun']);
 export const spAttackName = id => SP_ATTACKS[id.split(':')[0]] || id;
 
@@ -1974,7 +1989,7 @@ export function normaliseWaveLog(input = {}) {
   return {
     n, won: Boolean(input.won), secs: Math.round(num(input.secs, 0, 3600)), core: Math.round(num(input.core, 0, 1) * 1000) / 1000,
     lost: Math.round(num(input.lost, 0, 1e5)), robots: Math.round(num(input.robots, 0, 1e4)), hatches: Math.round(num(input.hatches, 0, 1e3)),
-    attempt: Math.round(num(input.attempt, 1, 9, 1)), ver: String(input.ver || '').slice(0, 20), sp: input.sp && (SETPIECES.some(s => s.id === input.sp) || input.sp === SOLO.id || input.sp === EATER.id) ? input.sp : null,
+    attempt: Math.round(num(input.attempt, 1, 9, 1)), ver: String(input.ver || '').slice(0, 20), sp: input.sp && (SETPIECES.some(s => s.id === input.sp) || input.sp === SOLO.id) ? input.sp : null,
     irr: Boolean(input.irr), god: Boolean(input.god), dmg: share(input.dmg),
     coreBy: (Array.isArray(input.coreBy) ? input.coreBy : []).filter(x => Array.isArray(x) && ENEMIES[x[0]]).slice(0, 4).map(([t, v]) => [t, Math.round(num(v, 0, 1) * 100) / 100]),
     build: {
@@ -2025,7 +2040,7 @@ export const STATION_EVENTS = Object.freeze([
 // Which station events a wave brings: the one that debuts on it, or (from 205) one of the unlocked ones three waves out of
 // five; after 1000, two. Never on a milestone wave (those are the boss's).
 export function stationEventsFor(n) {
-  if (n < 205 || n % 50 === 0 || soloBossFor(n) || isEaterWave(n)) return [];
+  if (n < 205 || n % 50 === 0) return [];
   const open = STATION_EVENTS.filter(e => e.from <= n); if (!open.length) return [];
   const debut = open.find(e => e.from === n); if (debut) return [debut];
   const r = rng(n * 7919 + 13), out = [];

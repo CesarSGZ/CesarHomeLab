@@ -81,15 +81,16 @@ const FACTS = [ // everything that is not in a list of the model
   { id: 'pirates', sec: 'threat', from: 150, name: 'Abordajes piratas', log: 'event:pirates', what: 'Una nave se pega al casco, abre un boquete y suelta asaltantes armados.', todo: 'Investiga Antiabordaje y Mamparos. Después, suelda el agujero.' },
   { id: 'church', sec: 'threat', from: 300, name: 'La Iglesia del Cristal', log: 'event:church', what: 'Fanáticos que se inmolan contra tus torretas, acólitos que curan e inquisidores que ponen a tus robots de su parte.', todo: 'Mata primero a los acólitos, y que los inquisidores no se acerquen a tus robots. La investigación Fe ayuda.' },
   { id: 'corruption', sec: 'threat', from: 1000, name: 'Corrupción', log: 'event:corruption', what: 'Cada cien oleadas sube un nivel: más rápidos, más élites y más mutaciones.', todo: 'No se quita. Es el precio de seguir.' },
-  { id: 'solo', sec: 'threat', from: M.SOLO_FROM, name: 'El Peregrino', log: `solo:${M.SOLO_FROM}`, foe: 'pilgrim', what: 'Un jefe que viene solo y camina recto hacia el reactor, atravesando lo que haya.', todo: 'Solo el frío lo frena: enjambres con Escarcha, crio y barricadas electrificadas. Los robots, lejos de él.' },
-  { id: 'eater', sec: 'threat', from: M.EATER_FROM, name: 'El Tragamundos', log: `hito:${M.EATER_FROM}`, foe: 'worldeater', what: 'Se agarra por fuera al lado norte de una zona y la arranca a mordiscos, con lo que haya encima. Cada mordisco sacude el reactor más que el anterior y, mientras siga ahí, el reactor no se repara.', todo: 'La tarjeta dice qué zona: lleva allí tus mejores torretas, al alcance del borde pero no pegadas, y los robots. Tienes unos dos minutos. El suelo comido se queda así hasta que lo pagas en «Reparar todo».' },
+  { id: 'solo', sec: 'threat', from: M.SOLO_AT, name: 'El Peregrino', log: `solo:${M.SOLO_AT}`, foe: 'pilgrim', what: 'Un jefe que viene solo y camina recto hacia el reactor, atravesando lo que haya.', todo: 'Solo el frío lo frena: enjambres con Escarcha, crio y barricadas electrificadas. Los robots, lejos de él.' },
+  { id: 'eater', sec: 'threat', from: M.EATER_AT, name: 'El Tragamundos', log: `hito:${M.EATER_AT}`, foe: 'worldeater', what: 'Se agarra por fuera al lado norte de una zona y la arranca a mordiscos, con lo que haya encima. Cada mordisco sacude el reactor más que el anterior y, mientras siga ahí, el reactor no se repara.', todo: 'La tarjeta dice qué zona: lleva allí tus mejores torretas, al alcance del borde pero no pegadas, y los robots. Tienes unos dos minutos. El suelo comido se queda así hasta que lo pagas en «Reparar todo».' },
+  { id: 'race', sec: 'threat', from: 50, name: 'Los jefes: una carrera', log: 'hito:50', what: 'Hay jefe cada 50 oleadas. Mientras vive, el reactor no se puede reparar y cada poco se lanza a por él: carga un momento y le da un golpe, cada vez más fuerte. Ninguno cae en menos de un minuto.', todo: `Guarda la granada, el orbital y la supernova para cuando cargue: si le quitas un ${M.HEART_CUT * 100} % de vida en ese momento, pierde el golpe. Y entra a la oleada con el reactor entero.` },
   { id: 'elite', sec: 'mutation', from: 5, name: 'Élites', what: 'Los que llevan un aura roja: más vida, más daño y mejor botín.', todo: 'Que los reciba tu zona más fuerte.' },
   { id: 'hatch', sec: 'station', from: 1, name: 'Compuertas', what: 'Por donde entran. Mientras aguantan, se amontonan fuera a tiro de tus torretas.', todo: 'Refuérzalas en el Mando → Compuertas. Rotas, entran sin parar.' },
   { id: 'energy', sec: 'station', from: 1, name: 'Energía', what: 'Cada torreta y cada robot gasta. El límite lo pone el reactor.', todo: 'Sube el reactor (+5 por nivel). Las barricadas, los focos y las minas no gastan.' },
   { id: 'wear', sec: 'station', from: 100, name: 'Desgaste', what: 'Cuanto más avanzas, más daño hacen los Vítreos a tus torretas y robots (no al reactor ni a las compuertas).', todo: 'Mecánicos, torres de reparación, escudos y barricadas delante.' },
   { id: 'air', sec: 'station', from: M.MODULES.lab.unlock, name: 'Oxígeno', what: `Lo da el purificador del invernadero. Si lo rompen, queda aire para ${M.OXYGEN_SECS} segundos: después no disparas y los robots se apagan.`, todo: 'Defiende el purificador. Cualquier mecánico cercano va a arreglarlo antes que nada.' },
 ];
-const MECH_TIPS = { robotfix: 'Dos o tres mecánicos cerca de donde pelean los demás.', adapt: 'Que ni torretas ni robots pasen del 70 % del daño.', frigates: 'Si te mandan una, derríbala: te quedas con lo que costó.', threat: 'Guarda dinero para esas oleadas.', learn: 'Cuatro tipos de arma o más. La tarjeta de la próxima oleada dice a qué resisten ya.', horde: 'Lanzallamas, arco, mortero y enjambres.', bossevo: 'Cuanto más tarde vuelve, más trucos trae: míralo en el bestiario.' };
+const MECH_TIPS = { bossrace: 'Ten torretas de un solo objetivo también cerca del reactor, y guarda la granada y el orbital para cuando cargue.', robotfix: 'Dos o tres mecánicos cerca de donde pelean los demás.', adapt: 'Que ni torretas ni robots pasen del 70 % del daño.', frigates: 'Si te mandan una, derríbala: te quedas con lo que costó.', threat: 'Guarda dinero para esas oleadas.', learn: 'Cuatro tipos de arma o más. La tarjeta de la próxima oleada dice a qué resisten ya.', horde: 'Lanzallamas, arco, mortero y enjambres.', bossevo: 'Cuanto más tarde vuelve, más trucos trae: míralo en el bestiario.' };
 
 // Every entry, unlocked or not.
 export function allEntries() {
@@ -98,7 +99,7 @@ export function allEntries() {
   for (const [id, t] of Object.entries(M.THEMES)) out.push({ id: `theme:${id}`, sec: 'theme', from: t.from, name: t.name, what: t.text, todo: TIPS.theme[id], log: `theme:${id}` });
   for (const m of M.MUTATIONS) out.push({ id: `mut:${m.id}`, sec: 'mutation', from: m.from, name: m.name, what: m.text, todo: TIPS.mut[m.id], color: m.color, log: `mut:${m.id}` });
   for (const m of M.MECHANICS) if (!m.id.startsWith('frost')) out.push({ id: `mech:${m.id}`, sec: 'threat', from: m.from, name: m.name, what: m.text, todo: MECH_TIPS[m.id], log: `mech:${m.id}` });
-  const first = {}; for (const sp of [...M.SETPIECES, { ...M.EATER, n: M.EATER_FROM }]) for (const a of sp.phases.flat()) { const k = a.split(':')[0]; first[k] ??= sp.n; }
+  const first = {}; for (const sp of [...M.SETPIECES].sort((a, b) => a.n - b.n)) for (const a of sp.phases.flat()) { const k = a.split(':')[0]; first[k] ??= sp.n; }
   for (const [id, [what, todo]] of Object.entries(ATTACKS)) out.push({ id: `atk:${id}`, sec: 'attack', from: first[id] || 50, name: M.spAttackName(id), what, todo });
   return out;
 }
@@ -113,7 +114,7 @@ export function inWave(n, save) {
   for (const e of M.stationEventsFor(n)) ids.push(`ev:${e.id}`);
   if (th) ids.push(`theme:${th.id}`);
   if (M.soloBossFor(n)) ids.push('solo');
-  if (M.isEaterWave(n)) ids.push('eater');
+  if (M.setPieceFor(n)) ids.push('race'); if (M.isEaterWave(n)) ids.push('eater');
   if (M.irruptionFor(n)) ids.push('irr');
   if (M.detachFor(n, save)) ids.push('detach');
   if (M.isThreatJump(M.effWave(save, n))) ids.push('mech:threat');
