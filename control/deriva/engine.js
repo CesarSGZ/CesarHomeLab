@@ -2205,6 +2205,7 @@ class Game {
     if (item.lead) { e.lead = true; e.dmg *= Math.min(3, Math.sqrt(e.hk)) / e.hk; e.scale = 1.75; e.tag = M.leadTag(def); V.eliteAura(mesh, def.radius + 0.3, 0xffd24a); V.bossCrown(mesh, 0xffd24a, (def.radius || 0.4) * 1.5); }
     if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]);
     mesh.scale.setScalar(e.scale * (type === 'colossus' ? 1.3 : type === 'weaver' ? 1.25 : type === 'captain' ? 1.3 : type === 'inquisitor' ? 1.4 : type === 'raider' ? 1.15 : 1));
+    if (!def.boss && !item.lead && !item.sp && !this.mission) { const t = 1 + 0.22 * M.thinned(n); e.scale *= t; mesh.scale.multiplyScalar(t); }
     e.meshScale = mesh.scale.x; e.popT = item.sp || def.static ? 0 : 0.35;
     // An «Anomalía» takes three abilities of other Vítreos; the wave's variant (after 1000) takes its borrowed ones and a colour.
     if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
@@ -3595,7 +3596,7 @@ class Game {
   // Jammers (def.jammer): no repairs within 6 tiles of a live one.
   jammed(x, z) { if (this.jamAll) return true; for (const j of this.jammers || []) if (Math.hypot(j.pos.x - x, j.pos.z - z) < 6) return j; return null; }
   updateEnemies(dt) {
-    this.jammers = this.enemies.filter(e => e.def.jammer && e.hp > 0); this.auras = this.enemies.filter(e => e.def.shieldaura && e.hp > 0); for (const a of this.auras) if (Math.random() < dt * 1.2) this.ringFx(a.pos.x, 0.4, a.pos.z, 0x9fe8ff, 3, 0.5);
+    this.jammers = this.enemies.filter(e => e.def.jammer && e.hp > 0); this.auras = this.enemies.filter(e => e.def.shieldaura && e.hp > 0); for (const a of this.auras) if (Math.random() < dt * 1.2) { this.shout(a, 'Protege a los suyos', '#9fe8ff'); this.ringFx(a.pos.x, 0.4, a.pos.z, 0x9fe8ff, 3, 0.5); }
     if (this.bloodK) for (const e of this.enemies) if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * this.bloodK * dt);
     if (this.corrupt) for (const e of this.enemies) if (e.hp < e.maxHp && this.corrupt.some(c => Math.hypot(c.x - e.pos.x, c.z - e.pos.z) < 2.5)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt); for (const j of this.jammers) if (Math.random() < dt * 1.5) this.ringFx(j.pos.x, 0.3, j.pos.z, 0xb07aff, 6, 0.5);
     const list = this.enemies, p = this.player, optics = M.opticsK(this.save.research); this.cryptNow = this.mission ? 1 : M.cryptK(this.save);
@@ -3763,20 +3764,26 @@ class Game {
     this.areaDamage(e.pos.x, e.pos.z, 2.8, e.dmg * 1.5);
   }
   // Abilities of creatures and bosses, driven by the flags in the model.
+  // What a creature is doing, over its head (leaders, and everybody once there are few enough to look at: M.HORDE_PEAK). One sign of each
+  // kind every second or so, and only on screen.
+  shout(e, text, color = '#ffd24a') {
+    if (!(e.lead || this.save.wave + 1 > M.HORDE_PEAK) || this.mission || Math.abs(e.pos.x - this.camTarget.x) > 18 || Math.abs(e.pos.z - this.camTarget.z) > 11) return; const now = this.time, m = this.shouts ||= {}; e.pulseT = Math.max(e.pulseT || 0, 0.6); if (now - (m[text] ?? -9) < 1.1 || this.floaters.length > 26) return; m[text] = now;
+    this.floatText(text, e.pos.x, (e.def.air ? 1.9 : 1.4) + (e.def.radius || 0.4), e.pos.z, 'cast'); const f = this.floaters.at(-1); if (f) f.el.style.setProperty('--c', color); this.ringFx(e.pos.x, 0.15, e.pos.z, Number.parseInt(color.slice(1), 16), 1.6, 0.45);
+  }
   specials(e, dt) {
     const def = e.def, p = this.player;
     e.t2 = (e.t2 || 0) + dt;
-    if (def.slam && e.t2 % 4 < dt) this.slam(e);
-    if (def.volley && (e.t3 = (e.t3 || 0) + dt) >= 3) { e.t3 = 0; this.heraldVolley(e); }
+    if (def.slam && e.t2 % 4 < dt) { this.slam(e); this.shout(e, 'Aplasta', '#ff9a3c'); }
+    if (def.volley && (e.t3 = (e.t3 || 0) + dt) >= 3) { e.t3 = 0; this.heraldVolley(e); this.shout(e, 'Ráfaga', '#ff6fd8'); }
     if (def.spawns && (e.t4 = (e.t4 || 0) + dt) >= (def.boss ? 6 : 8)) {
       e.t4 = 0; const kind = Array.isArray(def.spawns) ? def.spawns[Math.floor(Math.random() * def.spawns.length)] : def.spawns, n = kind === 'wraith' || kind === 'devourer' ? 2 : kind === 'lancer' ? 3 : 5;
       for (let i = 0; i < n && this.enemies.length < M.MAX_ALIVE; i++) this.spawn({ type: kind }, e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2)));
-      this.burst(e.pos.x, 0.8, e.pos.z, ENEMY_COLOR[e.type], 20, 3);
+      this.burst(e.pos.x, 0.8, e.pos.z, ENEMY_COLOR[e.type], 20, 3); this.shout(e, 'Suelta crías', '#ff9aff');
     }
     if (e.type === 'herald' && !e.summoned && e.hp < e.maxHp / 2) { e.summoned = true; for (let i = 0; i < 8; i++) this.spawn({ type: 'roller' }, e.pos.clone().add(new THREE.Vector3(Math.cos(i * 0.8) * 1.5, 0, Math.sin(i * 0.8) * 1.5))); this.banner('EL HERALDO LLAMA AL ENJAMBRE', ''); }
     // The new giants: pulling everything in, and summoning the other bosses.
     if (def.pull && (e.t13 = (e.t13 || 0) + dt) >= 6) {
-      e.t13 = 0; this.ringFx(e.pos.x, 0.5, e.pos.z, 0x7a40ff, 12, 1); this.addShake(0.4);
+      e.t13 = 0; this.shout(e, 'Arrastra', '#b07aff'); this.ringFx(e.pos.x, 0.5, e.pos.z, 0x7a40ff, 12, 1); this.addShake(0.4);
       const tug = o => { const d = Math.hypot(o.x - e.pos.x, o.z - e.pos.z); if (d < 14 && d > 2) { const k = 0.35; const nx = o.x + (e.pos.x - o.x) * k, nz = o.z + (e.pos.z - o.z) * k; if (!this.solid(nx, nz)) { o.x = nx; o.z = nz; } } };
       if (!p.dead) tug(p.pos); for (const r of this.robots) tug(r.pos);
     }
@@ -3789,31 +3796,31 @@ class Game {
       if (free.length) this.meteorStrike(free[Math.floor(Math.random() * free.length)]);
     }
     if (def.blackout && (e.t10 = (e.t10 || 0) + dt) >= 8) {
-      e.t10 = 0; this.ringFx(e.pos.x, 0.6, e.pos.z, 0x7a40ff, 9, 0.8); this.flashScreen('#200040', 0.4); this.addShake(0.3);
+      e.t10 = 0; this.shout(e, 'Apagón', '#7a9aff'); this.ringFx(e.pos.x, 0.6, e.pos.z, 0x7a40ff, 9, 0.8); this.flashScreen('#200040', 0.4); this.addShake(0.3);
       for (const st of this.structures) if (!st.dead && Math.hypot(st.x - e.pos.x, st.z - e.pos.z) < 9) st.off = 3.5;
       for (const r of this.robots) if (Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 9) r.off = 2.5;
     }
     // The Church: sermons turn a robot against you for a while; the inquisitor scrambles your controls.
     if (def.converts && (e.t11 = (e.t11 || 0) + dt) >= 9) {
       const r = this.robots.filter(o => !(o.converted > 0) && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < 6).sort((a, b) => Math.hypot(a.pos.x - e.pos.x, a.pos.z - e.pos.z) - Math.hypot(b.pos.x - e.pos.x, b.pos.z - e.pos.z))[0];
-      if (r) { e.t11 = 0; r.converted = 6 * Math.pow(0.8, this.save.research.fe || 0); this.ringFx(r.pos.x, 0.8, r.pos.z, 0xffe066, 1.6, 0.6); this.toast(`${this.robotLabel(r)} ha escuchado el sermón: ¡ataca tus torretas!`); }
+      if (r) { e.t11 = 0; this.shout(e, 'Convierte un robot', '#ffe066'); r.converted = 6 * Math.pow(0.8, this.save.research.fe || 0); this.ringFx(r.pos.x, 0.8, r.pos.z, 0xffe066, 1.6, 0.6); this.toast(`${this.robotLabel(r)} ha escuchado el sermón: ¡ataca tus torretas!`); }
     }
     if (def.excommunicates && (e.t12 = (e.t12 || 0) + dt) >= 11 && !p.dead && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 9) {
       e.t12 = 0; p.confused = 3; this.vignette('255,230,120', 0.5); this.ringFx(p.pos.x, 1, p.pos.z, 0xffe066, 1.4, 0.5); this.whisper('INQUISIDOR: …arrodíllate ante el cristal…');
     }
     if (def.singer && (e.t5 = (e.t5 || 0) + dt) >= 1) {
-      e.t5 = 0; const r = def.boss ? 30 : 5;
+      e.t5 = 0; const r = def.boss ? 30 : 5; if (Math.random() < 0.3) this.shout(e, 'Cura a los suyos', '#6dff9c');
       for (const o of this.enemies) if (o !== e && !o.def.boss && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < r) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.04); o.sung = 1.5; }
       if (Math.random() < 0.5) this.ringFx(e.pos.x, 1.2, e.pos.z, 0xd070ff, Math.min(r, 6), 0.6);
     }
     if (def.freezer && (e.t6 = (e.t6 || 0) + dt) >= 5) {
-      e.t6 = 0; this.ringFx(e.pos.x, 0.3, e.pos.z, 0xd0faff, 2.6, 0.5);
+      e.t6 = 0; this.shout(e, 'Congela torretas', '#bff4ff'); this.ringFx(e.pos.x, 0.3, e.pos.z, 0xd0faff, 2.6, 0.5);
       for (const s of this.structures) if (!s.dead && Math.hypot(s.x - e.pos.x, s.z - e.pos.z) < 2.6) { s.off = 4; this.burst(s.x, 0.6, s.z, 0xd0faff, 6, 1.5); }
       for (const r of this.robots) if (Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 2.6) r.off = 4;
     }
-    if (def.lighteater) for (const l of this.lamps) if (!l.off && Math.hypot(l.x - e.pos.x, l.z - e.pos.z) < 4) { l.off = true; l.pool.visible = false; this.burst(l.x, 0.8, l.z, 0xffb060, 10, 2); }
+    if (def.lighteater) for (const l of this.lamps) if (!l.off && Math.hypot(l.x - e.pos.x, l.z - e.pos.z) < 4) { this.shout(e, 'Se come la luz', '#ffb060'); l.off = true; l.pool.visible = false; this.burst(l.x, 0.8, l.z, 0xffb060, 10, 2); }
     if (def.blink && (e.t7 = (e.t7 || 0) + dt) >= 3.2) {
-      e.t7 = 0; const step = this.stepAlong(e, this.airField); if (step) {
+      e.t7 = 0; this.shout(e, 'Se teletransporta', '#9ff6ff'); const step = this.stepAlong(e, this.airField); if (step) {
         let to = { x: step.x, z: step.z }; for (let i = 0; i < 3; i++) { const fake = { pos: new THREE.Vector3(to.x, 0, to.z) }; const nxt = this.stepAlong(fake, this.airField); if (!nxt) break; to = nxt; }
         this.burst(e.pos.x, 0.9, e.pos.z, 0x9ff6ff, 12, 2); e.pos.set(to.x, 0, to.z); e.blinkT = 0.25; this.burst(e.pos.x, 0.9, e.pos.z, 0x9ff6ff, 12, 2);
       }
@@ -4111,6 +4118,7 @@ class Game {
     }
   }
   emp(e) {
+    this.shout(e, 'Apaga torretas', '#49e0d0');
     this.ringFx(e.pos.x, 0.5, e.pos.z, 0x49e0d0, 2.8, 0.5);
     for (const s of this.structures) if (!s.dead && Math.hypot(s.x - e.pos.x, s.z - e.pos.z) < 2.8) s.off = 2.5;
     for (const r of this.robots) if (Math.hypot(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 2.8) r.off = 2.5;
