@@ -339,7 +339,7 @@ export class SetPieceRun {
     if (sp.eater) return; // it has its own build-up (grand.js)
     g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`${this.label} · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
     // The omen: where it will come in, the floor cracks and glows, sparks are sucked in and the station's power flickers.
-    if (!sp.irrupt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = (sp.rooted && SetPieceRun.rootAt?.(g)) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); SetPieceRun.omen?.(g, this, t); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
+    if (!sp.irrupt && !sp.hunt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = (sp.rooted && SetPieceRun.rootAt?.(g)) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); SetPieceRun.omen?.(g, this, t); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
   }
   get bossLife() { return this.life || 0; }
   get label() { return 'HITO'; }
@@ -383,13 +383,15 @@ export class SetPieceRun {
     const g = this.g, sp = this.sp, t = at || (sp.rooted && this.entryAt) || (this.entryAt && g.floor.has(M.tileKey(this.entryAt.x, this.entryAt.z)) ? this.entryAt : null) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
     const e = this.raise(t, 3.2); if (sp.rooted) g.after(1.1, () => { if (alive(g) && g.enemies.includes(e)) SetPieceRun.rooted?.(this); }); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color); if (!e.mesh.userData.crown) V.bossCrown(e.mesh, this.color, (e.def.radius || 0.6) * 2.4); else e.mesh.userData.crown.children.forEach(c => { c.material = V.mat(this.color, this.color); });
     // Entrance: a column of light, the floor bursting, slow motion and the name card.
+    if (!sp.hunt) { // the great encounters have an entrance of their own (stage.js)
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     col.position.set(t.x, 15, t.z); g.scene.add(col);
     g.hz.custom((h) => { const k = h.t / 2.6; col.material.opacity = 0.55 * (1 - k); col.scale.set(1 + k * 1.5, 1, 1 + k * 1.5); if (k >= 1) h.done = true; }, [col]);
     for (let i = 0; i < 6; i++) g.after(0.2 * i, () => { g.ringFx(t.x, 0.2, t.z, i % 2 ? 0xffffff : this.color, 2 + i * 1.4, 0.7); g.debris(t.x, 0.3, t.z, 0x4a5566, 10, 6); });
-    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); g.sound.setTension(1); g.sound.setBoss(true, { wave: this.n, solo: Boolean(sp.solo) });
+    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); }
+    g.sound.setTension(1); g.sound.setBoss(true, { wave: this.n, solo: Boolean(sp.solo) });
     g.cinematic({ eyebrow: `${this.label} · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 3.4, slow: 0.3, focus: { x: t.x, z: t.z } });
-    g.note(`Llega ${sp.name}`, 'warn'); W.bossArrive(g, t.x, t.z, this.color);
+    g.note(`Llega ${sp.name}`, 'warn'); if (!sp.hunt) W.bossArrive(g, t.x, t.z, this.color);
     // The dark ones put the whole station out: only what you light can be seen.
     if (sp.dark) { g.eclipse = true; g.after(1, () => g.whisper('VERA: Se ha comido la luz de la estación. Solo verás lo que alumbres: focos, bengalas y tu linterna.')); }
   }

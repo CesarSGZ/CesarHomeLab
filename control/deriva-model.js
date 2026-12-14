@@ -3,7 +3,7 @@
 // radio and rescue missions, endless waves, achievements and the save format (with migrations: progress is never wiped).
 
 import { TROPHIES, PACTS, SEAL_MAX, pactGoal, freeSeals } from './deriva-powers.js';
-import { powK, powAdd, pactFlag } from './deriva-powers.js';
+import { powK, powAdd, pactFlag, cleanBack } from './deriva-powers.js';
 export * from './deriva-powers.js';
 // The marine's gear, the raids, the mercenaries, the alert and the monoliths (also a leaf).
 import { COOL_FLOOR, alertLoot, cleanRaidFields } from './deriva-raids.js';
@@ -565,7 +565,7 @@ export const STRUCTURES = Object.freeze({
   mortar: { name: 'Mortero', key: '4', cost: 120, power: 3, hp: 130, range: 9, minRange: 2.2, dmg: 450, splash: 2, rate: 0.45, research: 'mortero', text: 'Largo alcance y daño en área. No dispara a lo que tiene encima.' },
   laser: { name: 'Láser', key: '5', cost: 260, power: 3, hp: 140, range: 6, dmg: 22, rate: 5, ramp: 4, research: 'laser', text: 'Un rayo continuo que quema más cuanto más tiempo sigue al mismo objetivo. Cazatanques: apunta primero a los tanques (blindados, colosos y jefes normales) y les hace el triple; los jefes de hito no. Contra enjambres, flojo. Desde la oleada 40.' },
   rail: { name: 'Cañón de riel', key: '6', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
-  rocket: { name: 'Lanzacohetes', key: '7', cost: 1500, power: 5, hp: 200, range: 10, dmg: 120, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
+  rocket: { name: 'Lanzacohetes', key: '7', cost: 1500, power: 5, hp: 200, range: 10, dmg: 220, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
   medbay: { name: 'Torre de reparación', key: '', cost: 650, power: 1, hp: 240, range: 5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 4,5 % de su vida por segundo, hasta un 7 % con niveles). Está blindada: la interferencia no la para. Durante la oleada levanta lo destruido que tenga cerca (uno cada 6 s, pagando la reparación). Con mecánicos encima, nada se cura más de un 5 % por segundo. No levanta lo destruido.' },
   beacon: { name: 'Baliza táctica', key: '8', cost: 1400, power: 3, hp: 240, range: 3, research: 'balizas', text: 'Las torretas y los robots a su alrededor disparan un 20 % más rápido y llegan un poco más lejos (más con cada nivel). Y su radar ve a los invisibles que pasan cerca, sin necesidad de focos.' },
   portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
@@ -812,6 +812,7 @@ export function fallSave(save, pactId = null) {
   s.machines = Object.fromEntries(Object.keys(s.machines || {}).map(id => [id, 1])); s.holes = []; s.rubble = []; delete s.eaten; s.core = 1; s.freeSell = wave + FREE_SELL_WAVES;
   for (const k of ['debt', 'lost', 'tries', 'adapt', 'calls', 'pact', 'pactLock']) delete s[k];
   s.stats = { ...s.stats, runs: (s.stats?.runs || 0) + 1 };
+  if (beaten && (save.wave || 0) + 1 > wave + 1) s.back = { to: (save.wave || 0) + 1, boons: [] }; else delete s.back;
   if (pactId) signPact(s, pactId);
   return s;
 }
@@ -1256,7 +1257,7 @@ export const SQUAD_SHARE = 0.3;
 export const squadShare = save => { const rel = squadK(save) / 2.2; return (SQUAD_SHARE * rel) / (rel + 2); };
 export function squadMarine(save, n, life) {
   const st = allyStats(save, n), k = squadK(save), rel = k / 2.2;
-  return { dmg: Math.max(st.dmg * k, (squadShare(save) * life) / 90 / (squadSize(save) * st.rate)), hp: Math.max(st.hp * k, 500 * dmgScale(n) * rel) };
+  return { dmg: Math.max(st.dmg * k, (squadShare(save) * (1 - 0.5 * thinned(n)) * life) / 90 / (squadSize(save) * st.rate)), hp: Math.max(st.hp * k, 500 * dmgScale(n) * rel) };
 }
 export function allyStats(save, wave) {
   const k = Math.pow(MULT.aliados, save.research.aliados || 0) * Math.pow(1.06, wave);
@@ -1669,6 +1670,10 @@ export const thinned = n => Math.max(0, Math.min(1, (n - HORDE_PEAK) / HORDE_THI
 export const horde = n => (n <= HORDE_FROM ? 1 : n <= HORDE_PEAK ? hordeUp(n) : Math.exp(Math.log(hordeUp(HORDE_PEAK)) * (1 - thinned(n)) + Math.log(HORDE_LATE) * thinned(n)));
 // What one kill is worth for the powers that count kills, so they do not get weaker with fewer, bigger creatures.
 export const killWeight = n => (n > HORDE_PEAK ? hordeUp(HORDE_PEAK) / horde(n) : 1);
+// And what a blow that takes a share of a creature's life (abilities, mercenaries, powers of trophies) keeps of it: with eight times fewer creatures,
+// each eight times heavier, a grenade that took 45 % of each did seven times more. Measured with somebody at the controls: the marine alone did
+// 14 % of the damage at 351 and 52-61 % from 358 on, and no wave touched the reactor. Never less on bosses nor leaders (they did not change).
+export const shareK = n => Math.pow(killWeight(n), -0.85);
 const schedCache = new Map();
 export function waveSchedule(n, save) {
   const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${pactFlag(save, 'horde') ? 'h' : ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
@@ -1778,6 +1783,7 @@ export function normaliseSave(input) {
   save.wave = int(input.wave, 0, 1e7); save.best = Math.max(save.best, save.wave);
   { const fs = int(input.freeSell, 0, 1e7, 0); if (fs > save.wave) save.freeSell = fs; } // the free-sell window after a fall
   if (input.pact && PACTS[input.pact.id]) { const goal = int(input.pact.goal, 50, 1e7, 50); if (goal % 50 === 0 && goal > save.wave) save.pact = { id: input.pact.id, at: int(input.pact.at, 0, save.wave, 0), goal }; }
+  { const b = cleanBack(input, save.wave); if (b) save.back = b; }
   { const pl = int(input.pactLock, 0, 1e7, 0); if (pl > save.wave) save.pactLock = pl; }
   // Trophies only for bosses your record has gone past (never more than its milestones allow).
   { const can = {}; for (const x of trophySlots(save)) can[x.boss] = (can[x.boss] || 0) + 1; for (const b of Object.keys(save.trophies)) { save.trophies[b] = save.trophies[b].slice(0, can[b] || 0); if (!save.trophies[b].length) delete save.trophies[b]; } }
@@ -2023,7 +2029,7 @@ export const MECHANICS = Object.freeze([
   { id: 'leads', from: LEAD_FROM, name: 'Cabecillas', text: 'En cada oleada vienen unos pocos cabecillas: más grandes, con corona de luz y un letrero que dice qué hacen. Cada uno vale por muchos de los suyos y aguanta lo bastante para usar lo que sabe. Míralos: son lo que más daño hace de cada oleada.' },
   { id: 'trophies', from: 51, name: 'Trofeos de jefe', text: 'Cada jefe vencido te da a elegir uno de tres poderes, para siempre. Van cambiando cómo juega tu estación. Se ven girando alrededor del reactor y en la sala de trofeos (panel Trofeos).' },
   { id: 'pacts', from: 51, name: 'Pactos', text: 'Firma un pacto y cambia una regla hasta vencer al siguiente jefe: algo se complica, algo se dispara. Si lo cumples te quedas su sello para siempre y cuatro oleadas de chatarra. Solo uno a la vez; romperlo te deja sin pactos hasta ese jefe.' },
-  { id: 'falls', from: 50, name: 'Caer ya no es empezar de nuevo', text: `Si pierdes una oleada dos veces vuelves al último jefe que venciste (o ${FALL_BACK} oleadas atrás, si queda más cerca) con toda tu estación reparada, ${RESCUE_WAVES} oleadas de chatarra del seguro, tu récord convertido en legado, un trofeo que puedes cambiar y un pacto por elegir.` },
+  { id: 'falls', from: 50, name: 'Caer ya no es empezar de nuevo', text: `Si pierdes una oleada dos veces vuelves al último jefe que venciste (o ${FALL_BACK} oleadas atrás, si queda más cerca) con toda tu estación reparada, ${RESCUE_WAVES} oleadas de chatarra del seguro y, en la vuelta, cada oleada que ganas despeja hasta cinco de golpe (cobras todas) y te da a elegir una mejora hasta el siguiente jefe. Además, tu récord convertido en legado, un trofeo que puedes cambiar y un pacto por elegir.` },
   { id: 'threat', from: 2 * THREAT_STEP + 1, name: 'Saltos de amenaza', text: 'Cada 25 oleadas (51, 76, 101…) la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
   { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
   { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },

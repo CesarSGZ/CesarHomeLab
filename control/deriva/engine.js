@@ -472,7 +472,7 @@ class Game {
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
       resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
-      tropick: () => this.pickTrophy(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
+      tropick: () => this.pickTrophy(arg), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
       troswap: () => { const [boss, to] = arg.split(':'), from = this.save.trophies?.[boss]?.at(-1); if (from && M.swapTrophy(this.save, boss, from, to)) { this.powersChanged(); this.sound.build(); this.toast(`Ahora llevas «${M.powerDef(arg).name}».`); this.openPanel('trofeos'); } },
       pactsign: () => this.signPact(arg), pactbreak: () => this.breakPact(), sealpick: () => { if (M.takeSeal(this.save, arg)) { this.powersChanged(); this.sound.stinger?.('victory'); this.burst(0, 2, 0, M.PACTS[arg].color, 40, 5); this.toast(`Sello de «${M.PACTS[arg].name}»: ${M.PACTS[arg].seal.text}.`); this.openPanel('trofeos'); } },
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
@@ -893,7 +893,7 @@ class Game {
     this.overlay(''); this.phase = 'build'; this.paused = false; this.stage.focus({ preventScroll: true });
     this.sound.start(); this.sound.setTension(0);
     this.renderTools(); this.renderAbilities(); this.renderNext(); this.updateHud(true); this.choosing = false;
-    if (M.trophiesPending(this.save).length) setTimeout(() => this.chooseTrophy(), 900); else if (this.save.sealFree) setTimeout(() => this.toast(`Tienes ${this.save.sealFree} sello${this.save.sealFree > 1 ? 's' : ''} gratis por elegir en el panel Trofeos.`), 2500);
+    if (this.save.back?.pick) setTimeout(() => this.chooseBack(), 900); else if (M.trophiesPending(this.save).length) setTimeout(() => this.chooseTrophy(), 900); else if (this.save.sealFree) setTimeout(() => this.toast(`Tienes ${this.save.sealFree} sello${this.save.sealFree > 1 ? 's' : ''} gratis por elegir en el panel Trofeos.`), 2500);
     if (this.save.wave === 0 && this.save.structures.length === 0) {
       this.whisper(M.WHISPERS.first);
       setTimeout(() => this.toast(this.touch ? 'Toca una torreta abajo y luego el suelo del hangar para construirla.' : 'Pulsa 1 y haz clic en el hangar para poner tu primera torreta. Tú disparas solo a lo que se acerque.'), 2500);
@@ -2244,7 +2244,7 @@ class Game {
     }
     if (item.split) mesh.scale.multiplyScalar(0.7);
     mesh.position.copy(e.pos); this.scene.add(mesh); this.enemies.push(e);
-    if (this.phase === 'wave' && !this.mission && !def.frigate && !this.save.seen.includes(type)) { this.save.seen.push(type); this.newsMid(type); }
+    if (this.phase === 'wave' && !this.mission && !def.frigate && !this.save.seen.includes(type)) { this.save.seen.push(type); if (!def.spRole && !def.encounter) this.newsMid(type); }
     e.baseScale = mesh.scale.x;
     if (def.boss && !item.sp) { this.bossIntro(e); this.sound.setTension(1); if (this.phase === 'wave') this.sound.setBoss(true); }
     if (type === 'nest') { e.rise = 1; this.explosionFx(e.pos.x, e.pos.z, 1.2, 0xff6fd8, 0.2); this.debris(e.pos.x, 0.2, e.pos.z, 0x3a3f4a, 14, 4); }
@@ -2273,6 +2273,9 @@ class Game {
     }
     const best0 = s.best, quick = M.pactFlag(s, 'clock') && this.waveT < 90; if (quick) { reward.scrap *= 2; reward.shards *= 2; }
     delete s.tries; s.wave = n; s.best = Math.max(s.best, n); s.scrap += reward.scrap; if (s.debt > 0 && !this.mission) { const d = Math.min(s.debt, s.scrap); s.scrap -= d; s.debt -= d; if (s.debt < 1) delete s.debt; this.after(5.4, () => this.toast(`Pagado lo que te fió la flota: −${fmt(d)}.`)); } s.shards += reward.shards; s.memory += reward.memory; s.favor += M.favorPerWave(n, s);
+    // The way back after a fall: a win clears several waves, with the loot of all of them.
+    let leap = 0, leapPay = 0; if (!this.mission && M.backOn(s, n)) { leap = M.backSkip(s, n, this.waveStats.minCore); for (let k = 1; k <= leap; k++) { const r = M.waveReward(n + k, s), l = M.killLoot(n + k, s); leapPay += r.scrap + l.scrap; s.shards += r.shards + l.shards; s.favor += M.favorPerWave(n + k, s); } s.scrap += leapPay; s.wave = n + leap; s.best = Math.max(s.best, s.wave); s.back = { ...s.back, pick: true }; }
+    if (s.back && n >= Math.ceil(s.back.to / 50) * 50) delete s.back;
     const inf = M.infiniteAchievement(n); if (inf) this.unlock(inf.id);
     if (M.corruption(n) >= 5) this.unlock('corrupcion');
     if (this.eclipse) this.unlock('eclipse');
@@ -2298,8 +2301,13 @@ class Game {
     const next = M.unlocksAt(n + 1);
     if (next.length) setTimeout(() => this.queueNews(), 2600);
     if (this.allRepairs().length) setTimeout(() => this.toast('Nada se repara solo: revisa compuertas, torretas y el reactor.'), 3600);
+    if (leap) this.after(0.9, () => { this.sound.stinger?.('victory'); this.warp?.(); W.sunburst(this, 0, 0, { color: 0x55f0ff, size: 24, secs: 1.4 }); this.cinematic({ eyebrow: 'LA VUELTA', title: `AVANZAS ${leap + 1} OLEADAS`, sub: `De la ${n} a la ${n + leap}, cobradas todas: +${fmt(leapPay)} de chatarra. Caíste en la ${s.back?.to ?? n + leap + 1}.`, kind: 'win hito', secs: 2.6 }); });
+    if (s.back?.pick) this.after(leap ? 3.4 : 1.6, () => this.chooseBack());
     this.renderTools(); this.renderNext(); this.updateHud(true);
   }
+  // One of three improvements for the rest of the way back (BACK_BOONS).
+  chooseBack() { if (this.phase !== 'build' || this.mission || this.choosing || !this.save.back?.pick) return false; this.choosing = true; this.openPanel(null); this.overlay(HL.backHtml(this.save)); return true; }
+  pickBack(id) { if (!M.takeBack(this.save, id)) return; const b = M.BACK_BOONS[id]; this.powersChanged(); this.endChoosing(); this.persist(true); this.sound.build(); this.burst(0, 2.2, 0, b.color, 50, 5); for (let i = 0; i < 3; i++) this.after(i * 0.14, () => this.ringFx(0, 0.3, 0, b.color, 3 + i * 3, 0.7)); }
   cleanupWave() {
     FR.cleanup(this); this.meltFrost(); this.pw?.waveEnd(); this.evNow = [];
     this.sound.setBoss(false); // the boss theme lasts until the wave is over
