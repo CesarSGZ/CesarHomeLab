@@ -14,7 +14,10 @@ const live = e => e.state !== 'approach' && e.hp > 0, near = (e, x, z, r) => Mat
 // ---------------- Using them ----------------
 // The damage of an ability on a creature: a share of its life, never less than what the rifle's research used to give.
 const strike = (g, e, share, boss, old, source) => g.hitEnemy(e, Math.max(old, g.pw.dmgOf(e, Math.min(0.98, share), boss)), source);
-const blow = (g, x, z, r, share, boss, old, source) => { let n = 0; for (const e of [...g.enemies]) if (live(e) && near(e, x, z, r + (e.def.radius || 0) * 0.5)) { strike(g, e, share, boss, old, source); if (e.hp <= 0) n++; } g.mono?.blast(x, z, r, source === 'grenade' ? 9 : 22); return n; };
+const blow = (g, x, z, r, share, boss, old, source) => {
+  const l = g.enemies.filter(e => live(e) && near(e, x, z, r + (e.def.radius || 0) * 0.5)), t = M.thinned(g.save.wave + 1), k = 1 - t * (1 - Math.min(1, 10 / Math.max(1, l.length))); let n = 0; // from 350, where each one weighs like eight, a blast is for ten: past that it is shared out
+  for (const e of l) { strike(g, e, share * k, boss, old, source); if (e.hp <= 0) n++; } g.mono?.blast(x, z, r, source === 'grenade' ? 9 : 22); return n;
+};
 export function use(g, id) {
   const p = g.player.pos, s = M.gearStats(g.save, id), f = M.gearFork(g.save, id), n = g.save.wave + 1, base = n > 60 ? 0 : M.playerDamage(g.save) * Math.pow(M.MULT.explosivos, g.save.research.explosivos || 0) * Math.pow(1.065, g.save.wave); // the old damage only counts early on: at 312 one orbital strike was 3.800 times the life of an ordinary Vítreo
   if (id === 'grenade') {
@@ -83,11 +86,13 @@ export class Monoliths {
 
 // ---------------- Panels ----------------
 const pct = v => `${Math.round(v * 100)} %`, one = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+const one2 = s => s * M.shareK(shown); let shown = 1; // what it takes on the wave you are in (fewer and heavier creatures from 350)
 const ROWS = {
-  grenade: s => [['Radio', one(s.radius)], ['Arranca', `${pct(s.share)} de vida`]], flare: s => [['Radio', one(s.radius)], ['Dura', `${one(s.time)} s`]], orbital: s => [['Radio', one(s.radius)], ['Arranca', `${pct(s.share)} de vida`]],
-  barrier: s => [['Dura', `${one(s.time)} s`], ['Aguanta', `${pct(s.absorb)} de tu vida`]], voidbomb: s => [['Radio', one(s.radius)], ['Arranca', `${pct(s.share)} de vida`]],
+  grenade: s => [['Radio', one(s.radius)], ['Arranca', `${pct(one2(s.share))} de vida`]], flare: s => [['Radio', one(s.radius)], ['Dura', `${one(s.time)} s`]], orbital: s => [['Radio', one(s.radius)], ['Arranca', `${pct(one2(s.share))} de vida`]],
+  barrier: s => [['Dura', `${one(s.time)} s`], ['Aguanta', `${pct(s.absorb)} de tu vida`]], voidbomb: s => [['Radio', one(s.radius)], ['Arranca', `${pct(one2(s.share))} de vida`]],
 };
 export function gearHtml(g, me) {
+  shown = g.save.wave + 1;
   const s = g.save, inc = M.waveIncome(s.wave + 1, s), next = me.tiers[me.tier + 1], k = next ? Math.max(0, Math.min(1, (me.level - me.tiers[me.tier][1]) / (next[1] - me.tiers[me.tier][1]))) : 1;
   return `<section class="dv-me"><div data-portrait="hall" data-pv="marine:${me.tier}:spin"></div><div><small>TU MARINE</small><h4>${esc(me.tiers[me.tier][0])}</h4><div class="dv-wbar"><i style="width:${k * 100}%"></i></div><p>${next ? `Siguiente armadura: <b>${esc(next[0])}</b>, al llegar al nivel ${next[1]} de media en Calibre, Gatillo, Coraza, Exoesqueleto y Zancada (vas por ${one(me.level)}).` : 'Llevas la última armadura.'}</p><p class="dv-meta">Vida ${g.fmt(g.playerMax())} · rifle ${g.fmt(M.playerDamage(s) * M.rifleK(s) * Math.pow(1.06, s.wave) * 6.5)}/s</p></div></section><h4>Habilidades</h4><p class="dv-meta">Tus habilidades suben de nivel con chatarra. Arrancan una <b>parte de la vida</b> de lo que tocan, así que valen en cualquier oleada. Desde el nivel ${M.GEAR_FORK} eliges una de dos formas de usarlas (gratis, y puedes cambiar entre oleadas).</p>` + Object.entries(M.GEAR).map(([id, d]) => {
     if (!g.abilityVisible(id) || !M.isOpen(s, id)) return ''; const a = M.ABILITIES[id], l = M.gearLevel(s, id), on = g.abilityReady(id), [ic, c] = ABILITY_ICON[id], st = M.gearStats(s, id), nx = l < M.GEAR_MAX ? M.gearStats({ gear: { [id]: { l: l + 1 } } }, id) : null, cost = M.gearCost(l, inc), fk = M.gearFork(s, id), A = ROWS[id](st), B = nx && ROWS[id](nx);

@@ -151,22 +151,53 @@ export const pactGoal = wave => Math.ceil((Math.max(0, wave) + PACT_MIN) / 50) *
 // Free seals for whoever was already far along when pacts arrived: one for every 100 waves of their record, three at most.
 export const freeSeals = best => Math.min(3, Math.floor(Math.max(0, best || 0) / 100));
 
+// ---------- The way back ----------
+// After a fall (M.fallSave) you do not play every wave again (César: «que sea dinámica, divertida y no aburrida»): each wave you win on the way
+// back clears several at once, with the loot of all of them —five if the reactor barely noticed, three, two if it was close— and you pick one of
+// three improvements that last until you beat the next boss. save.back = { to: the wave where you fell, boons: [ids] }.
+export const BACK_BOONS = Object.freeze({
+  calibres: { name: 'Munición de la flota', icon: 'bomb', color: 0xff8a4a, text: 'Tus torretas pegan un 22 % más.', mods: { turretDmg: 1.22 } },
+  cadencia: { name: 'Cargadores rápidos', icon: 'speed', color: 0xffe066, text: 'Tus torretas disparan un 18 % más rápido.', mods: { turretRate: 1.18 } },
+  blindaje: { name: 'Chapa doble', icon: 'shield', color: 0x6a9aff, text: 'Torretas y barricadas aguantan un 40 % más.', mods: { turretHp: 1.4, wallHp: 1.4 } },
+  lentes: { name: 'Miras largas', icon: 'scope', color: 0x55c8ff, text: 'Tus torretas alcanzan un 12 % más lejos.', mods: { turretRange: 1.12 } },
+  motores: { name: 'Motores trucados', icon: 'robot', color: 0xff9a3c, text: 'Tus robots pegan un 60 % más y aguantan un 40 % más.', mods: { robotDmg: 1.6, robotHp: 1.4 } },
+  parche: { name: 'Soldadores de guardia', icon: 'wrench', color: 0x6dff9c, text: 'Mecánicos y torres de reparación curan un 50 % más, y reparar cuesta un 25 % menos.', mods: { heal: 1.5, repair: 0.75 } },
+  pulso: { name: 'Pulso firme', icon: 'helmet', color: 0x9ff6ff, text: 'Tus habilidades vuelven un 20 % antes.', mods: { cool: 0.8 } },
+  nucleo: { name: 'Anillo de contención', icon: 'core2', color: 0x3ff0d0, text: 'Tu reactor tiene un 35 % más de vida.', mods: { core: 1.35 } },
+  rapina: { name: 'Manos largas', icon: 'coins', color: 0xf2c14e, text: 'Un 30 % más de chatarra y de esquirlas.', mods: { loot: 1.3, shards: 1.3 } },
+  puertas: { name: 'Compuertas de guerra', icon: 'door', color: 0xc9d3e6, text: 'Las compuertas aguantan el doble.', mods: { hatchHp: 2 } },
+});
+// How many waves a win clears on the way back (this one included), by how low the reactor got. Never past the wave where you fell.
+export const backStep = minCore => (minCore >= 0.9 ? 5 : minCore >= 0.5 ? 3 : 2);
+export const backOn = (save, n = (save?.wave || 0) + 1) => Boolean(save && !save.mission && save.back && n < save.back.to);
+export const backSkip = (save, n, minCore) => (backOn(save, n) ? Math.max(0, Math.min(backStep(minCore), save.back.to - n) - 1) : 0);
+// Three to choose from, not the ones you already took twice; the same three if you reload.
+export function backOffers(save) {
+  const had = save?.back?.boons || [], ids = Object.keys(BACK_BOONS).filter(id => had.filter(x => x === id).length < 2); let s = ((save?.wave || 0) * 7919 + had.length * 104729 + 11) >>> 0; const out = [];
+  while (out.length < 3 && ids.length) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; out.push(ids.splice(s % ids.length, 1)[0]); } return out;
+}
+export function takeBack(save, id) { if (!save?.back?.pick || !backOffers(save).includes(id)) return false; save.back = { ...save.back, boons: [...save.back.boons, id], pick: false }; return true; }
+export function cleanBack(input, wave) {
+  const b = input?.back; if (!b || typeof b !== 'object') return null; const to = Math.max(1, Math.min(1e7, Math.floor(Number(b.to) || 0))), boons = (Array.isArray(b.boons) ? b.boons : []).filter(id => BACK_BOONS[id]).slice(0, 20), goal = Math.ceil(to / 50) * 50;
+  return to > 1 && wave < goal ? { to, boons, ...(b.pick === true ? { pick: true } : {}) } : null; // over once the next boss is beaten
+}
+
 // ---------- All the plain multipliers together ----------
 // Recomputed only when one of its parts changes (they are replaced, never edited in place).
 const memo = new WeakMap();
 const NONE = Object.freeze({});
 export function powMods(save) {
   if (!save || save.mission) return NONE;
-  const { trophies, seals, pact, modules, machines } = save, m = memo.get(save), ar = modules?.arsenal || 0, pu = modules?.puente || 0, down = (machines?.arsenal === 0 ? 1 : 0) + (machines?.puente === 0 ? 2 : 0);
-  if (m && m.trophies === trophies && m.seals === seals && m.pact === pact && m.ar === ar && m.pu === pu && m.down === down) return m.k;
+  const { trophies, seals, pact, modules, machines, back } = save, m = memo.get(save), ar = modules?.arsenal || 0, pu = modules?.puente || 0, down = (machines?.arsenal === 0 ? 1 : 0) + (machines?.puente === 0 ? 2 : 0);
+  if (m && m.trophies === trophies && m.seals === seals && m.pact === pact && m.back === back && m.ar === ar && m.pu === pu && m.down === down) return m.k;
   const k = {}, mul = mods => { for (const [key, v] of Object.entries(mods || {})) k[key] = (k[key] || 1) * v; };
   for (const [boss, list] of Object.entries(trophies || {})) for (const id of list) mul(TROPHIES[boss]?.find(t => t.id === id)?.mods);
   for (const [id, l] of Object.entries(seals || {})) { const s = PACTS[id]?.seal; if (!s) continue; for (let i = 0; i < l; i++) mul(s.mods); for (const x of ['light', 'opening', 'boss']) if (s[x]) k[`+${x}`] = (k[`+${x}`] || 0) + s[x] * l; }
-  if (pact) mul(PACTS[pact.id]?.mods);
+  if (pact) mul(PACTS[pact.id]?.mods); for (const id of back?.boons || []) mul(BACK_BOONS[id]?.mods);
   // The two late modules that change numbers (arsenal: turrets; puente: abilities). Nothing while their machine is wrecked.
   if (ar && !(down & 1)) mul({ turretDmg: 1 + 0.3 * (1 - Math.pow(0.93, ar)) });
   if (pu && !(down & 2)) mul({ cool: 1 - 0.35 * (1 - Math.pow(0.93, pu)), robotDmg: 1 + 0.3 * (1 - Math.pow(0.93, pu)) });
-  memo.set(save, { trophies, seals, pact, ar, pu, down, k }); return k;
+  memo.set(save, { trophies, seals, pact, back, ar, pu, down, k }); return k;
 }
 export const powK = (save, key) => powMods(save)[key] || 1;
 export const powAdd = (save, key) => powMods(save)[`+${key}`] || 0;

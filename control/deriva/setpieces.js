@@ -301,6 +301,7 @@ const attack = (id, c) => { const [name, arg] = id.split(':'); const f = ATTACKS
 // The static pieces: eggs hatch, crystals rot what is round them, hacked turrets' cores expire.
 export function spStatic(g, e, dt) {
   if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false);
+  if (e.def.spRole === 'piece') return; // its run moves it (encounters.js)
   if (deepStatic(g, e, dt, { area })) return;
   if (e.type === 'sp_egg') {
     e.hatchT -= dt; const k = 1 + Math.max(0, 1 - e.hatchT / 10) * 0.35 + Math.sin(performance.now() / (e.hatchT < 3 ? 60 : 160)) * 0.05; e.mesh.scale.setScalar(k);
@@ -336,14 +337,15 @@ export class SetPieceRun {
     if (sp.solo) return;
     g.after(1.5, () => { if (alive(g)) g.whisper(`VERA: ${sp.intro}`); });
     if (sp.eater) return; // it has its own build-up (grand.js)
-    g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`HITO · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
+    g.after(5, () => { if (alive(g)) { g.vignette('255,40,40', 0.6); g.sound.alarm(); g.banner(`${this.label} · OLEADA ${this.n}`, 'Algo grande se acerca a la estación.', 'bad'); } });
     // The omen: where it will come in, the floor cracks and glows, sparks are sucked in and the station's power flickers.
-    if (!sp.irrupt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = (sp.rooted && SetPieceRun.rootAt?.(g)) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); SetPieceRun.omen?.(g, this, t); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
+    if (!sp.irrupt && !sp.hunt) g.after(5.4, () => { if (!alive(g) || this.boss || this.done) return; const t = this.entryAt = (sp.rooted && SetPieceRun.rootAt?.(g)) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)); if (t) { W.bossOmen(g, t.x, t.z, this.color); SetPieceRun.omen?.(g, this, t); g.ping(t.x, t.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); } });
   }
   get bossLife() { return this.life || 0; }
+  get label() { return 'HITO'; }
   update(dt) {
     const g = this.g; this.t += dt;
-    if (!this.boss && !this.done && this.sp.irrupt && !this.irr && this.t >= this.arrive - 5) this.irr = irrupt(this.g, { title: `HITO · OLEADA ${this.n}`, onOpen: t => { if (!this.boss && !this.done) this.enter(t); } }) || { zone: null };
+    if (!this.boss && !this.done && this.sp.irrupt && !this.irr && this.t >= this.arrive - 5) this.irr = irrupt(this.g, { title: `${this.label} · OLEADA ${this.n}`, onOpen: t => { if (!this.boss && !this.done) this.enter(t); } }) || { zone: null };
     if (!this.boss && !this.done && (!this.sp.irrupt || (this.irr && !this.irr.zone)) && this.t >= this.arrive) this.enter();
     // An irruption that never opened (the wave ended first) still lets the boss in by the door.
     if (!this.boss && !this.done && this.sp.irrupt && this.irr?.zone && this.t >= this.arrive + 6) this.enter();
@@ -357,8 +359,8 @@ export class SetPieceRun {
     if (!this.fury && this.sp.enrage && this.t - this.arrive > this.sp.enrage) this.finalFury();
     if (e.vuln > 0) e.vuln -= dt;
     // While it lives nobody repairs the reactor, and it goes for it: every milestone is a race (El Peregrino keeps his own way).
-    { const per = e.maxHp / M.GREAT_SECS * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per * 2, (e.room ?? per) + per * dt); }
-    if (!this.sp.solo) { if (!(e.intro > 0)) { this.atCore = 1; if (!e.def.eater && !e.drinking && !e.lid && (this.heartT = (this.heartT ?? M.HEART_EVERY) - dt) <= 0) this.strikeHeart(); } }
+    { const per = e.maxHp / (this.minSecs || M.GREAT_SECS) * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per * 2, (e.room ?? per) + per * dt); }
+    if (!this.sp.solo && !this.sp.hunt) { if (!(e.intro > 0)) { this.atCore = 1; if (!e.def.eater && !e.drinking && !e.lid && (this.heartT = (this.heartT ?? M.HEART_EVERY) - dt) <= 0) this.strikeHeart(); } }
     // In its fury it pulses red every few seconds (only light: the attacks already come twice as fast).
     if (this.fury && (this.furyT = (this.furyT ?? 4) - dt) <= 0) { this.furyT = 4; W.shockwave(g, e.pos.x, e.pos.z, { color: 0xff2020, radius: 6, secs: 0.7, tilt: false }); }
     if (e.shielded && !(e.pylons || []).some(p => g.enemies.includes(p))) this.pylonsDown();
@@ -381,13 +383,15 @@ export class SetPieceRun {
     const g = this.g, sp = this.sp, t = at || (sp.rooted && this.entryAt) || (this.entryAt && g.floor.has(M.tileKey(this.entryAt.x, this.entryAt.z)) ? this.entryAt : null) || rnd(wideTiles(g, { x: 0, z: 0 }, 10)) || rnd(wideTiles(g)) || { x: 0, z: -12 };
     const e = this.raise(t, 3.2); if (sp.rooted) g.after(1.1, () => { if (alive(g) && g.enemies.includes(e)) SetPieceRun.rooted?.(this); }); V.eliteAura(e.mesh, (e.def.radius || 0.6) * 1.9, this.color); if (!e.mesh.userData.crown) V.bossCrown(e.mesh, this.color, (e.def.radius || 0.6) * 2.4); else e.mesh.userData.crown.children.forEach(c => { c.material = V.mat(this.color, this.color); });
     // Entrance: a column of light, the floor bursting, slow motion and the name card.
+    if (!sp.hunt) { // the great encounters have an entrance of their own (stage.js)
     const col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     col.position.set(t.x, 15, t.z); g.scene.add(col);
     g.hz.custom((h) => { const k = h.t / 2.6; col.material.opacity = 0.55 * (1 - k); col.scale.set(1 + k * 1.5, 1, 1 + k * 1.5); if (k >= 1) h.done = true; }, [col]);
     for (let i = 0; i < 6; i++) g.after(0.2 * i, () => { g.ringFx(t.x, 0.2, t.z, i % 2 ? 0xffffff : this.color, 2 + i * 1.4, 0.7); g.debris(t.x, 0.3, t.z, 0x4a5566, 10, 6); });
-    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); g.sound.setTension(1); g.sound.setBoss(true, { wave: this.n, solo: Boolean(sp.solo) });
-    g.cinematic({ eyebrow: `HITO · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 3.4, slow: 0.3, focus: { x: t.x, z: t.z } });
-    g.note(`Llega ${sp.name}`, 'warn'); W.bossArrive(g, t.x, t.z, this.color);
+    g.explosionFx(t.x, t.z, 3, this.color, 0.4); g.flashScreen('#ffffff', 0.5); g.addShake(1.4); g.punch(0.35); g.sound.boss(); }
+    g.sound.setTension(1); g.sound.setBoss(true, { wave: this.n, solo: Boolean(sp.solo) });
+    g.cinematic({ eyebrow: `${this.label} · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 3.4, slow: 0.3, focus: { x: t.x, z: t.z } });
+    g.note(`Llega ${sp.name}`, 'warn'); if (!sp.hunt) W.bossArrive(g, t.x, t.z, this.color);
     // The dark ones put the whole station out: only what you light can be seen.
     if (sp.dark) { g.eclipse = true; g.after(1, () => g.whisper('VERA: Se ha comido la luz de la estación. Solo verás lo que alumbres: focos, bengalas y tu linterna.')); }
   }
@@ -399,7 +403,8 @@ export class SetPieceRun {
     g.explosionFx(e.pos.x, e.pos.z, 2.8, this.color, 1); for (let i = 0; i < 4; i++) g.after(i * 0.15, () => g.ringFx(e.pos.x, 0.3, e.pos.z, this.color, 3 + i * 2.5, 0.6));
     g.flashScreen(`#${this.color.toString(16).padStart(6, '0')}`, 0.35); g.addShake(1.2); g.sound.boss(); W.bossPhase(g, e.pos.x, e.pos.z, this.color);
     // Every phase change also sends a wave of its creatures at you (not El Peregrino: it always comes alone).
-    if (!this.sp.solo) ATTACKS.summon(this.ctx(), ph === 2 ? 'brute' : 'swarmer');
+    if (this.sp.hunt) ATTACKS.summon(this.ctx(), 'brute');
+    else if (!this.sp.solo) ATTACKS.summon(this.ctx(), ph === 2 ? 'brute' : 'swarmer');
     else g.after(1.2, () => this.g.whisper(`PEREGRINO: ${ph === 1 ? '…duele… pero camino…' : '…tan cerca… su luz…'}`));
   }
   finalFury() {
@@ -450,10 +455,10 @@ export class SetPieceRun {
       g.debris(x, 1.2, z, this.color, 60, 10); for (let i = 0; i < 5; i++) g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : this.color, 4 + i * 3, 1);
       const r = M.waveReward(this.n, g.save), shards = Math.round(r.shards * 0.6);
       g.save.shards += shards; g.floatText(`+${shards}`, x, 2, z, 'shard');
-      const loot = sp.solo ? 0 : Math.round(M.killLoot(this.n, g.save).scrap * (1 / M.MILESTONE_HORDE - 1)); if (loot) { g.save.scrap += loot; g.after(0.5, () => g.floatText(`+${loot.toLocaleString('es-ES')}`, x, 2.8, z, 'scrap')); }
+      const loot = sp.solo ? 0 : Math.round(M.killLoot(this.n, g.save).scrap * (sp.hunt ? 1 / M.ENCOUNTER_HORDE - 0.6 : 1 / M.MILESTONE_HORDE - 1)); if (loot) { g.save.scrap += loot; g.after(0.5, () => g.floatText(`+${loot.toLocaleString('es-ES')}`, x, 2.8, z, 'scrap')); }
       g.sound.stinger?.('victory');
-      g.cinematic({ eyebrow: `HITO · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${shards.toLocaleString('es-ES')} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
-      g.unlock?.(`hito_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
+      g.cinematic({ eyebrow: `${this.label} · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${shards.toLocaleString('es-ES')} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
+      g.unlock?.(`${sp.hunt ? 'caza' : 'hito'}_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
     });
   }
   clear() { this.done = true; this.boss = null; }
@@ -508,7 +513,7 @@ export class SoloRun extends SetPieceRun {
     this.life = M.soloLife(this.n, g.save) || e.maxHp; e.hp = e.maxHp = this.life; e.chill = 0; e.solo = true; e.inv = 4; e.intro = 4;
     g.cinematic({ eyebrow: `SOLO ÉL · OLEADA ${this.n}`, title: sp.name.toUpperCase(), sub: sp.title, kind: 'boss hito', secs: 4, slow: 0.25, focus: { x: t.x, z: t.z } });
     g.after(3.6, () => this.say('enter'));
-    g.after(6, () => { if (g.enemies.includes(e)) g.whisper('VERA: ¡Frénalo! Enjambres con Escarcha y proyectores crio: cuanto más frío, más lento. Y que tus robots no se le acerquen.'); });
+    g.after(6, () => { if (g.enemies.includes(e)) g.whisper('VERA: ¡Frénalo! Enjambres con Escarcha y bobinas de arco: cuanto más frío, más lento. Y que tus robots no se le acerquen.'); });
   }
   say(id) { if (this.said[id] || !this.boss) return; this.said[id] = true; this.g.whisper(`PEREGRINO: ${SOLO_LINES[id]}`); }
   update(dt) {

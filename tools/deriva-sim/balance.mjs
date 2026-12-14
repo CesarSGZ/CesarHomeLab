@@ -15,7 +15,7 @@ import * as M from '../../control/deriva-model.js';
 
 const out = [], log = s => { out.push(s); console.log(s); };
 const pct = v => `${Math.round(v * 100)} %`;
-const ALL_IDS = ['pulse', 'flame', 'arc', 'cryo', 'mortar', 'laser', 'rail', 'carrier', 'rocket', 'singularity', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic', 'hatch', 'wall'];
+const ALL_IDS = ['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'rocket', 'beacon', 'amplifier', 'shield', 'medbay', 'soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic', 'hatch', 'wall'];
 const g = (r, x, key = 'ratio') => { const v = []; for (let n = x - 15; n < x + 15; n++) if (r[key][n]) v.push(r[key][n]); v.sort((a, b) => a - b); return v[Math.floor(v.length * 0.1)] || 0; };
 const flags = [];
 // Repair is undervalued by the simulator (its optimal player kills so fast that it barely loses anything). Checked on the real
@@ -58,7 +58,7 @@ for (const id of ALL_IDS) {
 
 // 4. One-thing strategies
 log('\n## Estrategias de una sola cosa (margen frente a la mezcla)');
-const SUP = ['beacon', 'amplifier', 'shield', 'medbay'], TUR = ['pulse', 'flame', 'arc', 'cryo', 'mortar', 'laser', 'rail', 'carrier', 'rocket', 'singularity'], ROB = ['soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic'];
+const SUP = ['beacon', 'amplifier', 'shield', 'medbay'], TUR = ['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'rocket'], ROB = ['soldier', 'sniper', 'swarm', 'bastion', 'titan', 'halcon', 'mechanic'];
 const strategies = { 'solo torretas': [...TUR, ...SUP, 'hatch', 'wall'], 'solo robots': [...ROB, 'pulse'], 'sin apoyo ni reparación': [...TUR, ...ROB.filter(x => x !== 'mechanic')], 'sin compuertas ni barricadas': [...TUR, ...SUP, ...ROB] };
 for (const [name, only] of Object.entries(strategies)) {
   const r = S.simulateRun({ ...S.OPTIMAL, only }, {}, { cap: 1000, noWall: true });

@@ -31,7 +31,7 @@ export const gearStats = (save, id) => (GEAR_STATS[id] ? GEAR_STATS[id](gearLeve
 // The reload of each ability never goes under this share of what it says, however much Reflejos you have. Until December 2026 there
 // was no floor: at level 48 the personal shield came back in 0.9 s and lasted 4, so the marine could not die, and the orbital strike
 // fired every 1.2 s.
-export const COOL_FLOOR = Object.freeze({ grenade: 0.4, flare: 0.45, orbital: 0.4, barrier: 0.6, voidbomb: 0.4, supernova: 0.4 });
+export const COOL_FLOOR = Object.freeze({ timestop: 0.6, mecha: 0.6, grenade: 0.75, flare: 0.45, orbital: 0.4, barrier: 0.6, voidbomb: 0.4, supernova: 0.4 });
 
 // ---------------- Raids ----------------
 // From wave RAID_FROM, and again every RAID_EVERY waves, your scanner finds a stronghold on the planet below. You go down alone with
