@@ -1643,7 +1643,15 @@ function addLeads(n, list, breaches) {
   picks.forEach((type, i) => { for (let k = 0; k < each; k++) list.push({ type, lead: true, hk: Math.max(1, Math.round((life * LEAD_SHARE / ENEMIES[type].hp) * 100) / 100), t: 3 + i * 5 + k * 18, breach: ENEMIES[type].drill ? null : breaches[Math.floor(lr() * breaches.length)].id, elite: false, mutation: null }); });
 }
 export const HORDE_FROM = 60, HORDE_EXP = 1.43;
-export const horde = n => (n <= HORDE_FROM ? 1 : Math.pow(n / HORDE_FROM, HORDE_EXP));
+// And from HORDE_PEAK it turns round (César, December 2026: «que vengan menos vítreos pero más difíciles y duros, y que se vea mejor lo que hace
+// cada uno»): in HORDE_THIN waves the copies go from 12 of each to HORDE_LATE, each with all the life and the bite they had between them.
+// The wave weighs the same on paper; what changes is that every one of them lives long enough to use what it knows.
+export const HORDE_PEAK = 350, HORDE_THIN = 15, HORDE_LATE = 1.6;
+const hordeUp = n => Math.pow(n / HORDE_FROM, HORDE_EXP);
+export const thinned = n => Math.max(0, Math.min(1, (n - HORDE_PEAK) / HORDE_THIN));
+export const horde = n => (n <= HORDE_FROM ? 1 : n <= HORDE_PEAK ? hordeUp(n) : Math.exp(Math.log(hordeUp(HORDE_PEAK)) * (1 - thinned(n)) + Math.log(HORDE_LATE) * thinned(n)));
+// What one kill is worth for the powers that count kills, so they do not get weaker with fewer, bigger creatures.
+export const killWeight = n => (n > HORDE_PEAK ? hordeUp(HORDE_PEAK) / horde(n) : 1);
 const schedCache = new Map();
 export function waveSchedule(n, save) {
   const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${pactFlag(save, 'horde') ? 'h' : ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
@@ -1991,6 +1999,7 @@ export const MECHANICS = Object.freeze([
   { id: 'threat', from: 2 * THREAT_STEP + 1, name: 'Saltos de amenaza', text: 'Cada 25 oleadas (51, 76, 101…) la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
   { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
   { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },
+  { id: 'thin', from: HORDE_PEAK + 1, name: 'Menos, pero de verdad', text: 'Se acabaron las hordas de relleno. Desde aquí vienen cada vez menos Vítreos (en quince oleadas pasan de unos cinco mil a seiscientos), y cada uno lleva la vida y el daño de todos los que faltan. Son más grandes, aguantan lo bastante para usar sus habilidades y encima de ellos sale qué están haciendo.' },
   { id: 'bossevo', from: 45, name: 'Jefes que evolucionan', text: 'Cada jefe que vuelve 40 oleadas después de su debut (y luego cada 80) gana algo nuevo: Furia, Coraza de cristal, Prole y Onda de choque.' },
   { id: 'gear', from: 12, name: 'Equipo', text: 'Tus habilidades suben de nivel con chatarra en el panel Equipo. Arrancan una parte de la vida de lo que tocan (valen igual en cualquier oleada) y desde el nivel 5 cada una se bifurca en dos formas de usarla. Empiezas con la granada: de racimo o imán. Las demás se irán abriendo.' },
   { id: 'alert', from: 100, name: 'La alerta del Cristal', text: 'Cada oleada que ganas con el reactor casi intacto (90 % o más) sube la alerta un nivel: los Vítreos vienen algo más duros y pegan más, y dejan algo más de chatarra. Si el reactor baja del 60 %, la alerta baja; si pierdes, baja mucho. El nivel sale en la tarjeta de la próxima oleada.' },

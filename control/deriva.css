@@ -952,3 +952,4 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .dv-stage:not(.is-touch) .dv-news:not(.mini){left:170px;top:calc(var(--tl,90px) + 26px)}
 .dv-stage:not(.is-touch):has(.dv-news:not(.mini)) .dv-toasts{top:auto;bottom:calc(var(--tools,96px) + 96px);left:50%;transform:translateX(-50%)}
 .dv-stage.is-raid.is-touch .dv-raidyou{width:190px;top:8px}.dv-raidyou label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dv-raidyou em{white-space:nowrap;flex:none}.dv-stage.is-raid.is-touch .dv-raidtop{top:96px;width:88vw}.dv-stage.is-raid.is-touch .dv-raidpause{top:44px;right:6px;width:36px;height:36px}.dv-stage.is-raid :is(.dv-toasts,.dv-zoom){display:none!important}
+.dv-float.cast{--c:#ffd24a;color:var(--c);font-size:13px;font-weight:700;letter-spacing:.03em;padding:1px 7px;background:rgba(6,9,18,.72);border-left:3px solid var(--c);text-shadow:none}
