@@ -7,6 +7,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
 import * as V from './models.js';
 import * as W from './wow.js';
+import { STAGE, grapple } from './stage.js';
 import { ATTACKS, SetPieceRun, area, boom, coreCap, densest, wideTiles } from './setpieces.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = k => { k = clamp(k); return k * k * (3 - 2 * k); }, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], v3 = (x, y, z) => new THREE.Vector3(x, y, z), P2 = Math.PI * 2;
@@ -131,7 +132,7 @@ const KIT = {
     enter(run, e) { dock(run, e); },
     tick(run, e, dt) {
       const g = run.g, B = run.berth; run.guns = run.guns.filter(c => g.enemies.includes(c));
-      if (run.leaving) { run.leaving += dt; e.gone = smooth(run.leaving / 2.4); e.inv = 0.3; e.under = true; if (run.leaving > 2.6) { run.berth = berth(g, B.zone); run.leaving = 0; e.under = false; e.pos.set(run.berth.x, 0, run.berth.z); run.arriveT = 2.4; dock(run, e); g.banner('CAMBIA DE COSTADO', `Se pega a ${g.zoneName(run.berth.zone)}. Otra vez los cañones primero.`, 'bad'); g.ping(run.berth.x, run.berth.z + 2, 'El Acorazado', '#ff6a3a'); } return; }
+      if (run.leaving) { run.leaving += dt; e.gone = smooth(run.leaving / 2.4); e.inv = 0.3; e.under = true; if (run.leaving > 2.6) { run.berth = berth(g, B.zone); run.leaving = 0; e.under = false; e.pos.set(run.berth.x, 0, run.berth.z); run.arriveT = 2.4; dock(run, e); g.after(1.9, () => grapple(run)); g.banner('CAMBIA DE COSTADO', `Se pega a ${g.zoneName(run.berth.zone)}. Otra vez los cañones primero.`, 'bad'); g.ping(run.berth.x, run.berth.z + 2, 'El Acorazado', '#ff6a3a'); } return; }
       if (run.arriveT > 0) { run.arriveT -= dt; e.gone = smooth(run.arriveT / 2.4); e.inv = 0.2; }
       if (e.burning) { run.note = `ARDIENDO ${Math.ceil(run.burnT)} S: AL NÚCLEO`; e.vuln = 0.2; if (Math.random() < dt * 12) g.explosionFx(B.x + rnd(-7, 7), B.z + rnd(-1, 1), 0.9, 0xff8a3a, 2 + Math.random() * 2); if ((run.burnT -= dt) <= 0) { e.burning = false; run.leaving = 0.01; run.note = 'CAMBIANDO DE ZONA'; g.sound.alarm(); } return; }
       run.note = `${run.guns.length} CAÑÓN${run.guns.length > 1 ? 'ES' : ''} EN PIE`.replace('CAÑÓNES', 'CAÑONES');
@@ -204,10 +205,13 @@ function dock(run, e) {
 
 // ---------------- The run ----------------
 export class EncounterRun extends SetPieceRun {
-  constructor(g, sp) { super(g, sp); this.kit = KIT[sp.id]; this.minSecs = 42; }
+  constructor(g, sp) {
+    super(g, sp); this.kit = KIT[sp.id]; this.minSecs = 42;
+    g.after(4.6, () => { if (!alive(g) || this.boss || this.done) return; this.entryAt = this.kit.at?.(this) || (c => ({ x: c.x, z: c.z }))(busiest(g)); STAGE[sp.id]?.omen?.(this, this.entryAt); if (sp.id !== 'cazadora') g.ping(this.entryAt.x, this.entryAt.z, sp.name, `#${this.color.toString(16).padStart(6, '0')}`); });
+  }
   get label() { return 'GRAN ENCUENTRO'; }
   enter() {
-    const at = this.kit.at?.(this); if (at) this.entryAt = at; super.enter(at || this.entryAt || null); const e = this.boss; if (!e) return; e.baseScale = this.sp.scale; this.pieces = []; this.kit.enter?.(this, e);
+    const at = this.entryAt || (this.entryAt = this.kit.at?.(this) || null); super.enter(at); const e = this.boss; if (!e) return; e.baseScale = this.sp.scale; this.pieces = []; this.kit.enter?.(this, e); STAGE[this.sp.id]?.arrive?.(this, e, { x: e.pos.x, z: e.pos.z });
   }
   update(dt) {
     super.update(dt); const g = this.g, e = this.boss; if (!e || this.done || !alive(g) || !g.enemies.includes(e) || e.intro > 0) return;
