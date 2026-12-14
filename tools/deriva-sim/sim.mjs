@@ -20,14 +20,11 @@ import * as M from '../../control/deriva-model.js';
 const TURRETS = {
   pulse: { vs: [1, 1, 0.8], k: 1 },
   flame: { r: 'lanzallamas', vs: [2.6, 1.3, 0.45], k: 0.53 },          // k values calibrated against the real engine (engine-bench.js)
-  arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 2.0 },
-  cryo: { r: 'crio', vs: [1, 1, 1], k: 1, slow: true },
+  arc: { r: 'arco', vs: [3, 1.6, 0.4], k: 2.0, slow: 0.35 },
   mortar: { r: 'mortero', vs: [2.6, 1.5, 0.6], k: 0.22 },
   laser: { r: 'laser', vs: [0.04, 0.25, 10.5], k: 1.5, spHeavy: 3.5 }, // heavy ×3 since December 2026 (it hunts tanks: M.isTank, LASER_TANK_K), not milestone bosses
   rail: { r: 'riel', vs: [1.5, 1.6, 1.5], k: 1.2 },
-  carrier: { r: 'hangar', vs: [1.2, 1, 0.8], k: 3, sees: true },
   rocket: { r: 'cohetes', vs: [2.4, 2, 1.3], k: 4 },
-  singularity: { r: 'singularidad', vs: [3, 2, 0.8], k: 1.5, slow: true },
 };
 const ROBOT_TYPES = {
   soldier: { vs: [0.6, 0.6, 0.5], spec: 'asalto' },
@@ -50,7 +47,7 @@ const UNLOCKS = [...new Set([...Object.values(M.EVOLUTIONS).map(e => e.research)
 const CLS = ['swarm', 'normal', 'heavy'];
 // The evolutions (M.EVOLUTIONS): structureStats already counts their damage; here, the extra ones each shot reaches, and how much of
 // what is being shot at carries their weakness (brittle, marked, crushed), by how many there are and how well they are placed.
-const evoHits = { pulse: 2.4, carrier: 1.7, singularity: 1.5, cryo: 1.6 };
+const evoHits = { pulse: 2.4, arc: 1.8 };
 const weakness = (units, save, p) => { let k = 1; for (const [id, e] of Object.entries(M.EVOLUTIONS)) if (e.vuln && units[id] && M.evolved(id, save.research)) k *= 1 + e.vuln * Math.min(1, units[id].K / 8) * (0.35 + 0.55 * p.place); return k; };
 // How much of what is attacking reaches your things during a wave (calibrated: without repairs, mid waves hurt).
 export const EXPOSURE = 0.01;
@@ -185,7 +182,7 @@ export function evalWave(save, p, w, pool, weights, base) {
       if (SUPPORT[id]) { sup[id] = { K, L, hp }; continue; }
       turretCount += K;
       const T = TURRETS[id], one = b.dmg * Math.pow(1.45, l) * b.rate * (1 + Math.min(1, 0.05 * l)) * T.k * K * place * (id === 'rail' || id === 'rocket' || id === 'mortar' ? 1.2 : id === 'flame' ? 0.8 : 1);
-      if (T.slow) cryo += K;
+      if (T.slow) cryo += K * T.slow;
       const live = th?.storm && th.family === id ? 0 : learned(id);
       const seeK = T.sees ? 1 / Math.max(0.05, 1 - w.stealth * (1 - (0.25 + 0.75 * p.lamps))) : 1;
       // The laser's bonus against tanks does not reach milestone bosses nor El Peregrino (their share of the heavy life).

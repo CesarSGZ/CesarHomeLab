@@ -125,7 +125,7 @@ export class Powers {
     return best && { x: best.x / best.n, z: best.z / best.n, n: best.n };
   }
   // Damage as a share of the creature's life (its armour is taken off later by hitEnemy). Leaders take half of that.
-  dmgOf(e, share, boss) { return e.maxHp * (e.spBoss || e.def.boss ? boss : e.def.static ? share * 0.3 : e.lead ? share * 0.5 : share) / (1 - Math.min(0.8, e.armor || 0)); }
+  dmgOf(e, share, boss) { return e.maxHp * (e.spBoss || e.def.boss ? boss : e.def.static ? share * 0.3 : e.lead ? share * 0.5 : share * M.shareK(this.g.save.wave + 1)) / (1 - Math.min(0.8, e.armor || 0)); }
   hurt(e, share, boss) { const d = this.dmgOf(e, share, boss); if (d > 0) this.g.hitEnemy(e, d, 'power'); }
   burstAt(s, r, share, boss, { hold = 0, c = 0xffffff, size = 1.5 } = {}) {
     const g = this.g; if (size) { g.explosionFx(s.x, s.z, size, c, 0.4); g.ringFx(s.x, 0.2, s.z, c, r, 0.45); }

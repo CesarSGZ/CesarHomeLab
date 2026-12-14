@@ -1,15 +1,15 @@
 // DERIVA: the models of everything you build (redone in December 2026: «más distinguibles y más guapas»). Each type has a silhouette
 // you can tell from the other end of the station and its own colour (TURRET_COLOR) on the plinth, the lights and the muzzle:
-//   pulse twin barrels · flame tanks and a flared nozzle · arc tesla coil · cryo ice flower · mortar a fat short tube · laser rings in a
-//   row · rail two very long rails · carrier a launch deck with drones · rocket two pods and a radar · shield a hoop of panels ·
-//   amplifier a tuning fork · singularity claws round a black hole · medbay a capsule with arms · beacon a mast with a dish.
+//   pulse twin barrels · flame tanks and a flared nozzle · arc tesla coil · mortar a fat short tube · laser rings in a
+//   row · rail two very long rails · rocket two pods and a radar · shield a hoop of panels ·
+//   amplifier a tuning fork · medbay a capsule with arms · beacon a mast with a dish.
 // parts.head turns towards the target; parts.l10/l25/l50 are armour that appears with the level (setLevel). One tile wide, +z is forward.
 import * as THREE from '../vendor/three.module.min.js';
 import { box, shape, pivot, mat } from './models.js';
 
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 10), OCT = new THREE.CylinderGeometry(1, 1, 1, 8), HEX = new THREE.CylinderGeometry(1, 1, 1, 6), CONE = new THREE.CylinderGeometry(0.02, 1, 1, 7), FLARE = new THREE.CylinderGeometry(1, 0.5, 1, 10, 1), TAPER = new THREE.CylinderGeometry(0.62, 1, 1, 8);
 const BALL = new THREE.IcosahedronGeometry(1, 1), OCTA = new THREE.OctahedronGeometry(1, 0), TORUS = new THREE.TorusGeometry(1, 0.16, 6, 18), THIN = new THREE.TorusGeometry(1, 0.07, 5, 24);
-export const TURRET_COLOR = Object.freeze({ pulse: 0x55f0ff, flame: 0xff8a2a, arc: 0xb79aff, cryo: 0xaef0ff, mortar: 0xe8b860, laser: 0xff5a96, rail: 0x5ab0ff, carrier: 0x6dff9c, rocket: 0xff4a4a, shield: 0x6a9aff, amplifier: 0xd7ff5a, singularity: 0xc070ff, medbay: 0x5affa0, beacon: 0xffd24a, portal: 0xc98bff, wall: 0xf2c14e, lamp: 0xfff1c0, mine: 0xff3a3a });
+export const TURRET_COLOR = Object.freeze({ pulse: 0x55f0ff, flame: 0xff8a2a, arc: 0xb79aff, mortar: 0xe8b860, laser: 0xff5a96, rail: 0x5ab0ff, rocket: 0xff4a4a, shield: 0x6a9aff, amplifier: 0xd7ff5a, medbay: 0x5affa0, beacon: 0xffd24a, portal: 0xc98bff, wall: 0xf2c14e, lamp: 0xfff1c0, mine: 0xff3a3a });
 const DARK = 0x1c222e, IRON = 0x39445a, STEEL = 0x66758e, PALE = 0xaab8cc, WHITE = 0xe6eef8;
 const dim = (c, k = 0.5) => new THREE.Color(c).multiplyScalar(k).getHex();
 const lit = m => { m.userData.noFlash = true; m.castShadow = false; return m; };
@@ -54,11 +54,6 @@ const B = {
     p.head = pivot(g, 0, 1.12, 0); p.orb = glow(p.head, BALL, 0.2, 0, 0, 0, c); p.orb.userData.keep = true; glow(p.head, BALL, 0.1, 0, 0, 0, 0xffffff); p.sparks = pivot(p.head, 0, 0, 0);
     for (let i = 0; i < 4; i++) { const a = i * 1.571; glow(p.sparks, OCTA, [0.035, 0.09, 0.035], Math.cos(a) * 0.32, (i % 2) * 0.1 - 0.05, Math.sin(a) * 0.32, 0xffffff); } dress(p, g, c, 0.3, 0.42, 0);
   },
-  cryo(g, p, c) {
-    shape(g, TAPER, [0.26, 0.3, 0.26], 0, 0.36, 0, 0x4a6a8a); shape(g, HEX, [0.2, 0.2, 0.2], 0, 0.56, 0, WHITE); for (let i = 0; i < 6; i++) { const a = i * 1.047; const s = glow(g, CONE, [0.07, 0.3 + (i % 2) * 0.14, 0.07], Math.cos(a) * 0.36, 0.34, Math.sin(a) * 0.36, i % 2 ? c : 0xffffff); s.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); }
-    p.head = pivot(g, 0, 0.78, 0); p.petals = []; for (let i = 0; i < 6; i++) { const w = pivot(p.head, 0, 0, 0); w.rotation.y = i * 1.047; const q = pivot(w, 0, 0, 0.1); shape(q, OCTA, [0.1, 0.05, 0.3], 0, 0.02, 0.24, 0x8ad0f0, 0x2a6a9a); glow(q, OCTA, [0.045, 0.03, 0.22], 0, 0.06, 0.26, 0xffffff); p.petals.push(q); }
-    p.core = glow(p.head, OCTA, [0.12, 0.24, 0.12], 0, 0.14, 0, 0xffffff); p.core.userData.keep = true; dress(p, g, c, 0.3, 0.42, 0);
-  },
   mortar(g, p, c) {
     box(g, 0.62, 0.14, 0.62, 0, 0.3, 0, 0x5a5a4a); for (const s of [-1, 1]) { const l = box(g, 0.12, 0.1, 0.5, s * 0.36, 0.16, 0.24, STEEL); l.rotation.y = s * 0.4; } p.head = pivot(g, 0, 0.48, 0); const h = p.head;
     for (const s of [-1, 1]) box(h, 0.09, 0.36, 0.3, s * 0.27, 0.02, 0, IRON); const b = p.barrel = pivot(h, 0, 0.08, -0.04); b.rotation.x = -0.82; tube(b, CYL, 0.22, 0.62, 0, 0, 0.2, 0x8a6e3a); tube(b, CYL, 0.26, 0.12, 0, 0, 0.5, 0xc8a860); gtube(b, CYL, 0.255, 0.035, 0, 0, 0.38, c); tube(b, CYL, 0.17, 0.03, 0, 0, 0.57, 0x050608); shape(b, BALL, [0.22, 0.22, 0.2], 0, 0, -0.12, 0x5a5a4a);
@@ -74,11 +69,6 @@ const B = {
     for (const s of [-1, 1]) { box(h, 0.075, 0.15, 1.15, s * 0.115, 0.02, 0.5, 0x2a3850); box(h, 0.08, 0.05, 1.15, s * 0.115, 0.11, 0.5, PALE); gbox(h, 0.02, 0.05, 1.1, s * 0.07, 0.02, 0.5, c); }
     for (let i = 0; i < 4; i++) box(h, 0.36, 0.24, 0.06, 0, 0.02, 0.1 + i * 0.25, i % 2 ? STEEL : IRON); p.charge = glow(h, OCTA, [0.08, 0.08, 0.16], 0, 0.02, 1.04, 0xffffff); p.charge.userData.keep = true; dress(p, h, c, 0.3, 0, -0.26);
   },
-  carrier(g, p, c) {
-    box(g, 0.84, 0.16, 0.84, 0, 0.3, 0, 0x2f7a4c); shape(g, HEX, [0.44, 0.08, 0.44], 0, 0.42, 0, IRON); hoop(g, THIN, 0.34, 0, 0.47, 0, c); gbox(g, 0.28, 0.015, 0.06, 0, 0.465, 0, c); gbox(g, 0.06, 0.015, 0.28, 0, 0.465, 0, c); for (const s of [-1, 1]) { box(g, 0.1, 0.5, 0.12, s * 0.38, 0.5, -0.34, STEEL); glow(g, BALL, 0.05, s * 0.38, 0.8, -0.34, c); } box(g, 0.66, 0.1, 0.1, 0, 0.72, -0.34, STEEL);
-    p.head = pivot(g, 0, 0.6, 0); p.drones = []; p.rotors = [];
-    for (let i = 0; i < 3; i++) { const d = pivot(g, 0, 1.1, 0); shape(d, BALL, [0.13, 0.08, 0.15], 0, 0, 0, WHITE); glow(d, BALL, [0.05, 0.04, 0.05], 0, 0, 0.13, c); const r = pivot(d, 0, 0.06, 0); for (const s of [-1, 1]) { box(d, 0.16, 0.02, 0.03, s * 0.14, 0.03, 0, IRON); gbox(r, 0.18, 0.012, 0.03, s * 0.2, 0, 0, c); } p.rotors.push(r); p.drones.push(d); } dress(p, g, c, 0.4, 0.4, 0.06);
-  },
   rocket(g, p, c) {
     shape(g, TAPER, [0.22, 0.3, 0.22], 0, 0.38, 0, IRON); p.head = pivot(g, 0, 0.68, 0); const h = p.head; box(h, 0.16, 0.26, 0.4, 0, 0, -0.04, STEEL);
     for (const s of [-1, 1]) { const q = pivot(h, s * 0.26, 0.02, 0.02); q.rotation.x = -0.18; box(q, 0.28, 0.42, 0.46, 0, 0, 0, 0x9a2c2c); box(q, 0.3, 0.06, 0.48, 0, 0.21, 0, PALE); for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1) * 0.065, y = -0.13 + Math.floor(i / 2) * 0.13; tube(q, CYL, 0.055, 0.05, x, y, 0.23, 0x0a0c10); const m = gtube(q, CONE, 0.045, 0.12, x, y, 0.28, i % 3 ? c : 0xffffff); m.rotation.x = Math.PI / 2; } }
@@ -92,10 +82,6 @@ const B = {
   amplifier(g, p, c) {
     shape(g, CYL, [0.22, 0.2, 0.22], 0, 0.34, 0, 0x3a4a34); for (const s of [-1, 1]) { const a = box(g, 0.11, 0.3, 0.14, s * 0.17, 0.52, 0, STEEL); a.rotation.z = -s * 0.5; box(g, 0.11, 0.66, 0.14, s * 0.27, 0.94, 0, PALE); gbox(g, 0.03, 0.6, 0.05, s * 0.21, 0.94, 0, c); glow(g, OCTA, [0.06, 0.12, 0.06], s * 0.27, 1.36, 0, c); }
     p.head = pivot(g, 0, 1.0, 0); p.core = glow(p.head, BALL, 0.13, 0, 0, 0, 0xffffff); p.core.userData.keep = true; p.waves = [0, 1, 2].map(() => { const w = hoop(p.head, THIN, 0.2, 0, 0, 0, c); w.userData.keep = true; return w; }); dress(p, g, c, 0.28, 0.4, 0);
-  },
-  singularity(g, p, c) {
-    shape(g, HEX, [0.4, 0.14, 0.4], 0, 0.3, 0, 0x2a2240); for (let i = 0; i < 3; i++) { const w = pivot(g, 0, 0.3, 0); w.rotation.y = i * 2.094; const a = box(w, 0.1, 0.55, 0.12, 0, 0.25, 0.42, 0x4a3a70); a.rotation.x = 0.3; const b = box(w, 0.08, 0.5, 0.1, 0, 0.68, 0.44, 0x5a4a88); b.rotation.x = -0.35; glow(w, CONE, [0.05, 0.22, 0.05], 0, 0.95, 0.28, c).rotation.x = -0.9; gbox(w, 0.03, 0.4, 0.03, 0, 0.3, 0.5, c).rotation.x = 0.3; }
-    p.head = pivot(g, 0, 0.98, 0); p.core = shape(p.head, BALL, 0.2, 0, 0, 0, 0x020004); p.core.userData.keep = true; p.ring = pivot(p.head, 0, 0, 0); hoop(p.ring, TORUS, 0.36, 0, 0, 0, c); hoop(p.ring, THIN, 0.28, 0, 0, 0, 0xffffff); p.ring2 = pivot(p.head, 0, 0, 0); hoop(p.ring2, THIN, 0.46, 0, 0, 0, 0xff8ae0); dress(p, g, c, 0.36, 0.34, 0);
   },
   medbay(g, p, c) {
     shape(g, CYL, [0.28, 0.5, 0.28], 0, 0.46, 0, WHITE); shape(g, BALL, [0.28, 0.16, 0.28], 0, 0.71, 0, WHITE); glow(g, CYL, [0.287, 0.05, 0.287], 0, 0.5, 0, c); for (let i = 0; i < 4; i++) { const w = pivot(g, 0, 0.46, 0); w.rotation.y = i * 1.571; gbox(w, 0.06, 0.2, 0.02, 0, -0.02, 0.28, c); gbox(w, 0.2, 0.06, 0.02, 0, -0.02, 0.28, c); }
@@ -130,29 +116,24 @@ export function animate(g, type, t, s = {}) {
   const p = g.userData.parts, fire = s.fired > 0;
   if (type === 'pulse') p.barrels?.forEach((b, i) => { b.position.z = 0.2 - (fire && Math.floor(t * 12) % 2 === i ? 0.1 : 0); });
   else if (type === 'arc') { p.sparks.rotation.y = t * 4; p.sparks.rotation.x = Math.sin(t * 2) * 0.4; rel(p.orb, 1 + Math.sin(t * 9) * 0.1 + (fire ? 0.35 : 0)); }
-  else if (type === 'cryo') { const o = fire ? 0.5 : 0.12 + Math.sin(t * 1.6) * 0.12; p.petals.forEach(q => { q.rotation.x = -0.5 + o; }); rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1); p.core.rotation.y = t * 2; }
   else if (type === 'flame') rel(p.pilot, 0.75 + Math.abs(Math.sin(t * 20)) * 0.35 + (fire ? 0.3 : 0));
   else if (type === 'mortar') p.barrel.position.z = fire ? -0.16 : -0.04;
   else if (type === 'laser') { const on = s.beam ? 1 : 0; p.rings.forEach((r, i) => { r.rotation.z = t * (on ? 9 : 1.5) * (i % 2 ? -1 : 1); rel(r, 1 + Math.sin(t * (on ? 22 : 3) - i) * 0.08); }); rel(p.lens, 1 + on * (0.6 + Math.sin(t * 40) * 0.2)); }
   else if (type === 'rail') rel(p.charge, 0.5 + (1 - Math.max(0, Math.min(1, (s.cool || 0) * 2.5))) * 1.2);
   else if (type === 'rocket') p.radar.rotation.y = t * 1.8;
-  else if (type === 'carrier') { p.rotors.forEach(r => { r.rotation.y = t * 24; }); p.drones.forEach((d, i) => { const a = t * 2 + i * 2.09; if (!s.drones?.[i]) d.position.set(Math.cos(a) * 0.32, 0.86 + Math.sin(t * 3 + i) * 0.05, Math.sin(a) * 0.32); }); }
   else if (type === 'shield') { p.core.rotation.y = t * 2; p.hoop.rotation.y = t * 0.5; p.hoop.position.y = Math.sin(t * 1.6) * 0.04; p.dome.rotation.y = t * 0.2; }
   else if (type === 'amplifier') { rel(p.core, 1 + Math.sin(t * 6) * 0.2); p.waves.forEach((w, i) => { const k = (t * 0.9 + i / 3) % 1; w.scale.setScalar(0.12 + k * 0.42); w.position.y = -0.1 + k * 0.5; }); }
-  else if (type === 'singularity') { p.ring.rotation.set(0.5 + Math.sin(t) * 0.2, t * 3, 0); p.ring2.rotation.set(-0.7, -t * 1.7, 0.4); rel(p.core, 1 + Math.sin(t * 6) * 0.12); }
   else if (type === 'medbay') { p.head.rotation.y = t * 1.5; p.head.position.y = 0.95 + Math.sin(t * 2) * 0.04; p.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 3 + i * 2) * 0.35; }); rel(p.ring, 1 + (t * 0.8 % 1) * 1.5); }
   else if (type === 'beacon') { p.head.rotation.y = t * 2.4; p.light.visible = Math.sin(t * 7) > -0.2; }
   else if (type === 'portal') { p.ring.rotation.z = t * 2; p.disc.material.opacity = 0.25 + Math.sin(t * 4) * 0.12; }
   else if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.06);
   else if (type === 'mine') p.led.visible = Math.sin(t * 6) > 0;
 }
-// The second life of four of them (M.EVOLUTIONS): what is added to the model when its research is done.
+// The second life of two of them (M.EVOLUTIONS): what is added to the model when its research is done.
 const halo = (g, c, r, y) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.025, 5, 28), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85 })); m.rotation.x = Math.PI / 2; m.position.y = y; m.userData.noFlash = m.userData.keep = true; g.add(m); return m; };
 export function evolve(g, type) {
   const p = g.userData.parts, c = TURRET_COLOR[type]; if (p.evo) return; const e = p.evo = new THREE.Group(); e.userData.keep = true; g.add(e);
-  if (type === 'pulse') { p.evoA = halo(e, c, 0.46, 0.98); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; shape(e, OCTA, [0.06, 0.2, 0.06], Math.sin(a) * 0.46, 0.98, Math.cos(a) * 0.46, 0xffffff, c).userData.noFlash = true; } }
-  else if (type === 'cryo') { for (let i = 0; i < 6; i++) { const a = i * 1.047, s = shape(e, OCTA, [0.07, 0.42, 0.07], Math.sin(a) * 0.42, 0.5, Math.cos(a) * 0.42, 0xe8fbff, 0x55c8ff); s.rotation.set(Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45); s.userData.noFlash = true; } p.evoA = halo(e, 0xe8fbff, 0.55, 0.16); }
-  else if (type === 'carrier') { p.evoA = halo(e, c, 0.55, 1.25); for (const s of [-1, 1]) { box(e, 0.16, 0.08, 0.5, s * 0.5, 0.62, 0, 0x3b4452); box(e, 0.05, 0.05, 0.4, s * 0.58, 0.68, 0, c, c).userData.noFlash = true; } for (let i = 0; i < 2; i++) { const d = pivot(g, 0, 1, 0); box(d, 0.2, 0.06, 0.14, 0, 0, 0, 0x2b3038); box(d, 0.06, 0.05, 0.16, 0, 0.02, 0, c, c).userData.noFlash = true; p.drones?.push(d); } }
-  else if (type === 'singularity') { p.evoA = halo(e, 0xd0a0ff, 0.62, 0.95); p.evoB = halo(e, 0xffffff, 0.5, 0.95); }
+  if (type === 'arc') { p.evoA = halo(e, c, 0.5, 0.72); p.evoB = halo(e, 0xffffff, 0.34, 1.12); for (let i = 0; i < 3; i++) { const a = i * 2.094; box(e, 0.06, 0.5, 0.06, Math.sin(a) * 0.46, 0.5, Math.cos(a) * 0.46, 0x3a3258); shape(e, OCTA, [0.07, 0.14, 0.07], Math.sin(a) * 0.46, 0.84, Math.cos(a) * 0.46, 0xffffff, c).userData.noFlash = true; } }
+  else if (type === 'pulse') { p.evoA = halo(e, c, 0.46, 0.98); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; shape(e, OCTA, [0.06, 0.2, 0.06], Math.sin(a) * 0.46, 0.98, Math.cos(a) * 0.46, 0xffffff, c).userData.noFlash = true; } }
 }
 export function animateEvo(g, t) { const p = g.userData.parts; if (!p.evo) return; if (p.evoA) { p.evoA.rotation.z = t * 1.4; p.evoA.scale.setScalar(1 + Math.sin(t * 3) * 0.05); } if (p.evoB) { p.evoB.rotation.set(t * 1.3, t * 0.9, 0); p.evoA.rotation.set(-t * 0.8, t * 0.6, 0); } if (!p.evoB) p.evo.rotation.y = t * 0.5; }
