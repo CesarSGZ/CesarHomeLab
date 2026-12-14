@@ -257,7 +257,7 @@ export class Powers {
   struct(s, st) {
     let d = 1, r = 1;
     if (s.crown) d *= 1.6; if (this.eatenK) d *= 1 + this.eatenK; if (s.chargedT > 0) d *= 1.6;
-    if (this.has('tirano:hambre')) d *= 1 + Math.min(0.3, (s.wkills || 0) / 1500); if (s.starK && this.has('heraldo:constelacion')) d *= s.starK;
+    if (this.has('tirano:hambre')) d *= 1 + Math.min(0.3, (s.wkills || 0) * M.killWeight(this.g.save.wave + 1) / 1500); if (s.starK && this.has('heraldo:constelacion')) d *= s.starK;
     if (this.has('eclipse:solar') && s.hp > s.maxHp * 0.9) r *= 1.18; if (this.song > 0) r *= 1.8; if (s.hydraT > 0) r *= 2; if (this.opening && this.g.phase === 'wave' && this.g.waveT < 20) r *= 1 + this.opening;
     st.dmg *= d; st.rate *= r;
   }
