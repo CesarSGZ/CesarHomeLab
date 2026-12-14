@@ -57,7 +57,8 @@ test('waves never end, grow exponentially and bring bosses, elites and mutations
   }
   assert.ok(M.waveSchedule(50, save).length > 3 * M.waveSchedule(10, save).length);
   assert.ok(M.hpScale(50) / M.hpScale(25) > 5 && M.hpScale(500) / M.hpScale(400) > 1000, 'creature health grows exponentially, faster in later eras');
-  assert.deepEqual(M.bossesFor(15), ['colossus']); assert.equal(M.bossesFor(60).length, 3);
+  for (let n = 1; n < 1300; n++) if (n % 50) { assert.deepEqual(M.bossesFor(n), [], `no bosses on ${n}`); assert.ok(!M.setPieceFor(n) && !M.soloBossFor(n)); } else assert.ok(M.setPieceFor(n) || M.soloBossFor(n), `one on ${n}`);
+  assert.equal(M.bossesFor(50).length, 1); assert.equal(M.bossesFor(350).length, 1); for (let n = 50; n < 3000; n += 50) assert.ok(!M.bossesFor(n).includes(M.setPieceFor(n)?.base), `the escort is not its own boss (${n})`);
   assert.ok(M.waveSchedule(30, save).some(e => e.mutation === 'armored'));
   assert.ok(M.waveSchedule(3, save).every(e => M.ENEMIES[e.type].from <= 3 || M.ENEMIES[e.type].boss));
   assert.ok(M.unlocksAt(25).length >= 4 && M.unlocksAt(50).length >= 3 && M.unlocksAt(100).length >= 3);
@@ -202,7 +203,7 @@ test('eras, milestones and new content keep coming until wave 1000 and beyond', 
   for (const w of marks) assert.ok(M.unlocksAt(w).length > 0, `milestone ${w} unlocks something`);
   assert.equal(M.eraOf(1).name, 'La Lázaro'); assert.equal(M.eraOf(450).name, 'El Eclipse'); assert.equal(M.eraOf(1100).name, 'Más allá'); assert.equal(M.eraOf(5000).name, 'El Origen');
   assert.equal(M.corruption(999), 0); assert.equal(M.corruption(1000), 1); assert.equal(M.corruption(1550), 6);
-  assert.deepEqual(M.bossesFor(100)[0], 'mother'); assert.deepEqual(M.bossesFor(300)[0], 'leviathan'); assert.deepEqual(M.bossesFor(700)[0], 'choir'); assert.ok(M.bossesFor(1000).includes('echo'));
+  assert.deepEqual(M.bossesFor(1500)[0], 'void'); assert.deepEqual(M.bossesFor(2500)[0], 'origin');
   assert.ok(M.waveSchedule(2000, fullStation(1999)).length > 300, 'waves never run out');
   assert.equal(M.infiniteAchievement(1500).id, 'infinito-1500'); assert.equal(M.infiniteAchievement(950), null);
   assert.ok(M.isAchievementId('infinito-12300') && !M.isAchievementId('infinito-x'));
@@ -270,7 +271,8 @@ test('balance: difficulty climbs exponentially; even playing perfectly walls aro
     assert.ok(w >= lo && w <= hi, `skill ${s} stalls between ${lo} and ${hi} (got ${w})`);
     assert.ok(w >= last, `better play never stalls earlier (${s}: ${w} < ${last})`); last = w;
   }
-  for (const j of [50, 75, 100, 500]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump, and the next waves are flatter`);
+  for (const j of [50, 100, 300]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) < 1.25, `no jump on the boss's wave ${j}`);
+  for (const j of [51, 76, 101, 501]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump (the one after the boss), and the next waves are flatter`);
   // Legacy: about fifty waves more for everyone, never a free pass.
   for (const s of [0, 0.5, 0.9]) {
     const c = simulateCareer(profile(s), 3);
@@ -336,6 +338,7 @@ test('veterancy is counted in waves and the Vítreos hit turrets harder as they 
   s.perks = { veterano: 10 }; assert.equal(M.veteranWaves(s), 30); assert.equal(M.effWave(s), 270);
   s.perks = { veterano: 30 }; assert.ok(M.veteranWaves(s) >= 49 && M.veteranWaves(s) <= 52);
   s.mission = 'vega'; assert.equal(M.veteranWaves(s), 0, 'other stations do not know you'); delete s.mission;
+  { const v = { ...s, legacy: 300 }, full = M.veteranFull(v); assert.equal(M.effWave(v, 250), 250 - full); assert.equal(M.effWave(v, 300), 300 - full, 'whole up to the record'); assert.equal(M.effWave(v, 320), 340 - full, 'and worn off wave by wave past it'); assert.equal(M.effWave(v, 300 + full), 300 + full); }
   const plain = M.newSave(); plain.wave = 299;
   assert.ok(M.waveReward(300, s).scrap < M.waveReward(300, plain).scrap, 'the loot is that of the earlier wave too');
   assert.equal(M.breakK(50), 1); assert.ok(M.breakK(300) > 10 && M.breakK(1000) > M.breakK(500) * 100, 'turrets of a good player still break late in the game');
@@ -437,7 +440,7 @@ test('rebirth: a new run starts 100 waves back with all the research, modules, r
   const { simulateCareer, profile } = await import('../tools/deriva-sim/sim.mjs');
   const w = simulateCareer(profile(0.93), 5).walls, gains = w.slice(1).map((x, i) => x - w[i]);
   assert.ok(w[0] >= 230 && w[0] <= 330, `he walls around 300 without legacy (${w.join(' → ')})`);
-  assert.ok(gains.every(g => g >= 0 && g <= 160) && gains.reduce((a, b) => a + b, 0) / gains.length >= 35, `each rebirth goes ~50 further on average, never hundreds at once (${w.join(' → ')})`);
+  assert.ok(gains.every(g => g >= 0 && g <= 160) && gains.reduce((a, b) => a + b, 0) / gains.length >= 22, `each rebirth goes ~30 further on average, never hundreds at once (${w.join(' → ')})`);
 });
 
 test('a wave can be retried once; the attempt count and a lost run survive saving', () => {
@@ -476,7 +479,7 @@ test('meteors cut corridors with rubble that blocks building and survives saving
 
 test('late game: lethal specialists, three new bosses and achievements for deep waves', () => {
   for (const [t, from] of [['parasite', 60], ['disruptor', 80], ['devourer', 120], ['mirror', 150], ['shredder', 250]]) assert.equal(M.ENEMIES[t].from, from, t);
-  for (const b of ['tyrant', 'architect', 'void']) { assert.ok(M.ENEMIES[b].boss && M.BOSS_ORDER.includes(b), b); assert.ok(M.bossesFor(M.ENEMIES[b].from).includes(b), `${b} debuts on its wave`); }
+  for (const b of ['tyrant', 'architect', 'void']) { assert.ok(M.ENEMIES[b].boss && M.BOSS_ORDER.includes(b), b); }
   const ids = M.ACHIEVEMENTS.map(a => a.id); assert.equal(new Set(ids).size, ids.length, 'achievement ids are unique');
   for (const id of ['tirano', 'arquitecta', 'vacio', 'jefes1000', 'intocable200', 'puro', 'salto40', 'oleada5000', 'diezmillones']) assert.ok(ids.includes(id), id);
 });
@@ -663,13 +666,13 @@ test('news cards explain each new thing once, and old saves are not flooded', ()
 });
 
 
-test('the squeeze and the milestones: harder from 80, a set piece every 50 waves, and a normal player never sees 750', async () => {
-  assert.deepEqual(M.ramp(80), { hp: 1, dmg: 1 }, 'the first 80 waves are as they were');
-  assert.ok(Math.abs(M.ramp(262).dmg - 40) < 1e-6 && Math.abs(M.ramp(284).hp - 7) < 1e-6 && Math.abs(M.ramp(300).hp - 7.4) < 1e-6, 'the knots measured on the engine with a real save');
-  assert.ok(M.coreRampK(262) > 6 && M.coreRampK(262) < 7, 'the reactor only feels the square root of the squeeze');
-  for (let n = 50; n <= 1000; n += 50) { const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
-  assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(1300).name.includes('Retorno'), 'after 1000 they come back stronger');
-  assert.ok(M.setPieceFor(1300).life > M.setPieceFor(300).life);
+test('the squeeze and the milestones: harder from 20, a boss every 50 waves, and a normal player never sees 750', async () => {
+  assert.deepEqual(M.ramp(20), { hp: 1, dmg: 1 }, 'the first 20 waves are as they were'); assert.ok(M.ramp(80).hp > 1.1 && M.ramp(80).hp < 1.3);
+  assert.ok(Math.abs(M.ramp(262).dmg - 54) < 1e-6 && Math.abs(M.ramp(284).hp - 9.6) < 1e-6 && Math.abs(M.ramp(300).hp - 10.2) < 1e-6, 'the knots measured on the engine with a real save');
+  assert.ok(M.coreRampK(262) > 7 && M.coreRampK(262) < 8, 'the reactor only feels the square root of the squeeze');
+  for (let n = 50; n <= 1100; n += 50) { if (M.soloBossFor(n)) continue; const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
+  assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(1400).name.includes('Retorno'), 'after 1100 they come back stronger');
+  assert.ok(M.setPieceFor(1400).life > M.setPieceFor(300).life); assert.equal(M.nextSetPiece(401).id, 'peregrino');
   for (const t of ['sp_egg', 'sp_pylon', 'sp_crystal']) assert.ok(M.ENEMIES[t] && !M.ENEMIES[t].weight && !M.ENEMIES[t].from, `${t} never comes in a normal wave`);
   for (let n = 1; n < 400; n++) assert.ok(M.waveSchedule(n, M.normaliseSave({})).every(e => !M.ENEMIES[e.type].spRole));
   const s = M.normaliseSave({}); Object.assign(s, { wave: 299, seen: Object.keys(M.ENEMIES) });
@@ -744,7 +747,7 @@ test('something new all the way to 1000, and forever after', () => {
   // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
   for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
   for (let n = 205; n < 1200; n++) if (n % 50 === 0) assert.equal(M.stationEventsFor(n).length, 0, `no event on milestone ${n}`);
-  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n) && !M.isEaterWave(n)) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
+  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)  ) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
   // A new creature every few dozen waves between 200 and 1000, each with its text and a weight in the waves.
   const late = Object.entries(M.ENEMIES).filter(([, e]) => e.from >= 200 && e.from <= 1000 && e.weight && !e.boss);
   assert.ok(late.length >= 25, `plenty of new creatures between 200 and 1000 (${late.length})`);
@@ -758,23 +761,19 @@ test('something new all the way to 1000, and forever after', () => {
 });
 function DETACH() { return M.DETACH_WAVE + 15; }
 
-test('El Tragamundos: every 100 from 240, never with another encounter; it eats floor, the save keeps it and paying puts it back', async () => {
-  for (let n = 1; n < 3000; n++) if (M.isEaterWave(n)) {
-    const sp = M.setPieceFor(n); assert.ok(sp.eater && sp.n === n && n % 50 && !M.soloBossFor(n), `an eater wave (${n})`);
-    assert.equal(M.stationEventsFor(n).length, 0); assert.equal(M.irruptionFor(n), null); assert.equal(M.detachFor(n, { modules: { lab: 1 } }), null);
-  }
-  for (const n of [240, 340, 440, 1040]) assert.ok(M.isEaterWave(n)); assert.ok(M.setPieceFor(440).life > M.setPieceFor(240).life);
-  assert.equal(M.nextSetPiece(231).n, 240); for (const a of M.EATER.phases.flat()) assert.ok(M.SP_ATTACKS[a], a); assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_tragamundos'));
+test('El Tragamundos: the boss of wave 250; it eats floor, the save keeps it and paying puts it back', async () => {
+  assert.ok(M.isEaterWave(250) && M.isEaterWave(1350) && !M.isEaterWave(240)); const sp = M.setPieceFor(250); assert.ok(sp.eater && sp.id === 'tragamundos'); assert.equal(M.irruptionFor(250), null); assert.equal(M.stationEventsFor(250).length, 0);
+  assert.equal(M.nextSetPiece(231).n, 250); for (const a of sp.phases.flat()) assert.ok(M.SP_ATTACKS[a], a); assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_tragamundos'));
   // Whatever modules you have there is a side to grab, never the reactor nor the purifier's zone, with plenty to eat.
-  for (const modules of [{}, { taller: 1 }, { lab: 2 }, { radio: 1 }, { taller: 5, lab: 5, refineria: 5, radio: 5 }]) for (const n of [240, 340, 440, 540]) {
+  for (const modules of [{}, { taller: 1 }, { lab: 2 }, { radio: 1 }, { taller: 5, lab: 5, refineria: 5, radio: 5 }]) for (const n of [250, 1350, 2450]) {
     const s = { ...M.newSave(), wave: n - 1, modules }, at = M.eaterSide(n, s); assert.ok(at && M.AREAS[at.zone].wide && at.zone !== 'garden' && at.z === M.AREAS[at.zone].z0);
     const near = M.eatable(s, at.zone).filter(t => Math.abs(t.x - at.x) <= 7 && t.z - at.z < 9), foot = M.machineFootprint(s); assert.ok(near.length > 50, `${at.zone}: ${near.length}`); assert.ok(near.every(t => !foot.has(M.tileKey(t.x, t.z))));
   }
   // The save: the hole and the wrecks on it survive a reload; nothing is built there; rubbish is dropped.
-  const s = M.normaliseSave({ v: M.SAVE_VERSION, wave: 240, best: 240, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
+  const s = M.normaliseSave({ v: M.SAVE_VERSION, wave: 250, best: 250, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
   assert.deepEqual(s.eaten, [M.tileKey(-8, -31), M.tileKey(-7, -31)]); assert.deepEqual(M.normaliseSave(JSON.parse(JSON.stringify(s))).eaten, s.eaten); assert.equal(s.structures.length, 2, 'the wreck over the hole is still yours');
-  assert.equal(M.canPlace(s, -7, -31), false); assert.equal(M.canPlace({ ...s, eaten: undefined }, -7, -31), true); assert.ok(M.floorRepairCost(s, 100) < M.waveIncome(241, s), 'putting a hundred tiles back costs less than a wave gives');
-  assert.ok(M.logbook(s).some(e => e.id === 'hito:240')); s.wave = 239; assert.ok(M.newsFor(s).some(c => c.id === 'hito:240' && /Desguace/.test(c.text)), 'the card says which zone');
+  assert.equal(M.canPlace(s, -7, -31), false); assert.equal(M.canPlace({ ...s, eaten: undefined }, -7, -31), true); assert.ok(M.floorRepairCost(s, 100) < M.waveIncome(251, s), 'putting a hundred tiles back costs less than a wave gives');
+  assert.ok(M.logbook(s).some(e => e.id === 'hito:250')); s.wave = 249; assert.ok(M.newsFor(s).some(c => c.id === 'hito:250' && /Desguace/.test(c.text)), 'the card says which zone');
 });
 
 test('what protects a milestone boss is really applied to every hit', async () => {
@@ -791,18 +790,18 @@ test('repairing one piece never costs more than a small share of a wave', () => 
   assert.ok(M.hatchRepairCost(42, 0, cap) <= cap + 1);
 });
 
-test('El Peregrino: alone in its wave, every 100 from 280, never on a milestone; only chill slows it', () => {
-  assert.equal(M.soloBossFor(279), null); for (const n of [280, 380, 480, 1080]) assert.ok(M.soloBossFor(n), `solo boss on ${n}`);
+test('El Peregrino: the boss of wave 450, alone in it; only chill slows it', () => {
+  assert.equal(M.soloBossFor(280), null); for (const n of [450, 1550, 2650]) assert.ok(M.soloBossFor(n), `solo boss on ${n}`);
   for (let n = 1; n < 3000; n++) if (M.soloBossFor(n)) {
-    assert.ok(n % 50, `never on a milestone (${n})`); assert.equal(M.setPieceFor(n), null);
+    assert.equal(M.setPieceFor(n), null); assert.equal(M.bossesFor(n).length, 0);
     assert.equal(M.waveSchedule(n, M.newSave()).length, 0, 'nothing else in the wave'); assert.ok(M.waveSchedule(n, { ...M.newSave(), noSolo: true }).length > 0);
     assert.equal(M.stationEventsFor(n).length, 0); assert.equal(M.variantFor(n), null); assert.equal(M.irruptionFor(n), null); assert.equal(M.boardingsFor(n).length, 0);
   }
   assert.ok(M.soloSpeedK(0) === 1 && M.soloSpeedK(20) < 0.3 && M.soloSpeedK(1e6) >= M.SOLO_CHILL.min, 'chill slows it down to a floor');
-  const s = M.newSave(); s.wave = 279; assert.ok(M.soloLife(280, s) > 0 && M.soloLoot(280, s).scrap > 0);
-  assert.ok(M.newsFor(s).some(c => c.id === 'solo:280' && c.type === 'pilgrim'), 'announced in the preparation');
+  const s = M.newSave(); s.wave = 449; assert.ok(M.soloLife(450, s) > 0 && M.soloLoot(450, s).scrap > 0);
+  assert.ok(M.newsFor(s).some(c => c.id === 'solo:450' && c.type === 'pilgrim'), 'announced in the preparation');
   assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_peregrino') && M.ACHIEVEMENTS.some(a => a.id === 'peregrino_lejos'));
-  assert.equal(M.normaliseWaveLog({ n: 280, sp: 'peregrino' }).sp, 'peregrino');
+  assert.equal(M.normaliseWaveLog({ n: 450, sp: 'peregrino' }).sp, 'peregrino');
 });
 
 test('rebirth keeping the station: everything built stays, repaired, and for 5 waves selling gives 100 % and moving is free', () => {

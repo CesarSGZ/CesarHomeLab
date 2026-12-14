@@ -783,7 +783,7 @@ class Game {
     const last = Math.floor(s.wave / 50) * 50, prog = sp ? Math.min(1, (n - last) / Math.max(1, sp.n - last)) : 0, bb = s.lastbb;
     let fresh = false; try { fresh = localStorage.getItem('deriva:news:202612-hitos') !== '1'; localStorage.setItem('deriva:news:202612-hitos', '1'); } catch {}
     return `<div class="dv-card dv-welcome"><button type="button" class="dv-x dv-wclose" data-act="continue" aria-label="Cerrar y entrar a la estación" title="Cerrar (Esc)">✕</button><small class="dv-wkick">ESTACIÓN LÁZARO · REGISTRO DE VERA</small><h2>Bienvenido de nuevo a la estación</h2><p class="dv-wname">${esc(this.name)}</p>
-      <div class="dv-wbig"><div><b>${fmt(n)}</b><span>Próxima oleada</span></div><div><b>${fmt(s.best)}</b><span>Récord</span></div><div><b>${fmt(s.stats.kills)}</b><span>Vítreos caídos</span></div><div><b>${hitos}/${M.SETPIECES.length}</b><span>Hitos vencidos</span></div></div>
+      <div class="dv-wbig"><div><b>${fmt(n)}</b><span>Próxima oleada</span></div><div><b>${fmt(s.best)}</b><span>Récord</span></div><div><b>${fmt(s.stats.kills)}</b><span>Vítreos caídos</span></div><div><b>${hitos}/${M.SETPIECES.length + 1}</b><span>Hitos vencidos</span></div></div>
       ${bb ? `<div class="dv-wlast ${bb.won ? 'ok' : 'bad'}"><small>LA ÚLTIMA (OLEADA ${bb.n})</small><b>${bb.won ? 'Superada' : 'Perdida'}</b><span>reactor al ${Math.round((bb.core || 0) * 100)} % · ${fmt(bb.lost || 0)} piezas perdidas · ${fmt(bb.robots || 0)} robots caídos · ${bb.secs || 0} s</span></div>` : ''}
       <ul class="dv-wquips">${this.welcomeLines().map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       ${sp ? `<div class="dv-whito"><small>PRÓXIMO HITO · OLEADA ${sp.n}</small><b>${beaten ? esc(sp.name) : '? ? ?'}</b><span>«${esc(sp.title)}»${sp.n - n > 0 ? ` · faltan ${sp.n - n} oleadas` : ' · ¡es la próxima!'}</span><div class="dv-wbar"><i style="width:${Math.round(prog * 100)}%"></i></div></div>` : ''}
@@ -2965,7 +2965,7 @@ class Game {
       ${!this.mission && n > M.effWave(s, n) ? `<p class="dv-ok">Veteranía: los Vítreos y el botín son los de la oleada ${M.effWave(s, n)}</p>` : ''}
       ${(th => (th && !this.mission ? `<p class="${th.good ? 'dv-ok' : 'warn'}">${th.good ? '✦' : '⚠'} ${esc(th.name)}: ${esc(th.storm ? `las torretas de tipo ${M.STRUCTURES[th.family].name} se quedan sin energía toda la oleada.` : th.text)}</p>` : ''))(M.waveTheme(n))}
       ${(() => { const k = M.learnK(n); if (this.mission || !k) return n >= 45 && n < 60 && !this.mission ? '<p class="dv-hito">Desde la oleada 60 los Vítreos aprenden: lo que más daño les haga, menos les hará. Mezcla.</p>' : ''; const list = Object.keys(s.learn || {}).map(t => [t, M.learnResist(s, t, n)]).filter(([, r]) => r < 0.95).sort((a, b) => a[1] - b[1]); return list.length ? `<p class="warn">Los Vítreos han aprendido: ${list.slice(0, 4).map(([t, r]) => `${esc((M.STRUCTURES[t] || M.ROBOTS[t]).name)} −${Math.round((1 - r) * 100)} %`).join(' · ')}. Reparte el daño entre más tipos.</p>` : '<p class="dv-ok">Los Vítreos no se han adaptado a nada: tu defensa está bien repartida.</p>'; })()}
-      ${!this.mission ? (ne => (M.isThreatJump(ne) ? `<p class="warn">⚠ SALTO DE AMENAZA ${M.threatLevel(ne)}: esta oleada los Vítreos son de golpe mucho más duros. Prepárate.</p>` : n >= 10 ? `<p class="dv-hito">Próximo salto de amenaza: oleada ${(M.threatLevel(ne) + 1) * M.THREAT_STEP + n - ne}</p>` : ''))(M.effWave(s, n)) : ''}
+      ${!this.mission ? (ne => (M.isThreatJump(ne) ? `<p class="warn">⚠ SALTO DE AMENAZA ${M.threatLevel(ne)}: esta oleada los Vítreos son de golpe mucho más duros. Prepárate.</p>` : n >= 10 ? `<p class="dv-hito">Próximo salto de amenaza: oleada ${(M.threatLevel(ne) + 1) * M.THREAT_STEP + 1 + n - ne}</p>` : ''))(M.effWave(s, n)) : ''}
       ${!this.mission && !this.missionOffer && n >= 22 && n < 30 ? '<p class="dv-hito">Desde la oleada 30: misiones de rescate en la radio (C)</p>' : ''}
       ${this.nextEventsLine(n)}
       ${this.mission ? `<p class="dv-ok">Misión: ${esc(M.MISSIONS[this.mission.id].name)} · ${esc(M.MISSION_KINDS[this.mission.plan?.kind || 'guarnicion'].name)}${this.mission.plan?.kind === 'aguante' ? ` (aguanta ${this.mission.plan.secs} s)` : ''}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">📡 Llamada de socorro</button>` : ''}
@@ -3190,7 +3190,7 @@ class Game {
         `<div class="dv-item ${mo.f ? '' : 'done'}"><div><b>Ímpetu del récord</b><p>Tu récord (oleada ${fmt(s.best)}) te empuja: por debajo de él, tus torretas, robots, marines y tu rifle pegan y aguantan mucho más, y ganas mucha más chatarra y esquirlas. Se apaga entre el 80 y el 95 % del récord.</p>
           <small>${mo.f ? `Ahora: daño ×${fmt(mo.dmg)} · vida ×${fmt(mo.hp)} · botín ×${fmt(mo.loot)}` : s.best >= 10 ? 'Ahora no: estás cerca de tu récord o por encima.' : 'Se activa cuando tu récord pasa de la oleada 10.'}</small></div></div>` +
         `<p class="dv-meta">El legado se aplica solo: sale de tu récord en partidas anteriores (${s.legacy ? `oleada ${fmt(s.legacy)}` : 'todavía ninguno'}). Cuanto más lejos llegaste, más te ayuda la próxima vez. Tu récord ahora es la oleada ${fmt(s.best)}: cuenta para la siguiente partida.</p>` +
-        (s.legacy ? `<div class="dv-item"><div><b>Veteranía · ${M.veteranWaves(s)} oleadas</b><p>Los Vítreos y el botín de cada oleada son los de ${M.veteranWaves(s)} oleadas antes.</p></div></div>` : '') +
+        (s.legacy ? `<div class="dv-item"><div><b>Veteranía · ${M.veteranWaves(s)} oleadas</b><p>Los Vítreos y el botín de cada oleada son los de ${M.veteranWaves(s)} oleadas antes. Te lleva hasta tu récord (${s.legacy}); desde ahí se gasta, una por cada oleada nueva.</p></div></div>` : '') +
         Object.entries(M.PERKS).filter(([id]) => id !== 'veterano').map(([id, p]) => { const lvl = s.perks[id] || 0;
           return `<div class="dv-item ${lvl ? '' : 'done'}"><div><b>${esc(p.name)}${p.max > 1 ? ` <em>nivel ${lvl}</em>` : lvl ? ' <em>activo</em>' : ''}</b><p>${esc(p.text)}</p></div></div>`; }).join('');
     } else if (name === 'logros') {
@@ -3219,7 +3219,7 @@ class Game {
     { const o = this.oxygen ?? 1, show = this.phase === 'wave' && o < 1; if (this.el.oxyBar.hidden === show) this.el.oxyBar.hidden = !show; if (show) { this.el.oxy.style.width = `${o * 100}%`; this.el.oxyBar.classList.toggle('empty', o <= 0); } }
     const boss = this.enemies.find(e => e.spBoss) || this.enemies.find(e => e.def.boss && !e.decoy);
     this.el.boss.hidden = !boss; this.el.boss.classList.toggle('hito', Boolean(boss?.spBoss));
-    if (boss?.spBoss) { const r = boss.sp; set(this.el.boss.querySelector('label'), `${r.sp.name.toUpperCase()} · ${['FASE 1', 'FASE 2', 'FASE FINAL'][r.phase]}${boss.shielded ? ' · INVULNERABLE: ROMPE LOS PILARES' : boss.domeT > 0 ? ' · CÚPULA' : boss.under ? ' · BAJO TIERRA' : boss.drinking ? ' · BEBIENDO LUZ: HAZLE DAÑO' : boss.lid ? ' · TOTALIDAD: A LA LUZ' : boss.draining ? ' · DRENANDO EL REACTOR' : boss.vuln > 0 ? ' · ATURDIDO' : r.fury ? ' · FURIA FINAL' : ''}${boss.solo ? ` · VELOCIDAD ${Math.round((boss.speedNow ?? 1) * 100)} %` : ''}`); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
+    if (boss?.spBoss) { const r = boss.sp; set(this.el.boss.querySelector('label'), `${r.sp.name.toUpperCase()} · ${['FASE 1', 'FASE 2', 'FASE FINAL'][r.phase]}${boss.shielded ? ' · INVULNERABLE: ROMPE LOS PILARES' : boss.domeT > 0 ? ' · CÚPULA' : boss.under ? ' · BAJO TIERRA' : r.charging ? ' · CARGANDO CONTRA EL REACTOR: HAZLE DAÑO' : boss.drinking ? ' · BEBIENDO LUZ: HAZLE DAÑO' : boss.lid ? ' · TOTALIDAD: A LA LUZ' : boss.draining ? ' · DRENANDO EL REACTOR' : boss.vuln > 0 ? ' · ATURDIDO' : r.fury ? ' · FURIA FINAL' : ''}${boss.solo ? ` · VELOCIDAD ${Math.round((boss.speedNow ?? 1) * 100)} %` : ''}`); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
     else if (boss) { set(this.el.boss.querySelector('label'), `${M.bossTitle(boss.type, this.save.wave + 1).toUpperCase()}${boss.inv > 0 ? ' · INVULNERABLE' : boss.enraged ? ' · SEGUNDA FASE' : ''}`); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
     const sig = Object.values(M.STRUCTURES).map(d => (s.scrap >= d.cost ? 1 : 0)).join('');
     if (force || sig !== this.poorSig) { this.poorSig = sig; this.renderTools(); }
@@ -3363,8 +3363,8 @@ class Game {
     if ((e.vis < 0.5 && !sees) || e.state === 'approach' || e.leapT > 0) return false;
     return Math.hypot(e.pos.x - from.x, e.pos.z - from.z) < range;
   }
-  // What is eating the station, if this can reach it: turrets and you shoot at it first (the horde used to soak up every shot).
-  eaterIn(from, range) { const b = this.spRun?.sp?.eater ? this.spRun.boss : null; return b && b.hp > 0 && this.enemies.includes(b) && !(b.intro > 0) && Math.hypot(b.pos.x - from.x, b.pos.z - from.z) < range ? b : null; }
+  // The milestone boss, if this can reach it and can hurt it: turrets and you shoot at it first (the horde used to soak up every shot).
+  bossIn(from, range) { const b = this.spRun?.boss; return b && b.hp > 0 && this.enemies.includes(b) && !(b.intro > 0 || b.inv > 0 || b.under || b.shielded || b.domeT > 0) && b.vis > 0.5 && Math.hypot(b.pos.x - from.x, b.pos.z - from.z) < range ? b : null; }
   nearestEnemy(from, range, filter, sees = false) {
     let best = null, bd = range;
     for (const e of this.enemies) { if (!this.targetable(e, from, bd, sees) || (filter && !filter(e))) continue; bd = Math.hypot(e.pos.x - from.x, e.pos.z - from.z); best = e; }
@@ -3386,7 +3386,7 @@ class Game {
     this.usePortal(p, p.pos);
     p.moving = dir.lengthSq() > 0.01;
     if (p.hurt > 4 && p.hp < this.playerMax()) p.hp = Math.min(this.playerMax(), p.hp + dt * this.playerMax() * (0.06 + 0.01 * Math.min(20, this.save.research.exoesqueleto || 0)));
-    if (!p.target || !this.enemies.includes(p.target) || !this.targetable(p.target, p.pos, PLAYER.range + 0.5)) p.target = this.eaterIn(p.pos, PLAYER.range) || this.nearestEnemy(p.pos, PLAYER.range);
+    if (!p.target || !this.enemies.includes(p.target) || !this.targetable(p.target, p.pos, PLAYER.range + 0.5)) p.target = this.bossIn(p.pos, PLAYER.range) || this.nearestEnemy(p.pos, PLAYER.range);
     const target = p.target;
     let want = p.yaw;
     if (target) want = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z); else if (p.moving) want = Math.atan2(dir.x, dir.z);
@@ -4285,7 +4285,7 @@ class Game {
       }
       // The laser hunts tanks: the one it already burns if it still can, then any tank in range, then the nearest of the rest.
       const tankIn = s.type === 'laser' ? (s.beam && M.isTank(s.beam.def) && !s.beam.spBoss && this.enemies.includes(s.beam) && this.targetable(s.beam, from, st.range) ? s.beam : this.nearestEnemy(from, st.range, e => M.isTank(e.def) && !e.spBoss, false)) : null;
-      const target = this.eaterIn(from, st.range) || tankIn || this.nearestEnemy(from, st.range, st.minRange ? e => Math.hypot(e.pos.x - s.x, e.pos.z - s.z) > st.minRange : null, Boolean(M.STRUCTURES[s.type].seesStealth));
+      const target = this.bossIn(from, st.range) || tankIn || this.nearestEnemy(from, st.range, st.minRange ? e => Math.hypot(e.pos.x - s.x, e.pos.z - s.z) > st.minRange : null, Boolean(M.STRUCTURES[s.type].seesStealth));
       const head = s.mesh.userData.parts.head;
       if (target && head) { const want = Math.atan2(target.pos.x - s.x, target.pos.z - s.z); let diff = want - s.aim; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); s.aim += diff * Math.min(1, dt * 12); head.rotation.y = s.aim; }
       if (s.type === 'laser') { if (target !== s.beam) { s.beam = target; s.rampK = 1; } else s.rampK = Math.min(st.ramp, (s.rampK || 1) + dt * 0.8); }
@@ -4420,7 +4420,7 @@ class Game {
       else {
         const melee = r.type === 'bastion' || r.type === 'titan', home = r.post;
         // 1) what is in its zone (or within reach of its post), nearest to the post first; 2) if the zone is quiet, the nearest fight anywhere.
-        const pick = ok => { let best = null, bd = Infinity; for (const e of this.enemies) { if (!ok(e)) continue; const d = Math.hypot(e.pos.x - home.x, e.pos.z - home.z), score = e.def.eater ? -Infinity : r.type === 'sniper' ? -e.hp + d * 1e-6 : d; if (score < bd) { bd = score; best = e; } } return best; };
+        const pick = ok => { let best = null, bd = Infinity; for (const e of this.enemies) { if (!ok(e)) continue; const d = Math.hypot(e.pos.x - home.x, e.pos.z - home.z), score = e.spBoss ? -Infinity : r.type === 'sniper' ? -e.hp + d * 1e-6 : d; if (score < bd) { bd = score; best = e; } } return best; };
         // The choice is remade every 0.2-0.3 s (not every frame): with hundreds of Vítreos alive it was the costliest thing robots did.
         let enemy = (r.pickT = (r.pickT || 0) - dt) > 0 && r.lastE && r.lastE.hp > 0 && this.targetable(r.lastE, r.pos, 999) ? r.lastE : undefined;
         if (enemy === undefined) { r.pickT = 0.2 + Math.random() * 0.1;
@@ -4430,7 +4430,7 @@ class Game {
           let tier = 4, cands = [];
           for (const e of this.enemies) {
             if (!this.targetable(e, r.pos, 999) || !this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) continue;
-            const k = Math.hypot(e.pos.x - home.x, e.pos.z - home.z) <= st.range + 2 ? 0 : this.zoneTier(r, e.pos.x, e.pos.z);
+            const k = Math.hypot(e.pos.x - home.x, e.pos.z - home.z) <= st.range + 2 || (e.spBoss && this.coreDistance(e.pos) < 4) ? 0 : this.zoneTier(r, e.pos.x, e.pos.z); // a milestone boss at the reactor: everybody comes
             if (k < tier) { tier = k; cands = [e]; } else if (k === tier) cands.push(e);
           }
           if (cands.length) { const set = new Set(cands); enemy = pick(e => set.has(e)); }
