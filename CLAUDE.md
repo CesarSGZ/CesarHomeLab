@@ -559,6 +559,32 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Iconos** (`control/deriva/icons.js`): todos los del juego, dibujados a mano en 24×24 con el mismo estilo (`icon(nombre, color)`, `entryIcon` para la Bitácora, `fromEmoji` para lo que antes era un
   emoji). Los de torretas, robots, criaturas y módulos son **fotos de su modelo 3D** (`thumbs.js`, `thumb('turret:pulse')`; se dibujan una vez, un par por fotograma). Algo nuevo necesita su icono.
 - **Torretas** (`control/deriva/turrets.js`): cada tipo con su silueta y su color (`TURRET_COLOR`) en la peana, las luces y la boca; placas al nivel 10, oro al 25 y cristales al 50 (`l10`/`l25`/`l50`).
+- **Incursiones al planeta** (`control/deriva-raids.js` datos, `control/deriva/raid.js` motor; las pidió César el 14 de diciembre de 2026): desde la 375 y cada 150 (`raidWave`), panel
+  Planeta → «Bajar»: tú con **copias** de todos tus robots, cinco salas (emboscada, cuatro corazones, cerradura, guardián, arena) y una mercenaria al final. Si ganas se viene a la estación; si
+  pierdes, otra vez 25 oleadas después (`RAID_RETRY`; siempre espera la primera sin ganar, así nadie se salta ninguna). Es un mundo aparte: `g.phase = 'raid'`, su propia escena, criaturas, balas
+  y reloj (`frame()` sale antes de tocar nada de la estación), y al volver se repone todo; lo único que se guarda es el intento al bajar (`raidStart`) y el premio al ganar, antes de la tarjeta.
+  Vida y daño van en **unidades** (1 = lo que el grupo entero quita en un segundo; tú un tercio, los robots el resto), no en números de la oleada: se juega igual en la 375 que en la 3000.
+  Dureza en `HARD`, ajustada con `Temporal/deriva-dev/raidbot.js` (`rb.js`): el bot llega siempre a la jefa y gana 2 de 8. Entre salas, una ayuda de tres (`RAID_BOONS`).
+- **Mercenarias** (`MERCS`, `control/deriva/mercs.js`): Brasa, Boreal, Zarza, Voltia y Umbra. No gastan energía ni mueren (vuelven en 25 s), tres habilidades cada una, nivel con chatarra y
+  una estrella por volver a ganar su fortaleza. Pegan como **parte de la vida** de cada Vítreo: las cinco juntas hacen ≈ 12 % del daño en la 313. Van en `g.allies` con `merc: true`. Fotos: `heroes.html`.
+- **Equipo** (`GEAR`, `control/deriva/gear.js`): granada, bengala, orbital, escudo y bomba de vacío suben de nivel con chatarra y se bifurcan en el 5. Desde la 60 su daño es solo parte de la vida (antes un orbital hacía
+  1100 veces la de un Vítreo normal en la 328). La recarga tiene **suelo** (`COOL_FLOOR`, `coolK`): con Reflejos 48 el escudo volvía en 0,9 s y duraba 4, así que el marine era inmortal. El escudo ya no es
+  invulnerabilidad: aguanta una parte de tu vida. Exoesqueleto tiende a ×5 (`exoK`) y los golpes de una horda pesan más en ti (`youK`). La bomba de vacío va en la **V** (la B es reparar); refuerzos, en la coma.
+- **Monolitos** (`Monoliths`, desde la 120): pilares que caen a mitad de oleada; solo los rompe el marine (cerca, o con habilidades). Cada 14 s muerden un 3 % del reactor y curan a los Vítreos. Son lo que hace que quedarse
+  quieto no salga gratis: medido con la partida de César en la 330, 37 % de reactor sin tocarlos y 100 % rompiéndolos.
+- **Alerta** (`alertAfter`): cada oleada ganada con el reactor ≥ 90 % sube un nivel (+3,5 % de vida, +6 % de daño, +1 % de chatarra, máx. 30); si baja del 60 % o se pierde, baja. No cuenta para los jefes de hito ni en misiones.
+- **Lo nuevo entra poco a poco** (`DRIP`, `opensAt`, `save.drip`; César: «no quiero que sea todo de golpe»): a quien ya iba lejos cada sistema se le abre unas oleadas después del anterior. Un sistema nuevo va aquí.
+- **El reactor se nota** (`coreShare`): los niveles le daban vida sin fin y un golpe normal le quitaba el 0,00008 %; ahora lo que queda por debajo del 0,2 % se comprime (entero desde la 200). Los golpes de los jefes no cambian.
+- **Reparar** (`REPAIR_ALL`, `repairK`): la estación entera en ruinas nunca cuesta más del 35 % de los ingresos de una oleada y cada pieza paga su parte; si no llega, la flota lo fía (`save.debt`) y se cobra al superarla.
+- **Energía**: además del reactor, la estación gana sola con el récord (`wavePower`: +1 cada 4 desde la 100 y +3 cada 5 desde la 350). Por eso `RAMP` y `RAMP_AFTER` (1,7 % por oleada) son algo más duros.
+- **Torretas evolucionadas** (`EVOLUTIONS`, investigaciones de la 330 a la 356): crio (QUEBRADIZO, +30 % de los demás), pulso (salta a cuatro y MARCA, +15 %), hangar (cinco drones que cazan solos) y singularidad
+  (APLASTADO, +25 %, y colapsa). Hacen mejores a las **otras**, nunca a su propio tipo. El simulador las cuenta (`evoHits`, `weakness`).
+- **Tu marine** (`control/deriva/hero.js`): ocho armaduras según la media de sus investigaciones (`marineTier`); se ve en el panel Equipo.
+- **Marines de la flota** (`control/deriva/marines.js`): seis oficios (fusilero, granadero, médica, tirador, escudera, zapador) que caen por parejas en cápsulas, cada una en la zona que más falta hace. Si no avanzan en 1,4 s saltan con el propulsor.
+- **Trece jefes con cuerpo propio** (`control/deriva/titans.js`: Coloso Rey, Garra, Tirano, Colmena Madre, Hidra, Primigenio, Coro, Gran Ariete, Nigromante, Heraldo, Fauces, Prisma y Eco), cada uno con un ataque que no tiene nadie más
+  (`installTitans`). Ya no queda ninguno que sea una criatura normal agrandada, salvo la Tormenta y la Arquitecta (1050 y 1100). `Temporal/deriva-dev/titans.html` los retrata y `titest.js` fuerza sus ataques y apunta los errores que `Hazards` se traga.
+- **Escombros**: lo que había debajo queda roto y se repara al despejar (antes desaparecía por la mitad de su precio).
+- **La interfaz se mide sola** (`--tools`, `--tl`, `--abil` en `.dv-stage`): barra, habilidades, tarjeta, avisos y paneles se colocan con las alturas de verdad. Las llaves de reparar se juntan en una con número y no tapan el HUD.
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). **Escondido** (lo pidió César): sin botón hasta pulsar F9 (en el móvil,
   cinco toques rápidos en el número de oleada); lo mismo lo esconde (`showGod`). Al recargar vuelve a estar escondido. «Turbo x10» pone la oleada a x10 y añade x10 al botón de velocidad (pasos de hasta 0,05 s). El servidor lo dice en `GET /save` (`god: true`);
   nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Con dinero infinito todo es gratis, pero lo que se guarda en el servidor

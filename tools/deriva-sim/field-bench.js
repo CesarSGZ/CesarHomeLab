@@ -5,11 +5,11 @@
 //   const F = await import('/Proyectos/CesarHomeLab/tools/deriva-sim/field-bench.js'); F.queue([{ wave: 284, K: 2, D: 2 }, …]); then read window.__field
 // Why: until December 2026 hard waves were calibrated with old, unrepaired saves and came out far too easy (El Peregrino: 22-26 s).
 const pause = () => new Promise(r => setTimeout(r, 0));
-export async function one(g, M, orig, { wave, K = 1, D = 1, spend = false, boss = null, bossD = null, foe = null, maxSecs = 420, dt = 0.05, stand = null, tro = null, seals = null, pact = null } = {}) {
+export async function one(g, M, orig, { wave, K = 1, D = 1, spend = false, boss = null, bossD = null, foe = null, maxSecs = 420, dt = 0.05, stand = null, tro = null, seals = null, pact = null, alert = null, drip = null, clean = false } = {}) {
   const s = JSON.parse(JSON.stringify(orig)); s.wave = wave - 1; s.best = Math.max(s.best || 0, wave - 1); s.lost = false; delete s.tries; delete s.mission;
   for (const x of s.structures) x.hp = 1; for (const h of Object.values(s.hatches || {})) h.hp = 1; for (const k of Object.keys(s.machines || {})) s.machines[k] = 1; s.core = 1;
   // tro: 'boss:power' list; seals: { pact: level }; pact: id (the powers they would have chosen).
-  if (tro) { s.trophies = {}; for (const id of tro) { const [b, k] = id.split(':'); (s.trophies[b] ||= []).push(k); } } if (seals) s.seals = seals; if (pact) s.pact = { id: pact, at: wave - 1, goal: Math.ceil((wave + 1) / 50) * 50 }; s.powV = 1; g.chooseTrophy = () => false; g.choosing = false;
+  if (tro) { s.trophies = {}; for (const id of tro) { const [b, k] = id.split(':'); (s.trophies[b] ||= []).push(k); } } if (seals) s.seals = seals; if (pact) s.pact = { id: pact, at: wave - 1, goal: Math.ceil((wave + 1) / 50) * 50 }; s.powV = 1; if (alert != null) s.alert = alert; if (drip != null) s.drip = drip; // drip 0: everything new already open; clean: the player breaks every monolith 8 s after it lands g.chooseTrophy = () => false; g.choosing = false;
   g.timers = []; g.mission = null; g.save = M.normaliseSave(s); g.abortWave(); g.applySave(); g.phase = 'build'; g.paused = false; g.overlay(''); g.newsQ = [];
   const cash = g.save.scrap; g.rebuyFallen(true);
   if (spend) for (let i = 0; i < 400; i++) { const u = g.structures.filter(x => x.type !== 'wall' && x.lvl < g.maxLvl()).sort((a, b) => a.lvl - b.lvl)[0]; if (!u) break; const c = M.upgradeCost(u.type, u.lvl); if (g.save.scrap < c) break; g.save.scrap -= c; u.lvl++; const st = M.structureStats(u.type, u.lvl, g.save.research, g.save); u.maxHp = u.hp = st.hp; }
@@ -23,11 +23,12 @@ export async function one(g, M, orig, { wave, K = 1, D = 1, spend = false, boss 
   let t = 0, i = 0, scaled = false, near = 99;
   while (g.phase === 'wave' && t < maxSecs) {
     g.update(dt); for (const x of g.timers) { x.t -= dt; } for (const x of [...g.timers]) if (x.t <= 0) { x.done = true; try { x.fn(); } catch (e) { console.error(e); } } g.timers = g.timers.filter(x => !x.done);
+    if (clean) for (const m of [...(g.mono?.list || [])]) if (m.beat < M.MONO_BEAT - 8) g.mono.hit(m, 99);
     t += dt; minCore = Math.min(minCore, g.coreHp / (g.coreMax || 1));
     const b = g.spRun?.boss; if (b && g.enemies.includes(b)) { if (bossD && !b.dScaled) { b.dScaled = true; b.dmg *= bossD; } if (!scaled && (b.solo || boss)) { scaled = true; b.hp = b.maxHp = g.spRun.life = g.spRun.life * (boss ?? K); } bossAt ??= t; const d = Math.hypot(b.pos.x, b.pos.z); near = Math.min(near, d); if (d < 3.6) coreTouch ??= t; } else if (bossAt && !bossEnd) bossEnd = t;
     if (++i % 60 === 0) await pause();
   }
-  const r = { wave, K, D, spend, tro: tro?.length || 0, pact, boss, bossD, foe, bites: g.spRun?.bites, eaten: g.eaten?.size, result: g.phase === 'wave' ? 'SIN TERMINAR' : g.phase === 'failed' || g.phase === 'gameover' ? 'PIERDE' : 'GANA', secs: Math.round(t), minCore: +Math.max(0, minCore).toFixed(2), lost: before.st - g.structures.filter(x => !x.dead).length, robots: before.rb - g.robots.length };
+  const r = { wave, alert: M.alertLevel(g.save), K, D, spend, tro: tro?.length || 0, pact, boss, bossD, foe, bites: g.spRun?.bites, eaten: g.eaten?.size, result: g.phase === 'wave' ? 'SIN TERMINAR' : g.phase === 'failed' || g.phase === 'gameover' ? 'PIERDE' : 'GANA', secs: Math.round(t), minCore: +Math.max(0, minCore).toFixed(2), lost: before.st - g.structures.filter(x => !x.dead).length, robots: before.rb - g.robots.length };
   if (bossAt) Object.assign(r, { bossSecs: Math.round((bossEnd || t) - bossAt), nearest: +near.toFixed(1), touch: coreTouch && Math.round(coreTouch - bossAt), bossHp: bossEnd ? 0 : +((g.spRun?.boss?.hp || 0) / (g.spRun?.life || 1)).toFixed(2) });
   if (g.phase === 'wave') r.left = { alive: g.enemies.length, spawned: `${g.spawnIdx}/${g.schedule.length}`, timers: g.timers.length, who: g.enemies.slice(0, 5).map(e => [e.type, e.state, +e.pos.x.toFixed(1), +e.pos.z.toFixed(1), +(e.hp / e.maxHp).toFixed(2), e.hatch ? `${e.hatch.def.id} ${(e.hatch.hp / e.hatch.maxHp).toFixed(2)} asedio ${Math.round(e.hatch.siege || 0)}` : '', e.target?.kind || '']) };
   delete g.spawn; return r;

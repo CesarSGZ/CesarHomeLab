@@ -11,6 +11,7 @@ import * as M from '../deriva-model.js';
 import * as V from './models.js';
 import * as W from './wow.js';
 import { deepStatic, installDeep } from './deep.js';
+import { installTitans } from './titans.js';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -639,3 +640,4 @@ export function irruptEvent(g, type) {
 
 // The station events are in events.js; the two bosses with several bodies (Madre, Guardián) in deep.js.
 installDeep({ ATTACKS, SetPieceRun, W, area, boom, densest, spread });
+installTitans({ ATTACKS, W, area, boom, densest, spread });
