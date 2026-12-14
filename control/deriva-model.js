@@ -1298,6 +1298,20 @@ export const playerSpeedK = save => 1 + 1.5 * (1 - Math.pow(0.94, save.research.
 export const EXO_MAX = 5, exoK = l => 1 + (EXO_MAX - 1) * (1 - Math.pow(0.9625, Math.max(0, l || 0)));
 export const playerHpK = save => exoK(save.research.exoesqueleto) * Math.max(1, dmgScale((save.wave || 0) + 1) / 2);
 // What a blow of a horde takes from the marine: the copies are 1/horde of the damage, and a crowd round you was a tickle.
+// What you feel of it (the same idea as coreShare): Exoesqueleto and Coraza made a blow of wave 328 take 0.2-0.7 % of your life, so César went whole waves
+// without dropping under 94 % and never raised the shield. From 60 (fully by 200) small blows are compressed upwards. And all the ordinary ones
+// together never take more than YOU_PER_SEC a second: surrounded and still, you last about three seconds.
+export const YOU_PER_SEC = 0.3, YOU_FEEL = 0.25, YOU_FEEL_EXP = 0.45, LEECH_PER_SEC = 0.04;
+const lateK = n => Math.max(0, Math.min(1, (n - 60) / 140));
+export const youFeel = (share, n) => (share <= 0 || share >= YOU_FEEL ? share : YOU_FEEL * Math.pow(share / YOU_FEEL, 1 + (YOU_FEEL_EXP - 1) * lateK(n)));
+// Healing by itself after 4 s without a scratch: it was up to 26 % a second.
+export const youRegen = save => 0.06 + 0.002 * Math.min(20, save.research?.exoesqueleto || 0);
+// The shots that look for you (engine, aimAtYou): from AIM_FROM, every 11 s at first and every 7 from 400; three in a row of AIM_SHARE of your life each.
+export const AIM_FROM = 100, AIM_SHARE = 0.26, aimEvery = n => 11 - 4 * Math.max(0, Math.min(1, (n - 100) / 300));
+// How many of those that pass near you leave what they were doing and come for you.
+export const youHunted = n => 0.35 * lateK(n);
+// Down for longer each time in the same wave: 6, 9, 12… 20 s.
+export const youDown = deaths => Math.min(20, 3 + 3 * Math.max(1, deaths));
 export const youK = e => Math.pow(1 / Math.min(1, e?.hk || 1), 0.6);
 // The reload of an ability with everything you have, never under its floor (COOL_FLOOR).
 export const coolK = (save, id) => Math.max(COOL_FLOOR[id] || 0.4, Math.pow(0.93, save.research?.reflejos || 0) * relicK(save, 'cool') * powK(save, 'cool'));
@@ -2033,12 +2047,13 @@ export const MECHANICS = Object.freeze([
   { id: 'threat', from: 2 * THREAT_STEP + 1, name: 'Saltos de amenaza', text: 'Cada 25 oleadas (51, 76, 101…) la vida y el daño de los Vítreos suben de golpe. Entre salto y salto la curva es más suave: aprovecha para prepararte.' },
   { id: 'learn', from: LEARN_WAVE, name: 'Los Vítreos aprenden', text: 'Recuerdan qué tipos de torreta y robot les hacen más daño y resisten lo que pase del 25 % del total (del todo hacia la 150). Cambiar de arma cada oleada no cuela: mezcla de verdad.' },
   { id: 'horde', from: HORDE_FROM, name: 'Hordas', text: 'Desde aquí cada criatura llega como varias copias más débiles: muchos más Vítreos, cada uno con menos vida. El daño en área rinde más.' },
+  { id: 'aimed', from: AIM_FROM, name: 'Te tienen fichado', text: 'Los Vítreos también van a por ti: cada pocos segundos uno te apunta y caen tres disparos seguidos donde estés. Andando no te dan; parado, a la segunda ráfaga caes. Y los que pasan cerca te persiguen. Cada vez que te derriban en la misma oleada tardas más en volver.' },
   { id: 'encounters', from: ENCOUNTERS[0].n - 1, name: 'Grandes encuentros', text: 'Entre jefe y jefe, unas pocas oleadas son distintas a todas: un tren, una cazadora que solo te quiere a ti, dos gemelas, una nave entera… No son muros como los jefes (no cargan contra el reactor), pero cada uno tiene su manera de ganarse y pagan bien. La tarjeta te dice cuál viene y qué hacer.' },
   { id: 'thin', from: HORDE_PEAK + 1, name: 'Menos, pero de verdad', text: 'Se acabaron las hordas de relleno. Desde aquí vienen cada vez menos Vítreos (en quince oleadas pasan de unos cinco mil a seiscientos), y cada uno lleva la vida y el daño de todos los que faltan. Son más grandes, aguantan lo bastante para usar sus habilidades y encima de ellos sale qué están haciendo.' },
   { id: 'bossevo', from: 45, name: 'Jefes que evolucionan', text: 'Cada jefe que vuelve 40 oleadas después de su debut (y luego cada 80) gana algo nuevo: Furia, Coraza de cristal, Prole y Onda de choque.' },
   { id: 'gear', from: 12, name: 'Equipo', text: 'Tus habilidades suben de nivel con chatarra en el panel Equipo. Arrancan una parte de la vida de lo que tocan (valen igual en cualquier oleada) y desde el nivel 5 cada una se bifurca en dos formas de usarla. Empiezas con la granada: de racimo o imán. Las demás se irán abriendo.' },
   { id: 'alert', from: 100, name: 'La alerta del Cristal', text: 'Cada oleada que ganas con el reactor casi intacto (90 % o más) sube la alerta un nivel: los Vítreos vienen algo más duros y pegan más, y dejan algo más de chatarra. Si el reactor baja del 60 %, la alerta baja; si pierdes, baja mucho. El nivel sale en la tarjeta de la próxima oleada.' },
-  { id: 'monolith', from: 120, name: 'Monolitos', text: 'A mitad de oleada caen pilares de cristal rosa dentro de la estación. Torretas y robots no les hacen nada: acércate tú y tu rifle los corta en unos segundos (una granada los deja a medias, un ataque orbital los revienta). Cada 14 s laten: muerden el reactor y curan a los Vítreos.' },
+  { id: 'monolith', from: 120, name: 'Monolitos', text: 'De vez en cuando (una oleada de cada ocho, más o menos) cae un pilar de cristal rosa dentro de la estación. Torretas y robots no le hacen nada: tienes que ir tú. Si lo dejas, late cada 12 s y cada latido es peor: muerde el reactor (8 %, 13 %, 18 %…), cura un tercio a todos los Vítreos y apaga las torretas de alrededor. Romperlo da las esquirlas de tres oleadas.' },
   { id: 'raids', from: 375, name: 'Incursiones al planeta', text: 'Desde la 375, y cada 150 oleadas, puedes bajar a una fortaleza del planeta con todos tus robots (panel Planeta). Cinco salas y una mercenaria al final: si la vences, se viene a defender la estación. Si pierdes, vuelves a intentarlo 25 oleadas después.' },
   ...FROST_TIERS.slice(1).map((w, i) => ({ id: `frost${i + 2}`, from: w, name: `La Escarcha crece (nivel ${i + 2})`, text: 'Durante las oleadas el cristal cubre más suelo libre de las zonas amplias y cambia los caminos. Nunca cierra una entrada ni crece sobre lo que has construido, y al acabar se deshace.' })),
 ]);
