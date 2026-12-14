@@ -335,10 +335,10 @@ test('mechanics repair a share of the life (capped per target), hatches grow ×1
 test('veterancy is counted in waves and the Vítreos hit turrets harder as they grow', () => {
   const s = M.newSave(); s.wave = 299;
   assert.equal(M.veteranWaves(s), 0); assert.equal(M.effWave(s), 300);
-  s.perks = { veterano: 10 }; assert.equal(M.veteranWaves(s), 30); assert.equal(M.effWave(s), 270);
-  s.perks = { veterano: 30 }; assert.ok(M.veteranWaves(s) >= 49 && M.veteranWaves(s) <= 52);
+  s.perks = { veterano: 10 }; assert.equal(M.veteranWaves(s), 16); assert.equal(M.effWave(s), 284);
+  s.perks = { veterano: 30 }; assert.ok(M.veteranWaves(s) >= 26 && M.veteranWaves(s) <= 29);
   s.mission = 'vega'; assert.equal(M.veteranWaves(s), 0, 'other stations do not know you'); delete s.mission;
-  { const v = { ...s, legacy: 300 }, full = M.veteranFull(v); assert.equal(M.effWave(v, 250), 250 - full); assert.equal(M.effWave(v, 300), 300 - full, 'whole up to the record'); assert.equal(M.effWave(v, 320), 340 - full, 'and worn off wave by wave past it'); assert.equal(M.effWave(v, 300 + full), 300 + full); }
+  { const v = { ...s, legacy: 300 }, full = M.veteranFull(v); assert.equal(M.effWave(v, 250), 250 - full); assert.equal(M.effWave(v, 300), 300 - full, 'whole up to the record'); assert.equal(M.effWave(v, 320), 330 - full, 'and worn off wave by wave past it'); assert.equal(M.effWave(v, 300 + 2 * full), 300 + 2 * full); }
   const plain = M.newSave(); plain.wave = 299;
   assert.ok(M.waveReward(300, s).scrap < M.waveReward(300, plain).scrap, 'the loot is that of the earlier wave too');
   assert.equal(M.breakK(50), 1); assert.ok(M.breakK(300) > 10 && M.breakK(1000) > M.breakK(500) * 100, 'turrets of a good player still break late in the game');
@@ -427,20 +427,61 @@ test('the record carries a new run: huge momentum early, gone near the record, a
   s.wave = 50; assert.ok(M.structureStats('pulse', 1, {}, s).dmg > M.structureStats('pulse', 1, {}, { ...s, best: 0 }).dmg * 100);
 });
 
-test('rebirth: a new run starts 100 waves back with all the research, modules, reactor and what the station was worth', async () => {
-  const s = M.newSave(); s.wave = 261; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9, taller: 7 }; s.research = { balistica: 40, crio: 1 };
-  s.structures = [{ type: 'pulse', x: 2, z: 2, lvl: 10 }]; s.robots = [{ type: 'soldier', lvl: 5 }]; s.hatches = { h1: { lvl: 3 } };
-  const k = M.rebirthKit(s), worth = 1000 + M.invested('pulse', 10) + M.robotInvested('soldier', 5) + M.hatchInvested(3);
-  assert.equal(k.wave, 161); assert.deepEqual(k.research, s.research); assert.deepEqual(k.modules, s.modules); assert.equal(k.reactor, 30);
-  assert.equal(k.scrap, Math.round(worth * M.REBIRTH_KEEP)); assert.equal(k.shards, Math.round(50 * M.REBIRTH_KEEP));
-  assert.notEqual(k.research, s.research, 'a copy, not the same object');
-  s.wave = 40; assert.equal(M.rebirthKit(s).wave, 0, 'early on it goes back to the start, still with everything');
-  // Tuned so a player who keeps playing as Sepress does (skill ≈ 0.93: no losses until ~300) goes ~50 waves further with
-  // each rebirth, and never hundreds at once.
+test('falling: back to the last boss (or 25 waves) with the whole station repaired, the insurance, a trophy to change and a pact', async () => {
+  const s = M.newSave(); s.wave = 331; s.best = 331; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9, taller: 7, refineria: 3 }; s.machines = { lab: 0, taller: 0.4 }; s.research = { balistica: 40, crio: 1 };
+  s.structures = [{ type: 'pulse', x: 2, z: 3, lvl: 10, hp: 0 }, { type: 'wall', x: 3, z: 3, lvl: 4, hp: 0.3 }]; s.robots = [{ type: 'soldier', lvl: 5, hp: 0.2 }]; s.hatches = { 'hangar-s': { lvl: 3, hp: 0 } }; s.lost = true; s.tries = { wave: 332, count: 2 }; s.trophies = { colosorey: ['puno'] }; s.eaten = [1, 2];
+  assert.deepEqual([331, 349, 300, 301, 40, 12].map(M.fallWave), [306, 324, 300, 300, 15, 0]);
+  const k = M.fallSave(s, 'vidrio'), n = M.normaliseSave(k);
+  assert.equal(n.wave, 306); assert.equal(n.legacy, 331); assert.ok(!n.lost && !n.tries && !n.eaten); assert.equal(n.scrap, 1000 + M.rescueScrap(s)); assert.equal(n.shards, 50); assert.equal(n.reactor, 30); assert.deepEqual(n.research, s.research);
+  assert.deepEqual([...n.structures.map(x => x.hp), n.robots[0].hp, n.hatches['hangar-s'].hp, n.machines.lab], [1, 1, 1, 1, 1], 'everything repaired'); assert.equal(n.structures.length, 2);
+  assert.equal(n.reforge, 1); assert.deepEqual(n.trophies, { colosorey: ['puno'] }); assert.deepEqual(n.pact, { id: 'vidrio', at: 306, goal: 350 }); assert.equal(M.freeSellLeft(n), M.FREE_SELL_WAVES); assert.equal(s.wave, 331, 'the old save is not touched'); { const on = M.fallSave({ ...s, lost: false }); assert.equal(on.scrap, 1000, 'going back on purpose pays nothing'); assert.ok(!on.reforge); }
+  assert.ok(M.veteranWaves(n) > M.veteranWaves({ ...n, legacy: 0, perks: {} }), 'the record helps on the way back');
+  // Each fall takes a good player further, a bit at a time.
   const { simulateCareer, profile } = await import('../tools/deriva-sim/sim.mjs');
-  const w = simulateCareer(profile(0.93), 5).walls, gains = w.slice(1).map((x, i) => x - w[i]);
-  assert.ok(w[0] >= 230 && w[0] <= 330, `he walls around 300 without legacy (${w.join(' → ')})`);
-  assert.ok(gains.every(g => g >= 0 && g <= 160) && gains.reduce((a, b) => a + b, 0) / gains.length >= 22, `each rebirth goes ~30 further on average, never hundreds at once (${w.join(' → ')})`);
+  const w = simulateCareer(profile(0.93), 6).walls, gains = w.slice(1).map((x, i) => x - w[i]);
+  assert.ok(w[0] >= 200 && w[0] <= 340, `walls around 300 the first time (${w.join(' → ')})`);
+  assert.ok(gains.every(g => g >= -30 && g <= 130) && w.at(-1) - w[0] >= 25, `falling is progress, never hundreds at once (${w.join(' → ')})`);
+});
+
+test('trophies: one of three for each boss your record has gone past, also for who was already far along; they can be changed', () => {
+  const ids = [...M.SETPIECES.map(x => x.id), M.SOLO.id]; assert.deepEqual(Object.keys(M.TROPHIES).sort(), [...ids].sort());
+  for (const [b, l] of Object.entries(M.TROPHIES)) { assert.equal(l.length, 3, b); for (const t of l) assert.ok(t.name && t.text.length > 20 && t.icon, `${b}:${t.id}`); for (const t of l) for (const k of Object.keys(t.mods || {})) assert.ok(M.MOD_KEYS.includes(k), k); }
+  const old = { ...M.newSave(), wave: 291, best: 291 }; delete old.powV; delete old.trophies; const s = M.normaliseSave(old);
+  assert.deepEqual(M.trophiesPending(s).map(x => x.boss), ['colosorey', 'madre', 'garra', 'tirano', 'tragamundos']); assert.equal(s.sealFree, 2, 'two free seals for a record of 291');
+  assert.ok(M.takeTrophy(s, 'colosorey', 'piel') && !M.takeTrophy(s, 'colosorey', 'puno') && !M.takeTrophy(s, 'leviatan', 'canon'));
+  assert.equal(M.trophiesPending(s).length, 4); assert.ok(M.hasPower(s, 'colosorey:piel') && M.structureStats('wall', 5, {}, s).hp > M.structureStats('wall', 5, {}, { ...s, trophies: {} }).hp * 1.5);
+  assert.ok(!M.swapTrophy(s, 'colosorey', 'piel', 'puno')); s.reforge = 1; assert.ok(M.swapTrophy(s, 'colosorey', 'piel', 'puno') && !s.reforge && M.hasPower(s, 'colosorey:puno'));
+  const back = M.normaliseSave(JSON.parse(JSON.stringify(s))); assert.deepEqual(back.trophies, s.trophies); assert.equal(back.sealFree, 2);
+  assert.deepEqual(M.normaliseSave({ ...s, best: 40, wave: 40, trophies: { leviatan: ['canon'], colosorey: ['puno'] } }).trophies, {}, 'never for a boss you have not beaten');
+  assert.equal(M.trophySlots({ best: 1150 }).filter(x => x.boss === 'colosorey').length, 2, 'when it comes back, a second one');
+});
+
+test('pacts: one at a time, near the record, kept to a boss they leave their seal for ever', () => {
+  for (const [id, p] of Object.entries(M.PACTS)) { assert.ok(p.name && p.curse && p.boon && p.seal.text && p.skulls >= 1 && p.skulls <= 3, id); for (const k of [...Object.keys(p.mods), ...Object.keys(p.seal.mods || {})]) assert.ok(M.MOD_KEYS.includes(k), `${id} ${k}`); }
+  const s = M.newSave(); s.wave = 40; s.best = 40; assert.ok(M.pactBlock(s)); s.wave = s.best = 288; assert.equal(M.pactBlock(s), '');
+  const offers = M.pactOffers(s); assert.equal(new Set(offers).size, 3); assert.deepEqual(offers.map(id => M.PACTS[id].skulls), [1, 2, 3]); assert.deepEqual(M.pactOffers(s), offers, 'the same until you sign');
+  const dmg = M.structureStats('pulse', 5, {}, s).dmg; assert.ok(M.signPact(s, 'vidrio') && !M.signPact(s, 'noche')); assert.equal(s.pact.goal, 300); assert.ok(M.structureStats('pulse', 5, {}, s).dmg > dmg * 1.8 && M.structureStats('pulse', 5, {}, { ...s, mission: 'vega' }).dmg < dmg * 1.1, 'not in missions');
+  s.wave = 299; assert.equal(M.settlePact(s), null); s.wave = 300; const scrap = s.scrap, won = M.settlePact(s); assert.ok(won.pay > 0 && s.scrap === scrap + won.pay && !s.pact && s.seals.vidrio === 1); assert.ok(M.structureStats('pulse', 5, {}, s).dmg > dmg);
+  s.best = 300; M.signPact(s, 'noche'); M.breakPact(s); assert.equal(s.pactLock, 350); assert.ok(M.pactBlock(s)); assert.deepEqual(M.normaliseSave(JSON.parse(JSON.stringify(s))).pactLock, 350);
+  assert.ok(M.pactBlock({ ...s, pactLock: 0, wave: 60, best: 300 }), 'no farming seals on old waves'); s.sealFree = 1; assert.ok(M.takeSeal(s, 'marea') && !M.takeSeal(s, 'marea'));
+  assert.ok(M.waveSchedule(120, { ...s, pact: { id: 'marea', at: 110, goal: 150 } }).length > M.waveSchedule(120, { ...s, pact: null }).length * 1.4);
+});
+
+test('late wrecks dock by themselves, with their own breaches, reachable and without covering anything', () => {
+  const at = w => M.normaliseSave({ ...M.newSave(), wave: w, best: w, modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } });
+  assert.deepEqual([518, 519, 619, 719, 819].map(w => Object.keys(at(w).modules).length), [4, 5, 6, 7, 8]); const s = at(900), areas = M.builtAreas(s), seen = new Map();
+  for (const a of areas) { const A = M.AREAS[a]; for (let x = A.x0; x <= A.x1; x++) for (let z = A.z0; z <= A.z1; z++) { assert.ok(!seen.has(`${x},${z}`), `${a} over ${seen.get(`${x},${z}`)}`); assert.ok(Math.abs(x) < M.GRID && Math.abs(z) < M.GRID - 2); seen.set(`${x},${z}`, a); } }
+  for (const h of M.activeHatches(s)) for (let q = 0; q < 7; q++) assert.ok(!seen.has(`${h.tiles[1][0] + h.nx * q},${h.tiles[1][1] + h.nz * q}`), `${h.id} has room to come in`);
+  const field = M.costField(M.floorTiles(areas)); for (const h of M.activeHatches(s)) assert.ok(field.has(M.tileKey(h.tiles[0][0] - h.nx, h.tiles[0][1] - h.nz)), `${h.id} leads to the reactor`);
+  assert.ok(M.activeHatches(s).length > M.activeHatches({ ...s, modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } }).length + 2, 'more to defend');
+  for (let n = 215; n < 1400; n += 20) { const d = M.detachFor(n, s); if (d) assert.ok(!Object.keys(s.modules).some(o => M.MODULES[o].needs === d.module), 'what breaks away carries nobody else'); }
+  assert.ok(M.powK({ ...s, trophies: {}, modules: { ...s.modules, arsenal: 30 } }, 'turretDmg') < 1.31 && M.cryptK({ ...s, modules: { cripta: 99 } }) >= 0.78); assert.equal(M.powK({ ...s, machines: { ...s.machines, arsenal: 0 } }, 'turretDmg'), 1, 'wrecked, it gives nothing');
+});
+
+test('leaders: a few of each wave carry a share of its life in one body and say what they do', () => {
+  const s = M.newSave(); s.modules = { taller: 1, lab: 1, refineria: 1 }; let withLeads = 0;
+  for (let n = M.LEAD_FROM; n < 300; n += 7) { const w = M.waveSchedule(n, s), l = w.filter(e => e.lead); if (n % 50 === 0) { assert.equal(l.length, 0); continue; } if (l.length) withLeads++; assert.ok(l.length <= 6); for (const e of l) assert.ok(M.leadTag(M.ENEMIES[e.type]) && !M.ENEMIES[e.type].boss); const life = M.waveLife(w, n), share = M.waveLife(l, n) / life; assert.ok(share < 0.45, `${n}: ${share}`); }
+  assert.ok(withLeads > 25);
 });
 
 test('a wave can be retried once; the attempt count and a lost run survive saving', () => {
@@ -804,14 +845,8 @@ test('El Peregrino: the boss of wave 450, alone in it; only chill slows it', () 
   assert.equal(M.normaliseWaveLog({ n: 450, sp: 'peregrino' }).sp, 'peregrino');
 });
 
-test('rebirth keeping the station: everything built stays, repaired, and for 5 waves selling gives 100 % and moving is free', () => {
-  const s = M.newSave(); s.wave = 261; s.scrap = 1000; s.shards = 50; s.reactor = 30; s.modules = { lab: 9 }; s.research = { balistica: 40 };
-  s.structures = [{ type: 'pulse', x: 2, z: 2, lvl: 10, hp: 0.3 }]; s.robots = [{ type: 'soldier', lvl: 5, hp: 0.5 }]; s.hatches = { h1: { lvl: 3, hp: 0.2 } }; s.lamps = [[1, 1]];
-  const k = M.rebirthKeepKit(s);
-  assert.deepEqual([k.wave, k.keep, k.scrap, k.reactor, k.research.balistica, k.freeSell], [161, true, 1000, 30, 40, 161 + M.FREE_SELL_WAVES]);
-  assert.deepEqual([k.structures[0].hp, k.robots[0].hp, k.hatches.h1.hp, k.lamps.length], [1, 1, 1, 1], 'repaired');
-  assert.ok(M.rebirthKit(s).scrap > k.scrap, 'selling it all turns what was built into scrap instead');
-  const n = { ...M.newSave(), wave: 161, freeSell: k.freeSell }, broken = { type: 'pulse', lvl: 10, hp: 0.3 };
+test('after a fall selling gives 100 % and moving is free for five waves', () => {
+  const n = { ...M.newSave(), wave: 161, freeSell: 161 + M.FREE_SELL_WAVES }, broken = { type: 'pulse', lvl: 10, hp: 0.3 };
   assert.equal(M.sellValue(broken, n), M.invested('pulse', 10)); assert.equal(M.moveCost('pulse', 10, n), 0); assert.equal(M.freeSellLeft(n), 5);
   n.wave = 166; assert.ok(!M.freeSell(n) && M.sellValue(broken, n) < M.invested('pulse', 10) && M.moveCost('pulse', 10, n) > 0, 'the window closes after 5 waves');
   assert.equal(M.normaliseSave({ ...n, wave: 163 }).freeSell, 166, 'it survives saving'); assert.equal(M.normaliseSave({ ...n, wave: 170 }).freeSell, undefined);

@@ -301,8 +301,7 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
   const save = M.newSave(perks); save.best = best; if (best) save.legacy = best; save.modules = { taller: 1, lab: 1, refineria: 1 };
   const research = { ...(heir?.research || {}) }; save.research = research;
   let pool = save.scrap, reactor = 0, modules = 0, shards = save.shards, memory = 0, mix = p.only ? { [p.only[0]]: 1 } : { ...WORST_MIX };
-  // Rebirth (M.rebirthKit): the new run starts REBIRTH_BACK waves before the last one with the research, modules and reactor
-  // of the old run and part of its wealth.
+  // After a fall (M.fallSave): the next run starts where M.fallWave says, with everything the last one had.
   if (heir) { save.wave = heir.wave; save.modules = { ...save.modules, ...heir.modules }; save.reactor = heir.reactor; pool += heir.scrap; shards += heir.shards; }
   const ratio = {}, losses = {}, mixes = {}, gross = {}, raws = {};
   for (let n = (heir?.wave || 0) + 1; n <= cap; n++) {
@@ -366,13 +365,13 @@ export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = fals
   return { wall: cap, memory, ratio, losses, gross, raws, save, mixes, pool: pool + reactor + modules, shards };
 }
 
-export function simulateCareer(p, runs = 4, cap = 3000, keep = M.REBIRTH_KEEP, back = M.REBIRTH_BACK) {
-  // The legacy applies itself from the record of previous runs (M.legacyPerks): nothing to buy. And every new run is a rebirth:
-  // REBIRTH_BACK waves before where the last one ended, with its research, modules, reactor and part of its wealth.
+export function simulateCareer(p, runs = 4, cap = 3000) {
+  // Every defeat is a fall (M.fallSave): back to M.fallWave with the research, modules, reactor and whole wealth of the last run plus
+  // the fleet's insurance, and the record as legacy. Pacts are not counted (they give as much as they take).
   let perks = {}, best = 0, heir = null; const walls = [];
   for (let i = 0; i < runs; i++) {
     const r = simulateRun(p, perks, { best, cap, heir }); walls.push(r.wall); best = Math.max(best, r.wall - 1); perks = M.legacyPerks(best);
-    heir = M.rebirthFrom({ wave: r.wall - 1, research: r.save.research, modules: r.save.modules, reactor: r.save.reactor, worth: r.pool, shards: r.shards }, keep, back);
+    heir = { wave: M.fallWave(r.wall - 1), research: { ...r.save.research }, modules: { ...r.save.modules }, reactor: r.save.reactor, scrap: r.pool + M.RESCUE_WAVES * M.waveIncome(r.wall, r.save), shards: r.shards };
   }
   return { walls, perks };
 }
