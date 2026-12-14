@@ -510,8 +510,8 @@ test('meteors cut corridors with rubble that blocks building and survives saving
   assert.ok(M.canPlace(s, x, z, 'pulse'));
   const cut = M.normaliseSave({ ...s, rubble: ['wcor', 'wcor', 'scor', 'nope'], structures: [{ type: 'pulse', x, z, lvl: 3, hp: 1 }] });
   assert.deepEqual(cut.rubble, ['wcor'], 'only built corridors, once');
-  assert.equal(cut.structures.length, 0, 'a turret under the rubble is refunded');
-  assert.ok(cut.scrap > s.scrap);
+  assert.deepEqual([cut.structures.length, cut.structures[0].lvl, cut.structures[0].hp], [1, 3, 0], 'a turret under the rubble stays, broken, with its level');
+  assert.equal(cut.scrap, s.scrap);
   assert.ok(!M.canPlace(cut, x, z, 'pulse'), 'nothing is built on rubble');
   assert.equal(M.RESEARCH.portales.wave, 30); assert.equal(M.STRUCTURES.portal.research, 'portales');
   const mixed = M.waveSchedule(80, M.newSave());
@@ -709,7 +709,7 @@ test('news cards explain each new thing once, and old saves are not flooded', ()
 
 test('the squeeze and the milestones: harder from 20, a boss every 50 waves, and a normal player never sees 750', async () => {
   assert.deepEqual(M.ramp(20), { hp: 1, dmg: 1 }, 'the first 20 waves are as they were'); assert.ok(M.ramp(80).hp > 1.1 && M.ramp(80).hp < 1.3);
-  assert.ok(Math.abs(M.ramp(262).dmg - 54) < 1e-6 && Math.abs(M.ramp(284).hp - 9.6) < 1e-6 && Math.abs(M.ramp(300).hp - 10.2) < 1e-6, 'the knots measured on the engine with a real save');
+  assert.ok(Math.abs(M.ramp(262).dmg - 55) < 1e-6 && Math.abs(M.ramp(284).hp - 9.8) < 1e-6 && Math.abs(M.ramp(300).hp - 10.6) < 1e-6, 'the knots measured on the engine with a real save');
   assert.ok(M.coreRampK(262) > 7 && M.coreRampK(262) < 8, 'the reactor only feels the square root of the squeeze');
   for (let n = 50; n <= 1100; n += 50) { if (M.soloBossFor(n)) continue; const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
   assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(1400).name.includes('Retorno'), 'after 1100 they come back stronger');
@@ -969,4 +969,47 @@ test('the Leviathan: its body lies along the path of its head and comes up out o
   for (let i = 0; i < 300; i++) { e.pos.z += 0.1; e.pos.x = Math.sin(i / 30) * 2; V.animateEnemy(g, 'leviathan', 1 + i / 60, e); }
   for (const s of p.segs) assert.ok(s.position.y > 0.2 && Number.isFinite(s.position.x + s.position.z)); assert.ok(p.segs.at(-1).position.z < -8, 'then the whole body trails behind');
   e.pos.x += 30; V.animateEnemy(g, 'leviathan', 7, e); assert.ok(p.segs.at(-1).position.y < -5, 'after a jump it comes out of the floor again');
+});
+
+test('gear: levels, forks, a floor for every reload and a marine that can be hurt', () => {
+  const s = M.newSave(); s.wave = 312; s.research.reflejos = 48; s.research.exoesqueleto = 48;
+  assert.ok(M.ABILITIES.barrier.cool * M.coolK(s, 'barrier') >= 18, 'the personal shield never comes back faster than it runs out');
+  for (const id of Object.keys(M.ABILITIES)) assert.ok(M.coolK(s, id) >= 0.4);
+  assert.ok(M.exoK(1) > 1.1 && M.exoK(1e6) <= M.EXO_MAX);
+  assert.equal(M.gearFork({ gear: { grenade: { l: 4, f: 'iman' } } }, 'grenade'), null); assert.equal(M.gearFork({ gear: { grenade: { l: 5, f: 'iman' } } }, 'grenade'), 'iman');
+  for (const id of Object.keys(M.GEAR)) { assert.equal(Object.keys(M.GEAR[id].forks).length, 2); const a = M.gearStats(s, id), b = M.gearStats({ gear: { [id]: { l: 10 } } }, id); for (const k of Object.keys(a)) assert.ok(b[k] > a[k], `${id}.${k} grows`); }
+  const keys = Object.values(M.ABILITIES).map(a => a.key); assert.equal(new Set(keys).size, keys.length); assert.ok(!keys.includes('B'), 'B is for repairing');
+});
+
+test('raids: from 375 every 150 waves, 25 waves to try again, none is ever missed', () => {
+  const s = M.newSave(); s.wave = 373; assert.ok(!M.raidState(s).open); s.wave = 374; assert.ok(M.raidState(s).open);
+  M.raidStart(s); assert.ok(!M.raidState(s).open, 'going down counts as the try'); assert.equal(M.raidState(s).from, 400); s.wave = 399; assert.ok(M.raidState(s).open);
+  const p = M.raidWin(s); assert.equal(p.merc, 'brasa'); assert.equal(M.raidState(s).from, 525); s.wave = 900; assert.equal(M.raidState(s).merc, 'boreal', 'the first one not won is the one that waits');
+  for (let i = 0; i < 4; i++) M.raidWin(s); assert.equal(Object.keys(s.mercs).length, 5); assert.equal(M.raidWin(s).star, 2); assert.ok(M.mercK({ l: 20, s: 9 }) <= 2.4);
+  const back = M.normaliseSave({ ...s, v: M.SAVE_VERSION }); assert.deepEqual(back.mercs, s.mercs); assert.equal(back.raid.won, 6); assert.deepEqual(M.fallSave(back).mercs, s.mercs, 'falling keeps the mercenaries');
+  assert.deepEqual(M.normaliseSave({ v: 5, mercs: { nadie: { l: 3 } }, gear: { x: 1 }, raid: 'x', alert: 999 }).mercs, undefined);
+  for (const d of M.DUNGEONS) { assert.ok(M.MERCS[d.merc]); for (const t of [...d.foes, d.mini]) assert.ok(M.ENEMIES[t], t); }
+  assert.ok(M.raidPay(5, true) > 2 * M.raidPay(5, false));
+});
+
+test('the alert climbs only while you win easily, and comes down', () => {
+  const s = { alert: 5 }; assert.equal(M.alertAfter(s, 200, { won: true, minCore: 1 }), 6); assert.equal(M.alertAfter(s, 200, { won: true, minCore: 0.75 }), 5); assert.equal(M.alertAfter(s, 200, { won: true, minCore: 0.3 }), 3); assert.equal(M.alertAfter(s, 200, { won: false }), 0);
+  assert.equal(M.alertAfter({}, 50, { won: true, minCore: 1 }), 0); assert.equal(M.alertAfter({ alert: 30 }, 999, { won: true }), M.ALERT_MAX); assert.equal(M.alertHp({ alert: 9, mission: 'vega' }), 1);
+  assert.equal(M.monoliths(119), 0); assert.equal(M.monoliths(300), 0, 'never on a boss wave'); assert.equal(M.monoliths(313), 3);
+});
+
+test('every milestone boss has a body of its own', () => {
+  const own = M.SETPIECES.map(s => s.base); assert.equal(new Set(own).size, own.length); for (const s of M.SETPIECES) { assert.ok(M.ENEMIES[s.base]); if (s.kin) assert.ok(M.ENEMIES[s.base].boss, s.base); assert.ok(!s.kin || !M.BOSS_ORDER.includes(s.base), s.base); }
+});
+
+test('the reactor feels a crowd, repairs never eat more than a third of a wave, and energy grows with the record', () => {
+  assert.ok(M.coreShare(8e-7, 328) > 50 * 8e-7, 'late on an ordinary hit counts'); assert.ok(Math.abs(M.coreShare(8e-7, 50) / 8e-7 - 1) < 1e-9); assert.equal(M.coreShare(0.04, 400), 0.04, 'the blows of a boss stay as they are'); assert.ok(M.coreShare(1e-6, 328) < M.coreShare(2e-6, 328), 'a tougher reactor still lasts longer');
+  const s = M.newSave(); s.wave = s.best = 327; s.modules = { refineria: 60 }; const inc = M.waveIncome(328, s); assert.ok(Math.abs(17 * inc * M.repairK(17 * inc, s) - M.REPAIR_ALL * inc) < inc * 1e-6); assert.equal(M.repairK(inc * 0.1, s), 1);
+  assert.equal(M.wavePower(80), 0); assert.ok(M.wavePower(400) >= 100); s.reactor = 10; const p = M.powerCap(s); s.wave = 250; assert.equal(M.powerCap(s), p, 'falling back never takes energy away');
+  for (const [type, e] of Object.entries(M.EVOLUTIONS)) { assert.ok(M.RESEARCH[e.research].wave >= 330); assert.ok(M.structureStats(type, 40, { [e.research]: 1 }).dmg > 1.9 * M.structureStats(type, 40, {}).dmg); }
+});
+
+test('new systems open one at a time, also for whoever was already far along', () => {
+  const old = M.normaliseSave({ v: 5, wave: 327, best: 327 }); assert.equal(old.drip, 328); const at = M.DRIP.map(d => M.opensAt(old, d.id)); assert.ok(M.isOpen(old, 'grenade') && !M.isOpen(old, 'orbital'));
+  const after = [...new Set(at)].sort((a, b) => a - b); for (let i = 1; i < after.length; i++) assert.ok(after[i] - after[i - 1] >= 1); assert.equal(M.normaliseSave(old).drip, 328, 'fixed the day it arrives'); assert.equal(M.normaliseSave({ v: 5, wave: 3 }).drip, 0); assert.equal(M.opensAt(M.newSave(), 'monolith'), 120);
 });

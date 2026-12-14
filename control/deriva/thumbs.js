@@ -3,6 +3,7 @@
 // (an empty box if it is not drawn yet); tick() draws two or three per frame and fills the boxes on screen.
 import * as THREE from '../vendor/three.module.min.js';
 import * as V from './models.js';
+import { hero, poseHero } from './mercs.js';
 
 const SIZE = 104, cache = new Map(), bad = new Set();
 export function th(id, cls = '') { const src = cache.get(id); return src ? `<img class="dv-th ${cls}" src="${src}" alt="" draggable="false">` : `<span class="dv-th ${cls}" data-th="${id}"></span>`; }
@@ -16,6 +17,7 @@ export class Thumbs {
     const [kind, type] = id.split(':'); let o, dir = [0.8, 0.62, 1.2], zoom = 1;
     if (kind === 'turret') { o = V.structure(type, 1); V.animateStructure(o, type, 0.6, { fired: 0, cool: 0 }); const p = o.userData.parts; if (p.dome) p.dome.visible = false; if (p.head) p.head.rotation.y = ['shield', 'medbay', 'beacon', 'arc', 'cryo', 'amplifier', 'singularity'].includes(type) ? 0.3 : 0.75; if (p.pips) p.pips.visible = false; dir = [0.35, 0.6, 1.2]; zoom = 0.93; }
     else if (kind === 'robot') { o = V.robot(type); V.animateRobot(o, type, 0.5, { seed: 0.3, cool: 0, mode: 'follow', lvl: 1 }); }
+    else if (kind === 'merc') { o = hero(type); poseHero(o, 0.6, {}); dir = [0.45, 0.4, 1.3]; zoom = 0.8; }
     else if (kind === 'machine') { o = V.machine(type); V.animateMachine(o, type, 0.5, false); dir = [0.8, 0.7, 1.2]; }
     else { o = V.enemy(type); try { V.animateEnemy(o, type, 0.7, { seed: 0.4, vis: 1, unfold: 1, roll: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), hp: 1, maxHp: 1, def: this.g.enemyDef(type), type }); } catch {} dir = [0.75, 0.5, 1.3]; zoom = 0.95; }
     return { o, dir, zoom };
