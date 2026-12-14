@@ -2,6 +2,8 @@
 // the engine renders at low resolution so it reads as pixel art in 3D. Animations are procedural (see animate*).
 import * as THREE from '../vendor/three.module.min.js';
 import { GRAND } from './bosses.js';
+import { DEEP } from './deep.js';
+import * as TU from './turrets.js';
 
 export const BOX = new THREE.BoxGeometry(1, 1, 1);
 const OCTA = new THREE.OctahedronGeometry(1, 0);
@@ -661,7 +663,7 @@ export function enemy(type) {
 }
 // The Vítreos are crystal: a few glowing shards grow on the back of the older models too (sized to the creature).
 const BEAST_ANIMATED = new Set(['stormcaller', 'leech', 'carapace', 'swarmqueen', 'voidling', 'siren', 'ram', 'necro', 'prism', 'abyssal', 'hydrahead', 'hydra', 'starmaw', 'crystalgod', 'sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void']);
-const NO_CRYSTALS = new Set(['stalker', 'eclipse', 'frigate', 'sentry', 'nest', 'sp_egg', 'sp_pylon', 'sp_crystal', 'pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor', 'jelly', 'herald', 'moth', 'brood', 'wasp']);
+const NO_CRYSTALS = new Set(['stalker', 'eclipse', 'frigate', 'sentry', 'nest', 'sp_egg', 'sp_pylon', 'sp_crystal', 'sp_cocoon', 'sp_heir', 'sp_tentacle', 'pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor', 'jelly', 'herald', 'moth', 'brood', 'wasp']);
 const CRYSTAL_TINT = { roller: 0x6ff3ff, glutton: 0xff9a3c, bloater: 0xd7ff5a, drill: 0xffb020, leaper: 0x9ff6c8, hunter: 0xff6060, sapper: 0xffe066, lancer: 0x55c8ff, weaver: 0xff6fd8 };
 function crystalize(g, color) {
   if (g.userData.crystals || g.userData.parts?.jaw || g.userData.human) return; // the built beasts already have their crest
@@ -674,6 +676,7 @@ function crystalize(g, color) {
 }
 function enemyBase(type) {
   if (GRAND[type]) return GRAND[type][0]();
+  if (DEEP[type]) return DEEP[type][0]();
   switch (type) {
     case 'stalker': return stalker();
     case 'drill': return drill();
@@ -782,6 +785,7 @@ function enemyBase(type) {
 export function animateEnemy(g, type, t, e) {
   if (type === 'leviathan') { animateLeviathan(g, t, e); return; }
   if (GRAND[type]) { GRAND[type][1](g, t, e); return; }
+  if (DEEP[type]) { DEEP[type][1](g, t, e); return; }
   animateEnemyBase(g, type, t, e);
   const p = g.userData.parts; if (!p) return;
   // Shared life for the built creatures: the jaw snaps when they attack, the head looks around, the tail sways, saws and rings spin.
@@ -914,129 +918,25 @@ function animateEnemyBase(g, type, t, e) {
 }
 
 // ---------- Structures ----------
-function base(g, color = 0x3a4452) {
-  box(g, 0.86, 0.16, 0.86, 0, 0.08, 0, color);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.16, 0.05, 0.16, sx * 0.35, 0.18, sz * 0.35, 0xf2c14e, 0x3a2a00);
-}
 function pips(g, n) {
   const p = new THREE.Group();
   for (let i = 0; i < 10; i++) { const m = box(p, 0.07, 0.05, 0.07, -0.225 + (i % 5) * 0.11, 0.18, 0.44 - Math.floor(i / 5) * 0.1, i >= 5 ? 0xf2c14e : 0x55f0ff, i >= 5 ? 0xb08a20 : 0x2fb8d8); m.visible = i < n; m.userData.noFlash = true; m.userData.keep = true; }
   g.add(p); return p;
 }
-export function structure(type, level = 1) {
-  const g = new THREE.Group(), p = {};
-  if (type === 'wall') {
-    box(g, 0.92, 0.7, 0.92, 0, 0.35, 0, 0x59626e);
-    box(g, 0.94, 0.08, 0.94, 0, 0.72, 0, 0xf2c14e, 0x3a2a00);
-    for (const z of [-0.47, 0.47]) for (let i = 0; i < 3; i++) box(g, 0.12, 0.5, 0.02, -0.3 + i * 0.3, 0.35, z, 0x2b3038).rotation.z = 0.6;
-  } else if (type === 'pulse') {
-    base(g); box(g, 0.34, 0.3, 0.34, 0, 0.32, 0, 0x4a5566);
-    p.head = pivot(g, 0, 0.56, 0);
-    box(p.head, 0.44, 0.26, 0.46, 0, 0, 0, 0x7d8b9c); box(p.head, 0.3, 0.08, 0.3, 0, 0.16, -0.04, 0x5d6b7c);
-    for (const x of [-0.1, 0.1]) { box(p.head, 0.07, 0.07, 0.42, x, 0.02, 0.36, 0x262c36); box(p.head, 0.08, 0.08, 0.04, x, 0.02, 0.58, 0x55f0ff, 0x2fb8d8).userData.noFlash = true; }
-    box(p.head, 0.1, 0.06, 0.02, 0, 0.06, 0.24, 0xff4a4a, 0xff2020).userData.noFlash = true;
-  } else if (type === 'arc') {
-    base(g, 0x3a3444);
-    for (let i = 0; i < 4; i++) box(g, 0.36 - i * 0.04, 0.14, 0.36 - i * 0.04, 0, 0.26 + i * 0.16, 0, i % 2 ? 0x2b2633 : 0xc77b3a, i % 2 ? 0 : 0x4a2000);
-    p.head = pivot(g, 0, 1.0, 0);
-    p.orb = shape(p.head, ICO, 0.17, 0, 0, 0, 0xd9ccff, 0x9a7aff); p.orb.userData.noFlash = true;
-    p.sparks = pivot(p.head, 0, 0, 0);
-    for (let i = 0; i < 3; i++) { const a = i * 2.1; box(p.sparks, 0.05, 0.05, 0.05, Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28, 0xffffff, 0xc0b0ff).userData.noFlash = true; }
-  } else if (type === 'flame') {
-    base(g, 0x4a3a30);
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 8), mat(0xb0402a)); tank.position.set(-0.16, 0.4, -0.14); tank.castShadow = true; g.add(tank);
-    p.head = pivot(g, 0, 0.5, 0);
-    box(p.head, 0.34, 0.24, 0.4, 0, 0, 0, 0x6b5a4a); box(p.head, 0.12, 0.12, 0.42, 0, 0.02, 0.36, 0x262c36);
-    p.pilot = box(p.head, 0.08, 0.08, 0.05, 0, 0.02, 0.58, 0x6ab0ff, 0x2a70ff); p.pilot.userData.noFlash = true;
-  } else if (type === 'mortar') {
-    base(g, 0x3a4048); box(g, 0.5, 0.2, 0.5, 0, 0.26, 0, 0x55606e);
-    p.head = pivot(g, 0, 0.4, 0);
-    const barrel = pivot(p.head, 0, 0.05, 0); barrel.rotation.x = -0.75;
-    box(barrel, 0.22, 0.22, 0.62, 0, 0, 0.22, 0x2b3038); box(barrel, 0.26, 0.26, 0.08, 0, 0, 0.52, 0x8a96a6);
-    box(p.head, 0.1, 0.2, 0.1, -0.2, 0, -0.1, 0xf2c14e, 0x3a2a00);
-  } else if (type === 'cryo') {
-    base(g, 0x34465a);
-    box(g, 0.24, 0.36, 0.24, 0, 0.34, 0, 0x6c8aa6);
-    p.head = pivot(g, 0, 0.6, 0);
-    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.14, 0.14, 8), mat(0xaee9ff, 0x2a7ab0));
-    dish.castShadow = true; p.head.add(dish);
-    p.core = box(p.head, 0.12, 0.2, 0.12, 0, 0.14, 0, 0xffffff, 0x9ae6ff); p.core.userData.noFlash = true;
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; box(g, 0.08, 0.24, 0.08, Math.cos(a) * 0.32, 0.3, Math.sin(a) * 0.32, 0xcff4ff, 0x4ab0e0).rotation.z = 0.3; }
-  } else if (type === 'rail') {
-    base(g, 0x2c3a4a); box(g, 0.4, 0.3, 0.4, 0, 0.3, 0, 0x4a5566);
-    p.head = pivot(g, 0, 0.56, 0);
-    box(p.head, 0.4, 0.3, 0.5, 0, 0, -0.05, 0x5d6b80);
-    for (const x of [-0.09, 0.09]) box(p.head, 0.06, 0.1, 0.95, x, 0.02, 0.5, 0x262c36);
-    for (let i = 0; i < 4; i++) box(p.head, 0.3, 0.16, 0.06, 0, 0.02, 0.2 + i * 0.2, 0x55c8ff, 0x1f6fb0);
-    p.charge = box(p.head, 0.1, 0.1, 0.1, 0, 0.02, 1.0, 0xbfefff, 0x8fdfff); p.charge.userData.noFlash = true;
-  } else if (type === 'medbay') {
-    base(g, 0x24342c); box(g, 0.34, 0.5, 0.34, 0, 0.35, 0, 0x3a5a48);
-    p.head = pivot(g, 0, 0.72, 0); box(p.head, 0.46, 0.14, 0.14, 0, 0, 0, 0x6dff9c, 0x20a050); box(p.head, 0.14, 0.14, 0.46, 0, 0, 0, 0x6dff9c, 0x20a050);
-    p.head.children.forEach(c => { c.userData.noFlash = true; });
-    p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 4, 24), mat(0x6dff9c, 0x20a050)); p.ring.rotation.x = Math.PI / 2; p.ring.position.y = 0.2; p.ring.userData.noFlash = true; g.add(p.ring);
-  } else if (type === 'beacon') {
-    base(g, 0x34302a); box(g, 0.12, 0.9, 0.12, 0, 0.5, 0, 0x5d6b80);
-    p.head = pivot(g, 0, 1.0, 0); box(p.head, 0.22, 0.22, 0.22, 0, 0, 0, 0xf2c14e, 0xb08a20).userData.noFlash = true;
-    for (const a of [0, 2.1, 4.2]) box(g, 0.06, 0.4, 0.06, Math.cos(a) * 0.25, 0.3, Math.sin(a) * 0.25, 0xf2c14e, 0x6a4a00);
-  } else if (type === 'portal') {
-    box(g, 0.9, 0.06, 0.9, 0, 0.03, 0, 0x2a2440);
-    for (const sx of [-1, 1]) box(g, 0.12, 1.1, 0.16, sx * 0.4, 0.55, 0, 0x3a3456);
-    box(g, 0.92, 0.12, 0.18, 0, 1.12, 0, 0x3a3456);
-    p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.05, 6, 24), mat(0xc98bff, 0x8a40ff)); p.ring.position.y = 0.58; p.ring.userData.noFlash = true; g.add(p.ring);
-    p.disc = new THREE.Mesh(new THREE.CircleGeometry(0.33, 24), new THREE.MeshBasicMaterial({ color: 0xc98bff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); p.disc.position.y = 0.58; p.disc.userData.noFlash = true; p.disc.userData.keep = true; g.add(p.disc);
-  } else if (type === 'shield') {
-    base(g, 0x2c3a4a); box(g, 0.2, 0.7, 0.2, 0, 0.5, 0, 0x8796a8);
-    p.head = pivot(g, 0, 0.95, 0);
-    p.core = shape(p.head, ICO, 0.16, 0, 0, 0, 0x9fe8ff, 0x55c8ff); p.core.userData.noFlash = true;
-    for (let i = 0; i < 3; i++) { const a = i * 2.1; box(g, 0.08, 0.5, 0.08, Math.cos(a) * 0.3, 0.4, Math.sin(a) * 0.3, 0x55c8ff, 0x1f6fb0).rotation.z = Math.cos(a) * 0.3; }
-    p.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x55c8ff, transparent: true, opacity: 0.07, depthWrite: false, wireframe: true }));
-    p.dome.scale.setScalar(3.5); p.dome.userData.noFlash = true; g.add(p.dome);
-  } else if (type === 'singularity') {
-    base(g, 0x1c1a28); box(g, 0.7, 0.2, 0.7, 0, 0.25, 0, 0x2a2638);
-    p.head = pivot(g, 0, 1.0, 0);
-    p.core = shape(p.head, ICO, 0.28, 0, 0, 0, 0x050008, 0x000000); p.core.userData.keep = true;
-    p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 4, 20), mat(0xd59cff, 0x9a4aff)); p.ring.userData.noFlash = true; p.head.add(p.ring);
-    for (const sx of [-1, 1]) box(g, 0.1, 1.0, 0.1, sx * 0.4, 0.6, 0, 0x3a3450);
-  } else if (type === 'lamp') {
-    box(g, 0.16, 0.04, 0.16, 0, 0.02, 0, 0x2b3038); box(g, 0.04, 0.5, 0.04, 0, 0.27, 0, 0x5d6b80);
-    box(g, 0.14, 0.04, 0.14, 0, 0.54, 0, 0x3a4250);
-    p.bulb = box(g, 0.1, 0.06, 0.1, 0, 0.5, 0, 0xfff1c0, 0xffe080); p.bulb.userData.noFlash = true;
-  } else if (type === 'laser') {
-    base(g, 0x3a2a3a); box(g, 0.3, 0.35, 0.3, 0, 0.35, 0, 0x5a4a6a);
-    p.head = pivot(g, 0, 0.62, 0);
-    box(p.head, 0.36, 0.3, 0.42, 0, 0, 0, 0x6a5a80); box(p.head, 0.1, 0.1, 0.45, 0, 0, 0.38, 0x262c36);
-    p.lens = box(p.head, 0.14, 0.14, 0.06, 0, 0, 0.62, 0xff6a9a, 0xff2060); p.lens.userData.noFlash = true;
-    for (const x of [-0.2, 0.2]) box(p.head, 0.05, 0.22, 0.3, x, 0, 0, 0xff6a9a, 0x801030);
-  } else if (type === 'carrier') {
-    base(g, 0x2c3a4a); box(g, 0.8, 0.35, 0.8, 0, 0.32, 0, 0x4a5a6a); box(g, 0.6, 0.08, 0.6, 0, 0.52, 0, 0xf2c14e, 0x3a2a00);
-    p.head = pivot(g, 0, 0.6, 0); p.drones = [];
-    for (let i = 0; i < 3; i++) { const d = pivot(g, 0, 1.1, 0); box(d, 0.16, 0.07, 0.16, 0, 0, 0, 0xd5dde6); box(d, 0.05, 0.03, 0.05, 0, 0, 0.09, 0x55f0ff, 0x2fb8d8); p.drones.push(d); }
-  } else if (type === 'rocket') {
-    base(g, 0x3a3a2a); box(g, 0.4, 0.3, 0.4, 0, 0.3, 0, 0x55606e);
-    p.head = pivot(g, 0, 0.6, 0);
-    box(p.head, 0.6, 0.4, 0.5, 0, 0, 0, 0x5a6a4a);
-    for (let i = 0; i < 4; i++) { box(p.head, 0.12, 0.12, 0.1, -0.15 + (i % 2) * 0.3, -0.08 + Math.floor(i / 2) * 0.18, 0.27, 0x1a1e14); box(p.head, 0.06, 0.06, 0.04, -0.15 + (i % 2) * 0.3, -0.08 + Math.floor(i / 2) * 0.18, 0.31, 0xff6a2a, 0xff3a00); }
-  } else if (type === 'amplifier') {
-    base(g, 0x2a3a2a); box(g, 0.3, 0.9, 0.3, 0, 0.6, 0, 0x4a6a4a);
-    p.head = pivot(g, 0, 1.15, 0);
-    p.core = shape(p.head, OCTA, [0.22, 0.32, 0.22], 0, 0, 0, 0xd7ff5a, 0x8ab000); p.core.userData.noFlash = true;
-    p.ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 4, 18), mat(0xd7ff5a, 0x8ab000)); p.ring.rotation.x = Math.PI / 2; p.ring.userData.noFlash = true; p.head.add(p.ring);
-  } else if (type === 'mine') {
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.08, 8), mat(0x3a3a2a)); disc.position.y = 0.04; g.add(disc);
-    p.led = box(g, 0.08, 0.05, 0.08, 0, 0.1, 0, 0xff3a3a, 0xff1010); p.led.userData.noFlash = true;
-  }
-  if (!['wall', 'lamp', 'mine'].includes(type)) p.pips = pips(g, level);
-  g.userData.parts = p; return g;
+const ARMOUR = [['l10', 10], ['l25', 25], ['l50', 50]]; // plates, gold and crystal fins that come with the level
+export function structure(type, level = 1) { // every model is in turrets.js
+  const g = TU.build(type), p = g.userData.parts; if (!['wall', 'lamp', 'mine'].includes(type)) p.pips = pips(g, level);
+  for (const [k, l] of ARMOUR) if (p[k]) p[k].visible = level >= l; return g;
 }
-// Turrets evolve: pips show levels 1-10, and from level 10, 25 and 50 they get a glowing tier ring under the base.
 const TIERS = [[50, 0xff6fd8], [25, 0x55f0ff], [10, 0xf2c14e]];
 export function setLevel(g, level) {
   const p = g.userData.parts;
   p.pips?.children.forEach((m, i) => { m.visible = i < Math.min(level, 10); });
+  for (const [k, l] of ARMOUR) if (p[k]) p[k].visible = level >= l;
   const tier = TIERS.find(([lv]) => level >= lv);
   if (p.tier) { g.remove(p.tier); p.tier = null; }
   if (tier) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 4, 24), new THREE.MeshBasicMaterial({ color: tier[1] }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.022, 4, 24), new THREE.MeshBasicMaterial({ color: tier[1] }));
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; ring.userData.keep = true; g.add(ring); p.tier = ring;
     if (level >= 25) { const glow = lightPool(tier[1], 0.9, 0.5); glow.position.y = 0.03; ring.add(glow); glow.rotation.x = 0; }
   }
@@ -1046,21 +946,7 @@ export function animateStructure(g, type, t, s) {
   // Recoil: the gun kicks back a little on every shot.
   if (p.head && s && type !== 'medbay' && type !== 'beacon') { const k = (s.fired || 0) / 0.08; p.head.scale.set(1 + 0.08 * k, 1 - 0.1 * k, 1 + 0.08 * k); }
   if (p.tier) { p.tier.rotation.z = t * 1.5; p.tier.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
-  if (type === 'arc') { p.sparks.rotation.y = t * 4; p.orb.scale.setScalar(0.17 + Math.sin(t * 9) * 0.02 + (s.fired > 0 ? 0.06 : 0)); }
-  if (type === 'cryo') rel(p.core, 1, 1 + Math.sin(t * 5) * 0.2, 1);
-  if (type === 'flame') rel(p.pilot, 1 + Math.sin(t * 20) * 0.3);
-  if (type === 'rail') rel(p.charge, 0.6 + (1 - clamp01(s.cool * 2.5)) * 0.8);
-  if (type === 'medbay') { p.head.rotation.y = t * 1.5; p.ring.scale.setScalar(1 + (t * 0.8 % 1) * 1.5); p.ring.material.opacity = 1; }
-  if (type === 'beacon') { p.head.rotation.y = t * 3; p.head.position.y = 1.0 + Math.sin(t * 4) * 0.05; }
-  if (type === 'portal') { p.ring.rotation.z = t * 2; p.disc.material.opacity = 0.25 + Math.sin(t * 4) * 0.12; }
-  if (type === 'shield') { p.core.rotation.y = t * 2; p.dome.rotation.y = t * 0.2; }
-  if (type === 'singularity') { p.ring.rotation.x = t * 3; p.ring.rotation.y = t * 2; p.core.scale.setScalar(0.28 + Math.sin(t * 6) * 0.04); }
-  if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.05);
-  if (type === 'mine') p.led.visible = Math.sin(t * 6) > 0;
-  if (type === 'laser') rel(p.lens, 1 + (s.beam ? 0.4 + Math.sin(t * 40) * 0.15 : 0));
-  if (type === 'carrier') p.drones.forEach((d, i) => { const a = t * 2 + i * 2.09; if (!s.drones?.[i]) d.position.set(Math.cos(a) * 0.3, 0.8, Math.sin(a) * 0.3); });
-  if (type === 'amplifier') { p.core.rotation.y = t * 2; p.ring.rotation.z = t; p.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.1); }
-  if (p.head && type === 'pulse') p.head.position.z = s.fired > 0 ? -0.05 : 0;
+  TU.animate(g, type, t, s);
 }
 
 // ---------- Drones ----------
@@ -1176,6 +1062,22 @@ export function machine(id) {
     p.ram = pivot(g, 0, 1.6, 0); box(p.ram, 0.9, 0.5, 0.7, 0, 0, 0, 0x5a6270); glow(box(p.ram, 0.92, 0.06, 0.72, 0, 0.1, 0, 0xffd040, 0x806000));
     p.junk = pivot(g, 0, 0.5, 0); for (let i = 0; i < 5; i++) box(p.junk, 0.2 + (i % 3) * 0.08, 0.12, 0.2, (i - 2) * 0.15, (i % 2) * 0.08, ((i * 3) % 5 - 2) * 0.1, [0x8796a8, 0x6a4a2a, 0xd0702a][i % 3]).rotation.y = i;
     for (let i = 0; i < 4; i++) box(g, 0.3, 0.3, 0.3, 1.0, 0.4, -0.8 + i * 0.35, 0x8796a8);
+  } else if (id === 'arsenal') {
+    // A forge: an anvil under a hammer, racks of shells and a glowing furnace mouth.
+    box(g, 2.2, 0.25, 2.2, 0, 0.12, 0, 0x3a2c2e); box(g, 1.0, 1.5, 0.8, 0, 0.95, -0.6, 0x5a3a3a); glow(box(g, 0.7, 0.6, 0.06, 0, 0.75, -0.18, 0xff7a2a, 0xff4000)); cyl(g, 0.18, 0.22, 1.4, 0.35, 2.2, -0.7, 0x3a3034);
+    box(g, 0.8, 0.35, 0.5, 0, 0.45, 0.45, 0x6a7484); box(g, 1.0, 0.16, 0.36, 0, 0.7, 0.45, 0x9aa6b8); p.ram = pivot(g, 0, 1.9, 0.45); box(p.ram, 0.5, 0.45, 0.5, 0, 0, 0, 0x8796a8); box(p.ram, 0.14, 1.2, 0.14, 0, 0.7, 0, 0x5a6270); p.hot = glow(box(g, 0.5, 0.07, 0.14, 0, 0.82, 0.45, 0xffc060, 0xff7a20));
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { cyl(g, 0.11, 0.11, 0.7, sx * 0.9, 0.6, -0.4 + i * 0.4, 0xb08a4a); glow(shape(g, OCTA, [0.11, 0.2, 0.11], sx * 0.9, 1.02, -0.4 + i * 0.4, 0xff5a5a, 0xff2020)); }
+  } else if (id === 'capilla') {
+    // The altar of the Church: a huge crystal held by four robed pillars, with candles round it.
+    cyl(g, 1.2, 1.35, 0.25, 0, 0.12, 0, 0x4a4234, 0, 1, 8); cyl(g, 0.9, 1.0, 0.25, 0, 0.36, 0, 0x6a5c40, 0, 1, 8); p.cry = pivot(g, 0, 1.75, 0); glow(shape(p.cry, OCTA, [0.45, 1.05, 0.45], 0, 0, 0, 0xffe9a0, 0xffc030)); glow(shape(p.cry, OCTA, [0.2, 1.2, 0.2], 0, 0, 0, 0xffffff, 0xffffff));
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785, x = Math.cos(a) * 1.0, z = Math.sin(a) * 1.0; cyl(g, 0.1, 0.24, 1.5, x, 1.0, z, 0x7a6a48); glow(shape(g, OCTA, [0.1, 0.18, 0.1], x, 1.9, z, 0xffe066, 0xffc030)); } p.flames = []; for (let i = 0; i < 8; i++) { const a = i * 0.785; cyl(g, 0.05, 0.06, 0.25 + (i % 3) * 0.1, Math.cos(a) * 1.15, 0.35, Math.sin(a) * 1.15, 0xf0e6d0); p.flames.push(glow(shape(g, OCTA, [0.04, 0.1, 0.04], Math.cos(a) * 1.15, 0.6 + (i % 3) * 0.1, Math.sin(a) * 1.15, 0xffd060, 0xff9020))); } p.halo = glow(new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 5, 32), mat(0xffe9a0, 0xffc030))); p.halo.position.y = 2.2; g.add(p.halo);
+  } else if (id === 'cripta') {
+    // Cryo compressor: a frosted core with six coils and a fan of cold mist.
+    box(g, 2.2, 0.25, 2.2, 0, 0.12, 0, 0x2a3a48); cyl(g, 0.6, 0.7, 1.5, 0, 0.95, 0, 0x8ab8d0); glow(cyl(g, 0.62, 0.62, 0.14, 0, 1.2, 0, 0xc8f4ff, 0x6ad0ff)); glow(cyl(g, 0.66, 0.66, 0.14, 0, 0.7, 0, 0xc8f4ff, 0x6ad0ff)); for (let i = 0; i < 6; i++) { const a = i * 1.047; cyl(g, 0.12, 0.12, 1.2, Math.cos(a) * 0.95, 0.8, Math.sin(a) * 0.95, 0x4a6a80); glow(shape(g, OCTA, [0.12, 0.24, 0.12], Math.cos(a) * 0.95, 1.55, Math.sin(a) * 0.95, 0xe0fbff, 0x8fe0ff)); }
+    p.fan = pivot(g, 0, 1.8, 0); for (let i = 0; i < 4; i++) { const b = box(p.fan, 0.55, 0.04, 0.2, 0, 0, 0, 0xd0e8f4); b.rotation.y = i * 0.785; } p.mist = []; for (let i = 0; i < 6; i++) p.mist.push(glow(box(g, 0.3, 0.3, 0.3, 0, 1.9, 0, 0xd8f6ff, 0x8fc8e0, 0.35)));
+  } else if (id === 'puente') {
+    // The bridge's computer: a holo-sphere of the station over a ring of consoles.
+    cyl(g, 1.15, 1.25, 0.2, 0, 0.1, 0, 0x2e2a40, 0, 1, 8); for (let i = 0; i < 6; i++) { const w = pivot(g, 0, 0, 0); w.rotation.y = i * 1.047; box(w, 0.8, 0.6, 0.3, 0, 0.45, 1.0, 0x4a4468); const s = glow(box(w, 0.66, 0.36, 0.04, 0, 0.78, 0.92, 0xc8a0ff, 0x7a40d0)); s.rotation.x = -0.6; } cyl(g, 0.35, 0.5, 0.5, 0, 0.4, 0, 0x5a5478); p.holo = pivot(g, 0, 1.7, 0); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshBasicMaterial({ color: 0xc08aff, wireframe: true, transparent: true, opacity: 0.6 })); s.userData.noFlash = s.userData.keep = true; p.holo.add(s); glow(shape(p.holo, OCTA, [0.2, 0.35, 0.2], 0, 0, 0, 0xffffff, 0xc08aff)); p.ring = glow(new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.03, 4, 36), mat(0xc08aff, 0x8a40ff))); p.ring.position.y = 1.7; g.add(p.ring);
   } else if (id === 'pista') {
     // Landing pad: a big plate with a painted ring and running lights.
     box(g, 3.2, 0.12, 3.2, 0, 0.06, 0, 0x2a3038); box(g, 2.6, 0.02, 2.6, 0, 0.13, 0, 0x3a4250);
@@ -1218,6 +1120,10 @@ export function animateMachine(g, id, t, broken) {
     const k = (t * 0.6) % 1, down = k < 0.15 ? k / 0.15 : k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75;
     p.ram.position.y = 1.6 - down * 0.95; p.junk.scale.y = 1 - (down > 0.9 ? 0.5 : 0);
   }
+  if (id === 'arsenal') { const k = (t * 0.8) % 1, d = k < 0.12 ? k / 0.12 : k < 0.2 ? 1 : 1 - (k - 0.2) / 0.8; p.ram.position.y = 1.95 - d * 0.85; p.hot.scale.x = 0.5 + (k < 0.2 ? 0.1 : 0); }
+  if (id === 'capilla') { p.cry.rotation.y = t * 0.7; p.cry.position.y = 1.75 + Math.sin(t * 1.2) * 0.12; p.halo.rotation.set(Math.PI / 2 + Math.sin(t * 0.6) * 0.25, Math.cos(t * 0.5) * 0.25, 0); p.flames.forEach((f, i) => { f.scale.y = 0.1 + Math.sin(t * 9 + i * 2) * 0.03; }); }
+  if (id === 'cripta') { p.fan.rotation.y = t * 8; p.mist.forEach((b, i) => { const k = (t * 0.4 + i / 6) % 1, a = i * 1.047 + t * 0.3; b.position.set(Math.cos(a) * k * 1.6, 1.9 - k * 1.5, Math.sin(a) * k * 1.6); b.scale.setScalar(0.15 + k * 0.5); }); }
+  if (id === 'puente') { p.holo.rotation.y = t * 0.6; p.ring.rotation.set(Math.PI / 2 + Math.sin(t * 0.7) * 0.4, Math.cos(t * 0.5) * 0.4, 0); }
   if (id === 'pista') { p.lights.forEach((l, i) => { l.visible = Math.floor(t * 6) % 12 === i || Math.floor(t * 6 + 6) % 12 === i; }); p.wind.rotation.y = Math.sin(t * 0.9) * 0.6 + 0.5; }
 }
 

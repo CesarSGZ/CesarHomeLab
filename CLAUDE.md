@@ -208,7 +208,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   (`HEART_CUT`) mientras carga corta el golpe. Nadie lo mata en menos de `GREAT_SECS`. Su vida es justo `life` × `SP_K` × 0,7/0,4 × la de su oleada (ya no hay
   suelo). Torretas, rifle y robots lo priorizan (`bossIn`; si llega al reactor acuden todos). Los **saltos de amenaza** van en la oleada siguiente (51, 76, 101… 301).
 - **Que cada oleada haya que currársela** (lo pidió César, 14 de diciembre de 2026): en el 90 % de las oleadas sin god mode el reactor ni se tocaba. `RAMP` sube desde la
-  20 (×1,15 en la 80, ×1,35 sobre lo anterior desde la 262) y la **veteranía se gasta** al pasar tu récord, una por oleada nueva (`veteranFull`, `veteranWaves`):
+  20 (×1,15 en la 80, ×1,35 sobre lo anterior desde la 262) y la **veteranía se gasta** al pasar tu récord, media por oleada nueva (`veteranFull`, `veteranWaves`, `VET_FADE`):
   con récord 299 la 303 se jugaba como la 254 y una base la aguantaba con todo ×16. Medido con el jugador quieto: Sepress 292 con el reactor al 93 % y 192 piezas
   rotas, 297 al 43 %; CesarVapor 322 perdiendo 233 piezas y 332 perdiéndolas todas; Hijo del Verso gana la 50 y pierde la 72 si no juega.
 - **Los grandes jefes** (`control/deriva/bosses.js` cuerpos, `control/deriva/grand.js` lo que hacen; los pidió César: «cada uno debe ser un buen muro
@@ -235,7 +235,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Reparar tiene tope** (`REPAIR_CAP`, `repairCap`; César: «a veces cuesta una millonada y a veces es tan barato»): costaba el 40 % de lo invertido y cada nivel
   vale ×1,7, así que un lanzacohetes de nivel 45 pedía 14 billones (600 oleadas de ingresos tras renacer) y una barricada 6. Ahora una pieza o compuerta nunca
   pasa del 4 % de lo que da una oleada, y el botón y el modo Reparar dicen en qué se va el dinero (`repairNote`).
-- **La 300 es el gran muro** (Leviatán, `life` 0,22 desde diciembre de 2026: se planta en el reactor, donde recibe unas 5 veces menos que los demás): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
+- **La 300 es el gran muro** (Leviatán, `life` 0,13 desde el 14 de diciembre de 2026, pensado para vencerlo con cinco trofeos; antes 0,22: se planta en el reactor, donde recibe unas 5 veces menos que los demás): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
   bueno pero no perfecto o tal como juega hoy, no. El test «wave 300…» lo vigila. (Las medidas de motor de antes del 8 de diciembre de
   2026 valen poco para los hitos: la invulnerabilidad de entrada de sus jefes no se gastaba nunca, ver «Jefe solitario».)
 - **No infravalores a los jugadores** (lo pidió César): el dinero solo dice poco; quien ha llegado a la N sin perder y sin legado juega
@@ -425,7 +425,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   100 ×1,3 sobre una base ×1,1; después ×1,35 sobre ×1,25) y el daño ×1,5 sobre ×1,15; entre saltos la curva es más plana.
 
 - **Legado automático** (lo pidió César, nada que comprar): todo sale del récord de partidas anteriores (`save.legacy`, se fija al
-  empezar de nuevo): `legacyPerks(récord)` → veteranía (récord/6 niveles: 38 oleadas con récord 100, 99 con 1500), casco y
+  empezar de nuevo): `legacyPerks(récord)` → veteranía (récord/6 niveles: 21 oleadas con récord 100, 54 con 1500), casco y
   chatarrero (récord/20), herencia y archivista (récord/10), contactos, escolta (20) y arsenal (30). Lo comprado antes con recuerdos se
   conserva (`mergePerks`, gana lo mayor). Al volver a empezar, el ímpetu del récord y empezar más adelante te suben rápido.
 - **Fragatas:** el precio va por la economía de la oleada del rival (`cargoCost(id, lvl, oleadaDelRival)`), así que quien va más
@@ -563,18 +563,36 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Reliquias**: una cada 10 oleadas del récord, para siempre (`RELICS`, `relicAt`, `relicK`); bonos pequeños que se acumulan.
 - **Ímpetu del récord** (legado): por debajo del récord todo lo del jugador pega, aguanta y gana mucho más (`momentum`), enorme al
   empezar y nulo entre el 80 y el 95 % del récord.
-- **Renacer** (lo pidió César, diciembre de 2026: «que no haya que volver a investigarlo todo, que es un coñazo»): una partida nueva
-  empieza `REBIRTH_BACK` (100) oleadas antes de donde acabó la anterior con toda su investigación, sus módulos y su reactor, y
-  `REBIRTH_KEEP` (100 %) de lo que valía la estación (`saveWorth`: chatarra + lo invertido en lo construido, robots y compuertas) y
-  sus esquirlas (`rebirthKit`, `newRun('rebirth')`). Solo hay que volver a construir la defensa. «Empezar de cero» sigue existiendo.
-  Segunda forma (lo pidió César): **renacer conservando la estación** (`rebirthKeepKit`, `newRun('rebirth-keep')`): todo lo construido,
-  robots, compuertas, focos y minas siguen donde estaban, reparados, con la chatarra que tenías; durante `FREE_SELL_WAVES` (5) oleadas
-  (`save.freeSell`, `freeSell`, `freeSellLeft`) vender devuelve el 100 % aunque esté roto (`sellValue(s, save)`) y mover es gratis
-  (`moveCost(type, lvl, save)`); la línea de estado lo cuenta. Investigación, módulos y reactor se conservan siempre. El simulador
-  trata las dos formas igual (mismo patrimonio).
-  Ajustado con `simulateCareer` (cada partida renace de la anterior): un jugador como Sepress (habilidad 0,93) gana ≈ +50 oleadas
-  por partida de media (255 → 338 → 414 → 449 → 451; algún renacer se estrella contra un hito). El renacer tiene su animación
-  (columna de luz en el reactor y la tarjeta «RENACER · OLEADA N»). El test «rebirth…» lo vigila.
+- **Caer** (sustituye al renacer; lo pidió César el 14 de diciembre de 2026: «el renacer es insuficiente y aburrido», «que sea divertido, rápido y te ayude a
+  progresar»): perder una oleada dos veces ya no devuelve 100 oleadas atrás. `fallSave` (modelo) → `fall()` (motor): vuelves al último jefe vencido o `FALL_BACK` (25)
+  oleadas atrás, lo que quede más cerca (`fallWave`), con **toda la estación reparada**, `RESCUE_WAVES` (3) oleadas de chatarra y una «fragua» para cambiar un trofeo
+  (las dos cosas solo si de verdad has perdido: volver a propósito no paga, si no era dinero infinito), `FREE_SELL_WAVES` (5) oleadas de vender al 100 % y mover gratis,
+  el récord convertido en legado y tres pactos a elegir. «Empezar de cero» conserva logros, récord, trofeos y sellos. Con el simulador: habilidad 0,93 → 255, 298, 332, 356, 374, 388, 406.
+  La veteranía bajó (`VET_WAVES` 13, se gasta media oleada por cada una nueva): con la de antes la 303 era un paseo y la 332 se lo llevaba todo.
+- **Trofeos de jefe** (`control/deriva-powers.js` datos, `control/deriva/powers.js` lo que hacen, `hall.js` pantallas): cada hito vencido da a elegir **uno de tres poderes** para siempre
+  (66 en total, `TROPHIES`, id `jefe:poder`). Son retroactivos: `trophiesPending` mira el récord, así que quien ya iba lejos elige los suyos al entrar. Cuando el jefe vuelve (1100 después), un
+  segundo de los tres. Además cada trofeo da +10 % de daño a los hitos (`TROPHY_EDGE`) y −6 % de sus golpes (`TROPHY_GUARD`): están para vencer al siguiente jefe. Los que son un simple
+  multiplicador van en `mods` y los aplica el modelo (`powK`, también en los paneles); el resto, en `powers.js`: los de reloj en `CLOCK` y los demás en los ganchos que llama el motor (`hit`, `after`,
+  `kill`, `struct`, `blow`, `lost`, `robotDown`, `hatchDown`, `saveCore`…). Hacen daño como **parte de la vida** de cada Vítreo (`dmgOf`), no con tu economía: valen igual en cualquier oleada.
+  Cristales girando alrededor del reactor (uno por trofeo, se enciende al saltar) y fila de iconos bajo el número de oleada. `Temporal/deriva-dev/powtest.js` los prueba uno a uno.
+- **Pactos** (`PACTS`, 14): una regla que cambia cómo juegas hasta vencer al siguiente jefe (`pactGoal`): algo se complica (`curse`), algo se dispara (`boon`) y, si lo cumples, un **sello** para siempre
+  (hasta 3 veces cada uno) y cuatro oleadas de chatarra. Tres a elegir, uno de cada dureza (`pactOffers`), uno a la vez, solo cerca del récord (`pactBlock`); romperlo deja sin pactos hasta ese jefe.
+  Quien ya iba lejos cuando llegaron tiene sellos gratis (`freeSeals`: uno por cada 100 oleadas de récord, máx. 3). En misiones no cuenta nada de esto.
+- **Medido en el motor con las partidas de ese día** (jugador quieto; `field-bench.js` admite `tro`, `seals` y `pact`): Sepress sin trofeos pierde la 300 con el Leviatán al 91-99 %; con sus cinco y
+  gastando lo que guarda la **gana** con el reactor al 5-22 %. CesarVapor: 301 gana perdiendo 16 piezas, 310 perdiendo 197, 320 perdiendo las 332.
+- **Cabecillas** (`addLeads`, `LEAD_FROM` 40, `LEAD_TAGS`; César: «hay tantos que los efectos de los que vienen apenas se notan porque los destrozo»): en cada oleada normal, dos o tres tipos mandan
+  dos cabecillas cada uno: la vida de muchos en un solo cuerpo (3 % de la oleada cada uno, quitada a la horda), más grandes, con corona y un letrero de qué hacen. Salen en la tarjeta de la próxima oleada.
+- **Pecios que se acoplan solos** (`MODULES` con `auto`, `autoDocks`, `autoDock`): Arsenal (520), Capilla (620), Criptas (720) y Puente de mando (820). Nadie pregunta: traen una zona amplia y tres
+  brechas cada uno (tapan alguna de las de antes), y una máquina que ayuda mientras siga en pie (daño de torretas, esquirlas, Vítreos más lentos, habilidades y robots; todo con techo). Un módulo del
+  que cuelga otro (`needs`) nunca se desacopla.
+- **Sucesos rehechos** (`control/deriva/events.js`; César: «que sean mucho más visibles y espectaculares»): cada uno tiene aviso a pantalla completa 3 s antes con icono y qué hacer, tarjeta con cuenta atrás
+  bajo el número de oleada, la pantalla teñida (`tint`) y algo cruzando el aire (`weather`), y su escena en 3D. `Temporal/deriva-dev/evshot.js` los retrata todos.
+- **Jefes rehechos** (`control/deriva/deep.js`): La Madre del Enjambre (100: capullos sobre tus torretas, vuelo nupcial en picado, vendaval, y en la última fase se arranca el vientre, del que nace una heredera) y
+  El Guardián del Abismo (500: un ojo en un pozo y un tentáculo en cada zona; con alguno en pie el ojo está cerrado y recibe una quinta parte). El Leviatán baja a `life` 0,13 y la Madre a 0,6.
+  `clone()` copia `userData` como JSON: las piezas que anima un jefe van en `parts` (o en listas paralelas), nunca como objetos dentro de `userData`.
+- **Iconos** (`control/deriva/icons.js`): todos los del juego, dibujados a mano en 24×24 con el mismo estilo (`icon(nombre, color)`, `entryIcon` para la Bitácora, `fromEmoji` para lo que antes era un
+  emoji). Los de torretas, robots, criaturas y módulos son **fotos de su modelo 3D** (`thumbs.js`, `thumb('turret:pulse')`; se dibujan una vez, un par por fotograma). Algo nuevo necesita su icono.
+- **Torretas** (`control/deriva/turrets.js`): cada tipo con su silueta y su color (`TURRET_COLOR`) en la peana, las luces y la boca; placas al nivel 10, oro al 25 y cristales al 50 (`l10`/`l25`/`l50`).
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). **Escondido** (lo pidió César): sin botón hasta pulsar F9 (en el móvil,
   cinco toques rápidos en el número de oleada); lo mismo lo esconde (`showGod`). Al recargar vuelve a estar escondido. «Turbo x10» pone la oleada a x10 y añade x10 al botón de velocidad (pasos de hasta 0,05 s). El servidor lo dice en `GET /save` (`god: true`);
   nadie más puede saber que existe ni que se usa (el ranking no lo muestra). Con dinero infinito todo es gratis, pero lo que se guarda en el servidor
