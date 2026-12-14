@@ -200,15 +200,26 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   (`e.intro`); al atacar (`e.castT`) una ola de luz va de la cola a la cabeza; su luz cambia por fase (azul, violeta, rojo); muere anillo a anillo (`wormDeath`).
   `parts.worm` le quita al motor el aplastado, la inclinación, el aro del suelo, la corona y el destello de impacto (con 21 casillas de cola no valen).
   Solo es dibujo: vida, daño y alcance no cambian. Fotos: `Temporal/deriva-dev/model.html` y `levshot.js`.
+- **Jefes solo cada 50 oleadas, y que sean muros** (lo pidió César, 14 de diciembre de 2026; manda sobre lo que digan los puntos de abajo): ni jefes normales, ni
+  Peregrino, ni Tragamundos en el resto (`bossesFor`, `setPieceFor`, `soloBossFor`; el test «no bosses on…» lo vigila). El Tragamundos es el de la 250
+  (`EATER_AT`) y El Peregrino el de la 450 (`SOLO_AT`); la Tormenta y la Arquitecta pasan a la 1050 y la 1100, y todos vuelven cada `MILESTONE_CYCLE` (1100).
+  Con el jefe viene un jefe normal de escolta y solo el 40 % de la horda (`MILESTONE_HORDE`; el botín que falta lo suelta él). **Carrera**: mientras vive, el
+  reactor no se repara y cada `HEART_EVERY` s carga contra él (`strikeHeart`, `HEART_CORE`, cada golpe más fuerte, ~100 s de margen); quitarle un 3 % de vida
+  (`HEART_CUT`) mientras carga corta el golpe. Nadie lo mata en menos de `GREAT_SECS`. Su vida es justo `life` × `SP_K` × 0,7/0,4 × la de su oleada (ya no hay
+  suelo). Torretas, rifle y robots lo priorizan (`bossIn`; si llega al reactor acuden todos). Los **saltos de amenaza** van en la oleada siguiente (51, 76, 101… 301).
+- **Que cada oleada haya que currársela** (lo pidió César, 14 de diciembre de 2026): en el 90 % de las oleadas sin god mode el reactor ni se tocaba. `RAMP` sube desde la
+  20 (×1,15 en la 80, ×1,35 sobre lo anterior desde la 262) y la **veteranía se gasta** al pasar tu récord, una por oleada nueva (`veteranFull`, `veteranWaves`):
+  con récord 299 la 303 se jugaba como la 254 y una base la aguantaba con todo ×16. Medido con el jugador quieto: Sepress 292 con el reactor al 93 % y 192 piezas
+  rotas, 297 al 43 %; CesarVapor 322 perdiendo 233 piezas y 332 perdiéndolas todas; Hijo del Verso gana la 50 y pierde la 72 si no juega.
 - **Los grandes jefes** (`control/deriva/bosses.js` cuerpos, `control/deriva/grand.js` lo que hacen; los pidió César: «cada uno debe ser un buen muro
   y hacer cosas muy guapas»). `parts.grand` le quita al motor el aplastado, la inclinación, la corona, el aro y el destello; brillan con luz propia
   (`selfLit`, porque se pelea a oscuras) y cada uno muere a su manera (`e.deadT`). Comunes (`M.GREAT`): nadie los mata en menos de `GREAT_SECS`
   (60 s: quien vuelve de un renacer fundía al Tragamundos en 8 s, antes del primer mordisco), mientras viven el reactor no se repara (`atCore`) y
   le quitan un trozo cada vez mayor (`hurtHeart`: `BITE_CORE`, `FEAST_CORE`, `TOTAL_CORE`), así que son una carrera.
-  · **El Tragamundos** (`worldeater`, `EATER`, `EaterRun`; oleadas 240, 340, 440…, `isEaterWave`, entra por `setPieceFor` con `eater: true`): no entra,
+  · **El Tragamundos** (`worldeater`, `EaterRun`; oleada 250, `isEaterWave`, entra por `setPieceFor` con `eater: true`): no entra,
     se agarra por fuera al lado norte de una zona (`eaterSide`: fija por oleada y anunciada en la tarjeta; siempre el norte porque la cámara mira hacia
     allí y se le ve la cara) y la arranca a mordiscos con lo construido encima. Hay que llevar allí las mejores torretas: las que lo alcancen (y los robots de esa zona) le disparan
-    a él primero (`eaterIn`), y los robots se apartan del mordisco (`danger`). Ataques: mordisco, latigazo, escupitajo y tirón.
+    a él primero (`bossIn`), y los robots se apartan del mordisco (`danger`). Ataques: mordisco, latigazo, escupitajo y tirón.
   · **Suelo devorado** (`eatTiles`, `applyEaten`, `mendFloor`, `save.eaten` = claves `tileKey`, que son **números**): la losa, los muros y lo de encima
     desaparecen y se ven las vigas. Ni tú, ni robots, ni marines pasáis (`walkable`) ni se construye (`canPlace`); los Vítreos trepan. Nunca junto a una
     máquina ni a una compuerta (`eatable`). Se queda así, también al recargar, hasta pagar `floorRepairCost` (va el primero en «Reparar todo»);
@@ -224,7 +235,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Reparar tiene tope** (`REPAIR_CAP`, `repairCap`; César: «a veces cuesta una millonada y a veces es tan barato»): costaba el 40 % de lo invertido y cada nivel
   vale ×1,7, así que un lanzacohetes de nivel 45 pedía 14 billones (600 oleadas de ingresos tras renacer) y una barricada 6. Ahora una pieza o compuerta nunca
   pasa del 4 % de lo que da una oleada, y el botón y el modo Reparar dicen en qué se va el dinero (`repairNote`).
-- **La 300 es el gran muro** (Leviatán, `life` 3,25): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
+- **La 300 es el gran muro** (Leviatán, `life` 0,22 desde diciembre de 2026: se planta en el reactor, donde recibe unas 5 veces menos que los demás): en el simulador, el óptimo la pasa justo, un Sepress que juegue perfecto también y uno
   bueno pero no perfecto o tal como juega hoy, no. El test «wave 300…» lo vigila. (Las medidas de motor de antes del 8 de diciembre de
   2026 valen poco para los hitos: la invulnerabilidad de entrada de sus jefes no se gastaba nunca, ver «Jefe solitario».)
 - **No infravalores a los jugadores** (lo pidió César): el dinero solo dice poco; quien ha llegado a la N sin perder y sin legado juega

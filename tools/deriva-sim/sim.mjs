@@ -84,7 +84,7 @@ export function waveInfo(n) {
     const all = hp.swarm + hp.normal + hp.heavy, info = { spHeavy: 1, hp: all * sb.life * SOLO_FOCUS, share: [0, 0, 1], scrap, shards, tp: 0, bp: 0, stealth: 0, mirror: 0, breaks: 1, hunts: 0, off: 0, press: press * sb.press, mh: 0, jam: 0, irr: false, evOff: 0, evLoss: 0, ground: 1, groundPress: 1, solo: sb };
     waveCache.set(n, info); return info;
   }
-  let spHp = 0; if (sp) { const all = hp.swarm + hp.normal + hp.heavy; spHp = all * sp.life; hp.heavy += spHp; breaks += spHp; press *= 1 + sp.press; }
+  let spHp = 0; if (sp) { const all = hp.swarm + hp.normal + hp.heavy; spHp = all * sp.life * SP_FOCUS * (sp.eater ? 3 : 1); hp.heavy += spHp; breaks += spHp; press *= 1 + sp.press; }
   const total = hp.swarm + hp.normal + hp.heavy;
   const info = { spHeavy: hp.heavy ? spHp / hp.heavy : 0, hp: total, share: [hp.swarm / total, hp.normal / total, hp.heavy / total], scrap, shards, tp: tp / total, bp: bp / total,
     stealth: stealth / total, mirror: mirror / total, breaks: breaks / total, hunts: hunts / total, off: off / total, press, mh: mh / total, jam: jam / total, irr: Boolean(M.irruptionFor(n) || sp?.eater), // the one that eats a zone costs what an irruption does
@@ -93,6 +93,8 @@ export function waveInfo(n) {
 }
 
 const SOLO_REF = 5;
+// A milestone boss is a race against the reactor (M.HEART_CORE) and gets little of the area damage, though not alone like El Peregrino.
+var SP_FOCUS = 2;
 // A single target gets none of what splash, pierce and chains do against a horde: on the engine Sepress's defence does ~1/60 of
 // its horde damage to El Peregrino (Temporal/deriva-dev, December 2026). The simulator's classes do not see that, so it is here.
 const SOLO_FOCUS = 8; // fitted with field-bench.js (December 2026): a single target takes far more than the simulator used to think (87)
@@ -296,7 +298,7 @@ function bestMix(save, p, w, pool, start, base, steps = 2) {
 
 // ---------- A whole run ----------
 export function simulateRun(p, perks = {}, { best = 0, cap = 3000, noWall = false, heir = null } = {}) {
-  const save = M.newSave(perks); save.best = best; save.modules = { taller: 1, lab: 1, refineria: 1 };
+  const save = M.newSave(perks); save.best = best; if (best) save.legacy = best; save.modules = { taller: 1, lab: 1, refineria: 1 };
   const research = { ...(heir?.research || {}) }; save.research = research;
   let pool = save.scrap, reactor = 0, modules = 0, shards = save.shards, memory = 0, mix = p.only ? { [p.only[0]]: 1 } : { ...WORST_MIX };
   // Rebirth (M.rebirthKit): the new run starts REBIRTH_BACK waves before the last one with the research, modules and reactor
