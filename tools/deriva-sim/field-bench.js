@@ -34,13 +34,13 @@ export async function one(g, M, orig, { wave, K = 1, D = 1, up = 0, res = 0, pla
   let t = 0, i = 0, scaled = false, near = 99;
   while (g.phase === 'wave' && t < maxSecs) {
     g.update(dt); for (const x of g.timers) { x.t -= dt; } for (const x of [...g.timers]) if (x.t <= 0) { x.done = true; try { x.fn(); } catch (e) { console.error(e); } } g.timers = g.timers.filter(x => !x.done);
-    if (clean) for (const m of [...(g.mono?.list || [])]) if (m.beat < M.MONO_BEAT - 8) g.mono.hit(m, 99);
+    if (clean) for (const m of [...(g.mono?.list || [])]) if (m.beats > 0 || m.beat < 8) g.mono.hit(m, 99);
     if (play) playAs(g, M, dt);
     t += dt; peak = Math.max(peak, g.enemies.length); minCore = Math.min(minCore, g.coreHp / (g.coreMax || 1));
     const b = g.spRun?.boss; if (b && g.enemies.includes(b)) { if (bossD && !b.dScaled) { b.dScaled = true; b.dmg *= bossD; } if (!scaled && (b.solo || boss)) { scaled = true; b.hp = b.maxHp = g.spRun.life = g.spRun.life * (boss ?? K); } bossAt ??= t; const d = Math.hypot(b.pos.x, b.pos.z); near = Math.min(near, d); if (d < 3.6) coreTouch ??= t; } else if (bossAt && !bossEnd) bossEnd = t;
     if (++i % 60 === 0) await pause();
   }
-  const r = { wave, up, res, play, youDmg: g.bb ? +((g.bb.dmg.player || 0) / Math.max(1, Object.values(g.bb.dmg).reduce((a, b) => a + b, 0))).toFixed(2) : undefined, peak, alert: M.alertLevel(g.save), K, D, spend, tro: tro?.length || 0, pact, boss, bossD, foe, bites: g.spRun?.bites, eaten: g.eaten?.size, result: g.phase === 'wave' ? 'SIN TERMINAR' : g.phase === 'failed' || g.phase === 'gameover' ? 'PIERDE' : 'GANA', secs: Math.round(t), minCore: +Math.max(0, minCore).toFixed(2), lost: before.st - g.structures.filter(x => !x.dead).length, robots: before.rb - g.robots.length };
+  const r = { wave, up, res, play, deaths: g.bb?.deaths, youDmg: g.bb ? +((g.bb.dmg.player || 0) / Math.max(1, Object.values(g.bb.dmg).reduce((a, b) => a + b, 0))).toFixed(2) : undefined, peak, alert: M.alertLevel(g.save), K, D, spend, tro: tro?.length || 0, pact, boss, bossD, foe, bites: g.spRun?.bites, eaten: g.eaten?.size, result: g.phase === 'wave' ? 'SIN TERMINAR' : g.phase === 'failed' || g.phase === 'gameover' ? 'PIERDE' : 'GANA', secs: Math.round(t), minCore: +Math.max(0, minCore).toFixed(2), lost: before.st - g.structures.filter(x => !x.dead).length, robots: before.rb - g.robots.length };
   if (bossAt) Object.assign(r, { bossSecs: Math.round((bossEnd || t) - bossAt), nearest: +near.toFixed(1), touch: coreTouch && Math.round(coreTouch - bossAt), bossHp: bossEnd ? 0 : +((g.spRun?.boss?.hp || 0) / (g.spRun?.life || 1)).toFixed(2) });
   if (g.phase === 'wave') r.left = { alive: g.enemies.length, spawned: `${g.spawnIdx}/${g.schedule.length}`, timers: g.timers.length, who: g.enemies.slice(0, 5).map(e => [e.type, e.state, +e.pos.x.toFixed(1), +e.pos.z.toFixed(1), +(e.hp / e.maxHp).toFixed(2), e.hatch ? `${e.hatch.def.id} ${(e.hatch.hp / e.hatch.maxHp).toFixed(2)} asedio ${Math.round(e.hatch.siege || 0)}` : '', e.target?.kind || '']) };
   delete g.spawn; return r;

@@ -138,5 +138,8 @@ export function alertAfter(save, n, { won, minCore = 1 }) {
 // Crystal pillars that fall inside the station in the middle of a wave. Turrets and robots cannot hurt them: only you can (the rifle, a
 // grenade, any ability). While one stands it beats every MONO_BEAT s: each beat takes a bite of the reactor and puts every Vítreo in a
 // hurry for a moment. Their life is counted in hits, not in damage, so they ask for a trip, never for a level.
-export const MONO_FROM = 120, MONO_BEAT = 14, MONO_HITS = 22, MONO_CORE = 0.03;
-export const monoliths = n => (n < MONO_FROM || n % 50 === 0 ? 0 : n < 220 ? 1 : n < 300 ? 2 : n < 450 ? 3 : 4);
+// Few and terrible (César, December 2026: «que salgan pocas veces y estén muy broken si no los destruyes»): one, in about one wave out of eight. The
+// first beat gives you time to get there; every beat bites harder than the last (monoBite), heals every Vítreo a third and puts out the turrets near.
+export const MONO_FROM = 120, MONO_FIRST = 20, MONO_BEAT = 12, MONO_HITS = 36, MONO_HEAL = 0.33, MONO_OFF = 7;
+export const monoBite = beats => 0.08 + 0.05 * beats;
+export const monoliths = n => (n < MONO_FROM || n % 50 === 0 ? 0 : n === MONO_FROM + 1 || n % 8 === (Math.imul((n >> 3) + 7, 1103515245) >>> 11) % 5 ? 1 : 0); // one in every eight waves, never two close together
