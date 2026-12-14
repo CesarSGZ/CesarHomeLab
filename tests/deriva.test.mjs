@@ -638,11 +638,13 @@ test('facilities: researched in the lab late, they pay in proportion to the wave
   assert.equal(M.canPlace(n, 1, 29), false); assert.equal(M.canPlace(n, 3, 31), true);
 });
 
-test('hordes: no cap on how many come, and the wave weighs the same in total', () => {
+test('hordes: they grow up to 350 and then come few and tough, and the wave weighs the same in total', () => {
   const save = n => { const s = M.newSave(); s.wave = n - 1; s.modules = { taller: 5, lab: 5, refineria: 5 }; return s; };
   assert.ok(M.waveSchedule(60, save(60)).length < 500);
-  const big = M.waveSchedule(1500, save(1500));
-  assert.ok(big.length > 30000, `about 40 000 at wave 1500 (got ${big.length})`);
+  for (const n of [366, 400, 700, 1500]) { const l = M.waveSchedule(n, save(n)); assert.ok(l.length < 900, `few and tough at ${n} (${l.length})`); assert.ok(l.every(e => !e.hk || e.hk > 0.5), 'each one whole or nearly'); }
+  for (let n = 351; n <= 365; n++) assert.ok(M.horde(n) < M.horde(n - 1), 'fewer each wave');
+  const per = n => M.waveLife(M.waveSchedule(n, save(n)), n) / M.hpScale(n); assert.ok(per(366) / per(345) > 0.7 && per(366) / per(345) < 1.4, 'the same weight as the hordes before');
+  assert.equal(M.killWeight(300), 1); assert.ok(M.killWeight(400) > 5);
   assert.ok(M.waveSchedule(300, save(300)).length > 3000);
   // Each creature of a horde carries a share of the life, so the total stays where the curve put it.
   for (const n of [120, 300]) {

@@ -432,11 +432,11 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   adelante manda cosas mucho más tochas; efectos ×1,45/×1,3/×1,35 por nivel. Una por oleada (`RAID_PER_WAVE`) y solo en el primer
   intento (`frigateArrives`). Si el rival pierde: 1,5× y le roba hasta el 20 % de su chatarra (máx. 3× el precio) y el 15 % de sus
   esquirlas (`raidLoot`, también de la copia para repetir). Si la derriba, se queda con lo que costó.
-- **Hordas sin tope** (`horde(n)`, `HORDE_FROM` 60, `HORDE_EXP` 1,43): desde la 60 cada criatura de la lista se convierte en
-  `horde(n)` copias más débiles (`hk` = 1/horde de vida, daño y botín; los jefes vienen enteros), así que la oleada pesa lo mismo
-  en total: ≈ 1100 en la 120, 4000 en la 300, 40 000 en la 1500. Vivos a la vez, como mucho `MAX_ALIVE`; el resto espera.
-  Medido en el motor (oleada 150): mismo presupuesto mínimo que sin hordas; el área y el tirador ganan algo, láser y
-  lanzallamas pierden algo. `waveSchedule` se cachea (devuelve copias) y `waveLife` cuenta `hk`.
+- **Hordas hasta la 350, y después pocos y duros** (`horde(n)`, `HORDE_FROM` 60, `HORDE_EXP` 1,43): desde la 60 cada criatura de la lista se convierte en `horde(n)` copias más débiles (`hk` = 1/horde de
+  vida, daño y botín; los jefes vienen enteros): ≈ 1100 en la 120, 4000 en la 300. Desde `HORDE_PEAK` (350; lo pidió César el 14 de diciembre de 2026: «menos vítreos pero más difíciles, que se vea lo que hace cada uno») bajan en
+  quince oleadas a 1,6 copias: de unos 5000 a 600, con la vida y el daño de todos los que faltan, un 22 % más grandes. La oleada pesa lo mismo. Medido en el motor con la partida de César (`field-bench.js`, opción `up`: niveles de
+  más): con las mismas defensas se gana y se pierde en los mismos sitios que antes, con 125-220 vivos a la vez en vez de 524. `shout()` pone sobre cada uno lo que está haciendo (cabecillas siempre; todos desde la 351).
+  Los poderes que cuentan bajas usan `killWeight`. Vivos a la vez, como mucho `MAX_ALIVE`. `waveSchedule` se cachea (devuelve copias) y `waveLife` cuenta `hk`.
 - **Móvil**: la tarjeta de la próxima oleada sale plegada, los paneles llevan símbolos (`RAIL_GLYPH`) en vez de letras del
   teclado y la cabecera es compacta (CSS bajo `.dv-stage.is-touch`, `max-width:760px`). Los paneles grandes (mando, investigación, taller…) ocupan
   toda la pantalla bajo la cabecera y esconden joystick y barras; los de construir, desmontar y seleccionar son una hoja baja
