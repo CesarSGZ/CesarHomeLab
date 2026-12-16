@@ -114,6 +114,8 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Jefes solo cada 50 oleadas, y que sean muros** (lo pidió César, 14 de diciembre de 2026; manda sobre lo que digan los puntos de abajo): ni jefes normales, ni
   Peregrino, ni Tragamundos en el resto (`bossesFor`, `setPieceFor`, `soloBossFor`; el test «no bosses on…» lo vigila). El Tragamundos es el de la 250
   (`EATER_AT`) y El Peregrino el de la 450 (`SOLO_AT`); la Tormenta y la Arquitecta pasan a la 1050 y la 1100, y todos vuelven cada `MILESTONE_CYCLE` (1100).
+  (El escolta se distingue del grande, lo pidió César el 17 de diciembre de 2026: `escort` en el plan de la oleada, cuerpo azul acero con escudos girando
+  (`escortLook`), rótulo «ESCOLTA DE…» con su vida encima, presentación propia y su aviso en la tarjeta de la próxima oleada.)
   Con el jefe viene un jefe normal de escolta y solo el 40 % de la horda (`MILESTONE_HORDE`; el botín que falta lo suelta él). **Carrera**: mientras vive, el
   reactor no se repara y cada `HEART_EVERY` s carga contra él (`strikeHeart`, `HEART_CORE`, cada golpe más fuerte, ~100 s de margen); quitarle un 3 % de vida
   (`HEART_CUT`) mientras carga corta el golpe. Nadie lo mata en menos de `GREAT_SECS`. Su vida es justo `life` × `SP_K` × 0,7/0,4 × la de su oleada (ya no hay
@@ -586,3 +588,28 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   `Temporal/deriva-dev/prod-loader.html?save=NOMBRE` carga el juego con el cargador real (`deriva.js`) y la API simulada.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
+
+## El Pasillo (el otro modo de juego)
+
+Lo pidió César el 17 de diciembre de 2026: un tower defense clásico, sin personaje, en un pasillo ancho por el que vienen en línea recta. Se entra por
+la portada y por la bienvenida (`lineButton`, `openLine`). Tres piezas:
+
+- `control/deriva-pasillo.js`: **todas las reglas y los datos**, sin pantalla. `Corridor` es la partida (paso fijo de 1/30 s; `step`, `place`, `upgrade`, `sell`,
+  `call`, `power`); lo que pasa sale como lista de sucesos (`drain`). `PIECES` (15, con dos especialidades cada una en el nivel 4), `FOES` (números propios, modelos
+  del modo infinito), `POWERS`, `LEVELS` (15 en tres sectores), `ECHOES` (9), `ENDLESS`, `TREE` (mejoras con estrellas), `BOONS` (mejoras del Sin fin).
+- `control/deriva/pasillo.js` (`LineMode`): lo que se ve. Escena, cámara y botones propios; usa el dibujante, los modelos, las miniaturas y el sonido del juego.
+  Mientras está abierto, `game.line` existe y `frame()` y el teclado van a él. En vertical la cámara gira y vienen desde arriba.
+- `tools/deriva-sim/pasillo.mjs`: juega con **las mismas reglas** miles de partidas en segundos. Sin opciones, la tabla de niveles; `--fit` busca la `k` de
+  cada uno (vida de los Vítreos); `--solo`, defensas de una sola pieza; `--endless`; `--hard`. **Todo cambio de números pasa por aquí.**
+
+Decisiones que no se ven en el código:
+
+- **Se juega sin tocar el infinito**: los 15 niveles se abren uno tras otro y cada uno abre piezas. El récord del infinito abre además los ecos (25, 50, 100…
+  400), las piezas antes de tiempo (`wave` en `PIECES`), el Sin fin (50) y una estrella cada 50 oleadas. Nada de aquí da ventaja allí.
+- **Repetir pieza sube su precio** (`REPEAT`, 16 % por copia): sin eso, un suelo lleno de torretas básicas ganaba igual que una mezcla (medido).
+- **Nadie queda parado para siempre** (`siege`): cuanto más lo frenas, más fuerte muerde; si no, dos rodadores contra una muralla con mecánico no acababan nunca.
+- Dificultad medida con jugadores simulados buenos a la primera: del 98 % en el nivel 1 al 35–55 % en los últimos, y 20–60 % en los ecos. La pesadilla (`HARD`)
+  se puede ganar en todos con las mejoras puestas, pero en los últimos ecos por los pelos.
+- **Progreso** en `save.pasillo` (`cleanLine`, `mergeLine`): estrellas, pesadillas, mejoras y récord. Va en la misma partida de DERIVA, sobrevive a caer, a empezar de cero
+  y a jugar en dos sitios (se queda lo mejor de cada uno). Los ids de los niveles no se cambian nunca. Una partida a medias no se guarda.
+- El ranking devuelve `line` (estrellas y récord del Sin fin) y se ve dentro del Pasillo. `tests/deriva-pasillo.test.mjs` cubre reglas, guardado y equilibrio.
