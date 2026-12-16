@@ -18,6 +18,8 @@ import { Thumbs, th as thumb } from './thumbs.js';
 import { ABILITY_ICON, EVENT_ICON, KIND_ICON, PANEL_ICON, RES_COLOR, entryIcon, fromEmoji, icon } from './icons.js';
 import { deepDown } from './deep.js';
 import { Raid } from './raid.js';
+import { LineMode } from './pasillo.js';
+import { mergeLine, starsEarned, LEVELS } from '../deriva-pasillo.js';
 import { Mercs, hero, poseHero } from './mercs.js';
 import { Marines, TRADES, dress } from './marines.js';
 import * as GE from './gear.js';
@@ -157,7 +159,7 @@ class Game {
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
     this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
     { let c = null; try { c = JSON.parse(localStorage.getItem('deriva:nucleo')); } catch {} this.nucleo = new Nucleo(c, { onChange: id => { this.applyNucleo(id); this.saveNucleo(); } }); }
-    this.fmt = fmt; this.raid = null; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.bindInput();
+    this.fmt = fmt; this.raid = null; this.line = null; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.bindInput();
     this.last = performance.now(); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
     this.load();
   }
@@ -299,7 +301,7 @@ class Game {
   resize() {
     const w = Math.max(1, this.stage.clientWidth), h = Math.max(1, this.stage.clientHeight);
     // The «Núcleo gráfico» can draw fewer dots and let the screen stretch them (never on top of the retro look, which is already small).
-    const k = (this.px > 1 ? 1 : this.nucleo.value('nitidez')) / this.px; this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = this.px === 1 && k < 1 ? 'auto' : '';
+    const px = this.line ? 1 : this.px, k = (px > 1 ? 1 : this.nucleo.value('nitidez')) / px; this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = px === 1 && k < 1 ? 'auto' : '';
     this.aspect = w / h; this.viewW = w; this.viewH = h; this.updateCamera();
   }
   // ---------------- Núcleo gráfico (fluidez.js): what each system's level means here ----------------
@@ -343,6 +345,7 @@ class Game {
       this.lastInput = performance.now();
       if (!this.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
+      if (this.line) { if ([' ', 'arrowup', 'arrowdown', 'escape', 'enter'].includes(k)) e.preventDefault(); if (!e.repeat) this.line.key(k); return; }
       if (k === 'f9' && this.god) { e.preventDefault(); this.showGod(); return; }
       if (['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab', 'escape'].includes(k)) e.preventDefault();
       this.keys.add(k);
@@ -371,7 +374,7 @@ class Game {
       if (k === ',') this.call('reinforce');
     });
     window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => { this.keys.clear(); if (this.raid) this.raid.pause(); if (this.phase === 'wave' && this.active) this.togglePause(true); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.line?.away(); if (this.raid) this.raid.pause(); if (this.phase === 'wave' && this.active) this.togglePause(true); });
     const move = e => { const r = this.canvas.getBoundingClientRect(); this.mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1; this.mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1; this.mouse.cx = e.clientX - r.left; this.mouse.cy = e.clientY - r.top; };
     // Free camera: drag with the wheel pressed (or Alt + left button) to look around; a tap on the wheel brings it back.
     const groundAt = (cx, cy) => { const r = this.canvas.getBoundingClientRect(); this.raycaster.setFromCamera(new THREE.Vector2((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1), this.camera); const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(this.ground, p) ? p : null; };
@@ -513,7 +516,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
+      line: () => this.openLine(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
       tropick: () => this.pickTrophy(arg), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
       troswap: () => { const [boss, to] = arg.split(':'), from = this.save.trophies?.[boss]?.at(-1); if (from && M.swapTrophy(this.save, boss, from, to)) { this.powersChanged(); this.sound.build(); this.toast(`Ahora llevas «${M.powerDef(arg).name}».`); this.openPanel('trofeos'); } },
       pactsign: () => this.signPact(arg), pactbreak: () => this.breakPact(), sealpick: () => { if (M.takeSeal(this.save, arg)) { this.powersChanged(); this.sound.stinger?.('victory'); this.burst(0, 2, 0, M.PACTS[arg].color, 40, 5); this.toast(`Sello de «${M.PACTS[arg].name}»: ${M.PACTS[arg].seal.text}.`); this.openPanel('trofeos'); } },
@@ -689,7 +692,7 @@ class Game {
   setSpeed(v) { this.speed = v; this.el.speed.textContent = `x${v}`; this.el.speed.classList.toggle('on', v > 1); }
   setActive(active) {
     this.active = active; this.sound.suspend(!active);
-    if (!active) { this.keys.clear(); if (this.raid) this.raid.pause(); if (this.phase === 'wave') this.togglePause(true); this.persist(true); }
+    if (!active) { this.keys.clear(); this.line?.away(); if (this.raid) this.raid.pause(); if (this.phase === 'wave') this.togglePause(true); this.persist(true); }
     else { this.last = performance.now(); setTimeout(() => this.resize(), 30); }
   }
 
@@ -755,6 +758,7 @@ class Game {
         // server's copy has played more (kills only go up), load it; if ours has, save ours over it.
         if (e.status === 409 && retry && Number.isInteger(e.version)) {
           let srv = null; try { srv = await this.api.load(); } catch {}
+          if (srv?.save?.pasillo || copy.pasillo) { this.save.pasillo = copy.pasillo = mergeLine(copy.pasillo, srv?.save?.pasillo); } // the corridor never loses a star: the best of both
           if (srv?.save && (srv.save.stats?.kills || 0) > (copy.stats?.kills || 0)) { this.adoptServer(srv); return; }
           this.version = Number.isInteger(srv?.version) ? srv.version : e.version; return attempt(false);
         }
@@ -767,7 +771,8 @@ class Game {
   adoptServer(srv) {
     if (this.phase === 'wave' || this.mission || this.raid) return;
     this.version = srv.version || this.version;
-    try { this.save = M.normaliseSave(srv.save); } catch { return; }
+    { const line = this.save.pasillo; try { this.save = M.normaliseSave(srv.save); } catch { return; } if (line) { this.save.pasillo = mergeLine(line, this.save.pasillo); if (JSON.stringify(this.save.pasillo) !== JSON.stringify(srv.save.pasillo)) this.saveTimer = 2; } }
+    if (this.line) return;
     this.openPanel(null); this.applySave(); this.updateHud(true); this.renderTools(); if (this.phase === 'build') this.renderNext();
     this.toast('Tu partida ha avanzado en otra pestaña u otro dispositivo: he cargado la versión más reciente.');
   }
@@ -810,11 +815,14 @@ class Game {
       <p>Estación Lázaro, a la deriva sobre Tántalo. La tripulación ya no está. Algo vive en el cristal del anillo, y ha olido el calor de tu reactor.</p>
       ${this.migrated && started ? '<p class="dv-ok">La estación ha cambiado de forma, pero tu avance sigue aquí: oleada, investigación, módulos y robots. Lo que tenías en torretas te lo devolvemos en chatarra.</p>' : ''}
       <div class="dv-actions">${s.lost ? `<button type="button" class="dv-btn primary" data-act="newgame">La Lázaro cayó · levantarla</button>` : started ? `<button type="button" class="dv-btn primary" data-act="continue">Continuar · oleada ${s.wave + 1}${this.triesLeft() < M.MAX_TRIES ? ' (último intento)' : ''}</button><button type="button" class="dv-btn" data-act="newgame">Volver atrás o empezar de cero</button>`
-        : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}
+        : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}${this.lineButton()}
         <button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button></div>
       <p class="dv-meta">Récord: oleada ${s.best} · ${got}/${M.ACHIEVEMENTS.length} logros · ${fmt(s.stats.kills)} Vítreos · ${ICON.memory} ${fmt(s.memory)} recuerdos · guardado en tu cuenta (${esc(this.name)})</p>
       ${this.touch ? '<p class="dv-meta">En el móvil: mueve con el joystick, dispara solo, toca para construir y seleccionar, mantén pulsado para enviar un robot.</p>' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}</div>`);
   }
+  // The other mode: from the first card and from the welcome one.
+  lineButton() { const p = this.save.pasillo, n = p ? LEVELS.filter(l => p.stars?.[l.id]).length : 0; return `<button type="button" class="dv-linego" data-act="line"><i>${icon('gate', '#6dff9c')}</i><span><b>EL PASILLO</b>${p?.plays ? `Nivel ${Math.min(LEVELS.length, n + 1)} · ★ ${starsEarned(p, this.save.best)}` : 'Otro modo de juego: solo colocas torres y soldados'}</span>${p?.plays ? '' : '<em>NUEVO</em>'}</button>`; }
+  openLine() { if (this.phase !== 'title') return; this.openPanel(null); (this.lineMode ||= new LineMode(this)).open(); }
   // «Bienvenido de nuevo a la estación»: every time the game opens, how it is going, a few jokes depending on how it is
   // going, the rivals on the ranking and what is waiting (the next milestone, bosses still to meet).
   showWelcome() {
@@ -861,7 +869,7 @@ class Game {
       ${smooth ? `<div class="dv-wnews"><small>NUEVO</small><ul><li>${icon('bolt', '#55f0ff')} <b>Mucho más fluido:</b> y si tu ordenador va justo, VERA baja sola lo que menos se nota. Tú mandas en Pausa → Fluidez → Núcleo gráfico.</li></ul></div>` : ''}
       ${fresh ? `<div class="dv-wnews"><small>LA ESTACIÓN HA CAMBIADO</small><ul><li>${icon('trophy', '#f2c14e')} <b>Trofeos de jefe:</b> cada jefe que has vencido te deja elegir uno de tres poderes, para siempre. Los que ya venciste también cuentan.</li><li>${icon('pact', '#ff6fd8')} <b>Pactos:</b> cambia una regla hasta el siguiente jefe y quédate su sello. Si caes ya no vuelves 100 oleadas atrás: 25 como mucho, con toda tu estación.</li><li>${icon('crown', '#ffd24a')} <b>Cabecillas:</b> unos pocos Vítreos grandes en cada oleada, con un letrero que dice qué hacen.</li><li>${icon('warn', '#ff9a3c')} <b>Los sucesos se ven:</b> aviso, cuenta atrás y la estación entera cambiando de color.</li><li>${icon('module', '#b07aff')} <b>Desde la 520</b> se te enganchan pecios con sus propias brechas. Más sitio que defender.</li></ul></div>` : ''}
       ${rank ? this.rivalsHtml(rank) : '<div class="dv-wrivals" data-rivals><p class="dv-meta">Cargando el pique…</p></div>'}
-      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">${icon('skull', '#ff6fd8')} Bestiario</button><button type="button" class="dv-btn" data-act="wlog">${icon('book', '#d0a878')} Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
+      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">${icon('skull', '#ff6fd8')} Bestiario</button><button type="button" class="dv-btn" data-act="wlog">${icon('book', '#d0a878')} Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div>${this.lineButton()}</div>`;
   }
   confirmNew() { this.overlay(HL.fallHtml(this.realSave(), fmt, { lost: Boolean(this.save.lost) })); }
   // The save with your real money (never God mode's).
@@ -880,7 +888,7 @@ class Game {
   }
   // Starting from nothing: achievements, record, trophies and seals stay.
   newRun() {
-    this.fallen = []; const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, bread: s.bread, known: s.known, logSeen: s.logSeen, memory: s.memory, legacy, trophies: s.trophies, seals: s.seals, ...(s.gear ? { gear: s.gear } : {}), ...(s.mercs ? { mercs: s.mercs } : {}), ...(s.raid ? { raid: { won: s.raid.won || 0, tries: 0 } } : {}), ...(s.sealFree ? { sealFree: s.sealFree } : {}), ...(s.reforge ? { reforge: s.reforge } : {}) };
+    this.fallen = []; const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, bread: s.bread, known: s.known, logSeen: s.logSeen, memory: s.memory, legacy, ...(s.pasillo ? { pasillo: s.pasillo } : {}), trophies: s.trophies, seals: s.seals, ...(s.gear ? { gear: s.gear } : {}), ...(s.mercs ? { mercs: s.mercs } : {}), ...(s.raid ? { raid: { won: s.raid.won || 0, tries: 0 } } : {}), ...(s.sealFree ? { sealFree: s.sealFree } : {}), ...(s.reforge ? { reforge: s.reforge } : {}) };
     this.save = Object.assign(M.newSave(M.mergePerks(s.perks, legacy)), keep); if (this.godOn?.bank) delete this.godOn.bank;
     this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
   }
@@ -2245,8 +2253,8 @@ class Game {
       }
       if (this.eclipse) setTimeout(() => this.whisper('VERA: Eclipse. Solo verás lo que alumbres.'), 1200);
     }
-    const bosses = M.bossesFor(n);
-    this.banner(`OLEADA ${n}`, bosses.length ? `Jefe: ${bosses.map(b => M.ENEMIES[b].name).join(', ')}` : `${this.schedule.length} Vítreos en camino`, bosses.length ? 'boss' : '');
+    const bosses = M.bossesFor(n), great = this.mission ? null : M.setPieceFor(n);
+    this.banner(`OLEADA ${n}`, bosses.length ? (great ? `${great.name}, con ${bosses.map(b => M.ENEMIES[b].name).join(', ')} de escolta` : `Jefe: ${bosses.map(b => M.ENEMIES[b].name).join(', ')}`) : `${this.schedule.length} Vítreos en camino`, bosses.length ? 'boss' : '');
     this.renderNext(); this.updateHud(true);
   }
   template(type) {
@@ -2269,7 +2277,8 @@ class Game {
     // An «Anomalía» takes three abilities of other Vítreos; the wave's variant (after 1000) takes its borrowed ones and a colour.
     if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
     const va = this.variant; if (va && !item.sp && type === va.base && Math.random() < va.share) { e.def = { ...def, name: va.name, ...Object.fromEntries(va.flags.map(f => [f, f === 'splits' ? 'swarmer' : true])) }; e.hp *= va.hp; e.maxHp *= va.hp; e.variant = true; V.eliteAura(mesh, def.radius + 0.25, va.color); }
-    if (def.boss) { V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2); if (!item.sp && this.phase === 'wave') this.after(0.05, () => { if (this.enemies.includes(e) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) { const c = ENEMY_COLOR[type] || 0xffffff; W.shockwave(this, e.pos.x, e.pos.z, { color: c, radius: 5, secs: 0.7, tilt: false }); W.cracks(this, e.pos.x, e.pos.z, { color: c, n: 5, len: 4, secs: 3 }); } }); }
+    if (item.escort) { e.escort = true; e.tag = `ESCOLTA DE ${M.setPieceFor(n)?.name.toUpperCase() || 'JEFE'}`; V.escortLook(mesh, (def.radius || 0.8) * 1.7); }
+    if (def.boss) { if (!e.escort) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2); if (!item.sp && this.phase === 'wave') this.after(0.05, () => { if (this.enemies.includes(e) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) { const c = ENEMY_COLOR[type] || 0xffffff; W.shockwave(this, e.pos.x, e.pos.z, { color: c, radius: 5, secs: 0.7, tilt: false }); W.cracks(this, e.pos.x, e.pos.z, { color: c, n: 5, len: 4, secs: 3 }); } }); }
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
     // In a crowd (over 200 alive) no ordinary one does: the shadow pass was half of the draw calls.
     if (!def.boss && (def.radius < 0.5 || this.enemies.length > 200)) mesh.traverse(o => { if (o.isMesh) o.castShadow = false; });
@@ -3013,7 +3022,8 @@ class Game {
     const ne = M.effWave(s, n), th = this.mission ? null : M.waveTheme(n), tp = sched.filter(e => e.mutation === 'turretproof').length, bp = sched.filter(e => e.mutation === 'botproof').length;
     const learned = Object.keys(s.learn || {}).filter(t => M.learnResist(s, t, n) < 0.85);
     const chips = [
-      M.bossesFor(n).length && ['bad', M.bossesFor(n).some(b => M.bossTier(b, n)) ? 'Jefe evolucionado' : 'Jefe', M.bossesFor(n).map(b => `${M.bossTitle(b, n)}${M.bossTier(b, n) ? `: ${M.BOSS_EVO.filter(x => x.tier <= M.bossTier(b, n)).map(x => x.name).join(', ')}` : ''}`).join(' · ')],
+      !this.mission && M.setPieceFor(n) && !M.isEaterWave(n) && ['bad', M.setPieceFor(n).name, `El jefe grande de esta oleada. ${M.setPieceFor(n).title || ''}`],
+      M.bossesFor(n).length && ['bad', M.setPieceFor(n) && !this.mission ? `Escolta: ${M.bossesFor(n).map(b => M.ENEMIES[b].name).join(', ')}` : M.bossesFor(n).some(b => M.bossTier(b, n)) ? 'Jefe evolucionado' : 'Jefe', `${M.setPieceFor(n) && !this.mission ? 'Un jefe normal que entra antes que el grande. Lo reconocerás por el color azul acero y los escudos que giran a su alrededor. ' : ''}${M.bossesFor(n).map(b => `${M.bossTitle(b, n)}${M.bossTier(b, n) ? `: ${M.BOSS_EVO.filter(x => x.tier <= M.bossTier(b, n)).map(x => x.name).join(', ')}` : ''}`).join(' · ')}`],
       !this.mission && M.detachFor(n, s) && ['bad', 'Desacople', `A mitad de oleada ${M.machineName(M.detachFor(n, s).module)} se suelta de la estación: solo llegarás con portales. Defiéndelo desde dentro.`, 'detach'],
       !this.mission && s.debt > 0 && ['warn', `Debes ${fmt(s.debt)}`, 'La flota te fió la reparación. Se cobra sola al superar la oleada.'],
       !this.mission && M.alertLevel(s) > 0 && ['warn', `Alerta ${M.alertLevel(s)}`, `Llevas varias oleadas ganando sin que toquen el reactor: los Vítreos vienen con un ${Math.round((M.alertHp(s) - 1) * 100)} % más de vida y un ${Math.round((M.alertDmg(s) - 1) * 100)} % más de daño, y dejan un ${Math.round((M.alertLoot(s) - 1) * 100)} % más de chatarra.`, 'mech:alert'],
@@ -3312,9 +3322,9 @@ class Game {
     this.el.core.style.width = `${clamp(this.coreHp / this.coreMax, 0, 1) * 100}%`;
     { const o = this.oxygen ?? 1, show = this.phase === 'wave' && o < 1; if (this.el.oxyBar.hidden === show) this.el.oxyBar.hidden = !show; if (show) { this.el.oxy.style.width = `${o * 100}%`; this.el.oxyBar.classList.toggle('empty', o <= 0); } }
     const boss = this.enemies.find(e => e.spBoss) || this.enemies.find(e => e.def.boss && !e.decoy);
-    this.el.boss.hidden = !boss; this.el.boss.classList.toggle('hito', Boolean(boss?.spBoss));
+    this.el.boss.hidden = !boss; this.el.boss.classList.toggle('hito', Boolean(boss?.spBoss)); this.el.boss.classList.toggle('escort', Boolean(boss?.escort));
     if (boss?.spBoss) { const r = boss.sp; set(this.el.boss.querySelector('label'), `${r.sp.name.toUpperCase()} · ${['FASE 1', 'FASE 2', 'FASE FINAL'][r.phase]}${boss.shielded ? ' · INVULNERABLE: ROMPE LOS PILARES' : boss.guard ? ' · OJO CERRADO: CORTA LOS TENTÁCULOS' : boss.fly > 0 ? ' · EN EL AIRE' : boss.domeT > 0 ? ' · CÚPULA' : boss.under ? ' · BAJO TIERRA' : r.charging ? ' · CARGANDO CONTRA EL REACTOR: HAZLE DAÑO' : boss.drinking ? ' · BEBIENDO LUZ: HAZLE DAÑO' : boss.lid ? ' · TOTALIDAD: A LA LUZ' : boss.draining ? ' · DRENANDO EL REACTOR' : boss.vuln > 0 ? ' · ATURDIDO' : r.fury ? ' · FURIA FINAL' : ''}${r.note ? ` · ${r.note}` : ''}${boss.solo ? ` · VELOCIDAD ${Math.round((boss.speedNow ?? 1) * 100)} %` : ''}`); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
-    else if (boss) { set(this.el.boss.querySelector('label'), `${M.bossTitle(boss.type, this.save.wave + 1).toUpperCase()}${boss.inv > 0 ? ' · INVULNERABLE' : boss.enraged ? ' · SEGUNDA FASE' : ''}`); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
+    else if (boss) { set(this.el.boss.querySelector('label'), `${boss.escort ? 'ESCOLTA · ' : ''}${M.bossTitle(boss.type, this.save.wave + 1).toUpperCase()}${boss.inv > 0 ? ' · INVULNERABLE' : boss.enraged ? ' · SEGUNDA FASE' : ''}`); this.el.boss.querySelector('i').style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
     const sig = Object.values(M.STRUCTURES).map(d => (s.scrap >= d.cost ? 1 : 0)).join('');
     if (force || sig !== this.poorSig) { this.poorSig = sig; this.renderTools(); }
     // Keep the open panel's buttons in step with what you can afford (throttled, never mid-click).
@@ -3383,7 +3393,12 @@ class Game {
   frame(now) {
     requestAnimationFrame(this.frame);
     if (!this.active) { this.last = now; return; }
-    const gap = (now - this.last) / 1000, nuc = this.nucleo; if (nuc.auto && nuc.target === 30 && gap < 0.03) return; // battery saver: every other frame of the screen
+    const gap = (now - this.last) / 1000, nuc = this.nucleo;
+    if (this.line) { // the corridor has a world of its own (pasillo.js); the graphics core looks after it just the same
+      if (nuc.auto && nuc.target === 30 && gap < 0.03) return; const t0 = performance.now(); if (this.line.fighting) nuc.frame(gap, this.workT || 0, false); else nuc.resetWindow(); this.fpsMeter(gap); this.last = now;
+      if (this.saveTimer > 0 && (this.saveTimer -= gap) <= 0) this.persist(true); this.line.frame(Math.min(0.05, gap)); this.workT = (performance.now() - t0) / 1000; return;
+    }
+    if (nuc.auto && nuc.target === 30 && gap < 0.03) return; // battery saver: every other frame of the screen
     if (!this.paused && (this.phase === 'wave' || this.phase === 'build')) nuc.frame(gap, this.workT || 0, this.phase === 'build'); else nuc.resetWindow(); this.fpsMeter(gap);
     const real = Math.min(0.05, gap), t0 = performance.now(); this.last = now;
     if (this.raid) { this.raid.frame(real); this.updatePings(real); this.renderer.shadowMap.needsUpdate = true; this.renderer.render(this.scene, this.camera); return; } // down on the planet: a world of its own (raid.js)
@@ -4774,7 +4789,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     void c.offsetWidth; c.classList.add('on'); clearTimeout(this.cineTimer); this.cineTimer = setTimeout(() => c.classList.remove('on'), secs * 1000);
     this.letterbox(secs + 0.3);
     if (slow) this.slowmo(slow, secs * 0.8);
-    if (focus) this.autoFocus(focus.x, focus.z, secs * 0.9, kind === 'boss');
+    if (focus) this.autoFocus(focus.x, focus.z, secs * 0.9, kind === 'boss' || kind === 'boss escort');
   }
   // One call for every explosion: light, shockwave, sparks, debris and shake scaled by size.
   explosionFx(x, z, size = 1, color = 0xffb060, y = 0.5) {
@@ -4835,9 +4850,10 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   bossIntro(e) {
     { const at = e.goal || e.pos; for (let i = 0; i < 4; i++) this.after(0.15 * i, () => { this.ringFx(at.x, 0.2, at.z, i % 2 ? 0xffffff : ENEMY_COLOR[e.type] || 0xff4a4a, 2 + i * 1.6, 0.6); this.debris(at.x, 0.4, at.z, 0x4a5566, 8, 5); }); this.explosionFx(at.x, at.z, 2.4, ENEMY_COLOR[e.type] || 0xff4a4a, 0.5); this.flashScreen('#ffffff', 0.45); }
-    this.note(`Llega ${e.def.name}`, 'warn');
+    const big = e.escort ? M.setPieceFor(this.save.wave + 1)?.name : null;
+    this.note(big ? `Llega ${e.def.name}, escolta de ${big}` : `Llega ${e.def.name}`, 'warn');
     const entry = e.goal || e.pos;
-    this.cinematic({ title: e.def.name.toUpperCase(), sub: e.def.text, kind: 'boss', secs: 2.8, slow: 0.35, focus: { x: entry.x, z: entry.z } });
+    this.cinematic({ ...(big ? { eyebrow: 'LLEGA EL ESCOLTA' } : {}), title: e.def.name.toUpperCase(), sub: big ? `Abre camino a ${big}, que viene justo detrás.` : e.def.text, kind: big ? 'boss escort' : 'boss', secs: 2.8, slow: 0.35, focus: { x: entry.x, z: entry.z } });
     this.vignette('255,60,200', 0.7); this.addShake(0.9); this.punch(0.3); this.sound.boss();
   }
   enrage(e) {
@@ -5158,9 +5174,9 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   // Who the leaders are and what they do, over their heads (and the champion of the pact, with its name).
   drawLeads() {
-    const l = this.enemies.filter(e => e.lead && e.hp > 0 && (e.vis ?? 1) > 0.3).slice(0, 8), pool = this.leadPool ||= [], v = this._leadV ||= new THREE.Vector3();
+    const l = this.enemies.filter(e => (e.lead || e.escort) && e.hp > 0 && (e.vis ?? 1) > 0.3).slice(0, 8), pool = this.leadPool ||= [], v = this._leadV ||= new THREE.Vector3();
     while (pool.length < l.length) { const el = document.createElement('div'); el.className = 'dv-lead'; this.worldLayer.append(el); pool.push(el); }
-    pool.forEach((el, i) => { const e = l[i]; if (!e) { if (!el.hidden) el.hidden = true; return; } el.hidden = false; if (el.lead !== e) { el.lead = e; el.className = `dv-lead ${e.champ ? 'champ' : ''}`; el.innerHTML = `<b>${esc(e.champ || e.def.name)}</b><span>${esc(e.tag || '')}</span><i><u></u></i>`; el.bar = el.querySelector('u'); } const [x, y] = this.project(v.set(e.pos.x, (e.def.air ? 2 : 1.5) + (e.def.radius || 0.4) * 1.4, e.pos.z)); el.style.transform = `translate(${x}px, ${y}px)`; el.bar.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`; });
+    pool.forEach((el, i) => { const e = l[i]; if (!e) { if (!el.hidden) el.hidden = true; return; } el.hidden = false; if (el.lead !== e) { el.lead = e; el.className = `dv-lead ${e.champ ? 'champ' : e.escort ? 'escort' : ''}`; el.innerHTML = `<b>${esc(e.champ || e.def.name)}</b><span>${esc(e.tag || '')}</span><i><u></u></i>`; el.bar = el.querySelector('u'); } const [x, y] = this.project(v.set(e.pos.x, (e.def.air ? 2 : 1.5) + (e.def.radius || 0.4) * 1.4, e.pos.z)); el.style.transform = `translate(${x}px, ${y}px)`; el.bar.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`; });
   }
   drawBars() {
     const items = [];
