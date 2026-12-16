@@ -8,7 +8,7 @@
 //     full mix after wave 150, INÚTIL if the optimal player never gives it ≥ 3 % and removing it costs < 2 % of margin;
 //   · one-thing strategies (only turrets, only robots, only one family): from wave 60 they must fall well behind the mix;
 //   · real players: where each one is and the margin the simulator gives a player with their economy at their wave.
-// The simulator itself is calibrated against the real engine with tools/deriva-sim/engine-bench.js (see CLAUDE.md).
+// The simulator itself is calibrated against the real engine with tools/deriva-sim/engine-bench.js (see docs/deriva.md).
 import fs from 'node:fs';
 import * as S from './sim.mjs';
 import * as M from '../../control/deriva-model.js';
