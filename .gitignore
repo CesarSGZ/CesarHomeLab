@@ -13,3 +13,6 @@ video/*/snapshots/
 video/*/.hyperframes/
 video/*/audio/*.wav
 .claude/launch.json
+
+# Notas locales de estado: el repo es público
+ESTADO.md
