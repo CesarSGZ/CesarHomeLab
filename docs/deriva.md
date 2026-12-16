@@ -184,6 +184,8 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
     Comprobado píxel a píxel contra el dibujo normal (`game.batcher.on = false`): menos del 0,13 % cambia.
   · **`bake()` comparte** la geometría idéntica (`sharedGeo`) y las series sin usar devuelven su memoria. **Nunca añadas una luz a mitad de partida**: recompila todos los shaders (el meteorito del desacople congelaba el juego).
   · Las barras de vida las pinta la gráfica (`Bars`), no cientos de `div`. No leas `offsetHeight` en cada fotograma (`toolsH` ya lo guarda). `dist2d` en vez de `Math.hypot`.
+  · **Nada de animaciones CSS ni filtros en lo que se mueve sobre la escena** (llaves, flechas): cada una es una capa aparte del navegador. A HijoDelVerso le salía un cuadro negro que iba y venía al reparar (versión
+    `20261225b`, con cientos de barras en la página y una docena de llaves latiendo). No se pudo reproducir en AMD ni NVIDIA; se quitaron las dos cosas. El latido de las llaves es ahora un cambio de color (`blink`).
   · **Núcleo gráfico** (`control/deriva/fluidez.js`, `Nucleo`; lógica pura, con tests; menú de pausa → Fluidez): cinco sistemas con cuatro niveles (Nitidez, Sombras, Luces, Chispas, Multitud). En automático, VERA mide los
     fotogramas y baja o sube un nivel hasta llegar a 60, 45 o 30; lo protegido (`guard`) va lo último. Luces y quitar sombras recompilan, así que solo cambian entre oleadas (`owe`). Si tras cuatro bajadas no
     mejora y el juego está casi parado, el límite es la pantalla: lo devuelve todo (`cap`). A mano, repartos hechos (Bonito, Equilibrado, Veloz, Patata) o barra a barra. Se guarda en el aparato (`deriva:nucleo`), no en la partida.
