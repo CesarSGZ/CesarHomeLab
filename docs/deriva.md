@@ -171,10 +171,26 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   70-120 s y reactor en las últimas. Un solo objetivo no recibe nada del daño en área: el simulador lo cuenta con `SOLO_FOCUS` y el frío con `SOLO_REF`. Arreglado de paso: la invulnerabilidad de entrada
   y de fase de los jefes de hito no se gastaba nunca (solo lo hacía `bossEvo`), así que eran intocables.
 - **Multitudes** (`MAX_ALIVE` 520, antes 320): lo que queda fuera de cámara ni se anima ni se recalcula (`offscreen`,
-  `matrixWorldAutoUpdate`); con más de 220 vivos, como mucho `DETAIL_MAX` (140) se dibujan enteros y el resto son cristales de su
+  `matrixWorldAutoUpdate`); con 80 vivos más que el tope, como mucho `detail` (140 con la Multitud al máximo, ver «Núcleo gráfico») se dibujan enteros y el resto son cristales de su
   color en un único `InstancedMesh` (`impostors`), y en multitud los Vítreos normales no hacen sombra. Rejilla de vecinos
   (`buildGrid`, `near`) para empujarse y para los impactos de bala; los robots eligen objetivo cada 0,2-0,3 s. Medido: 478 Vítreos
   amontonados en pantalla, de 42 a 28 ms por fotograma; 300 repartidos, ~7 ms.
+- **Fluidez** (16 de diciembre de 2026, César: «tienen demasiado lag; antes nunca se bugeaba»). Qué pasaba, medido con las partidas de ese día: cada torreta y barricada se dibujaba pieza a
+  pieza (4087 órdenes de dibujo y 22 500 objetos por fotograma en la 348) y cada una subía su propia copia del modelo a la gráfica (3371, solo 470 distintas), que no se liberaba al reconstruir: cuanto
+  más construías y más oleadas seguidas jugabas, peor.
+  · **Dibujo en serie** (`control/deriva/batch.js`, `Batcher`): justo antes de dibujar recorre la escena, se salta lo que queda fuera de cámara (`userData.cull`: alcance en casillas; `REACH` para las torretas)
+    y junta las mallas con la misma geometría y material en un `InstancedMesh`. El juego sigue creando sus mallas sueltas como siempre. Se dibuja con `drawFrame()`, nunca con `renderer.render(g.scene…)`.
+    Para que algo entre en una serie debe compartir: `mat()`, `glowMat()`, `geom()` y `lightPool(…, true)`. Un material propio que cambia de opacidad va suelto; `userData.noBatch` lo deja fuera y `userData.plain` ni lo mira.
+    Comprobado píxel a píxel contra el dibujo normal (`game.batcher.on = false`): menos del 0,13 % cambia.
+  · **`bake()` comparte** la geometría idéntica (`sharedGeo`) y las series sin usar devuelven su memoria. **Nunca añadas una luz a mitad de partida**: recompila todos los shaders (el meteorito del desacople congelaba el juego).
+  · Las barras de vida las pinta la gráfica (`Bars`), no cientos de `div`. No leas `offsetHeight` en cada fotograma (`toolsH` ya lo guarda). `dist2d` en vez de `Math.hypot`.
+  · **Núcleo gráfico** (`control/deriva/fluidez.js`, `Nucleo`; lógica pura, con tests; menú de pausa → Fluidez): cinco sistemas con cuatro niveles (Nitidez, Sombras, Luces, Chispas, Multitud). En automático, VERA mide los
+    fotogramas y baja o sube un nivel hasta llegar a 60, 45 o 30; lo protegido (`guard`) va lo último. Luces y quitar sombras recompilan, así que solo cambian entre oleadas (`owe`). Si tras cuatro bajadas no
+    mejora y el juego está casi parado, el límite es la pantalla: lo devuelve todo (`cap`). A mano, repartos hechos (Bonito, Equilibrado, Veloz, Patata) o barra a barra. Se guarda en el aparato (`deriva:nucleo`), no en la partida.
+    Solo toca la imagen. **No reduzcas los pasos de simulación para ganar velocidad**: a x5 con pasos de 1/36 s la misma oleada rompía un 15-20 % menos.
+  · Medido a 1080p en una gráfica integrada, oleada 348 de CesarVapor con toda la calidad: de 20-21 a 29-55 imágenes por segundo (según lo cargado que esté el PC), y 61 en automático. Órdenes de dibujo: de 4087 a unas 500-700.
+  · Medirlo: `perf.js` (por partes), `live.js` (fotogramas enteros) y `soak.js` (oleadas seguidas: errores, memoria, cosas que se quedan ocultas), en `Temporal/deriva-dev`. Con el panel del navegador oculto
+    `requestAnimationFrame` va frenado y esa cifra no vale: hay que llamar a `frame()` a mano.
 - **IA sin atascos**: quien persigue algo concreto va recto si la línea está libre y, si no, por los pasillos (`clearLine`,
   `chaseStep`: mapa de distancias desde el objetivo, compartido 1,5 s); 4 s sin avanzar y suelta el objetivo (`noChase`). Medido con
   `watchStuck` (`Temporal/deriva-dev/runner.js`): de 19 bichos atascados por oleada a 0 en tres partidas reales.
