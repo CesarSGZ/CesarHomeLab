@@ -982,3 +982,19 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .dv-btn .lbl+.amt{margin-left:6px}
 .dv-panel[data-name="select"] .dv-hpline{height:22px;font-size:13px}
 .dv-mono.hot span{color:#ff8ad0;font-weight:700}.dv-mono.hot{animation:dvMonoHot .5s ease-in-out infinite alternate}@keyframes dvMonoHot{to{opacity:.55}}
+
+/* Núcleo gráfico: the five systems of the picture and the little frame counter */
+.dv-fps{position:absolute;left:50%;bottom:calc(var(--tools,96px) + 6px);transform:translateX(-50%);z-index:3;padding:2px 8px;border:1px solid var(--dv-line);background:rgba(8,12,24,.75);color:var(--dv-green);font:600 12px var(--dv-font);cursor:pointer;pointer-events:auto}
+.dv-fps[hidden]{display:none}.dv-fps.low{color:var(--dv-amber)}
+.dv-nuc{max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box}
+.dv-nucs{display:grid;gap:8px;max-width:440px;margin:14px auto}
+.dv-nuc-row{display:grid;grid-template-columns:84px 1fr 104px;align-items:center;gap:10px;text-align:left;font-size:14px}
+.dv-nuc-row em{font-style:normal;color:var(--dv-dim);font-size:13px}
+.dv-nuc-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.dv-nuc-cells button{height:26px;padding:0;border:2px solid #47557a;background:#121a2e;cursor:pointer}
+.dv-nuc-cells button.on{border-color:var(--dv-cyan);background:rgba(85,240,255,.45)}
+.dv-nuc-cells button:focus-visible{outline:2px solid var(--dv-amber);outline-offset:1px}
+@media (max-width:760px){.dv-nuc-row{grid-template-columns:72px 1fr 88px;gap:8px}.dv-nuc-cells button{height:34px}}
+
+.dv-nuc .dv-settings label{flex-wrap:wrap;row-gap:6px}.dv-nuc .dv-chip.wide{white-space:nowrap;flex:none}
+.is-touch .dv-fps{top:44px;bottom:auto}

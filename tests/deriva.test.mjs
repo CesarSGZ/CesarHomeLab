@@ -930,7 +930,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
@@ -1025,4 +1025,36 @@ test('the reactor feels a crowd, repairs never eat more than a third of a wave, 
 test('new systems open one at a time, also for whoever was already far along', () => {
   const old = M.normaliseSave({ v: 5, wave: 327, best: 327 }); assert.equal(old.drip, 328); const at = M.DRIP.map(d => M.opensAt(old, d.id)); assert.ok(M.isOpen(old, 'grenade') && !M.isOpen(old, 'orbital'));
   const after = [...new Set(at)].sort((a, b) => a - b); for (let i = 1; i < after.length; i++) assert.ok(after[i] - after[i - 1] >= 1); assert.equal(M.normaliseSave(old).drip, 328, 'fixed the day it arrives'); assert.equal(M.normaliseSave({ v: 5, wave: 3 }).drip, 0); assert.equal(M.opensAt(M.newSave(), 'monolith'), 120);
+});
+
+// ---------- Núcleo gráfico and drawing in series ----------
+const nucleoRun = (n, secs, model, calm = false) => { for (let t = 0; t < secs;) { const [gap, work] = model(n.levels); n.frame(gap, work, calm); t += gap; } };
+test('the graphics core gives way until the frames are there, guards what you asked and stops at what fits', async () => {
+  const { Nucleo, IDS } = await import('../control/deriva/fluidez.js');
+  // A modest graphics card: every notch of sharpness and shadows costs; the processor is fine. The screen shows 60.
+  const card = l => [Math.max(1 / 60, 0.008 + l.nitidez * 0.005 + l.sombras * 0.003), 0.004];
+  const n = new Nucleo(null); nucleoRun(n, 60, card); assert.ok(n.fps >= 55, `se queda en ${n.fps}`); assert.equal(n.levels.luces, 3, 'the lights (a hitch) are never touched in the middle of a wave');
+  const g = new Nucleo({ guard: 'nitidez' }); nucleoRun(g, 12, card); assert.equal(g.levels.nitidez, 3, 'the guarded one goes last');
+  const cuts = []; n.onChange = (id, v, from) => cuts.push(v - from); nucleoRun(n, 300, card); assert.ok(cuts.length < 14, `no baila: ${cuts.length} cambios en 5 minutos`);
+  // When the fight calms down the power comes back.
+  const back = new Nucleo({ levels: Object.fromEntries(IDS.map(id => [id, 1])) }); nucleoRun(back, 240, () => [1 / 60, 0.003]); assert.ok(IDS.filter(id => id !== 'luces').every(id => back.levels[id] === 3));
+});
+test('the graphics core does not punish a screen that only shows 30, nor a game that was away, and by hand it keeps still', async () => {
+  const { Nucleo, normaliseCore, IDS, VALUES, SYSTEMS } = await import('../control/deriva/fluidez.js');
+  const n = new Nucleo(null); nucleoRun(n, 60, () => [1 / 30, 0.004]); assert.ok(IDS.filter(id => id !== 'luces').every(id => n.levels[id] === 3), JSON.stringify(n.levels)); assert.ok(n.cap < 31);
+  const a = new Nucleo(null); for (let i = 0; i < 50; i++) a.frame(5, 0.004); assert.deepEqual(a.levels, normaliseCore(null).levels);
+  const h = new Nucleo(null); h.preset('equilibrado'); nucleoRun(h, 30, () => [0.1, 0.05]); assert.equal(h.presetNow(), 'equilibrado'); assert.equal(h.auto, false);
+  const junk = normaliseCore({ target: 7, guard: 'toString', levels: { nitidez: 9, sombras: '1', luces: -1 } }); assert.equal(junk.target, 60); assert.equal(junk.guard, 'nada'); assert.deepEqual([junk.levels.nitidez, junk.levels.sombras, junk.levels.luces], [3, 1, 3]);
+  for (const id of IDS) { assert.equal(VALUES[id].length, 4); assert.equal(SYSTEMS[id].levels.length, 4); }
+});
+test('drawing in series: equal pieces share geometry, go in one draw and everything is left as it was', async () => {
+  const THREE = await import('../control/vendor/three.module.min.js'), V = await import('../control/deriva/models.js'), { Batcher } = await import('../control/deriva/batch.js');
+  const cam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 400); cam.position.set(0, 17, 16); cam.lookAt(0, 0, 0);
+  const scene = new THREE.Scene(), walls = Array.from({ length: 12 }, (_, i) => { const m = V.bake(V.structure('wall', 5)); m.position.set(i < 10 ? i - 5 : 200, 0, 0); m.userData.cull = 1.6; scene.add(m); return m; });
+  const geos = new Set(); for (const w of walls) w.traverse(o => o.isMesh && o.geometry.type === 'BufferGeometry' && geos.add(o.geometry)); let per = 0; walls[0].traverse(o => { if (o.isMesh && o.geometry.type === 'BufferGeometry') per++; }); assert.equal(geos.size, per, 'twelve equal walls, one copy of each shape');
+  const b = new Batcher(cam), kids = scene.children.length; let seen = null;
+  b.render({ render: s => { seen = { calls: b.root.children.length, n: Math.max(...b.root.children.map(m => m.count)), hidden: walls.every(w => !w.visible), in: s.children.includes(b.root) }; } }, scene);
+  assert.ok(seen.in && seen.hidden && seen.n >= 10 && seen.calls <= 12, JSON.stringify(seen)); assert.equal(b.stats.culled, 2, 'the two far away are skipped');
+  assert.equal(scene.children.length, kids); assert.ok(walls.every(w => w.visible)); walls[0].traverse(o => assert.equal(o.layers.mask, 1)); assert.equal(scene.matrixWorldAutoUpdate, true);
+  assert.throws(() => b.render({ render: () => { throw new Error('x'); } }, scene)); assert.ok(walls.every(w => w.visible) && scene.children.length === kids, 'also after an error');
 });
