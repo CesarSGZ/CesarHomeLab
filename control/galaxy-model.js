@@ -29,7 +29,7 @@ export const NODES = [
     what: 'El que programa: cambia el código, lo prueba y abre las PR.',
     detail: 'Funciona en la app de Claude de tu PC. Trabaja sobre los repositorios, prueba los cambios en un navegador simulado y los sube a GitHub con una PR que tú fusionas. Lo que genera fuera del código (datos, vídeos, documentos, pruebas) va a la carpeta Claude del escritorio.',
     where: ['Escritorio\\Claude', 'Los repositorios CesarHomeLab y marialopoda'],
-    when: 'Cuando se lo pides', links: ['repo', 'marialopoda'], matches: path => path === 'CLAUDE.md' },
+    when: 'Cuando se lo pides', links: ['repo', 'marialopoda'], matches: path => path === 'CLAUDE.md' || path === 'AGENTS.md' },
   { id: 'repo', zone: 'github', kind: 'codigo', name: 'CesarHomeLab',
     what: 'Todo el código de la web, las APIs, el Backtest Lab y el agente del server.',
     detail: 'Es la fuente de la verdad: lo que está en la rama main es lo que se publica. Aquí viven la web pública, Mission Control, las APIs, los scripts de Python del Backtest Lab y del robot, y los scripts del PC. GitHub guarda el código y ejecuta las tareas automáticas; no ejecuta nada en tu casa.',
