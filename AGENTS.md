@@ -97,7 +97,7 @@ Cuando César pida algo de Empleo («busca ofertas», «hazme la carta para…»
 
 ## DERIVA: el tower defense de Mission Control
 
-Sección `/control/#deriva` (`control/deriva.js`, `control/deriva/`, `control/deriva-model.js`, `tools/deriva-sim/`).
+Sección `/control/#deriva` (`control/deriva.js`, `control/deriva/`, `control/deriva-model.js`, `tools/deriva-sim/`). Tiene dos modos: el infinito y El Pasillo (`control/deriva-pasillo.js`, niveles).
 **Antes de tocar DERIVA, lee entero `docs/deriva.md`**: ahí están las reglas de equilibrio, los sistemas y cómo se prueba.
 Cada cambio del juego se documenta allí, no aquí. Lo que nunca se salta:
 

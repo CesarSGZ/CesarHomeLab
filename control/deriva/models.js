@@ -678,6 +678,19 @@ export function eliteAura(g, radius, color = 0xff2a2a) {
   const ring = new THREE.Mesh(geom('RingGeometry', radius * 0.9, radius * 1.15, 16), glowMat(color, 0.7));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.userData.noFlash = true; g.add(ring);
 }
+// The ordinary boss that comes with a milestone (César: «hay que indicarlo y debería ser visualmente distinto»): the whole body goes
+// steel blue and, instead of a crown, shields turn round it. Materials are shared by tint, so it costs nothing to draw.
+const tints = new Map();
+export function escortLook(g, radius = 1.4, tint = 0x6f9dff) {
+  g.traverse(o => {
+    if (!o.isMesh || !o.material?.color || Array.isArray(o.material)) return; const m = o.material; let t = tints.get(m);
+    if (!t) { t = m.clone(); const c = new THREE.Color(tint); if (m.vertexColors) t.color.copy(c).multiplyScalar(1.15); else { const l = t.color.getHSL({}); t.color.copy(c).multiplyScalar(0.35 + l.l * 0.9); } if (t.emissive && t.emissive.getHex()) t.emissive.copy(c).multiplyScalar(0.7); t.userData.shared = Boolean(m.userData.shared); tints.set(m, t); }
+    o.material = t;
+  });
+  const ring = new THREE.Group(); ring.position.y = 1.6;
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2, q = pivot(ring, Math.cos(a) * radius, 0, Math.sin(a) * radius); q.rotation.y = -a + Math.PI / 2; for (const m of [box(q, 0.56, 0.5, 0.08, 0, 0.1, 0, 0x9fc2ff, 0x2f62d8), box(q, 0.34, 0.3, 0.08, 0, -0.28, 0, 0x9fc2ff, 0x2f62d8), box(q, 0.12, 0.46, 0.1, 0, 0.02, 0.02, 0xffffff, 0xbfd6ff)]) m.userData.noFlash = true; }
+  g.add(ring); g.userData.crown = ring; eliteAura(g, radius * 0.8, 0x6f9dff); return g;
+}
 export function enemy(type) {
   const g = enemyBase(type);
   if (!NO_CRYSTALS.has(type)) crystalize(g, CRYSTAL_TINT[type] || 0x9ff6ff);

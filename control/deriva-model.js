@@ -7,6 +7,7 @@ import { powK, powAdd, pactFlag, cleanBack } from './deriva-powers.js';
 export * from './deriva-powers.js';
 // The marine's gear, the raids, the mercenaries, the alert and the monoliths (also a leaf).
 import { COOL_FLOOR, alertLoot, cleanRaidFields } from './deriva-raids.js';
+import { cleanLine } from './deriva-pasillo.js';
 export * from './deriva-raids.js';
 import { ENCOUNTERS, ENCOUNTER_ENEMIES, ENCOUNTER_HORDE, FREAK_TRAITS, GOLD_FROM, encounterFor, goldFor } from './deriva-encounters.js';
 export * from './deriva-encounters.js';
@@ -1744,7 +1745,7 @@ function buildSchedule(n, save) {
   if (!save.mission && n >= LEAD_FROM && !bosses.length && !encounterFor(n)) addLeads(n, list, breaches);
   // The pact «La marea negra»: 60 % more of them (not counted in the wave's life, which is what bosses are measured by).
   if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
-  bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null }));
+  bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null, escort: true }));
   return list.sort((a, b) => a.t - b.t);
 }
 export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).map(e => e.type), ...(waveEvents(n).nests && !save.mission ? ['nest'] : [])])].filter(t => !(save.seen || []).includes(t));
@@ -1787,6 +1788,7 @@ export function normaliseSave(input) {
   save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
 
   save.updatedAt = int(input.updatedAt, 0, 9e15);
+  if (input.pasillo) save.pasillo = cleanLine(input.pasillo, Math.max(save.best, int(input.wave, 0, 1e7))); // the other mode: stars, improvements and record
   // Trophies, seals and pacts. Whoever had none of this yet (powV) and was already far along gets free seals for their record.
   for (const [b, list] of Object.entries(TROPHIES)) { const l = (Array.isArray(input.trophies?.[b]) ? input.trophies[b] : []).filter((x, i, a) => list.some(t => t.id === x) && a.indexOf(x) === i); if (l.length) save.trophies[b] = l; }
   for (const id of Object.keys(PACTS)) { const l = int(input.seals?.[id], 0, SEAL_MAX, 0); if (l) save.seals[id] = l; }
