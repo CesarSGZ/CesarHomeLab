@@ -5109,6 +5109,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   // Red arrows at the screen edge point at enemies you cannot see; wrenches mark whatever needs repairing.
   drawMarkers(dt) {
     if (!this.markPool) this.markPool = [];
+    { const b = performance.now() % 900 < 450; if (b !== this.markBlink) this.worldLayer.classList.toggle('blink', this.markBlink = b); } // the pulse of wrenches and arrows: two colours, no animation
     if ((this.markT = (this.markT || 0) - dt) <= 0) {
       this.markT = 0.2; const marks = [], W = this.viewW, H = this.viewH, v = new THREE.Vector3();
       const left = this.enemies.length, buckets = new Map();
