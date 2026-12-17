@@ -1026,6 +1026,10 @@ export function reactor() {
 }
 export function animateReactor(g, t, hpFrac) {
   const p = g.userData.parts;
+  const pulse=1-hpFrac;
+  p.rings[0].rotation.x=Math.PI/2+Math.sin(t*0.83)*0.46;
+  p.rings[1].rotation.y=Math.cos(t*0.83)*0.5;
+  p.column.rotation.y=t*(0.6+pulse);
   p.rings[0].rotation.z = t * 0.9; p.rings[1].rotation.z = -t * 1.3;
   p.rings[0].position.y = 1.0 + Math.sin(t * 1.5) * 0.12; p.rings[1].position.y = 1.7 + Math.sin(t * 1.5 + 2) * 0.12;
   p.column.scale.x = p.column.scale.z = 1 + Math.sin(t * 4) * 0.04 * (2 - hpFrac);
@@ -1330,7 +1334,15 @@ export function floorTexture(kind) {
       g.fillStyle = '#7d8492'; for (const [x, y] of [[8, 8], [n - 10, 8], [8, n - 10], [n - 10, n - 10]]) g.fillRect(x, y, 3, 3);
       if (kind === 'hazard') { g.save(); g.beginPath(); g.rect(0, n - 14, n, 10); g.clip(); for (let x = -16; x < n + 16; x += 12) { g.fillStyle = '#e8b030'; g.beginPath(); g.moveTo(x, n); g.lineTo(x + 6, n); g.lineTo(x + 16, n - 16); g.lineTo(x + 10, n - 16); g.fill(); } g.restore(); }
     }
-    g.fillStyle = '#6a7080'; g.fillRect(0, 0, n, 1); g.fillRect(0, 0, 1, n);
+    g.fillStyle = '#414959'; g.fillRect(0,0,n,2); g.fillRect(0,0,2,n);
+    if (kind==='plate') {
+      g.strokeStyle='#a5afbe';g.lineWidth=1.5;
+      g.beginPath();g.moveTo(6,18);g.lineTo(18,6);g.lineTo(47,6);g.lineTo(57,16);g.stroke();
+      g.fillStyle='#8493a3';g.fillRect(20,54,24,3);
+      g.fillStyle='#565f6e';for (let x=22;x<44;x+=5) g.fillRect(x,54,2,3);
+    } else if (kind==='grate') {
+      g.fillStyle='#e2f4ff';g.fillRect(4,2,3,60);g.fillRect(57,2,3,60);
+    }
   });
   return textures[kind];
 }
