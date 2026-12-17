@@ -86,3 +86,23 @@ export class Nucleo {
   presetNow() { return Object.keys(PRESETS).find(k => IDS.every((id, i) => PRESETS[k].levels[i] === this.levels[id])) || null; }
   setAuto(on) { this.auto = on; this.restart(); }
 }
+
+// Only the distance at the detail limit matters. Partition the scratch array in place.
+export function detailLimit(a,k) {
+  let lo=0, hi=a.length-1;
+  while (lo<hi) {
+    const pivot=a[(lo+hi)>>>1];
+    let i=lo, j=hi;
+    while (i<=j) {
+      while (a[i]<pivot) i++;
+      while (a[j]>pivot) j--;
+      if (i<=j) {
+        const x=a[i]; a[i++]=a[j]; a[j--]=x;
+      }
+    }
+    if (k<=j) hi=j;
+    else if (k>=i) lo=i;
+    else break;
+  }
+  return a[k];
+}
