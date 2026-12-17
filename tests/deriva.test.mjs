@@ -830,7 +830,7 @@ test('El Tragamundos: the boss of wave 250; it eats floor, the save keeps it and
 
 test('what protects a milestone boss is really applied to every hit', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../control/deriva/engine.js', import.meta.url), 'utf8'); assert.ok(/adjustHit\(e, dmg, source\)/.test(src), 'hitEnemy asks the set piece');
-  const { SetPieceRun } = await import('../control/deriva/setpieces.js'), g = { floatText() {}, godFlag: () => false }, hit = (e, dmg, src = 'turret') => SetPieceRun.prototype.adjustHit.call({ g }, { armor: 0, ...e }, dmg, src);
+  const { SetPieceRun } = await import('../control/deriva/setpieces.js'), g = { floatText() {}, godFlag: () => false }, hit = (e, dmg, src = 'turret') => SetPieceRun.prototype.adjustHit.call({ g }, { armor: 0, pos: { x: 0, z: 0 }, ...e }, dmg, src);
   assert.equal(hit({ shielded: true }, 100), 0, 'pillars'); assert.equal(hit({ domeT: 3 }, 100), 15, 'dome'); assert.equal(hit({ domeT: 3 }, 100, 'player'), 100, 'but not your rifle'); assert.equal(hit({ vuln: 2 }, 100), 150, 'stunned');
   const e = { armor: 0.5, drinking: true, room: 30 }; assert.equal(SetPieceRun.prototype.adjustHit.call({ g }, e, 1000, 'turret'), 60, 'a great boss loses at most what it has room for'); assert.equal(e.room, 0);
 });
