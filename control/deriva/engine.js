@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
 import * as V from './models.js';
+import { LaserBank, TacticalFx, approachChart } from './tactical.js';
 import { EYE_HEIGHT } from './navigation.js';
 import { Helmet, advanceRound } from './helmet.js';
 import { Sound } from './audio.js';
@@ -172,11 +173,11 @@ class Game {
       <canvas class="dv-canvas"></canvas>
       <div class="dv-world"></div>
       <div class="dv-hud">
-        <div class="dv-tl"><strong data-wave>OLEADA 0</strong><small data-best></small><span data-status></span><em class="dv-pay" data-pay hidden></em><div class="dv-pows" data-pows data-act="panel" data-arg="trofeos"></div></div>
+        <div class="dv-tl"><strong data-wave>OLEADA 0</strong><small data-best></small><span data-status></span><div class="dv-wave-track" hidden><i></i></div><em class="dv-pay" data-pay hidden></em><div class="dv-pows" data-pows data-act="panel" data-arg="trofeos"></div></div>
         <div class="dv-tr"><span class="dv-res" title="Chatarra: para construir, mejorar y reparar">${ICON.scrap}<b data-scrap>0</b></span><span class="dv-res" title="Esquirlas: para investigar">${ICON.shard}<b data-shards>0</b></span>
           <span class="dv-res dv-fav" data-act="panel" data-arg="radio" role="button" tabindex="0" title="Favor de la flota: para pedir refuerzos, suministros o un bombardeo por la radio (C)" hidden>${ICON.favor}<b data-favor>0</b></span>
           <span class="dv-res" title="Energía usada / disponible. Mejora el reactor para tener más.">${ICON.power}<b data-power>0/0</b></span>
-          <button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-helmet title="Primera persona (F2) · Teclado y ratón · Mayor consumo gráfico">Casco</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">${icon('expand')}</button><button type="button" data-act="menu" title="Pausa">${icon('pause')}</button></div>
+          <button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-clean title="Ocultar construcción y menús durante el combate (F3)" aria-pressed="false" hidden>F3</button><button type="button" data-helmet title="Umbral · Primera persona (F2) · Teclado y ratón · Mayor consumo gráfico">Umbral</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">${icon('expand')}</button><button type="button" data-act="menu" title="Pausa">${icon('pause')}</button></div>
         <div class="dv-boss" data-boss hidden><label></label><div><i></i></div></div>
         <div class="dv-bars"><div class="dv-bar dv-hp"><label>${esc(this.name)}</label><div><i data-hp></i></div></div>
           <div class="dv-bar dv-core"><label>REACTOR</label><div><i data-core></i></div></div>
@@ -202,6 +203,9 @@ class Game {
       hp: q('[data-hp]'), core: q('[data-core]'), oxy: q('[data-oxy]'), oxyBar: q('[data-oxybar]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), rail: q('[data-rail]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
       sub: q('[data-sub]'), pows: q('[data-pows]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
     this.stage.addEventListener('click', e => { if (e.target.closest?.('[data-wave]')) this.godTap(); this.onClick(e); });
+    this.cleanButton=q('[data-clean]');
+    this.cleanButton.onclick=()=>this.combatView(!this.clean);
+    this.waveTrack=q('.dv-wave-track');
     this.el.overlay.addEventListener('click', e => this.overlayBackdrop(e));
     // Robots board (Mando → Robots → Por zona): drag a robot chip onto another zone.
     this.stage.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-rdrag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.rdrag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('drag'); });
@@ -270,6 +274,8 @@ class Game {
     scene.add(this.chunks);
     this.player = { pos: new THREE.Vector3(0, 0, 3), hp: PLAYER.hp, dead: 0, dashT: 0, dashCool: 0, dashDir: new THREE.Vector3(), fireCool: 0, hurt: 0, mesh: marineBody(0), moving: false, firing: false, flashT: 0, yaw: 0, target: null, muzzleT: 0, webbed: 0 };
     scene.add(this.player.mesh);
+    this.tacticalFx = new TacticalFx(scene);
+    this.lasers = new LaserBank(scene);
     this.reactor = V.reactor(); scene.add(this.reactor);
     this.ghost = new THREE.Group(); scene.add(this.ghost); this.ghost.visible = false;
     this.ghostBox = V.box(this.ghost, 0.9, 0.1, 0.9, 0, 0.06, 0, 0x55f0ff, 0x2fb8d8, 0.5);
@@ -303,7 +309,9 @@ class Game {
   resize() {
     const w = Math.max(1, this.stage.clientWidth), h = Math.max(1, this.stage.clientHeight);
     // The «Núcleo gráfico» can draw fewer dots and let the screen stretch them (never on top of the retro look, which is already small).
-    const px = this.line ? 1 : this.px, k = (px > 1 ? 1 : this.nucleo.value('nitidez')) / px; this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = px === 1 && k < 1 ? 'auto' : '';
+    const px = this.line || this.helmet?.on ? 1 : this.px;
+    const k = this.helmet?.on ? Math.min(1.5,window.devicePixelRatio || 1,Math.sqrt(4800000/(w*h))) : (px > 1 ? 1 : this.nucleo.value('nitidez')) / px;
+    this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = px === 1 && k < 1 ? 'auto' : '';
     this.aspect = w / h; this.viewW = w; this.viewH = h; this.updateCamera();
   }
   // ---------------- Núcleo gráfico (fluidez.js): what each system's level means here ----------------
@@ -349,11 +357,20 @@ class Game {
       if (!this.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (this.line) { if ([' ', 'arrowup', 'arrowdown', 'escape', 'enter'].includes(k)) e.preventDefault(); if (!e.repeat) this.line.key(k); return; }
+      if (k==='f3' && !this.raid && !this.touch) {
+        e.preventDefault();
+        if (!e.repeat && this.phase==='wave' && !this.paused && !this.helmet.on) this.combatView(!this.clean);
+        return;
+      }
       if (k === 'f2' && !this.raid) { e.preventDefault(); if (!e.repeat) this.helmet.toggle(); return; }
       if (this.helmet.on && k === 'escape') {
         e.preventDefault();
         this.helmet.exit();
         if (this.phase === 'wave') this.togglePause(true);
+        return;
+      }
+      if (this.helmet.on && k==='c') {
+        if (!e.repeat) this.helmet.scan();
         return;
       }
       if (this.helmet.on && (TOOL_KEYS[k] || PANEL_KEYS[k] || ['b','delete','backspace','x'].includes(k))) return;
@@ -429,7 +446,7 @@ class Game {
       if (this.dragBuild?.id === e.pointerId) this.endDrag(this.keys.has('shift'));
     });
     this.canvas.addEventListener('contextmenu', e => e.preventDefault());
-    this.canvas.addEventListener('wheel', e => { e.preventDefault(); if ((e.ctrlKey || e.shiftKey) && this.tool && this.levelable(this.tool)) { this.setBuildLevel(this.toolLevel() - Math.sign(e.deltaY)); return; } this.setZoom(this.zoom + Math.sign(e.deltaY) * 1.6); }, { passive: false });
+    this.canvas.addEventListener('wheel', e => { e.preventDefault(); if (this.helmet.on) return; if ((e.ctrlKey || e.shiftKey) && this.tool && this.levelable(this.tool)) { this.setBuildLevel(this.toolLevel() - Math.sign(e.deltaY)); return; } this.setZoom(this.zoom + Math.sign(e.deltaY) * 1.6); }, { passive: false });
     // Touch joystick: drag anywhere on the stick area.
     const stick = this.el.stick, knob = stick.querySelector('i');
     const stickMove = e => {
@@ -798,7 +815,7 @@ class Game {
   }
   clearWorld() {
     this.meltFrost(true);
-    for (const list of [this.structures, this.machines, this.robots, this.enemies, this.bullets, this.lamps, this.mines]) for (const o of list) { this.scene.remove(o.mesh); if (o.pool) this.scene.remove(o.pool); if (o.scaf) this.scene.remove(o.scaf); if (o.beamLine) this.scene.remove(o.beamLine); }
+    for (const list of [this.structures, this.machines, this.robots, this.enemies, this.bullets, this.lamps, this.mines]) for (const o of list) { this.scene.remove(o.mesh); if (o.pool) this.scene.remove(o.pool); if (o.scaf) this.scene.remove(o.scaf); }
     if (this.cruiser) { this.scene.remove(this.cruiser.mesh); this.cruiser = null; }
     for (const v of this.voids || []) this.scene.remove(v.obj); this.voids = [];
     for (const fx of [...this.effects, ...this.flares, ...this.strikes]) this.scene.remove(fx.obj);
@@ -1005,7 +1022,7 @@ class Game {
     const prop = (x, z, o) => { const k = M.tileKey(x, z); if (!this.tileProps.has(k)) this.tileProps.set(k, []); this.tileProps.get(k).push(o); };
     const hatchKeys = new Map(); for (const h of M.activeHatches(s)) for (const [x, z] of h.tiles) hatchKeys.set(M.tileKey(x, z), h);
     const holeEdges = new Set(s.holes.map(([x, z, nx, nz]) => `${x},${z},${nx},${nz}`));
-    const d = this.dummy, c = this.tmpColor; this.wallIndex = new Map(); this.hull = [];
+    const d = this.dummy, c = this.tmpColor, trim = new THREE.Color(); this.wallIndex = new Map(); this.hull = [];
     const floorMats = Object.fromEntries(['plate', 'grate', 'hazard'].map(k => [k, new THREE.MeshLambertMaterial({ color: 0xffffff, map: V.floorTexture(k) })]));
     const wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff }), trimMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1025,7 +1042,9 @@ class Game {
         tiles.forEach(([x, z], i) => {
           d.position.set(x, -0.06, z); d.scale.set(1, 0.12, 1); d.rotation.set(0, kind === 'hazard' ? (x === a.x0 ? -Math.PI / 2 : x === a.x1 ? Math.PI / 2 : z === a.z0 ? Math.PI : 0) : 0, 0); d.updateMatrix(); fl.setMatrixAt(i, d.matrix); this.tileInst.set(M.tileKey(x, z), { im: fl, i, m: d.matrix.clone() });
           const h = ((x * 73856093) ^ (z * 19349663)) >>> 0, ring = id === 'core' && Math.max(Math.abs(x), Math.abs(z)) === 2;
-          c.set(a.tint).multiplyScalar(ring ? 1.35 : 0.92 + (h % 5) * 0.05); fl.setColorAt(i, c);
+          const rim = x===a.x0 || x===a.x1 || z===a.z0 || z===a.z1;
+          c.set(a.tint).multiplyScalar(ring ? 1.35 : rim ? 0.76 : 0.92 + (h % 5) * 0.05);
+          if (a.grate || (rim && kind!=='hazard')) c.lerp(trim.set(a.trim),a.grate?0.048:0.018); fl.setColorAt(i, c);
         });
         d.rotation.set(0, 0, 0); g.add(fl);
       }
@@ -1335,7 +1354,20 @@ class Game {
     if (v === 'best') { let l = 1; while (l < max && M.buyCost(this.tool, l + 1) <= this.save.scrap) l++; v = l; }
     this.buildLvl = clamp(Number(v) || 1, 1, max); this.openPanel('build');
   }
+  combatView(on) {
+    if (on && (this.dragBuild || this.dozing || this.moving)) return;
+    if (on) {
+      this.setTool(null);
+      this.setDozer(null);
+      this.openPanel(null);
+    }
+    this.clean=on;
+    this.cleanButton.setAttribute('aria-pressed',String(on));
+    this.cleanButton.title=on?'Volver a mostrar construcción y menús (F3)':'Ocultar construcción y menús durante el combate (F3)';
+    this.stage.classList.toggle('dv-clean',on);
+  }
   setTool(type) {
+    if (type && this.clean) this.combatView(false);
     if (type && this.locked(type)) { const r = M.RESEARCH[M.STRUCTURES[type].research]; this.toast(r.wave && this.save.wave + 1 < r.wave ? `${M.STRUCTURES[type].name}: se desbloquea en la oleada ${r.wave}.` : (r.lab || 1) > M.moduleLevel(this.save, 'lab') ? `${M.STRUCTURES[type].name}: necesita el laboratorio a nivel ${r.lab || 1}.` : `Investiga «${r.name}» en el laboratorio.`); type = null; }
     if (type !== this.tool) this.buildLvl = 1;
     if (type && this.dozer) { this.dozer = null; if (this.panel === 'dozer') this.openPanel(null); }
@@ -1654,6 +1686,7 @@ class Game {
   // Dozer («Desmontar», Supr): a mode in which clicking or dragging takes down whatever you pass over and gives back what
   // selling would. What it touches: only barricades, also lamps and mines, or everything you built (never modules or machines).
   setDozer(mode) {
+    if (mode && this.clean) this.combatView(false);
     if (mode && this.tool) this.setTool(null);
     if (mode) { this.moving = null; this.selected = null; if (isFix(mode)) this.fixPick = mode; else this.dozerPick = mode; }
     this.dozer = mode || null; this.dozing = null;
@@ -1707,7 +1740,7 @@ class Game {
     }
     const s = sel.ref; if (sel.kind !== 'structure') return 0;
     const value = s.garrison ? 0 : M.sellValue({ type: s.type, lvl: s.lvl, hp: s.dead ? 0 : s.hp / s.maxHp }, this.save);
-    this.save.scrap += value; this.scene.remove(s.mesh); if (s.scaf) this.scene.remove(s.scaf); if (s.beamLine) this.scene.remove(s.beamLine); this.structures = this.structures.filter(x => x !== s);
+    this.save.scrap += value; this.scene.remove(s.mesh); if (s.scaf) this.scene.remove(s.scaf); this.structures = this.structures.filter(x => x !== s);
     this.burst(s.x, 0.3, s.z, 0x8796a8, quiet ? 6 : 12, 2); if (value) this.floatText(`+${fmt(value)}`, s.x, 1, s.z, 'scrap');
     if (this.selected?.ref === s) this.selected = null;
     if (quiet) { this.fieldsDirty = true; if (Math.random() < 0.4) this.addShake(0.08); }
@@ -2012,6 +2045,7 @@ class Game {
   }
   useAbility(id) {
     if (this.raid) { this.raid.ability(id); return; }
+    if (this.helmet?.on && this.phase==='build') { this.helmet.exit(); }
     if (this.phase === 'build' && M.GEAR[id] && this.abilityReady(id)) { this.gearPick = id; this.openPanel('equipo'); return; } // between waves: its card in Equipo
     if (!this.playing() || this.player.dead || this.phase !== 'wave') { if (this.phase === 'build') this.toast('Las habilidades se usan durante las oleadas.'); return; }
     if (!this.abilityReady(id)) { const r = M.RESEARCH[M.ABILITIES[id].research]; this.toast(`${M.ABILITIES[id].name}: investígalo en el laboratorio${r.wave ? ` (desde la oleada ${r.wave})` : ''}.`); return; }
@@ -3068,6 +3102,7 @@ class Game {
     this.el.next.innerHTML = min
       ? `<div class="dv-next-card mini"><div class="dv-next-head"><b>OLEADA ${n}</b><span class="dv-chips">${chipHtml}</span><button type="button" class="dv-x" data-act="nextmin" title="Desplegar">▴</button></div>${buttons}</div>`
       : `<div class="dv-next-card"><div class="dv-next-head"><div><small>${this.mission ? 'MISIÓN' : 'PRÓXIMA'}</small><b>${this.mission ? esc(M.MISSIONS[this.mission.id].name.toUpperCase()) : `OLEADA ${n}`}</b></div><button type="button" class="dv-x" data-act="nextmin" title="Plegar">▾</button></div>
+      ${this.touch?'':approachChart(sched)}
       ${brief}
       ${chipHtml ? `<div class="dv-chips">${chipHtml}</div>` : ''}
       <div class="dv-foes">${shown.map(([t, c]) => `<span class="dv-foe" title="${esc(M.ENEMIES[t].text || '')}">${thumb(`enemy:${t}`)}${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}${foes.length > shown.length ? `<span class="dv-foe more">+${foes.length - shown.length} tipos</span>` : ''}</div>
@@ -3086,10 +3121,11 @@ class Game {
       ${this.nextEventsLine(n)}
       ${this.mission ? `<p class="dv-ok">Misión: ${esc(M.MISSIONS[this.mission.id].name)} · ${esc(M.MISSION_KINDS[this.mission.plan?.kind || 'guarnicion'].name)}${this.mission.plan?.kind === 'aguante' ? ` (aguanta ${this.mission.plan.secs} s)` : ''}</p>` : this.missionOffer ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="radio">${icon('sos', '#ff6a6a')} Llamada de socorro</button>` : ''}
       </details>
-      ${buttons}${this.touch ? '' : '<kbd>Enter</kbd>'}</div>`;
+      ${this.touch?buttons:`<div class="dv-sortie">${buttons}</div>`}</div>`;
     for (const h of this.hatches.values()) h.warn = breaches.some(b => b.id === h.def.id);
   }
   openPanel(name) {
+    if (name && this.clean) this.combatView(false);
     // Every panel reopens where you left it (scroll per panel; the Mando also remembers its tab and view across reloads).
     if (this.panel) (this.panelScroll ||= {})[this.panel] = this.el.panel.scrollTop;
     const keepScroll = name ? (name === this.panel ? this.el.panel.scrollTop : this.panelScroll?.[name] || 0) : 0;
@@ -3339,7 +3375,28 @@ class Game {
     set(this.el.wave, this.phase === 'wave' ? `OLEADA ${s.wave + 1}` : `OLEADA ${s.wave}`);
     set(this.el.best, `RÉCORD ${s.best}`);
     const left = this.phase === 'wave' ? this.enemies.length + (this.schedule.length - this.spawnIdx) : 0;
+    const inWave=this.phase==='wave';
+    const canClean=inWave && !this.touch && !this.raid;
+    if (this.cleanButton.hidden===canClean) this.cleanButton.hidden=!canClean;
+    if (!canClean && this.clean) this.combatView(false);
+    if (this.waveTrack.hidden===inWave) this.waveTrack.hidden=!inWave;
+    if (inWave) {
+      const percent=Math.round(100*clamp(1-left/Math.max(1,this.schedule.length),0,1));
+      if (this.trackPercent!==percent) {
+        this.trackPercent=percent;
+        this.waveTrack.firstElementChild.style.transform='scaleX('+percent/100+')';
+      }
+    }
     set(this.el.status, this.phase === 'wave' ? (this.mission?.plan?.kind === 'aguante' ? `Aguanta: ${Math.max(0, Math.ceil(this.mission.plan.secs - this.mission.t))} s` : `${left} Vítreos por eliminar`) : this.mission ? `Misión: refuerza con el presupuesto de la estación (${fmt(this.save.scrap)})` : M.freeSell(this.save) ? `Venta al 100 % y mover gratis: ${M.freeSellLeft(this.save) > 1 ? `${M.freeSellLeft(this.save)} oleadas más` : 'última oleada'}` : 'Preparación: construye, mejora y repara');
+    if (!this.touch) {
+      const life=Math.ceil(clamp(p.hp/this.playerMax(),0,1)*100);
+      const power=Math.ceil(clamp(this.coreHp/this.coreMax,0,1)*100);
+      if (life!==this.lastLife || power!==this.lastPower) {
+        this.el.hp.closest('.dv-bar').dataset.level=life+'%';
+        this.el.core.closest('.dv-bar').dataset.level=power+'%';
+        this.lastLife=life;this.lastPower=power;
+      }
+    }
     this.el.hp.style.width = `${clamp(p.hp / this.playerMax(), 0, 1) * 100}%`;
     this.el.core.style.width = `${clamp(this.coreHp / this.coreMax, 0, 1) * 100}%`;
     { const o = this.oxygen ?? 1, show = this.phase === 'wave' && o < 1; if (this.el.oxyBar.hidden === show) this.el.oxyBar.hidden = !show; if (show) { this.el.oxy.style.width = `${o * 100}%`; this.el.oxyBar.classList.toggle('empty', o <= 0); } }
@@ -3420,14 +3477,16 @@ class Game {
       if (nuc.auto && nuc.target === 30 && gap < 0.03) return; const t0 = performance.now(); if (this.line.fighting) nuc.frame(gap, this.workT || 0, false); else nuc.resetWindow(); this.fpsMeter(gap); this.last = now;
       if (this.saveTimer > 0 && (this.saveTimer -= gap) <= 0) this.persist(true); this.line.frame(Math.min(0.05, gap)); this.workT = (performance.now() - t0) / 1000; return;
     }
-    if (nuc.auto && nuc.target === 30 && gap < 0.03) return; // battery saver: every other frame of the screen
-    if (!this.paused && (this.phase === 'wave' || this.phase === 'build')) nuc.frame(gap, this.workT || 0, this.phase === 'build'); else nuc.resetWindow(); this.fpsMeter(gap);
+    if (!this.helmet?.on && nuc.auto && nuc.target === 30 && gap < 0.03) return; // battery saver: every other frame of the screen
+    if (!this.helmet?.on && !this.paused && (this.phase === 'wave' || this.phase === 'build')) nuc.frame(gap, this.workT || 0, this.phase === 'build'); else nuc.resetWindow(); this.fpsMeter(gap);
     const real = Math.min(0.05, gap), t0 = performance.now(); this.last = now;
     if (this.raid) { this.raid.frame(real); this.updatePings(real); this.renderer.shadowMap.needsUpdate = true; this.renderer.render(this.scene, this.camera); return; } // down on the planet: a world of its own (raid.js)
     // Slow motion for the big moments: everything in the world slows down, the HUD does not.
-    if (this.slowT > 0) this.slowT -= real; const scale = this.slowT > 0 ? this.slowScale : 1, dt = real * scale;
+    const clock = this.helmet?.on && this.phase==='wave' ? real*0.72 : real;
+    if (this.slowT > 0) this.slowT -= clock;
+    const scale = this.slowT > 0 ? this.slowScale : 1, dt = clock * scale;
     // Timers follow the game's speed during a wave (at x5 a «2 s later» is 2 s of game), never the slow motion.
-    const tk = this.paused ? 0 : this.phase === 'wave' ? real * this.speed : real; // and they wait while paused
+    const tk = this.paused ? 0 : this.phase === 'wave' ? clock * this.speed : real; // and they wait while paused
     for (const t of this.timers) { t.t -= tk; if (t.t <= 0) { t.done = true; t.fn(); } }
     this.timers = this.timers.filter(t => !t.done);
     this.updatePings(real);
@@ -4329,7 +4388,9 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) { by.kills = (by.kills || 0) + 1; by.wkills = (by.wkills || 0) + 1; } }
     if (e.def.freak === 'gold') FR.hurt(this, e, dealt);
     e.hp -= dealt;
-    if (source === 'player' && dealt > 0 && this.helmet?.on) { this.helmet.hit = 0.14; this.helmet.kill = e.hp <= 0; }
+    if (source === 'player' && dealt > 0 && this.helmet?.on) { this.helmet.hit = 0.14; this.helmet.kill = e.hp <= 0;
+      this.helmet.interior.burst(this.helmet,e.pos.x,e.def.air?1:0.65,e.pos.z,this.helmet.kill?1.5:0.42,0xff8844);
+    }
     this.pw.after(e, dealt, source, this.by); e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true); if (!(e.squash > 0)) e.squash = 0.14;
     if (e.def.boss && !e.sp && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
     if (e.hp <= 0) { if (this.zoneKills && this.phase === 'wave') { const z = this.zoneOf(e.pos.x, e.pos.z); if (z) this.zoneKills[z] = (this.zoneKills[z] || 0) + 1; } this.killEnemy(e, source); }
@@ -4837,6 +4898,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   // One call for every explosion: light, shockwave, sparks, debris and shake scaled by size.
   explosionFx(x, z, size = 1, color = 0xffb060, y = 0.5) {
+    if (this.helmet?.on) this.helmet.interior.burst(this.helmet,x,y,z,size,color);
+    else this.tacticalFx?.impact(this,x,z,size,color);
     this.flashLight.position.set(x, 1.5, z); this.flashLight.color.set(color); this.flashLight.intensity = Math.max(this.flashLight.intensity, 10 + size * 12);
     this.ringFx(x, 0.15, z, 0xffffff, 1.2 * size + 0.8, 0.35); this.ringFx(x, 0.2, z, color, 1.8 * size + 1, 0.55);
     this.burst(x, y, z, color, Math.round(14 * size), 2.5 + size); this.burst(x, y, z, 0xffffff, Math.round(5 * size), 2 + size);
@@ -5017,8 +5080,10 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     this.flashLight.intensity = Math.max(0, this.flashLight.intensity - dt * 60);
     const coreFrac = clamp(this.coreHp / (this.coreMax || 1), 0, 1);
     this.coreLight.intensity = 22 + Math.sin(t * 4) * 6 * (2 - coreFrac);
+    if (this.lamps.length) this.lamps[0].pool.material.opacity=Math.max(0.095,0.32/Math.sqrt(Math.max(1,this.lamps.length/12)));
     V.animateMarine(p.mesh, t, p.moving, p.firing); marineExtras(p.mesh, t, p.moving);
     if (p.flashT > 0) { V.flash(p.mesh, true); if ((p.flashT -= dt) <= 0) V.flash(p.mesh, false); }
+    this.tacticalFx.tick(this,t,coreFrac);
     V.animateReactor(this.reactor, t, coreFrac);
     if (this.reactorPulse > 0) { this.reactorPulse = Math.max(0, this.reactorPulse - dt); this.reactor.scale.setScalar(1 + Math.sin((1 - this.reactorPulse) * 12) * 0.08 * this.reactorPulse); }
     if (this.reactorFlash > 0 && (this.reactorFlash -= dt) <= 0) V.flash(this.reactor, false);
@@ -5085,13 +5150,9 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (a.merc) continue; a.mesh.position.set(a.pos.x, 0, a.pos.z); const want = Math.atan2(a.dir.x, a.dir.z); let diff = want - a.mesh.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); a.mesh.rotation.y += diff * Math.min(1, dt * 10);
       V.animateMarine(a.mesh, t + a.seed * 3, a.moving, a.firing);
     }
-    for (const s of this.structures) if (s.type === 'laser') {
-      if (s.beam && this.enemies.includes(s.beam) && !s.dead && s.off <= 0) {
-        if (!s.beamLine) { s.beamLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff6a9a, transparent: true })); this.scene.add(s.beamLine); }
-        s.beamLine.visible = true; s.beamLine.geometry.setFromPoints([new THREE.Vector3(s.x + Math.sin(s.aim) * 0.6, 0.62, s.z + Math.cos(s.aim) * 0.6), new THREE.Vector3(s.beam.pos.x, s.beam.def.air ? 0.9 : 0.4, s.beam.pos.z)].map(v => (this.dv ? this.warpVec(v) : v)));
-        s.beamLine.material.opacity = 0.5 + (s.rampK || 1) / 8;
-      } else if (s.beamLine) s.beamLine.visible = false;
-    }
+    this.lasers.begin(t);
+    for (const s of this.structures) if (s.type==='laser' && s.beam) this.lasers.add(this,s);
+    this.lasers.end();
     for (const r of this.robots) {
       r.mesh.position.set(r.pos.x, 0, r.pos.z);
       const want = Math.atan2(r.dir.x, r.dir.z); let diff = want - r.mesh.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.mesh.rotation.y += diff * Math.min(1, dt * 10);

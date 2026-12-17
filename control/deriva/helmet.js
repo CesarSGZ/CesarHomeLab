@@ -1,3 +1,4 @@
+import { Interior, bevel } from './interior.js';
 import * as T from '../vendor/three.module.min.js';
 
 import { EYE_HEIGHT, Navigator } from './navigation.js';
@@ -35,6 +36,7 @@ export class Helmet {
     if (this.on) return this.exit();
     if (!g.playing() || g.line || g.raid || !g.el.overlay.hidden || g.player.dead || g.dragBuild || g.dozing) return;
     if (!this.eye) this.setup();
+    if (g.clean) g.combatView(false);
     g.openPanel(null);
     g.setTool(null);
     g.setDozer(null);
@@ -46,6 +48,7 @@ export class Helmet {
     g.cancelMove();
     g.setSpeed(1);
     this.on = g.sound.helmet = true;
+    g.resize();
     g.stage.classList.add('in-helmet');
     this.hud.hidden = false;
     this.yaw = g.player.yaw - Math.PI;
@@ -53,7 +56,13 @@ export class Helmet {
     this.pitch = -0.112;
     this.kick = this.hit = this.aim = this.step = this.elapsed = this.beat = 0;
     this.incoming = null;
-    this.echo = 13;
+    this.echo = 12;
+    this.story = 0;
+    this.lastScan = -10;
+    this.trail = [];
+    this.shadowTime = this.echoText = 0;
+    this.nextSample = 0;
+    this.interior.sparks.length=0;
     this.visitor.visible = false;
     this.fallback = !g.canvas.requestPointerLock;
     try {
@@ -68,6 +77,8 @@ export class Helmet {
     g.stage.classList.remove('in-helmet','visor-map');
     this.hud.hidden = true;
     g.setSpeed(this.speed);
+    this.interior.grade.target.dispose();
+    g.resize();
     g.keys.clear();
     g.player.target = null;
   }
@@ -82,6 +93,35 @@ export class Helmet {
     const d = clamp(EYE_HEIGHT / Math.tan(Math.max(0.01, -this.pitch)), 0.6, range);
     return this.g.player.pos.clone().add(this.move(new T.Vector3(0, 0, -d)));
   }
+  scan() {
+    if (this.elapsed-this.lastScan<6) return;
+    this.lastScan=this.elapsed;
+    this.g.sound.blip(1250,0.64,0.055,'sine',0.28);
+    this.g.sound.noise(0.44,0.045,710);
+  }
+  trace(ctx,w,h) {
+    const age=this.elapsed-this.lastScan;
+    ctx.save();
+    ctx.fillStyle=age<6?'#86acb7':'#9af6f2';
+    ctx.fillText(age<6?'ECO   '+Math.ceil(6-age)+' s':'C   Pulso acústico',-w/2+85,-h/2+70);
+    if (age<2.6) {
+      ctx.strokeStyle='#7dffed';
+      ctx.globalAlpha=Math.max(0,1-age*1.35);
+      ctx.beginPath();ctx.arc(0,0,age*h,0,Math.PI*2);ctx.stroke();
+      let n=0;
+      for (const e of this.interior.visible || []) {
+        const d=e.pos.distanceTo(this.g.player.pos);
+        if (d>12 || d>age*14 || n>=12) continue;
+        const v=this.nav.proj.copy(e.pos);v.y=e.def.air?1.32:0.83;v.project(this.eye);
+        if (v.z>1 || v.z<0 || Math.abs(v.x)>0.92 || Math.abs(v.y)>0.85) continue;
+        ctx.globalAlpha=Math.min(0.9,2.6-age);
+        ctx.strokeRect(v.x*w/2-13,-v.y*h/2-13,26,26);
+        ctx.fillText(Math.ceil(d)+' m',v.x*w/2,-v.y*h/2-20);
+        n++;
+      }
+    }
+    ctx.restore();
+  }
   shot(charged) {
     this.kick = 1;
     this.hot = charged;
@@ -91,9 +131,9 @@ export class Helmet {
   }
   setup() {
     this.nav = new Navigator();
-    this.hidden = [];
+
     this.eye = new T.PerspectiveCamera(72, 1, 0.035, 180);
-    this.fog = new T.FogExp2(0x13263a, 0.052);
+
     this.hud = document.createElement('canvas');
     this.hud.className = 'dv-visor';
     this.g.canvas.after(this.hud);
@@ -107,8 +147,9 @@ export class Helmet {
     key.position.set(-2, 4, 1);
     this.weapon.add(key);
     this.hand = new T.PerspectiveCamera(60, 1, 0.01, 4);
+    const receiver=bevel(0.13);
     const block = (x,y,z,w,h,d,color,lit = false) => {
-      const m = new T.Mesh(box, lit ? new T.MeshBasicMaterial({color}) : new T.MeshStandardMaterial({color, metalness: 0.38, roughness: 0.52}));
+      const m = new T.Mesh(receiver, lit ? new T.MeshBasicMaterial({color}) : new T.MeshStandardMaterial({color, metalness: 0.38, roughness: 0.52}));
       m.position.set(x,y,z);
       m.scale.set(w,h,d);
       this.gun.add(m);
@@ -142,6 +183,30 @@ export class Helmet {
       block(side*0.061,0.005,0.263,0.018,0.102,0.07,bone);
       block(side*0.06,0.055,0.264,0.02,0.012,0.074,0xff7840,true);
     }
+    for (const sign of [-1,1]) {
+      for (let i=0;i<5;i++) {
+        const screw=new T.Mesh(new T.CylinderGeometry(0.006,0.006,0.014,8),new T.MeshStandardMaterial({color:0x9caab2,metalness:0.65}));
+        screw.rotation.z=Math.PI/2;
+        screw.position.set(sign*0.082,-0.009,0.016+i*0.042);
+        this.gun.add(screw);
+      }
+    }
+    const glove=new T.MeshStandardMaterial({color:0x202c34,roughness:0.74});
+    const joint=new T.CapsuleGeometry(1,1.5,5,10);
+    for (let i=0;i<4;i++) {
+      const finger=new T.Mesh(joint,glove);
+      finger.scale.set(0.022,0.032,0.021);
+      finger.position.set(-0.085,-0.061,-0.32+i*0.044);
+      finger.rotation.z=-0.39;
+      this.gun.add(finger);
+      block(-0.108,-0.05,-0.32+i*0.044,0.026,0.048,0.034,steel).rotation.z=-0.39;
+    }
+    const thumb=new T.Mesh(joint,glove);
+    thumb.scale.set(0.025,0.046,0.024);
+    thumb.rotation.x=-1.24; thumb.position.set(-0.107,0.012,-0.19);
+    this.gun.add(thumb);
+    block(-0.15,-0.125,-0.073,0.16,0.136,0.085,dark).rotation.y=-0.52;
+    block(-0.151,-0.118,-0.073,0.162,0.136,0.015,glow,true).rotation.y=-0.52;
     const plate=document.createElement('canvas');
     plate.width=384;plate.height=104;
     const label=plate.getContext('2d');
@@ -159,7 +224,7 @@ export class Helmet {
     this.flame = block(0,0.02,-0.58,0.11,0.12,0.21,0xffdf8b,true);
     this.banks = new Map();
     this.matrix = new T.Matrix4();
-    this.fangSize = new T.Vector3();
+
     this.visitor = new T.Group();
     const rubber = new T.MeshBasicMaterial({color:0x010509});
     const suit = (x,y,w,h,angle,mat=rubber) => {
@@ -181,14 +246,9 @@ export class Helmet {
     this.dust = new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xbadcea,transparent:true,opacity:0.31,depthWrite:false}),150);
     this.dust.frustumCulled = false;
     this.deck.add(this.dust);
-    this.eyes = new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xff3218}),384);
-    this.eyes.frustumCulled = false;
-    this.teeth = new T.InstancedMesh(new T.ConeGeometry(1,1,5),new T.MeshLambertMaterial({color:0xb6b9a2,emissive:0x321512}),1152);
-    this.shell = new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0x251824,emissive:0x130713}),576);
-    this.shell.frustumCulled = this.teeth.frustumCulled = false;
-    this.deck.add(this.eyes,this.teeth,this.shell);
+    this.interior=new Interior(this);
     this.frustum = new T.Frustum();
-    this.eye.userData.helmetFrustum = this.frustum;
+
   }
   sign(id,x,z,axis,zone) {
     for (const side of [-1,1]) {
@@ -315,7 +375,7 @@ export class Helmet {
     }
     this.dust.instanceMatrix.needsUpdate = true;
     const gun = this.gun;
-    gun.position.set((0.245+Math.sin(this.step)*0.01)*(1-a),-0.234+0.098*a+bob,-0.55+this.kick*0.052-0.09*a);
+    gun.position.set((0.234+Math.sin(this.step)*0.01)*(1-a),-0.234+0.098*a+bob,-0.55+this.kick*0.052-0.09*a);
     gun.rotation.set(this.kick*0.085,0.17*(1-a),-0.045*(1-a));
     this.flame.visible = this.kick > 0.47;
     this.flame.material.color.set(this.hot ? 0xff952b : 0x8cffff);
@@ -323,41 +383,7 @@ export class Helmet {
     c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
     this.display(w,h,dt);
-    const {scene,flashlight: light,hemi,sun,lifeBars} = g;
-    const fog = scene.fog, ambient = hemi.intensity, key = sun.intensity, auto = r.autoClear;
-    const visible = p.mesh.visible, bars = lifeBars.mesh.visible;
-    scene.add(this.deck);
-    scene.fog = this.fog;
-    hemi.intensity = 0.65 + ambient*0.23;
-    sun.intensity = 0.38 + key*0.22;
-    light.position.copy(c.position);
-    c.getWorldDirection(light.target.position).multiplyScalar(5).add(c.position);
-    light.intensity = this.echo < 0.32 ? 6 : 14+10*a;
-    p.mesh.visible = lifeBars.mesh.visible = false;
-    for (const s of g.structures) {
-      if (!s.dead && s.mesh.visible && Math.abs(s.x-p.pos.x)<0.69 && Math.abs(s.z-p.pos.z)<0.69) {
-        this.hidden.push(s.mesh);
-        s.mesh.visible = false;
-      }
-    }
-    g.batcher.camera = c;
-    try {
-      g.batcher.render(r,scene);
-      r.autoClear = false;
-      r.clearDepth();
-      r.render(this.weapon,this.hand);
-    } finally {
-      r.autoClear = auto;
-      for (const mesh of this.hidden) mesh.visible = true;
-      this.hidden.length = 0;
-      g.batcher.camera = g.camera;
-      scene.remove(this.deck);
-      scene.fog = fog;
-      hemi.intensity = ambient;
-      sun.intensity = key;
-      p.mesh.visible = visible;
-      lifeBars.mesh.visible = bars;
-    }
+    this.interior.draw(this);
     this.kick *= Math.exp(-19*dt);
     this.hit = Math.max(0,this.hit-dt);
   }
@@ -414,40 +440,20 @@ export class Helmet {
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 4;
     ctx.fillText(g.phase === 'build' ? 'ENTER   Iniciar oleada     /     F2   Construir' : 'F2   Vista táctica',Math.min(190,w*0.18),h/2-24);
-    if (!g.keys.has('tab') && t < 6 && !g.stage.querySelector('.dv-achpop>*')) ctx.fillText((this.fallback ? 'Arrastra para girar' : 'WASD   Mover')+'    ·    Clic   Disparar    ·    Derecho   Apuntar    ·    Rueda   Giro 180°',0,-h/2+85,w*0.52);
-    if (!g.keys.has('tab') && this.echo > 20) ctx.fillText(this.message,0,-h*0.23);
+    if (!g.mono.list.length && !g.keys.has('tab') && t < 6 && !g.stage.querySelector('.dv-achpop>*')) ctx.fillText((this.fallback ? 'Arrastra para girar' : 'WASD   Mover')+'    ·    Clic   Disparar    ·    Derecho   Apuntar    ·    Rueda   Giro 180°',0,-h/2+85,w*0.52);
+    if (!g.keys.has('tab')) {
+      this.trace(ctx,w,h);
+      if (this.echoText>t) ctx.fillText(this.message,0,-h*0.23,w*0.53);
+    }
     ctx.shadowBlur = 0;
     this.nav.draw(this,w,h);
-    let count = 0, near = 20, teeth = 0, shells = 0, pan = 0;
+    let near = 20, pan = 0;
     for (const e of g.enemies) {
-      if (!g.targetable(e,p.pos,60) || e.under || !e.mesh?.visible) continue;
+      if (!g.targetable(e,p.pos,16) || e.under) continue;
       const x = e.pos.x-p.pos.x, z = e.pos.z-p.pos.z, d = Math.hypot(x,z);
 
       if (d < near) { near = d; pan = (x*cos-z*sin)/Math.max(d,0.01); }
-      if (count >= 384 || d > 12 || d < 0.01 || e.def.human || e.def.static || e.def.frigate) continue;
-      const k = Math.min(1.6,e.def.radius*e.scale);
-      const cy = e.mesh.position.y + (e.def.air ? 0.79 : k*1.23);
-      const jaw = 0.16 + 0.14*Math.sin(t*7+e.seed*12) + (e.attacking ? 0.28 : 0);
-      const part = (side,dy,fwd) => this.matrix.setPosition(
-        e.pos.x+(-x*fwd+z*side)*k/d,cy+k*dy,e.pos.z+(-z*fwd-x*side)*k/d);
-      this.matrix.makeScale(k*0.82,k*(0.62+jaw/2),k*0.82);
-      this.shell.setMatrixAt(shells++,part(0,-jaw/2,0.38));
-      for (const s of [-1,1]) {
-        this.matrix.makeScale(k*0.19,k*0.097,k*0.19);
-        this.eyes.setMatrixAt(count++,part(s*0.32,0.13,1.14));
-        this.matrix.makeScale(k*0.11,k*0.57,k*0.11);
-        this.shell.setMatrixAt(shells++,part(s*0.52,0.49,0.59));
-        for (let j=0;j<3;j++) {
-          this.matrix.makeRotationX(Math.PI).scale(this.fangSize.set(k*0.093,k*(0.19+jaw*0.6+j*0.07),k*0.09));
-          this.teeth.setMatrixAt(teeth++,part(s*(0.09+j*0.17),-0.18-jaw*0.45,1.2-j*0.047));
-        }
-      }
     }
-    this.shell.count = shells;
-    this.teeth.count = teeth;
-    this.shell.instanceMatrix.needsUpdate = this.teeth.instanceMatrix.needsUpdate = true;
-    this.eyes.count = count;
-    this.eyes.instanceMatrix.needsUpdate = true;
     ctx.restore();
     if ((this.beat -= dt) <= 0) {
       this.beat = near < 4 || p.hp < g.playerMax()*0.35 ? 0.49 : 1.16;
@@ -467,17 +473,38 @@ export class Helmet {
         voice.start(); voice.stop(ac.currentTime+0.57);
       }
     }
-    if (this.echo < 21.8) this.visitor.visible = false;
-    if ((this.echo -= dt) <= 0) {
-      this.echo = 23;
-      if (near > 5) {
-        const side = Math.random() > 0.5 ? 1 : -1;
-        const pos = this.visitor.position;
-        pos.set(p.pos.x-5*sin+side*2.7*cos,0,p.pos.z-5*cos-side*2.7*sin);
-        this.visitor.rotation.y = this.yaw;
-        this.visitor.visible = g.walkable(Math.round(pos.x),Math.round(pos.z));
-      }
-      this.message = ['VERA  /  Tu traje registra dos pulsos.','CANAL 00  /  Deja de imitar mi voz.','VERA  /  Esa sombra no figura en el plano.'][Math.floor(Math.random()*3)];
+    if (t>this.nextSample) {
+      this.nextSample=t+0.25;
+      this.trail.push({x:p.pos.x,z:p.pos.z,moving:p.moving});
+      if (this.trail.length>32) this.trail.shift();
+    }
+    const last=this.trail[0];
+    if (last?.moving && !p.moving && near>5 && t>=(this.nextKnock||0)) {
+      this.nextKnock=t+0.54;
+      g.sound.knock(clamp(((last.x-p.pos.x)*cos-(last.z-p.pos.z)*sin)/4,-1,1));
+    }
+    if (this.visitor.visible) {
+      const pos=this.visitor.position;
+      const x=pos.x-p.pos.x,z=pos.z-p.pos.z;
+      const looking=(-sin*x-cos*z)/Math.max(0.01,Math.hypot(x,z));
+      this.visitor.rotation.y=Math.atan2(-x,-z);
+      if (looking>0.96) this.shadowTime=Math.min(this.shadowTime,t+0.21);
+      if (near<4 || t>this.shadowTime || this.trigger) this.visitor.visible=false;
+    }
+    if ((this.echo-=dt)<=0) {
+      if (near<5 || this.trigger) { this.echo=4;return; }
+      this.story++;
+      this.echo=16+9*Math.abs(Math.sin(this.story*17));
+      this.echoText=t+3.6;
+      const pos=this.visitor.position;
+      const side=this.story%2?1:-1;
+      const earlier=last && Math.hypot(last.x-p.pos.x,last.z-p.pos.z)>3;
+      pos.set(earlier?last.x:p.pos.x-4*sin+side*2*cos,0,earlier?last.z:p.pos.z-4*cos-side*2*sin);
+      this.visitor.visible=g.walkable(Math.round(pos.x),Math.round(pos.z));
+      this.shadowTime=t+4;
+      this.message=earlier?'VERA   /   Tu señal sigue en la sala anterior.':
+        ['CANAL 00   /   ¿Por qué llevas mi traje?','VERA   /   Solo había una cápsula de despertar.','REGISTRO   /   Se ha abierto la cápsula por segunda vez.','CANAL 00   /   La primera vez también te diste la vuelta.'][this.story%4];
+      g.sound.knock(side);
       g.sound.noise(1.2,0.045,1280,4);
       g.sound.blip(364,1.9,0.028,'triangle',0.37);
     }
