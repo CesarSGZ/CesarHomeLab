@@ -613,3 +613,12 @@ Decisiones que no se ven en el código:
 - **Progreso** en `save.pasillo` (`cleanLine`, `mergeLine`): estrellas, pesadillas, mejoras y récord. Va en la misma partida de DERIVA, sobrevive a caer, a empezar de cero
   y a jugar en dos sitios (se queda lo mejor de cada uno). Los ids de los niveles no se cambian nunca. Una partida a medias no se guarda.
 - El ranking devuelve `line` (estrellas y récord del Sin fin) y se ve dentro del Pasillo. `tests/deriva-pasillo.test.mjs` cubre reglas, guardado y equilibrio.
+
+## Casco · primera persona
+
+En preparación o en combate, botón **Casco** o **F2**. Solo teclado y ratón. F2 recupera la vista táctica para construir y gestionar la base. Escape suelta el ratón y pausa si hay combate. Al caer el marine, abrir una elección o abandonar la sección también se libera el puntero. No se guarda la cámara. No se aplica a El Pasillo ni a las incursiones en otro planeta.
+
+- WASD y espacio siguen la orientación del visor. Ratón para mirar, clic izquierdo mantenido para disparar y derecho para encarar el fusil. Si el navegador no permite capturar el puntero se gira arrastrando. Enter inicia la oleada. Primero hay que completar o saltar los pasos obligatorios del tutorial.
+- Se juega a x1 y se recupera la velocidad anterior al salir. Mismo motor, cadencia, daño, enemigos, defensas, progresión y mejoras. El fusil deja de buscar blancos. Cada bala manual comprueba el trayecto en tramos de hasta 0,28 casillas, incluida la altura, y usa rifleHit para las mejoras. Q, R y V apuntan al suelo bajo la mira, limitados al alcance de cada habilidad. Las demás conservan su funcionamiento y sus teclas.
+- helmet.js prepara la cámara, la cubierta por casillas, las máscaras de los Vítreos, el arma en una segunda pasada y el radar al entrar por primera vez. Las defensas que se atraviesan se ocultan solo durante el dibujo. batch.js recorta según la perspectiva. audio.js sustituye temporalmente la partitura por un fondo grave. El visor añade pulsos, ruidos direccionales y apariciones sin efecto sobre el combate.
+- Pruebas con `node --test tests/deriva*.test.mjs` y el simulador habitual. En navegador comprobar F2 a mitad de oleada, disparo, apuntado, impacto cercano, Q, Escape, elección de recompensa y vuelta a la cámara táctica.
