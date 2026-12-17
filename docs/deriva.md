@@ -614,27 +614,33 @@ Decisiones que no se ven en el código:
   y a jugar en dos sitios (se queda lo mejor de cada uno). Los ids de los niveles no se cambian nunca. Una partida a medias no se guarda.
 - El ranking devuelve `line` (estrellas y récord del Sin fin) y se ve dentro del Pasillo. `tests/deriva-pasillo.test.mjs` cubre reglas, guardado y equilibrio.
 
-## Umbral · primera persona
+## Primera persona
 
-En preparación o en combate, botón **Umbral** o **F2**. Solo teclado y ratón. F2 recupera la vista táctica para construir y gestionar la base. Escape suelta el ratón y pausa si hay combate. Al caer el marine, abrir una elección o abandonar la sección también se libera el puntero. No se guarda la cámara. No se aplica a El Pasillo ni a las incursiones en otro planeta.
+Botón **1.ª persona** o **F2**, en preparación y en combate, con teclado y ratón (ni en el móvil, ni en El Pasillo, ni en las incursiones). La hizo ChatGPT (PR 237 a 239) como
+una escena aparte, oscura, con todos los Vítreos iguales y las torretas como cajas; César pidió el 17 de diciembre de 2026 que se vieran bien los enemigos y las torres y
+que lo que pase sea lo mismo que desde arriba. Desde entonces:
 
-- WASD y espacio siguen la orientación del visor. Ratón para mirar, clic izquierdo mantenido para disparar y derecho para encarar el fusil. Si el navegador no permite capturar el puntero se gira arrastrando. Enter inicia la oleada. Primero hay que completar o saltar los pasos obligatorios del tutorial.
-- En combate el tiempo transcurre a 0,72× y se recupera la velocidad anterior al salir. Mismo motor, cadencia, daño, enemigos, defensas, progresión y mejoras. El fusil deja de buscar blancos. Cada bala manual comprueba el trayecto en tramos de hasta 0,28 casillas, incluida la altura, y usa rifleHit para las mejoras. Q, R y V apuntan al suelo bajo la mira, limitados al alcance de cada habilidad. Las demás conservan su funcionamiento y sus teclas.
-- helmet.js controla la cámara, la pasada del arma, el pulso acústico (C) y la navegación. interior.js dibuja una escena de Three.js independiente a partir del suelo, las defensas, los enemigos y los peligros de la partida. audio.js cambia la partitura por un fondo grave con ecos direccionales. Los pasos que continúan al parar, las caídas de luz y la aparición son ambientales.
-- Pruebas con `node --test tests/deriva*.test.mjs` y el simulador habitual. En navegador comprobar F2 a mitad de oleada, disparo, apuntado, impacto cercano, Q, Escape, elección de recompensa y vuelta a la cámara táctica.
+- **Es la misma escena** (`helmet.js`, `render`): `g.batcher` dibuja `g.scene` con la cámara de los ojos, así que modelos, rayos, peligros y ataques de jefe salen solos, también los que
+  se añadan. Solo cambian la luz (siempre hay un mínimo, salvo en el eclipse), la niebla lejana y el cielo, y se esconden tu marine y lo que tengas encima. Al terminar el fotograma se
+  deja todo como estaba. Lo que pasa no se vuelve a dibujar aparte.
+- **El interior es propio** (`shell.js`; César: «se supone que estás en una estación»): alrededor del mismo suelo, paredes de 4,4 en las salas (ventanales y techo de cristal entre vigas: se ve el
+  espacio y los jefes que no caben) y de 3,2 en los pasillos, que van cerrados; marcos y nombre en cada compuerta y cartel de la sala a la que entras. Es solo decorado, no choca ni decide nada;
+  se rehace al cambiar el suelo, un agujero, lo que se come un jefe o un módulo que se suelta. Nadie se marca ni se apunta a través de una pared (`clearView`).
+- **Mismo ritmo y misma dificultad**: sin cámara lenta (antes iba a 0,72×), siempre a x1. Medido con `parity()` (`.claude/deriva-dev/fp.js`): oleada 84 de HijoDelVerso, 30 s, mismo sitio,
+  tres semillas: reactor al 100 %, 64–94 piezas perdidas y 0,5–2,8 % del daño del marine, igual en las dos vistas.
+- **Puntería** (tecla T, `AIMS`): *con ayuda* (de serie: la bala se dobla hacia quien está a menos de ~4° de la mira), *automática* (además dispara sola a lo de delante, a 7,5 casillas
+  como desde arriba) y *libre*. `think()` decide en cada paso; `shotAt()` da rumbo e inclinación. La bala sale del ojo y se ve salir del cañón (`muzzle`).
+- **Altura de los ojos** `EYE_HEIGHT` = 1,8: por encima de barricadas y torretas (1,1 a 1,5) y de los muros (1,2), para ver el combate entero.
+- **Visor** (un `canvas`): vida y nombre de los que importan, vida de lo tuyo dañado, ✕ en lo roto, compuertas que ceden, triángulos alrededor de la mira con cuántos hay donde no miras,
+  arco rojo hacia quien te pega, radar (lo de delante, arriba) y plano con Tab. Mayús marca el camino al reactor; un monolito se marca solo.
+- **Manos**: 1–9 elige torreta, clic la pone donde miras (la rueda cambia el nivel), B repara y F mejora lo que tienes delante, al precio de siempre. Los paneles `build`, `select` y `dozer` no se abren.
+- Una elección o caer te sacan; **vuelves solo** al terminar (`resume`). F2 o Escape salen de verdad.
+- El detalle de la multitud cuenta solo a los que están en pantalla (`helmet.sees`). Usa el Núcleo gráfico como la otra vista. En la oleada 348 de César, 2,7 ms por fotograma frente a 5,6 desde arriba (dibujo y preparación, con interior).
+- **Todo lo iluminado desaparecía un instante** cuando el Núcleo gráfico cambiaba las sombras: el mapa de sombras se tiraba y no se rehacía hasta varios fotogramas después. `drawFrame` lo
+  rehace en el acto. Pasaba en las dos vistas, desde que hay Núcleo gráfico (PR 234).
 
-### Orientación y rendimiento del visor (20261229a)
+### Vista táctica (20261230a)
 
-- El plano de **Tab** y el minimapa conservan el norte arriba. La flecha es el marine, el rombo el reactor y los cuadrados las compuertas. El haz gira con la mirada. Los contactos proceden de la simulación, incluso si la cámara táctica descartó su malla. Se excluyen los ocultos. Los que ya entraron tienen prioridad sobre los que se aproximan.
-- **Mayús** mantenido guía al reactor. Sin pulsar, la ruta naranja va al contacto más cercano. navigation.js recalcula como máximo cada 0,36 s salvo al alternar destino. Usa el suelo real y walkable, rodea máquinas y se detiene en la casilla alcanzable más próxima. Es una indicación visual, no mueve al marine. Las barricadas propias se atraviesan igual que en vista táctica. La base del plano se vuelve a dibujar cuando cambia el mapa de suelo.
-- El botón central gira 180°. La mira indica distancia al suelo hasta 14 casillas, la habilidad elegida conserva su propio límite. EYE_HEIGHT se comparte entre cámara, salida de la bala y proyección. No modificar la altura de impacto, la cadencia ni la dispersión al retocar el modelo del arma. Los arcos rojos indican el origen del daño cuando se conoce.
-- En casco se omiten las barras y etiquetas cenitales. En vista normal se dibujan las barras directamente sin listas temporales, se ordenan luces por distancia al cuadrado y detailLimit selecciona el mismo umbral de detalle sin ordenar toda la horda. La prueba compara cada posición con la ordenación original.
-- En wow.js, aperture dibuja los anillos del presagio y la entrada con 48 segmentos en una sola llamada por efecto, sin luces ni daño. Se libera con los peligros de la oleada y se omite si fxK es menor de 0,5. En escritorio de poca altura se compactan las habilidades y se separan de los subtítulos. No cambia la música ni el balance.
-- Al probar, visitar el hangar en ambas direcciones, mirar el plano y la ruta de vuelta, probar el impulso y el giro, alternar F2 con cientos de enemigos y revisar que las barras vuelven. Comparar por separado coste de CPU, dibujo y FPS. No deducir FPS de la preparación de la escena.
-
-### Interior y vista táctica (20261230a)
-
-- Al entrar se construye el interior con paneles metálicos, rejillas, iluminación local, niebla y sombras. El visor usa su propio presupuesto de resolución, hasta 1,5 veces por eje y 4,8 megapíxeles. La pasada HDR depende de la compatibilidad del equipo. Comprobar la restauración de nitidez y velocidad al volver con F2. La escala temporal afecta a la oleada completa, incluidos los temporizadores. No aplicar el factor dos veces a las habilidades.
-- Las criaturas se agrupan por familias con piezas instanciadas y animadas. Las máquinas se simplifican. Al añadir peligros a la vista táctica, revisar también su representación en interior.js. No todos los efectos especiales de los jefes tienen equivalente en primera persona. Validar cada encuentro completo antes de dar por cubierta su señalización.
 - En escritorio, la previsión agrupa las entradas programadas en 28 intervalos. El botón de inicio queda accesible con listas largas. F3 oculta y recupera herramientas durante el combate. Conservar la vida del marine, la integridad del reactor y las habilidades. Revisar también F3 → F2 → F2 y el final de oleada.
+- **Que todo quepa** (lo pidió César): `fit()` en `.claude/deriva-dev/fp.js` dice qué se sale de la pantalla o pisa a otra cosa. Pásalo a 1024×640, 1366×650 y 1920×940, preparando, en combate y con jefe. La barra del jefe va debajo de los recursos y la de construir se encoge en vez de cortarse.
 - tactical.js agrupa los haces en una llamada y reutiliza recursos para los anillos del reactor y las explosiones. models.js contiene los detalles del suelo y la estación. Al medir, comparar con la misma semilla, base, resolución y paso de simulación. Medir aparte tiempo entre fotogramas y preparación en CPU. Las pruebas específicas están en tests/deriva-umbral.test.mjs.

@@ -1,152 +1,170 @@
-import { Interior, bevel } from './interior.js';
+// DERIVA in first person. The fight is the one of the tactical view and so is the picture: the same scene, with its turrets, creatures, shots and
+// attacks, seen from your marine's eyes (until December 2026 it was a separate, darker world where every creature looked the same and turrets were
+// little boxes). Round it goes the inside of the station (shell.js): tall walls, windows, roofs and door frames that from above would be in the way.
+// This file is the eyes, the hands (aim, build, repair, upgrade) and the visor: what is behind you, what hurts you and what falls.
 import * as T from '../vendor/three.module.min.js';
-
 import { EYE_HEIGHT, Navigator } from './navigation.js';
-import { tileKey, AREAS } from '../deriva-model.js';
+import { Shell, clearView } from './shell.js';
+import { tileKey, STRUCTURES, isCoreTile, upgradeCost } from '../deriva-model.js';
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const box = new T.BoxGeometry();
-const up = new T.Vector3(0, 1, 0);
-const cyan = '#81fff6', red = '#ff5341';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 2;
+const box = new T.BoxGeometry(), up = new T.Vector3(0, 1, 0), v3 = new T.Vector3(), FOG = 0x1b2440;
+const RED = '#ff5a4a', AMBER = '#ffc45a', GREEN = '#6dffa8', CYAN = '#7ef0ff', WHITE = '#f2f7ff', BLUE = '#8fb8ff';
+const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+// How much the rifle helps (key T). «Con ayuda»: the shot bends towards whoever is under the sight. «Automática»: it also fires by itself at
+// the nearest one in front, like the tactical view does all round. «Libre»: the bullet goes exactly where you look.
+export const AIMS = { ayuda: { name: 'Con ayuda', cone: 0.075 }, auto: { name: 'Automática', cone: 0.075 }, libre: { name: 'Libre', cone: 0 } };
+
+export function bevel(radius=0.1) {
+  const geo=new T.BoxGeometry(1,1,1,6,6,6), p=geo.attributes.position, n=geo.attributes.normal;
+  const edge=0.5-radius;
+  const bend=x=>Math.abs(x)<0.16?0:Math.sign(x)*(edge+radius*(Math.round(Math.abs(x)*6)-1)/2);
+  for (let i=0;i<p.count;i++) {
+    v3.set(bend(p.getX(i)),bend(p.getY(i)),bend(p.getZ(i)));
+    const a=v3.clone().clampScalar(-edge,edge);
+    v3.sub(a).normalize();
+    n.setXYZ(i,v3.x,v3.y,v3.z);
+    a.addScaledVector(v3,radius);
+    p.setXYZ(i,a.x,a.y,a.z);
+  }
+  return geo;
+}
 
 export class Helmet {
   constructor(g) {
-    this.g = g;
-    this.button = g.stage.querySelector('[data-helmet]');
-    this.button.hidden = g.touch;
-    this.button.onclick = () => this.toggle();
+    this.g = g; this.mode = 'ayuda'; try { const m = localStorage.getItem('deriva:aim'); if (AIMS[m]) this.mode = m; } catch {}
+    this.button = g.stage.querySelector('[data-helmet]'); this.button.hidden = g.touch; this.button.onclick = () => { this.resume = false; this.toggle(); };
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement === g.canvas) {
-        if (!this.on) document.exitPointerLock();
-        else this.locked = true;
-      } else if (this.locked) {
-        this.exit();
-        if (g.phase === 'wave' && g.playing()) g.togglePause(true);
-      }
+      if (document.pointerLockElement === g.canvas) { if (!this.on) document.exitPointerLock(); else { this.locked = true; this.fallback = false; } }
+      else if (this.locked) { this.locked = false; if (this.on && !this.leaving) { this.exit(); if (g.phase === 'wave' && g.playing()) g.togglePause(true); } }
     });
     document.addEventListener('pointerlockerror', () => { if (this.on) this.fallback = true; });
-    window.addEventListener('pointerup', e => {
-      if (e.button === 0) this.trigger = false;
-      if (e.button === 2) this.focus = false;
-    });
+    window.addEventListener('pointerup', e => { if (e.button === 0) { this.trigger = false; if (this.on && g.dozing) g.endDoze(); } if (e.button === 2) this.focus = false; });
     window.addEventListener('blur', () => this.exit());
   }
+  canEnter() { const g = this.g; return g.playing() && !g.line && !g.raid && g.el.overlay.hidden && !g.player.dead && !g.dragBuild && !g.dozing; }
   toggle() {
-    const g = this.g;
-    if (this.on) return this.exit();
-    if (!g.playing() || g.line || g.raid || !g.el.overlay.hidden || g.player.dead || g.dragBuild || g.dozing) return;
-    if (!this.eye) this.setup();
-    if (g.clean) g.combatView(false);
-    g.openPanel(null);
-    g.setTool(null);
-    g.setDozer(null);
-    g.stage.focus({preventScroll:true});
-    g.pan = null;
-    g.mouse.inside = false;
-    g.sound.start();
-    this.speed = g.speed;
-    g.cancelMove();
-    g.setSpeed(1);
-    this.on = g.sound.helmet = true;
-    g.resize();
-    g.stage.classList.add('in-helmet');
-    this.hud.hidden = false;
-    this.yaw = g.player.yaw - Math.PI;
-    if (g.phase === 'build' && g.player.pos.x===0 && g.player.pos.z===3) this.yaw = 1.94;
-    this.pitch = -0.112;
-    this.kick = this.hit = this.aim = this.step = this.elapsed = this.beat = 0;
-    this.incoming = null;
-    this.echo = 12;
-    this.story = 0;
-    this.lastScan = -10;
-    this.trail = [];
-    this.shadowTime = this.echoText = 0;
-    this.nextSample = 0;
-    this.interior.sparks.length=0;
-    this.visitor.visible = false;
-    this.fallback = !g.canvas.requestPointerLock;
-    try {
-      g.canvas.requestPointerLock?.()?.catch(() => { this.fallback = true; });
-    } catch { this.fallback = true; }
-  }
-  exit() {
-    if (!this.on) return;
-    const g = this.g;
-    this.on = this.trigger = this.locked = this.focus = g.sound.helmet = false;
-    if (document.pointerLockElement === g.canvas) document.exitPointerLock();
-    g.stage.classList.remove('in-helmet','visor-map');
-    this.hud.hidden = true;
-    g.setSpeed(this.speed);
-    this.interior.grade.target.dispose();
-    g.resize();
-    g.keys.clear();
-    g.player.target = null;
-  }
-  look(e) {
-    if (!this.locked && !e.buttons) return;
-    const k = this.focus ? 0.0012 : 0.0024;
-    this.yaw -= e.movementX * k;
-    this.pitch = clamp(this.pitch - e.movementY * k, -1.14, 1.05);
-  }
-  move(d) { return d.applyAxisAngle(up, this.yaw); }
-  point(range) {
-    const d = clamp(EYE_HEIGHT / Math.tan(Math.max(0.01, -this.pitch)), 0.6, range);
-    return this.g.player.pos.clone().add(this.move(new T.Vector3(0, 0, -d)));
-  }
-  scan() {
-    if (this.elapsed-this.lastScan<6) return;
-    this.lastScan=this.elapsed;
-    this.g.sound.blip(1250,0.64,0.055,'sine',0.28);
-    this.g.sound.noise(0.44,0.045,710);
-  }
-  trace(ctx,w,h) {
-    const age=this.elapsed-this.lastScan;
-    ctx.save();
-    ctx.fillStyle=age<6?'#86acb7':'#9af6f2';
-    ctx.fillText(age<6?'ECO   '+Math.ceil(6-age)+' s':'C   Pulso acústico',-w/2+85,-h/2+70);
-    if (age<2.6) {
-      ctx.strokeStyle='#7dffed';
-      ctx.globalAlpha=Math.max(0,1-age*1.35);
-      ctx.beginPath();ctx.arc(0,0,age*h,0,Math.PI*2);ctx.stroke();
-      let n=0;
-      for (const e of this.interior.visible || []) {
-        const d=e.pos.distanceTo(this.g.player.pos);
-        if (d>12 || d>age*14 || n>=12) continue;
-        const v=this.nav.proj.copy(e.pos);v.y=e.def.air?1.32:0.83;v.project(this.eye);
-        if (v.z>1 || v.z<0 || Math.abs(v.x)>0.92 || Math.abs(v.y)>0.85) continue;
-        ctx.globalAlpha=Math.min(0.9,2.6-age);
-        ctx.strokeRect(v.x*w/2-13,-v.y*h/2-13,26,26);
-        ctx.fillText(Math.ceil(d)+' m',v.x*w/2,-v.y*h/2-20);
-        n++;
-      }
+    const g = this.g; if (this.on) { this.resume = false; this.exit(); return; } if (!this.canEnter()) return;
+    if (!this.eye) this.setup(); if (g.clean) g.combatView(false);
+    g.openPanel(null); g.setTool(null); g.setDozer(null); g.cancelMove(); g.selected = null; g.stage.focus({ preventScroll: true }); g.pan = null; g.camFree = g.camFocus = null; g.sound.start();
+    this.speed = g.speed; g.setSpeed(1); this.on = true; g.resize(); g.stage.classList.add('in-helmet'); this.hud.hidden = false;
+    const back = this.resume && this.yaw !== undefined; this.resume = false;
+    if (!back) {
+      this.pitch = -0.1; this.yaw = g.player.yaw - Math.PI;
+      const e = g.phase === 'wave' && g.nearestEnemy(g.player.pos, 14); if (e) this.yaw = Math.atan2(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z);
     }
-    ctx.restore();
+    this.kick = this.hit = this.zoom = this.step = this.elapsed = this.beat = this.gasp = 0; this.hurts = []; this.trigger = this.focus = false; this.lock = null; this.near = 99; g.mouse.inside = true;
+    this.fallback = !g.canvas.requestPointerLock; try { g.canvas.requestPointerLock?.()?.catch(() => { this.fallback = true; }); } catch { this.fallback = true; }
   }
-  shot(charged) {
-    this.kick = 1;
-    this.hot = charged;
-    const s = this.g.sound;
-    s.blip(charged ? 156 : 108, 0.19, 0.14, 'triangle', 0.26);
-    s.noise(0.16, 0.09, 660);
+  // back: come in again by itself as soon as whatever interrupted (a choice, being down) is over.
+  exit(back = false) {
+    if (!this.on) return; const g = this.g; this.on = this.trigger = this.focus = false; this.resume = back;
+    this.leaving = true; if (document.pointerLockElement === g.canvas) document.exitPointerLock(); this.leaving = this.locked = false;
+    g.setTool(null); g.setDozer(null); g.mouse.inside = false; g.el.tip.hidden = true; g.stage.classList.remove('in-helmet', 'visor-map', 'visor-tools');
+    this.hud.hidden = true; g.setSpeed(this.speed); g.resize(); g.keys.clear(); g.player.target = null;
   }
+  look(e) { if (!this.locked && !e.buttons) return; const k = this.focus ? 0.0011 : 0.0022; this.yaw -= e.movementX * k; this.pitch = clamp(this.pitch - e.movementY * k, -1.35, 1.2); }
+  move(d) { return d.applyAxisAngle(up, this.yaw); }
+  // Where the sight meets the floor, no further than `range` (abilities and building).
+  point(range) { const d = clamp(EYE_HEIGHT / Math.tan(Math.max(0.01, -this.pitch)), 0.6, range); return this.g.player.pos.clone().add(this.move(new T.Vector3(0, 0, -d))); }
+  tile() { const p = this.point(9); return { x: Math.round(p.x), z: Math.round(p.z), point: p }; }
+
+  // ---------------- Hands ----------------
+  press(e) {
+    const g = this.g; if (!this.locked && g.canvas.requestPointerLock) { try { g.canvas.requestPointerLock()?.catch(() => { this.fallback = true; }); } catch {} }
+    if (e.button === 1) { this.yaw += Math.PI; return; }
+    if (e.button === 2) { if (g.tool) g.setTool(null); else if (g.dozer) g.setDozer(null); else this.focus = true; return; }
+    if (e.button !== 0) return; if (g.tool) { g.place(); return; } this.trigger = true;
+  }
+  wheel(e) { const g = this.g; if (g.tool && g.levelable(g.tool)) g.setBuildLevel(g.toolLevel() - Math.sign(e.deltaY)); }
+  // Keys that mean something else with the visor on. Returns true when it is dealt with.
+  key(k, repeat) {
+    if (k === 'tab' || k === 'shift') return true;
+    if (k === 't') {
+      if (!repeat) { const l = Object.keys(AIMS); this.mode = l[(l.indexOf(this.mode) + 1) % l.length]; try { localStorage.setItem('deriva:aim', this.mode); } catch {} this.say(`Puntería: ${AIMS[this.mode].name}`); }
+      return true;
+    }
+    if (k === 'f') { if (!repeat) this.work('up'); return true; } if (k === 'b') { if (!repeat) this.work('fix'); return true; }
+    return k === 'x';
+  }
+  say(text, secs = 2) { this.note = { text, t: this.elapsed + secs }; }
+  // Upgrade (F) or repair (B) what is under the sight, at the same price and with the same rules as from above.
+  work(what) {
+    const g = this.g, a = this.looked;
+    if (!a) { if (what === 'fix' && g.phase === 'build') g.repairAll(); else this.say(what === 'fix' ? 'Mira de cerca lo que quieras reparar' : 'Mira de cerca lo que quieras mejorar'); return; }
+    if (what === 'fix') { const c = g.repairCostOf(a); if (!c) { this.say('Está entero'); return; } if (g.save.scrap < c) { this.say('Te falta chatarra'); return; } }
+    else { if (a.kind !== 'structure' && a.kind !== 'hatch') return; if (a.kind === 'structure' && g.save.scrap < upgradeCost(a.ref.type, a.ref.lvl)) { this.say('Te falta chatarra'); return; } }
+    g.selected = a; if (what === 'fix') g.repairSelected(); else if (a.kind === 'hatch') g.hatchUpgrade(a.ref); else g.upgradeSelected(); g.selected = null;
+  }
+
+  // ---------------- Eyes ----------------
+  // Who the sight is on: the one closest to it in angle, seen as a body with its height. cone: how far off it may be.
+  under(range, cone) {
+    const g = this.g, p = g.player.pos, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), slope = Math.tan(this.pitch); let best = null, score = Infinity;
+    for (const e of g.enemies) {
+      if (e.hp <= 0 || e.under || !g.targetable(e, p, range)) continue; const x = e.pos.x - p.x, z = e.pos.z - p.z, f = -x * sin - z * cos; if (f < 0.05) continue;
+      const r = e.def.radius * (e.scale || 1), side = Math.max(0, Math.abs(x * cos - z * sin) - r - 0.08), top = Math.max(1.2, r * 3) + e.mesh.position.y, y = EYE_HEIGHT + slope * f, high = y > top ? y - top : y < 0 ? -y : 0;
+      const d = Math.hypot(x, z), off = Math.hypot(side, high * 0.7) / Math.max(1, d); if (off > cone) continue;
+      const s = off * 8 + d * 0.02 + (e.def.boss ? -0.05 : 0); if (s < score && this.clear(e.pos.x, e.pos.z)) { score = s; best = e; }
+    }
+    return best;
+  }
+  // Direction of the next shot: yaw of the bullet and how much it climbs per tile.
+  shotAt() {
+    const p = this.g.player.pos, e = this.lock; if (!e || e.hp <= 0) return { yaw: this.yaw + Math.PI, slope: Math.tan(this.pitch) };
+    const x = e.pos.x - p.x, z = e.pos.z - p.z, d = Math.max(0.35, Math.hypot(x, z)), top = Math.max(1.2, e.def.radius * (e.scale || 1) * 3) + e.mesh.position.y, y = clamp(EYE_HEIGHT + Math.tan(this.pitch) * d, 0.3, top * 0.8);
+    return { yaw: Math.atan2(x, z), slope: (y - EYE_HEIGHT) / d };
+  }
+  // Once per step of the game, before the rifle: who is locked and whether it fires.
+  think() {
+    const g = this.g, p = g.player.pos, A = AIMS[this.mode]; this.lock = this.mode === 'libre' ? null : this.under(11, A.cone); if (g.tool || g.dozer) return false; if (this.mode !== 'auto') return this.trigger;
+    if (!this.lock) {
+      const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), front = e => { const x = e.pos.x - p.x, z = e.pos.z - p.z; return (-x * sin - z * cos) / (Math.hypot(x, z) || 1) > 0.72 && this.clear(e.pos.x, e.pos.z); };
+      const b = g.bossIn(p, 7.5); this.lock = b && front(b) ? b : g.nearestEnemy(p, 7.5, front);
+    }
+    return Boolean(this.lock) || this.trigger;
+  }
+  shot(charged) { this.kick = 1; this.hot = charged; const s = this.g.sound; s.blip(charged ? 156 : 118, 0.12, 0.08, 'triangle', 0.3); s.noise(0.09, 0.05, 900); }
+  // What of yours is under the sight, up close.
+  lookAtOwn() {
+    const g = this.g, p = g.player.pos, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), s = Math.tan(this.pitch);
+    if (this.ownAt !== g.structures.length || (this.ownN = (this.ownN || 0) + 1) > 30) { this.ownN = 0; this.ownAt = g.structures.length; this.own = new Map(g.structures.map(x => [tileKey(x.x, x.z), x])); }
+    for (let d = 0.7; d < 7; d += 0.2) {
+      const x = p.x - sin * d, z = p.z - cos * d, y = EYE_HEIGHT + s * d; if (y < -0.1) break; if (y > 1.7) continue; const tx = Math.round(x), tz = Math.round(z), o = this.own.get(tileKey(tx, tz));
+      if (o && y < (o.dead ? 0.5 : 1.35)) return { kind: 'structure', ref: o }; const m = g.machines.find(q => q.x === tx && q.z === tz); if (m) return { kind: 'machine', ref: m };
+      if (isCoreTile(tx, tz)) return { kind: 'reactor', ref: { x: 0, z: 0 } };
+      for (const h of g.hatches.values()) if (h.def.tiles.some(([a, b]) => Math.abs(a - x) < 0.6 && Math.abs(b - z) < 0.6)) return { kind: 'hatch', ref: h };
+      for (const h of g.holes.values()) if (Math.abs(h.x - x) < 0.6 && Math.abs(h.z - z) < 0.6) return { kind: 'hole', ref: h };
+    }
+    return null;
+  }
+  clear(x, z) { const g = this.g, p = g.player.pos; return clearView(g.floor, g.passKeys, p.x, p.z, x, z); }
+  sees(x, y, z, r) { for (const q of this.frustum.planes) if (q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -r) return false; return true; }
   setup() {
-    this.nav = new Navigator();
-
-    this.eye = new T.PerspectiveCamera(72, 1, 0.035, 180);
-
-    this.hud = document.createElement('canvas');
-    this.hud.className = 'dv-visor';
-    this.g.canvas.after(this.hud);
-    this.ctx = this.hud.getContext('2d');
-    this.deck = new T.Group();
-    this.deck.userData.plain = true;
-    this.weapon = new T.Scene();
-    this.gun = new T.Group();
-    this.weapon.add(this.gun, new T.HemisphereLight(0xbdeaff, 0x643232, 1.8));
-    const key = new T.DirectionalLight(0xafffff, 2.4);
-    key.position.set(-2, 4, 1);
-    this.weapon.add(key);
-    this.hand = new T.PerspectiveCamera(60, 1, 0.01, 4);
+    this.nav = new Navigator(); this.shell = new Shell(); const c = this.eye = new T.PerspectiveCamera(82, 1, 0.06, 260); this.frustum = new T.Frustum(); this.matrix = new T.Matrix4(); c.userData.helmetFrustum = this.frustum;
+    this.hidden = []; this.hurts = []; this.fog = new T.Fog(FOG, 20, 85);
+    this.hud = document.createElement('canvas'); this.hud.className = 'dv-visor'; this.g.canvas.after(this.hud); this.ctx = this.hud.getContext('2d');
+    // The sky round the station: a dome with stars and a band of nebula, instead of the flat sky of the tactical view.
+    this.dome = new T.Mesh(new T.SphereGeometry(200, 32, 20), new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false, uniforms: { tint: { value: new T.Color(0x4a6aff) }, alarm: { value: 0 } },
+      vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 d; uniform vec3 tint; uniform float alarm;
+        float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        void main(){
+          vec3 v = normalize(d); float cloud = n(v * 3.0) * 0.6 + n(v * 7.0) * 0.3 + n(v * 15.0) * 0.1, band = exp(-pow((v.y - 0.28 - v.x * 0.25) * 3.2, 2.0));
+          vec3 c = mix(vec3(0.042, 0.058, 0.13), vec3(0.016, 0.02, 0.055), smoothstep(0.0, 0.7, v.y));
+          c += tint * band * smoothstep(0.35, 0.8, cloud) * 0.3 + vec3(0.5, 0.08, 0.06) * alarm * (1.0 - smoothstep(0.0, 0.5, abs(v.y))) * 0.22;
+          vec3 q = v * 95.0, g = floor(q); float s = h(g);
+          if (s > 0.985) c += vec3(0.8, 0.9, 1.0) * smoothstep(0.22, 0.0, length(fract(q) - 0.5)) * (0.35 + 0.65 * h(g + 3.0));
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }` }));
+    this.dome.userData.plain = true; this.dome.renderOrder = -10; this.dome.frustumCulled = false;
+    this.fill = new T.HemisphereLight(0xbfd0ff, 0x3a3048, 1);
+    this.weapon = new T.Scene(); this.gun = new T.Group(); this.weapon.add(this.gun, new T.HemisphereLight(0xd8ecff, 0x5a4660, 2.4));
+    const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(-2, 4, 1); this.weapon.add(key); this.hand = new T.PerspectiveCamera(58, 1, 0.01, 4);
     const receiver=bevel(0.13);
     const block = (x,y,z,w,h,d,color,lit = false) => {
       const m = new T.Mesh(receiver, lit ? new T.MeshBasicMaterial({color}) : new T.MeshStandardMaterial({color, metalness: 0.38, roughness: 0.52}));
@@ -222,292 +240,127 @@ export class Helmet {
     badge.position.set(-0.083,0.055,0.08);
     this.gun.add(badge);
     this.flame = block(0,0.02,-0.58,0.11,0.12,0.21,0xffdf8b,true);
-    this.banks = new Map();
-    this.matrix = new T.Matrix4();
-
-    this.visitor = new T.Group();
-    const rubber = new T.MeshBasicMaterial({color:0x010509});
-    const suit = (x,y,w,h,angle,mat=rubber) => {
-      const piece = new T.Mesh(box,mat);
-      piece.position.set(x,y,0);
-      piece.rotation.z = angle;
-      piece.scale.set(w,h,0.22);
-      this.visitor.add(piece);
-    };
-    suit(0,1.3,0.46,0.85,0);
-    suit(0.1,1.88,0.32,0.38,-0.46);
-    suit(0.1,1.89,0.26,0.024,-0.46,new T.MeshBasicMaterial({color:0xb1cdcf}));
-    for (const sign of [-1,1]) {
-      suit(sign*0.14,0.47,0.14,0.95,sign*0.06);
-      suit(sign*0.34,1.02,0.1,1.26,sign*0.14);
-    }
-    this.visitor.visible = false;
-    this.deck.add(this.visitor);
-    this.dust = new T.InstancedMesh(box,new T.MeshBasicMaterial({color:0xbadcea,transparent:true,opacity:0.31,depthWrite:false}),150);
-    this.dust.frustumCulled = false;
-    this.deck.add(this.dust);
-    this.interior=new Interior(this);
-    this.frustum = new T.Frustum();
-
-  }
-  sign(id,x,z,axis,zone) {
-    for (const side of [-1,1]) {
-      const key=id+side;
-      let m=this.signs.get(key);
-      if (!m) {
-        const face=document.createElement('canvas');
-        face.width=768; face.height=152;
-        const c=face.getContext('2d'), ink='#'+zone.trim.toString(16).padStart(6,'0');
-        c.fillStyle='#061521';c.fillRect(0,0,768,152);
-        c.fillStyle=ink;c.fillRect(0,0,768,7);c.fillRect(0,145,768,7);
-        c.fillRect(12,16,108,120);
-        c.fillStyle='#041420';c.font='bold 80px sans-serif';c.textAlign='center';
-        c.fillText('↑',66,104);
-        c.textAlign='left';c.fillStyle=ink;c.font='bold 26px monospace';
-        c.fillText('DERIVA   /   '+(axis?(x<0?'OESTE':'ESTE'):(z<0?'NORTE':'SUR')),146,53);
-        c.font='bold 56px sans-serif';c.fillStyle='white';
-        const inbound=side*Math.sign(axis?x:z)>0;
-        c.fillText(inbound?'REACTOR':zone.name.toUpperCase(),143,116,600);
-        const map=new T.CanvasTexture(face);
-        map.colorSpace=T.SRGBColorSpace;
-        m=new T.Mesh(new T.PlaneGeometry(3.1,0.614),new T.MeshBasicMaterial({map}));
-        m.rotation.y=(axis?Math.PI/2:0)+(side<0?Math.PI:0);
-        m.position.set(x+(axis?side*0.16:0),2.79,z+(axis?0:side*0.16));
-        this.signs.set(key,m);this.deck.add(m);
-      }
-      m.visible=true;
-    }
-  }
-  roof() {
-    const floor = this.floor = this.g.floor;
-    this.signs ||= new Map();
-    for (const m of this.signs.values()) m.visible=false;
-    this.panelTexture ||= panelTexture();
-    const parts = new Map();
-    const add = (color,x,y,z,w,h,d) => {
-      if (!parts.has(color)) parts.set(color,[]);
-      parts.get(color).push(this.matrix.makeScale(w,h,d).setPosition(x,y,z).clone());
-    };
-    for (const {x,z,area} of floor.values()) {
-      if (!Number.isFinite(x+z)) continue;
-      add(0x465465,x,0.018,z,0.995,0.012,0.995);
-      const zone=AREAS[area];
-      if (zone) {
-        const mx=(zone.x0+zone.x1)/2, mz=(zone.z0+zone.z1)/2;
-        const axis=Math.abs(mx)>Math.abs(mz);
-        const across=axis?z:x, along=axis?x:z;
-        if (Math.abs(across)===1) {
-          add(zone.trim,x,0.042,z,axis?0.94:0.048,0.014,axis?0.048:0.94);
-          add(0x293445,x,3.21,z,axis?1:0.16,0.14,axis?0.16:1);
-          add(zone.trim,x,3.13,z,axis?0.92:0.065,0.035,axis?0.065:0.92);
-        }
-        if (area!=='core' && !across && along===(axis?(mx<0?zone.x1:zone.x0):(mz<0?zone.z1:zone.z0))) {
-          this.sign(area,x,z,axis,zone);
-          for (const side of [-1,1]) {
-            const px=x+(axis?0:1.75*side), pz=z+(axis?1.75*side:0);
-            add(0x293445,px,3,pz,0.26,1.3,0.26);
-            add(zone.trim,px,2.39,pz,0.265,0.085,0.265);
-          }
-          add(0x293445,x,3.1,z,axis?0.25:3.6,0.34,axis?3.6:0.25);
-        }
-      }
-      if (Math.abs(x)%6 !== 3) add(0x192331,x,3.8,z,0.99,0.08,0.99);
-      if (z%3 === 0) {
-        add(0x293445,x,3.61,z,1,0.29,0.19);
-        add(0x475465,x,3.47,z,1,0.045,0.26);
-        if (x%4 === 0) add((x+z)%5 ? 0xa2faff : 0xff4626,x,3.43,z,0.84,0.035,0.105);
-      }
-      if (x%5 === 0) for (const s of [-1,1]) add(0x78442b,x+0.1*s,3.55,z,0.115,0.12,1);
-    }
-    for (const [color,list] of parts) {
-      let m = this.banks.get(color);
-      if (!m || m.instanceMatrix.count < list.length) {
-        if (m) { this.deck.remove(m); m.dispose(); m.material.dispose(); }
-        const mat = color >= 0xa00000 || Object.values(AREAS).some(a=>a.trim===color) ? new T.MeshBasicMaterial({color}) : new T.MeshLambertMaterial({color});
-        if (color===0x465465 || color===0x192331) {
-          mat.map=this.panelTexture;
-          mat.color.setHex(color===0x465465 ? 0x879ba6 : 0x45596b);
-          mat.emissive.setHex(0x07121a);
-        }
-        m = new T.InstancedMesh(box,mat,list.length);
-        this.banks.set(color,m);
-        this.deck.add(m);
-      }
-      m.count = list.length;
-      list.forEach((v,i) => m.setMatrixAt(i,v));
-      m.instanceMatrix.needsUpdate = true;
-      m.computeBoundingSphere();
-    }
-    for (const [color,m] of this.banks) if (!parts.has(color)) m.count = 0;
   }
   render(dt) {
-    const g = this.g, p = g.player, c = this.eye, r = g.renderer;
-    if (this.floor !== g.floor) this.roof();
-    const w = g.canvas.clientWidth, h = g.canvas.clientHeight;
-    if (!w || !h) return;
-    if (this.hud.width !== w || this.hud.height !== h) {
-      this.hud.width = w;
-      this.hud.height = h;
+    const g = this.g, p = g.player, c = this.eye, r = g.renderer, scene = g.scene, w = g.viewW, h = g.viewH; if (!w || !h) return; const t = this.elapsed += dt;
+    this.zoom += ((this.focus ? 1 : 0) - this.zoom) * (1 - Math.exp(-16 * dt)); const a = this.zoom, building = Boolean(g.tool || g.dozer); this.lower = (this.lower || 0) + ((building ? 1 : 0) - (this.lower || 0)) * (1 - Math.exp(-12 * dt));
+    if (p.moving) { const was = this.step; this.step += dt * 9; if (Math.floor(was / Math.PI) !== Math.floor(this.step / Math.PI)) g.sound.noise(0.07, 0.025, 260); }
+    const bob = (p.moving ? Math.sin(this.step * 2) * 0.016 : Math.sin(t * 1.7) * 0.004) * (1 - a), jolt = Math.min(1, g.shake) ** 2 * 0.035;
+    c.aspect = this.hand.aspect = w / h; c.fov = (w / h < 1.4 ? 88 : 76) - 28 * a + (p.dashT > 0 ? 7 : 0); c.updateProjectionMatrix(); this.hand.updateProjectionMatrix();
+    c.position.set(p.pos.x, EYE_HEIGHT + bob, p.pos.z); c.rotation.set(this.pitch + this.kick * 0.008 + Math.sin(t * 47) * jolt, this.yaw + Math.cos(t * 41) * jolt, 0, 'YXZ'); c.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.looked = this.lookAtOwn(); this.display(w, h, dt);
+    // The same scene with other light: at eye height the night of a wave would be black walls, so there is always enough to tell things apart.
+    const { hemi, sun, flashlight: lamp, playerLight, lifeBars, spaceFx } = g, night = g.eclipse && g.phase === 'wave';
+    const keep = { fog: scene.fog, back: scene.background, sun: sun.intensity, lamp: lamp.intensity, reach: lamp.distance, angle: lamp.angle, near: playerLight.intensity, auto: r.autoClear };
+    const off = o => { if (o?.visible) { o.visible = false; this.hidden.push(o); } }, close = (o, d) => (o.x - p.pos.x) ** 2 + (o.z - p.pos.z) ** 2 < d;
+    for (const o of [p.mesh, lifeBars.mesh, spaceFx.root, spaceFx.sky, spaceFx.dust, g.selRange]) off(o);
+    for (const s of g.structures) if (Math.abs(s.x - p.pos.x) < 0.72 && Math.abs(s.z - p.pos.z) < 0.72) off(s.mesh); for (const b of g.robots) if (close(b.pos, 0.8)) off(b.mesh); for (const l of g.lamps) if (close(l, 0.5)) off(l.mesh);
+    this.fog.far = night ? 26 : 85; this.fog.near = night ? 5 : 20; scene.fog = this.fog; scene.background = null; this.dome.position.copy(c.position); const al = this.dome.material.uniforms.alarm; al.value += ((g.spaceMood?.danger ? 1 : g.spaceMood?.boss ? 0.6 : 0) - al.value) * Math.min(1, dt * 2);
+    this.fill.intensity = night ? 0.25 : Math.max(0, 1.3 - hemi.intensity); sun.intensity = night ? Math.max(sun.intensity, 0.1) : clamp(sun.intensity, 1, 1.35);
+    lamp.position.copy(c.position); c.getWorldDirection(v3); lamp.target.position.copy(c.position).addScaledVector(v3, 5); lamp.intensity = night ? 90 : 16; lamp.distance = Math.max(20, lamp.distance); lamp.angle = 0.62; playerLight.intensity = 0.8; for (const l of g.lampLights) l.intensity *= 0.4;
+    this.shell.update(g, t); scene.add(this.dome, this.fill, this.shell.root); g.batcher.camera = c;
+    try { g.batcher.render(r, scene); r.autoClear = false; r.clearDepth(); this.hold(a, bob); r.render(this.weapon, this.hand); }
+    finally {
+      scene.remove(this.dome, this.fill, this.shell.root); g.batcher.camera = g.camera; for (const o of this.hidden) o.visible = true; this.hidden.length = 0;
+      scene.fog = keep.fog; scene.background = keep.back; sun.intensity = keep.sun; lamp.intensity = keep.lamp; lamp.distance = keep.reach; lamp.angle = keep.angle; playerLight.intensity = keep.near; for (const l of g.lampLights) l.intensity /= 0.4; r.autoClear = keep.auto;
     }
-    const t = this.elapsed += dt;
-    this.aim += ((this.focus ? 1 : 0)-this.aim)*(1-Math.exp(-16*dt));
-    const a = this.aim;
-    if (p.moving) {
-      const prev = this.step;
-      this.step += dt*10;
-      if (Math.floor(prev/Math.PI) !== Math.floor(this.step/Math.PI)) g.sound.noise(0.13,0.07,280);
-    }
-    const bob = (p.moving ? Math.sin(this.step*2)*0.022 : Math.sin(t*2)*0.005)*(1-a);
-    c.aspect = this.hand.aspect = w/h;
-    c.fov = 73-25*a+(p.dashT>0 ? 6 : 0);
-    c.updateProjectionMatrix();
-    this.hand.updateProjectionMatrix();
-    c.position.copy(p.pos);
-    c.position.y = EYE_HEIGHT+bob;
-    c.rotation.set(this.pitch+this.kick*0.018,this.yaw,0,'YXZ');
-    for (let i=0;i<150;i++) {
-      const size = 0.004+(i%7)*0.001;
-      this.matrix.makeScale(size,size,size).setPosition(
-        12*Math.floor(p.pos.x/12)+((i*3.71+t*0.13)%12),
-        3.6-((t*0.16+i*0.137)%3.6),
-        12*Math.floor(p.pos.z/12)+((i*1.73)%12));
-      this.dust.setMatrixAt(i,this.matrix);
-    }
-    this.dust.instanceMatrix.needsUpdate = true;
-    const gun = this.gun;
-    gun.position.set((0.234+Math.sin(this.step)*0.01)*(1-a),-0.234+0.098*a+bob,-0.55+this.kick*0.052-0.09*a);
-    gun.rotation.set(this.kick*0.085,0.17*(1-a),-0.045*(1-a));
-    this.flame.visible = this.kick > 0.47;
-    this.flame.material.color.set(this.hot ? 0xff952b : 0x8cffff);
-    this.flame.rotation.z = t*55;
-    c.updateMatrixWorld();
-    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
-    this.display(w,h,dt);
-    this.interior.draw(this);
-    this.kick *= Math.exp(-19*dt);
-    this.hit = Math.max(0,this.hit-dt);
+    this.kick *= Math.exp(-19 * dt); this.hit = Math.max(0, this.hit - dt);
   }
-  display(w,h,dt) {
-    const g = this.g, p = g.player, ctx = this.ctx, t = this.elapsed;
-    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
-    ctx.clearRect(0,0,w,h);
-    ctx.save();
-    ctx.translate(w/2,h/2);
-    const shade = ctx.createRadialGradient(0,0,h*0.21,0,0,Math.hypot(w,h)*0.53);
-    shade.addColorStop(0,'transparent');
-    shade.addColorStop(1,p.hurt < 0.45 ? '#ad1607de' : '#000912a0');
-    ctx.fillStyle = shade;
-    ctx.fillRect(-w/2,-h/2,w,h);
-    if (this.incoming!==null && p.hurt<0.7) {
-      cArc(ctx,this.yaw-this.incoming,h*0.17,1-p.hurt/0.7);
-    }
-    if (this.aim>0.1) {
-      ctx.save();
-      ctx.globalAlpha=this.aim*0.65;
-      ctx.strokeStyle=cyan;
-      for (const sign of [-1,1]) {
-        ctx.beginPath();ctx.arc(0,0,66,sign*1.57-0.8,sign*1.57+0.8);ctx.stroke();
-        for (let n=1;n<5;n++) ctx.fillRect(sign*(27+n*9),-2,1,n===4?10:4);
-      }
-      ctx.restore();
-    }
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    if (p.dashT>0) {
-      ctx.save();
-      ctx.strokeStyle='#9afaff88';
-      ctx.beginPath();
-      for (let i=0;i<36;i++) {
-        const a=i*2.4, r=h*(0.39+0.12*Math.sin(i*17+t*25));
-        ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
-        ctx.lineTo(Math.cos(a)*r*1.7,Math.sin(a)*r*1.7);
-      }
-      ctx.stroke();ctx.restore();
-    }
-    ctx.fillStyle = this.hit ? (this.kill ? red : '#fff') : cyan;
-    ctx.fillRect(-1.5,-1.5,3,3);
-    ctx.save();
-    if (this.hit) {
-      if (this.kill) ctx.fillText('BAJA',0,33);
-      ctx.rotate(Math.PI/4);
-    }
-    for(let i=0;i<4;i++) {
-      ctx.fillRect(7+this.kick*7,-1,7,2);
-      ctx.rotate(Math.PI/2);
-    }
-    ctx.restore();
-    ctx.fillStyle = '#dbfff9';
-    ctx.shadowColor = '#000';
-    ctx.shadowBlur = 4;
-    ctx.fillText(g.phase === 'build' ? 'ENTER   Iniciar oleada     /     F2   Construir' : 'F2   Vista táctica',Math.min(190,w*0.18),h/2-24);
-    if (!g.mono.list.length && !g.keys.has('tab') && t < 6 && !g.stage.querySelector('.dv-achpop>*')) ctx.fillText((this.fallback ? 'Arrastra para girar' : 'WASD   Mover')+'    ·    Clic   Disparar    ·    Derecho   Apuntar    ·    Rueda   Giro 180°',0,-h/2+85,w*0.52);
-    if (!g.keys.has('tab')) {
-      this.trace(ctx,w,h);
-      if (this.echoText>t) ctx.fillText(this.message,0,-h*0.23,w*0.53);
-    }
-    ctx.shadowBlur = 0;
-    this.nav.draw(this,w,h);
-    let near = 20, pan = 0;
-    for (const e of g.enemies) {
-      if (!g.targetable(e,p.pos,16) || e.under) continue;
-      const x = e.pos.x-p.pos.x, z = e.pos.z-p.pos.z, d = Math.hypot(x,z);
+  // The rifle, low and to the right: it says «I shoot» without covering who you shoot at.
+  hold(a, bob) {
+    const g = this.gun, l = this.lower; g.scale.setScalar(0.47); g.position.set((0.27 + Math.sin(this.step) * 0.006) * (1 - a), -0.225 + 0.085 * a + bob * 0.6 - 0.22 * l, -0.5 + this.kick * 0.035); g.rotation.set(this.kick * 0.05 - 0.5 * l, 0.1 * (1 - a), -0.03 * (1 - a));
+    this.flame.visible = this.kick > 0.55; this.flame.material.color.set(this.hot ? 0xffb03a : 0x8cffff); this.flame.rotation.z = this.elapsed * 55;
+  }
+  // Where a bullet is seen to leave from, relative to the eye.
+  muzzle() { return this.move(new T.Vector3(0.2 * (1 - this.zoom), -0.3, -0.5)); }
+  // From the station to the visor, in pixels from its centre (null behind you).
+  project(x, y, z) { const v = v3.set(x, y, z).applyMatrix4(this.eye.matrixWorldInverse); if (v.z > -0.05) return null; v.applyMatrix4(this.eye.projectionMatrix); return [v.x * this.g.viewW / 2, -v.y * this.g.viewH / 2]; }
 
-      if (d < near) { near = d; pan = (x*cos-z*sin)/Math.max(d,0.01); }
+  // ---------------- The visor ----------------
+  display(w, h, dt) {
+    const g = this.g, c = this.ctx, dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.round(w * dpr), ch = Math.round(h * dpr); if (this.hud.width !== cw || this.hud.height !== ch) { this.hud.width = cw; this.hud.height = ch; }
+    const u = this.u = clamp(Math.min(h / 720, w / 1180), 0.82, 1.5), full = g.keys.has('tab'); this.W = w; this.H = h; g.stage.classList.toggle('visor-map', full); g.stage.classList.toggle('visor-tools', !full && (g.phase === 'build' || Boolean(g.tool || g.dozer)));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.textAlign = 'center'; c.lineJoin = 'round';
+    if (full) this.nav.full(this, w, h); else { this.danger(w, h); this.things(u); this.foes(u); this.sight(u); this.nav.radar(this, w, h); this.lines(u, w, h); }
+    c.restore(); this.breathe(dt);
+  }
+  text(s, x, y, color = WHITE, size = 13, max = undefined) {
+    const c = this.ctx, u = this.u; c.font = `700 ${Math.round(size * u)}px "Chakra Petch",system-ui,sans-serif`; c.lineWidth = 3.5 * u; c.strokeStyle = 'rgba(3,8,18,.85)'; c.strokeText(s, x, y, max); c.fillStyle = color; c.fillText(s, x, y, max);
+  }
+  bar(x, y, w, h, k, color) { const c = this.ctx; c.fillStyle = 'rgba(3,8,18,.8)'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2); c.fillStyle = color; c.fillRect(x - w / 2, y, w * clamp(k, 0, 1), h); }
+  // Blood at the edges with the hits, and an arc towards whoever gave them.
+  danger(w, h) {
+    const g = this.g, p = g.player, c = this.ctx, low = p.hp / g.playerMax(), k = Math.max(p.hurt < 0.5 ? 0.75 * (1 - p.hurt * 2) : 0, low < 0.35 ? 0.4 + 0.2 * Math.sin(this.elapsed * 7) : 0);
+    if (k > 0.02) { const s = c.createRadialGradient(0, 0, h * 0.34, 0, 0, Math.hypot(w, h) * 0.55); s.addColorStop(0, 'rgba(190,10,10,0)'); s.addColorStop(1, `rgba(190,10,10,${k.toFixed(2)})`); c.fillStyle = s; c.fillRect(-w / 2, -h / 2, w, h); }
+    for (const a of this.hurts) {
+      const q = 1 - (this.elapsed - a.t) / 1.1; if (q <= 0) continue; c.save(); c.rotate(turn(this.yaw - a.yaw)); c.globalAlpha = q; c.strokeStyle = RED; c.lineWidth = 8 * this.u; c.beginPath(); c.arc(0, 0, h * 0.2, -Math.PI / 2 - 0.36, -Math.PI / 2 + 0.36); c.stroke(); c.restore();
     }
-    ctx.restore();
-    if ((this.beat -= dt) <= 0) {
-      this.beat = near < 4 || p.hp < g.playerMax()*0.35 ? 0.49 : 1.16;
-      g.sound.blip(71,0.22,0.08,'sine',0.52);
-      if (near < 7 && g.sound.ctx) {
-        const {ctx: ac,noiseBuf,sfxBus} = g.sound;
-        const voice = ac.createBufferSource(), throat = ac.createBiquadFilter(), gain = ac.createGain(), side = ac.createStereoPanner();
-        voice.buffer = noiseBuf;
-        throat.type = 'bandpass';
-        throat.frequency.setValueAtTime(420,ac.currentTime);
-        throat.frequency.exponentialRampToValueAtTime(95,ac.currentTime+0.48);
-        gain.gain.setValueAtTime(0,ac.currentTime);
-        gain.gain.linearRampToValueAtTime(0.42-near*0.04,ac.currentTime+0.12);
-        gain.gain.linearRampToValueAtTime(0,ac.currentTime+0.56);
-        side.pan.value = clamp(pan,-1,1);
-        voice.connect(throat).connect(gain).connect(side).connect(sfxBus);
-        voice.start(); voice.stop(ac.currentTime+0.57);
-      }
+    this.hurts = this.hurts.filter(a => this.elapsed - a.t < 1.1);
+  }
+  struck(yaw) { const o = this.hurts.find(a => Math.abs(turn(a.yaw - yaw)) < 0.4); if (o) o.t = this.elapsed; else this.hurts.push({ yaw, t: this.elapsed }); if (this.hurts.length > 6) this.hurts.shift(); }
+  // Your things: how much life what is damaged has left, what is broken, and the doors that are giving way.
+  things(u) {
+    const g = this.g, p = g.player.pos, wave = g.phase === 'wave', far = wave ? 13 : 18; let n = 0;
+    for (const s of g.structures) {
+      if (n > 40) break; const dx = s.x - p.x, dz = s.z - p.z, d2 = dx * dx + dz * dz; if (d2 > far * far || (!s.dead && s.hp >= s.maxHp && !(s.build > 0)) || (s.dead && s.type === 'wall' && d2 > 36)) continue;
+      const q = this.project(s.x, s.dead ? 0.5 : 1.45, s.z); if (!q || Math.abs(q[0]) > this.W / 2 || !this.clear(s.x, s.z)) continue; n++; const k = 1 - Math.sqrt(d2) / far * 0.6, life = s.hp / s.maxHp;
+      if (s.dead) this.text('✕', q[0], q[1], s.type === 'wall' ? '#c08070' : RED, 19 * k); else this.bar(q[0], q[1], 34 * u * k, 4 * u, s.build > 0 ? 1 - s.build / s.buildMax : life, s.build > 0 ? AMBER : s.off > 0 ? '#a48cff' : life < 0.35 ? RED : GREEN);
     }
-    if (t>this.nextSample) {
-      this.nextSample=t+0.25;
-      this.trail.push({x:p.pos.x,z:p.pos.z,moving:p.moving});
-      if (this.trail.length>32) this.trail.shift();
+    if (wave) for (const h of g.hatches.values()) {
+      if (!h.broken && h.hp >= h.maxHp * 0.98) continue; const d = Math.hypot(h.cx - p.x, h.cz - p.z); if (d > 24) continue; const q = this.project(h.cx, 1.9, h.cz); if (!q || Math.abs(q[0]) > this.W / 2 - 40) continue;
+      this.text(`${h.def.name} · ${h.broken ? 'ROTA' : `${Math.round(h.hp / h.maxHp * 100)} %`}`, q[0], q[1], h.broken ? RED : AMBER, d > 14 ? 11 : 13);
     }
-    const last=this.trail[0];
-    if (last?.moving && !p.moving && near>5 && t>=(this.nextKnock||0)) {
-      this.nextKnock=t+0.54;
-      g.sound.knock(clamp(((last.x-p.pos.x)*cos-(last.z-p.pos.z)*sin)/4,-1,1));
+  }
+  // Life over the ones in front, the name of those that matter, and wedges round the sight for the ones you cannot see.
+  foes(u) {
+    const g = this.g, p = g.player.pos, c = this.ctx, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), ring = new Array(16).fill(0), hot = new Array(16).fill(99), list = []; let min = 99, pan = 0, behind = false;
+    for (const e of g.enemies) {
+      if (e.hp <= 0 || e.under || (e.vis ?? 1) < 0.5) continue; const x = e.pos.x - p.x, z = e.pos.z - p.z, d = Math.hypot(x, z), big = Boolean(e.def.boss || e.lead || e.escort || e.champ); if (d > (big ? 60 : 16)) continue;
+      const f = -x * sin - z * cos, s = x * cos - z * sin, seen = f > 0 && this.sees(e.pos.x, 0.8, e.pos.z, 0.5); if (d < min && e.state !== 'approach') { min = d; pan = s / Math.max(d, 0.01); behind = !seen; }
+      if (seen) { if (big || d < 11) list.push([d - (big ? 50 : 0), e, d, big]); } else if (d < 13 && e.state !== 'approach') { const i = ((Math.round(Math.atan2(s, f) / (TAU / 16)) % 16) + 16) % 16; ring[i]++; hot[i] = Math.min(hot[i], d); }
     }
-    if (this.visitor.visible) {
-      const pos=this.visitor.position;
-      const x=pos.x-p.pos.x,z=pos.z-p.pos.z;
-      const looking=(-sin*x-cos*z)/Math.max(0.01,Math.hypot(x,z));
-      this.visitor.rotation.y=Math.atan2(-x,-z);
-      if (looking>0.96) this.shadowTime=Math.min(this.shadowTime,t+0.21);
-      if (near<4 || t>this.shadowTime || this.trigger) this.visitor.visible=false;
+    this.near = min; this.pan = pan; this.behind = behind; list.sort((a, b) => a[0] - b[0]); list.length = Math.min(list.length, 40);
+    let n = -1; for (const [, e, d, big] of list) {
+      if (n > 24) break; if (!big && !this.clear(e.pos.x, e.pos.z)) continue; n++;
+      const q = this.project(e.pos.x, (e.def.air ? 1.75 : 1.35) + e.def.radius * (e.scale || 1) * (big ? 1.6 : 0.5), e.pos.z); if (!q) continue; const x = clamp(q[0], -this.W / 2 + 70, this.W / 2 - 70), y = Math.max(q[1], -this.H * 0.36), k = clamp(1.25 - d / 14, 0.5, 1.1), life = e.hp / e.maxHp;
+      if (big) { const ink = e.escort ? BLUE : e.lead ? AMBER : '#ff9ad0'; this.text(e.champ || e.def.name, x, y - 9 * u, ink, 14); if (e.tag) this.text(e.tag, x, y - 25 * u, WHITE, 10.5); this.bar(x, y - 3 * u, 84 * u, 6 * u, life, ink); }
+      else if (life < 1 || e.elite || n < 14) this.bar(x, y, (e.elite ? 46 : 36) * u * k, (e.elite ? 5 : life < 1 ? 4 : 3) * u, life, e.elite ? '#ff8a3a' : RED);
     }
-    if ((this.echo-=dt)<=0) {
-      if (near<5 || this.trigger) { this.echo=4;return; }
-      this.story++;
-      this.echo=16+9*Math.abs(Math.sin(this.story*17));
-      this.echoText=t+3.6;
-      const pos=this.visitor.position;
-      const side=this.story%2?1:-1;
-      const earlier=last && Math.hypot(last.x-p.pos.x,last.z-p.pos.z)>3;
-      pos.set(earlier?last.x:p.pos.x-4*sin+side*2*cos,0,earlier?last.z:p.pos.z-4*cos-side*2*sin);
-      this.visitor.visible=g.walkable(Math.round(pos.x),Math.round(pos.z));
-      this.shadowTime=t+4;
-      this.message=earlier?'VERA   /   Tu señal sigue en la sala anterior.':
-        ['CANAL 00   /   ¿Por qué llevas mi traje?','VERA   /   Solo había una cápsula de despertar.','REGISTRO   /   Se ha abierto la cápsula por segunda vez.','CANAL 00   /   La primera vez también te diste la vuelta.'][this.story%4];
-      g.sound.knock(side);
-      g.sound.noise(1.2,0.045,1280,4);
-      g.sound.blip(364,1.9,0.028,'triangle',0.37);
+    const R = this.H * 0.27;
+    for (let i = 0; i < 16; i++) if (ring[i]) {
+      const a = i * TAU / 16, close = hot[i] < 3.5, x = Math.sin(a) * R * 1.25, y = -Math.cos(a) * R, s = (close ? 15 : 10) * u; c.save(); c.translate(x, y); c.rotate(Math.atan2(x, -y)); c.globalAlpha = close ? 0.7 + 0.3 * Math.sin(this.elapsed * 14) : 0.72;
+      c.fillStyle = close ? RED : '#ff9a5a'; c.strokeStyle = 'rgba(3,8,18,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -s); c.lineTo(s * 0.8, s * 0.6); c.lineTo(-s * 0.8, s * 0.6); c.closePath(); c.fill(); c.stroke(); c.restore(); if (ring[i] > 1) this.text(String(ring[i]), x * 1.14, y * 1.14 + 4 * u, close ? RED : '#ffc09a', 12);
     }
+  }
+  sight(u) {
+    const g = this.g, c = this.ctx, e = this.lock?.hp > 0 ? this.lock : this.mode === 'libre' ? this.under(11, 0) : null, color = this.hit ? (this.kill ? RED : '#fff') : e ? RED : CYAN; if (g.tool || g.dozer) { this.text('+', 0, 6 * u, CYAN, 20); return; }
+    c.lineCap = 'round';
+    for (const [ink, lw] of [['rgba(3,8,18,.75)', 4.5], [color, 2.2]]) {
+      c.strokeStyle = ink; c.lineWidth = lw * u; const a = (6 + this.kick * 8 - (e ? 2 : 0)) * u, b = a + 8 * u, o = (this.kill ? 20 : 15) * u; c.beginPath(); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x * a, y * a); c.lineTo(x * b, y * b); }
+      if (this.hit) for (const [x, y] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { c.moveTo(x * 10 * u, y * 10 * u); c.lineTo(x * o, y * o); } c.stroke();
+    }
+    c.fillStyle = color; c.fillRect(-1.2, -1.2, 2.4, 2.4); const y = 46 * u;
+    // Under the sight: who it is and how much life is left, or what of yours it is and what you can do with it.
+    if (e) { this.text(e.def.name, 0, y, e.elite ? '#ffb080' : WHITE, 13); this.bar(0, y + 6 * u, 96 * u, 5 * u, e.hp / e.maxHp, RED); return; }
+    const o = this.looked; if (!o) return; const r = o.ref, k = o.kind, fix = g.repairCostOf(o), acts = [], dead = r.dead || r.broken;
+    const name = k === 'structure' ? `${STRUCTURES[r.type].name} · nivel ${r.lvl}` : k === 'hatch' ? `${r.def.name} · nivel ${r.lvl}` : k === 'machine' ? g.machineLabel(r.id) : k === 'reactor' ? 'Reactor' : 'Agujero en el casco', life = k === 'reactor' ? g.coreHp / g.coreMax : k === 'hole' || dead ? 0 : r.hp / r.maxHp;
+    this.text(name, 0, y, GREEN, 13); this.bar(0, y + 6 * u, 96 * u, 5 * u, life, life < 0.35 ? RED : GREEN); if (fix) acts.push(`B reparar ${g.fmt(fix)}`); if (k === 'structure' && !dead && !(r.build > 0) && r.lvl < g.maxLvl()) acts.push(`F mejorar ${g.fmt(upgradeCost(r.type, r.lvl))}`);
+    if (acts.length) this.text(acts.join('   ·   '), 0, y + 28 * u, g.save.scrap < fix ? '#ffb0a0' : '#d8f4ff', 12);
+  }
+  // One line of news, and the keys in a corner for whoever does not know them yet.
+  lines(u, w, h) {
+    const g = this.g, t = this.elapsed, c = this.ctx; if (this.note?.t > t) this.text(this.note.text, 0, -h * 0.17, AMBER, 15);
+    if (g.phase === 'build' && !g.tool) this.text('Enter · empezar la oleada', 0, -h * 0.3, GREEN, 16); if (this.fallback) this.text('Arrastra el ratón para girar (haz clic para capturarlo)', 0, h * 0.33, '#d8e6ff', 12);
+    // All of them while you prepare and in the first seconds; then only the two that get you out of trouble.
+    const all = t < 12 || g.phase === 'build', l = [['F2', 'vista desde arriba'], ['Tab', 'plano'], ...(all ? [['T', `puntería: ${AIMS[this.mode].name.toLowerCase()}`], ['1–9', 'construir'], ['B · F', 'reparar · mejorar'], ['Mayús', 'camino al reactor']] : [])], top = -h / 2 + Math.min(92 * u, w * 0.13) * 2 + 52 * u;
+    c.textAlign = 'right'; c.globalAlpha = all ? 0.95 : 0.6; l.forEach(([k, s], i) => this.text(`${s}   ${k}`, w / 2 - 16 * u, top + i * 17 * u, i ? '#c4d4ee' : WHITE, 11.5)); c.globalAlpha = 1; c.textAlign = 'center';
+  }
+  // What you hear: a growl on the side of the nearest one when you are not looking at it, and your heart when you are about to fall.
+  breathe(dt) {
+    const g = this.g, s = g.sound; if (g.phase !== 'wave') return; if ((this.beat -= dt) <= 0) { this.beat = 0.75; if (g.player.hp < g.playerMax() * 0.35) s.blip(71, 0.2, 0.09, 'sine', 0.52); }
+    if ((this.gasp -= dt) > 0 || !(this.near < 5) || !this.behind || !s.ctx?.createStereoPanner) return; this.gasp = 0.9;
+    const ac = s.ctx, now = ac.currentTime, voice = ac.createBufferSource(), throat = ac.createBiquadFilter(), gain = ac.createGain(), side = ac.createStereoPanner(); voice.buffer = s.noiseBuf; throat.type = 'bandpass'; throat.frequency.setValueAtTime(420, now); throat.frequency.exponentialRampToValueAtTime(95, now + 0.48);
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.4 - this.near * 0.05, now + 0.12); gain.gain.linearRampToValueAtTime(0, now + 0.56); side.pan.value = clamp(this.pan, -1, 1); voice.connect(throat).connect(gain).connect(side).connect(s.sfxBus); voice.start(); voice.stop(now + 0.57);
   }
 }
 
@@ -539,44 +392,9 @@ export function advanceRound(g,b,dt) {
       if (!pierce) return false;
     }
   }
+  // Seen leaving the barrel, although it flies from the eye: the gap closes in its first few tiles.
   b.mesh.position.copy(pos);
+  if (b.muzzle) { b.seen = (b.seen || 0) + speed * time; b.mesh.position.addScaledVector(b.muzzle, Math.max(0, 1 - b.seen / 5)); }
   b.mesh.visible = b.max-b.life > 0.025;
   return b.life > 0;
-}
-
-function cArc(ctx,angle,r,alpha) {
-  ctx.save();
-  ctx.rotate(angle);
-  ctx.strokeStyle='#ff4430';
-  ctx.globalAlpha=alpha;
-  ctx.lineWidth=5;
-  ctx.beginPath();ctx.arc(0,0,r,-1.92,-1.22);ctx.stroke();
-  ctx.restore();
-}
-
-function panelTexture() {
-  const tile=document.createElement('canvas');
-  tile.width=tile.height=256;
-  const c=tile.getContext('2d');
-  c.fillStyle='#414957'; c.fillRect(0,0,256,256);
-  const grad=c.createLinearGradient(0,0,236,198);
-  grad.addColorStop(0,'#c0c8ce'); grad.addColorStop(0.65,'#8e98a4'); grad.addColorStop(1,'#adb5bc');
-  c.fillStyle=grad;c.strokeStyle='#202e36';c.lineWidth=4;
-  c.beginPath();c.roundRect(5,5,246,246,19);c.fill();c.stroke();
-  c.strokeStyle='#ced2d6';c.lineWidth=2;
-  c.beginPath();c.roundRect(9,9,238,238,15);c.stroke();
-  for (const x of [22,234]) for (const y of [22,234]) {
-    c.fillStyle='#434852';c.beginPath();c.arc(x,y,5,0,2*Math.PI);c.fill();
-    c.fillStyle='#86939f';c.fillRect(x-3,y-1,6,2);
-  }
-  c.strokeStyle='#6b7581';c.strokeRect(38,33,180,190);
-  for (let i=0;i<13;i++) {
-    c.fillStyle='#515b64';c.fillRect(58+i*11,207,6,8);
-    c.fillStyle='#b8c2ca';c.fillRect(58+i*11,215,6,2);
-  }
-  c.fillStyle='#67717a';c.font='bold 10px monospace';c.fillText('DV  //  07',54,53);
-  const map=new T.CanvasTexture(tile);
-  map.colorSpace=T.SRGBColorSpace;
-  map.anisotropy=4;
-  return map;
 }
