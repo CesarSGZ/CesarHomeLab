@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
 import * as V from './models.js';
+import { Helmet, advanceRound } from './helmet.js';
 import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
 import * as GR from './grand.js';
@@ -159,7 +160,7 @@ class Game {
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
     this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
     { let c = null; try { c = JSON.parse(localStorage.getItem('deriva:nucleo')); } catch {} this.nucleo = new Nucleo(c, { onChange: id => { this.applyNucleo(id); this.saveNucleo(); } }); }
-    this.fmt = fmt; this.raid = null; this.line = null; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.bindInput();
+    this.fmt = fmt; this.raid = null; this.line = null; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.bindInput();
     this.last = performance.now(); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
     this.load();
   }
@@ -174,7 +175,7 @@ class Game {
         <div class="dv-tr"><span class="dv-res" title="Chatarra: para construir, mejorar y reparar">${ICON.scrap}<b data-scrap>0</b></span><span class="dv-res" title="Esquirlas: para investigar">${ICON.shard}<b data-shards>0</b></span>
           <span class="dv-res dv-fav" data-act="panel" data-arg="radio" role="button" tabindex="0" title="Favor de la flota: para pedir refuerzos, suministros o un bombardeo por la radio (C)" hidden>${ICON.favor}<b data-favor>0</b></span>
           <span class="dv-res" title="Energía usada / disponible. Mejora el reactor para tener más.">${ICON.power}<b data-power>0/0</b></span>
-          <button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">${icon('expand')}</button><button type="button" data-act="menu" title="Pausa">${icon('pause')}</button></div>
+          <button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-helmet title="Primera persona (F2) · Teclado y ratón · Mayor consumo gráfico">Casco</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">${icon('expand')}</button><button type="button" data-act="menu" title="Pausa">${icon('pause')}</button></div>
         <div class="dv-boss" data-boss hidden><label></label><div><i></i></div></div>
         <div class="dv-bars"><div class="dv-bar dv-hp"><label>${esc(this.name)}</label><div><i data-hp></i></div></div>
           <div class="dv-bar dv-core"><label>REACTOR</label><div><i data-core></i></div></div>
@@ -316,6 +317,7 @@ class Game {
   saveNucleo() { try { localStorage.setItem('deriva:nucleo', JSON.stringify(this.nucleo)); } catch {} }
   drawFrame() {
     const sh = this.nucleo.value('sombras'); if (sh.on) this.renderer.shadowMap.needsUpdate = !(this.shadowN = ((this.shadowN || 0) + 1) % sh.every);
+    if (this.helmet?.on) return this.helmet.render(this.helmetDt);
     this.batcher.render(this.renderer, this.scene);
   }
   // The little counter of the corner (if you want it) and, with the card open, its live numbers.
@@ -346,6 +348,14 @@ class Game {
       if (!this.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (this.line) { if ([' ', 'arrowup', 'arrowdown', 'escape', 'enter'].includes(k)) e.preventDefault(); if (!e.repeat) this.line.key(k); return; }
+      if (k === 'f2' && !this.raid) { e.preventDefault(); if (!e.repeat) this.helmet.toggle(); return; }
+      if (this.helmet.on && k === 'escape') {
+        e.preventDefault();
+        this.helmet.exit();
+        if (this.phase === 'wave') this.togglePause(true);
+        return;
+      }
+      if (this.helmet.on && (TOOL_KEYS[k] || PANEL_KEYS[k] || ['b','delete','backspace','x'].includes(k))) return;
       if (k === 'f9' && this.god) { e.preventDefault(); this.showGod(); return; }
       if (['w', 'a', 's', 'd', ' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab', 'escape'].includes(k)) e.preventDefault();
       this.keys.add(k);
@@ -379,6 +389,7 @@ class Game {
     // Free camera: drag with the wheel pressed (or Alt + left button) to look around; a tap on the wheel brings it back.
     const groundAt = (cx, cy) => { const r = this.canvas.getBoundingClientRect(); this.raycaster.setFromCamera(new THREE.Vector2((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1), this.camera); const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(this.ground, p) ? p : null; };
     this.canvas.addEventListener('pointermove', e => {
+      if (this.helmet.on) return this.helmet.look(e);
       if (e.pointerType === 'touch') { if (this.dragBuild?.id === e.pointerId && this.tool && this.playing()) { move(e); const t = this.hoverTile(); if (t) this.dragTo(t); } return; } move(e); this.lastInput = performance.now(); this.spaceFx?.pointer(this.mouse.x, this.mouse.y);
       if (this.pan) { const a = groundAt(this.pan.cx, this.pan.cy), b = groundAt(this.mouse.cx, this.mouse.cy); if (a && b) { const c = this.camFree || { x: this.camTarget.x, z: this.camTarget.z }; this.camFree = { x: c.x - (b.x - a.x), z: c.z - (b.z - a.z) }; this.camTarget.set(this.camFree.x, 0, this.camFree.z); } if (dist2d(this.mouse.cx - this.pan.x0, this.mouse.cy - this.pan.y0) > 5) this.pan.moved = true; this.pan.cx = this.mouse.cx; this.pan.cy = this.mouse.cy; return; }
       // Dozer: drag and everything you sweep over is taken down (a line between samples, so fast drags skip nothing).
@@ -390,6 +401,12 @@ class Game {
     this.canvas.addEventListener('pointerleave', () => { this.mouse.inside = false; this.el.tip.hidden = true; });
     let longPress = null;
     this.canvas.addEventListener('pointerdown', e => {
+      if (this.helmet.on) {
+        e.preventDefault();
+        if (e.button === 0) this.helmet.trigger = true;
+        if (e.button === 2) this.helmet.focus = true;
+        return;
+      }
       move(e); this.mouse.inside = e.pointerType !== 'touch'; this.stage.focus({ preventScroll: true });
       this.lastInput = performance.now();
       if (e.button === 1 || (e.button === 0 && e.altKey)) { e.preventDefault(); this.pan = { x0: this.mouse.cx, y0: this.mouse.cy, cx: this.mouse.cx, cy: this.mouse.cy, moved: false }; return; }
@@ -691,6 +708,7 @@ class Game {
   toggleSpeed() { const list = this.godFlag('turbo') ? [1, 2, 3, 5, 10] : [1, 2, 3, 5]; this.setSpeed(list[(list.indexOf(this.speed) + 1) % list.length]); }
   setSpeed(v) { this.speed = v; this.el.speed.textContent = `x${v}`; this.el.speed.classList.toggle('on', v > 1); }
   setActive(active) {
+    if (!active) this.helmet.exit();
     this.active = active; this.sound.suspend(!active);
     if (!active) { this.keys.clear(); this.line?.away(); if (this.raid) this.raid.pause(); if (this.phase === 'wave') this.togglePause(true); this.persist(true); }
     else { this.last = performance.now(); setTimeout(() => this.resize(), 30); }
@@ -951,11 +969,12 @@ class Game {
     if (this.save.back?.pick) setTimeout(() => this.chooseBack(), 900); else if (M.trophiesPending(this.save).length) setTimeout(() => this.chooseTrophy(), 900); else if (this.save.sealFree) setTimeout(() => this.toast(`Tienes ${this.save.sealFree} sello${this.save.sealFree > 1 ? 's' : ''} gratis por elegir en el panel Trofeos.`), 2500);
     if (this.save.wave === 0 && this.save.structures.length === 0) {
       this.whisper(M.WHISPERS.first);
-      setTimeout(() => this.toast(this.touch ? 'Toca una torreta abajo y luego el suelo del hangar para construirla.' : 'Pulsa 1 y haz clic en el hangar para poner tu primera torreta. Tú disparas solo a lo que se acerque.'), 2500);
+      setTimeout(() => !this.helmet?.on && this.toast(this.touch ? 'Toca una torreta abajo y luego el suelo del hangar para construirla.' : 'Pulsa 1 y haz clic en el hangar para poner tu primera torreta. Tú disparas solo a lo que se acerque.'), 2500);
     }
   }
   togglePause(force) {
     if (!['build', 'wave'].includes(this.phase)) return;
+    this.helmet.exit();
     this.paused = force ?? !this.paused;
     if (this.paused) {
       const vol = (id, v) => `<input type="range" min="0" max="100" value="${Math.round(v * 100)}" data-vol="${id}">`;
@@ -1982,6 +2001,7 @@ class Game {
   abilityVisible(id) { const a = M.ABILITIES[id]; if (!a.research) return true; const r = M.RESEARCH[a.research]; return Boolean(this.save.research[a.research]) || !r.wave || this.save.wave + 1 >= r.wave; }
   abilityCool(id) { return M.ABILITIES[id].cool * M.coolK(this.save, id); }
   abilityTarget(range) {
+    if (this.helmet?.on) return this.helmet.point(range);
     if (!this.touch && this.mouse.inside) { const t = this.hoverTile(); if (t) { const p = this.player.pos, v = new THREE.Vector3(t.point.x - p.x, 0, t.point.z - p.z); if (v.length() > range) v.setLength(range); return p.clone().add(v); } }
     // On touch, aim at the biggest crowd near you.
     let best = null, bc = 0;
@@ -2208,7 +2228,7 @@ class Game {
   startWave() {
     if (this.phase !== 'build' || this.choosing) return;
     if (this.save.lost) { this.gameOver(); return; }
-    { const t = M.tutorialOn(this.save) && !this.mission ? M.tutorialStep(this.serialise()) : null; if (t && t.id !== 'go' && t.affordable) { this.toast(`Primero: ${t.text}`); this.renderTutorial(true); return; } }
+    { const t = M.tutorialOn(this.save) && !this.mission ? M.tutorialStep(this.serialise()) : null; if (t && t.id !== 'go' && t.affordable) { this.helmet?.exit(); this.toast(`Primero: ${t.text}`); this.renderTutorial(true); return; } }
     this.setTool(null); this.cancelMove(); this.selected = null; this.openPanel(null);
     // The attempt counts as soon as it starts (reloading mid-wave does not give a free try).
     if (!this.mission) { const n = this.save.wave + 1; this.save.tries = { wave: n, count: (this.save.tries?.wave === n ? this.save.tries.count : 0) + 1 }; }
@@ -3412,6 +3432,8 @@ class Game {
     this.animT += dt;
     if (this.playing()) { const k = this.phase === 'wave' ? this.speed : 1, n = k > 5 ? Math.max(5, Math.ceil((dt * k) / 0.05)) : k; // x10: fewer, longer steps (never over 0.05 s), so it really goes faster. Up to x5, never fewer than k: with longer steps the same wave broke some 15 % less (measured), and speed must not change the difficulty
       for (let i = 0; i < n && this.playing(); i++) { this.midStep = i < n - 1; this.update((dt * k) / n); } this.midStep = false; }
+    this.helmetDt = real;
+    if (this.helmet?.on && (!this.playing() || !this.el.overlay.hidden || this.panel || this.player.dead)) this.helmet.exit();
     this.visuals(dt, real);
     if (this.saveTimer > 0 && (this.saveTimer -= dt) <= 0) this.persist(true);
     const warped = this.warpBegin();
@@ -3463,6 +3485,7 @@ class Game {
   moveDir() {
     const k = this.keys;
     const d = new THREE.Vector3((k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0) + this.stick.x, 0, (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0) + this.stick.z);
+    if (this.helmet?.on) this.helmet.move(d);
     if (d.lengthSq() > 1) d.normalize();
     if (d.lengthSq() > 0.01) this.lastMoveInput = performance.now();
     if (this.player.confused > 0) d.multiplyScalar(-1); // excommunicated: controls reversed
@@ -3513,19 +3536,25 @@ class Game {
     this.usePortal(p, p.pos);
     p.moving = dir.lengthSq() > 0.01;
     if (p.hurt > 4 && p.hp < this.playerMax()) p.hp = Math.min(this.playerMax(), p.hp + dt * this.playerMax() * M.youRegen(this.save));
-    if (!p.target || !this.enemies.includes(p.target) || !this.targetable(p.target, p.pos, PLAYER.range + 0.5)) p.target = this.bossIn(p.pos, PLAYER.range) || this.nearestEnemy(p.pos, PLAYER.range);
+    const visor = this.helmet?.on ? this.helmet : null;
+    if (visor) { p.target = null; p.yaw = visor.yaw + Math.PI; }
+    else if (!p.target || !this.enemies.includes(p.target) || !this.targetable(p.target, p.pos, PLAYER.range + 0.5)) p.target = this.bossIn(p.pos, PLAYER.range) || this.nearestEnemy(p.pos, PLAYER.range);
     const target = p.target;
     let want = p.yaw;
-    if (target) want = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z); else if (p.moving) want = Math.atan2(dir.x, dir.z);
+    if (target) want = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z); else if (!visor && p.moving) want = Math.atan2(dir.x, dir.z);
     let diff = want - p.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); p.yaw += diff * Math.min(1, dt * 14);
     p.mesh.rotation.y = p.yaw; p.mesh.position.copy(p.pos);
-    p.fireCool -= dt; p.firing = Boolean(target) && Math.abs(diff) < 0.5;
+    p.fireCool -= dt; p.firing = visor ? !!visor.trigger : Boolean(target) && Math.abs(diff) < 0.5;
     if (p.firing && p.fireCool <= 0 && !this.noAir) {
       const rf = M.rifle(this.save); p.fireCool = 1 / (PLAYER.rate * rf.rate); p.shots = (p.shots || 0) + 1;
-      const a = p.yaw + (Math.random() - 0.5) * 0.05, dmg = M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1);
+      const a = p.yaw + (Math.random() - 0.5) * (visor?.focus ? 0.006 : 0.05), dmg = M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1);
       const from = new THREE.Vector3(p.pos.x + Math.sin(p.yaw) * 0.6 + Math.cos(p.yaw) * 0.06, 0.66, p.pos.z + Math.cos(p.yaw) * 0.6 - Math.sin(p.yaw) * 0.06);
       // Charged shot every few: pierces a whole row and blows up at the end. Otherwise a fan of bullets with the rifle's mods.
       const charged = rf.chargeEvery && p.shots % rf.chargeEvery === 0, mods = { pierceLeft: rf.pierce, boom: rf.splash ? { r: rf.splash, k: rf.splashK } : null, bounce: rf.bounce };
+      if (visor) {
+        visor.shot(charged);
+        from.set(p.pos.x,1.05,p.pos.z);
+      }
       if (charged) { this.shoot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(30), dmg * rf.chargeK, 'player', 0xffe066, 0.6, { pierceLeft: 999, nova: true, boom: { r: 2.5, k: 1 } }); this.flashLight.intensity = 14; }
       else for (let i = -rf.spread; i <= rf.spread; i++) this.shoot(from.clone(), new THREE.Vector3(Math.sin(a + i * 0.11), 0, Math.cos(a + i * 0.11)).multiplyScalar(26), dmg * (i ? rf.sideK : 1), 'player', rf.splash ? 0xffb06a : 0x9ff6ff, 0.45, { ...mods });
       p.mesh.userData.parts.muzzle.visible = true; p.muzzleT = 0.04; this.sound.shot();
@@ -4295,7 +4324,10 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
     if (by && e.def.mirror) { const back = Math.min(dealt * 0.5, (by.maxHp || 0) * M.MIRROR_BACK); if (this.structures.includes(by) && !by.dead) this.damageStructure(by, back, true); else if (this.robots.includes(by)) this.damageRobot(by, back, true); if (Math.random() < 0.2) this.burst(e.pos.x, 0.8, e.pos.z, 0xe8f1ff, 3, 2); }
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) { by.kills = (by.kills || 0) + 1; by.wkills = (by.wkills || 0) + 1; } }
-    if (e.def.freak === 'gold') FR.hurt(this, e, dealt); e.hp -= dealt; this.pw.after(e, dealt, source, this.by); e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true); if (!(e.squash > 0)) e.squash = 0.14;
+    if (e.def.freak === 'gold') FR.hurt(this, e, dealt);
+    e.hp -= dealt;
+    if (source === 'player' && dealt > 0 && this.helmet?.on) this.helmet.hit = 0.14;
+    this.pw.after(e, dealt, source, this.by); e.flashT = 0.05; e.hitT = 0.8; V.flash(e.mesh, true); if (!(e.squash > 0)) e.squash = 0.14;
     if (e.def.boss && !e.sp && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
     if (e.hp <= 0) { if (this.zoneKills && this.phase === 'wave') { const z = this.zoneOf(e.pos.x, e.pos.z); if (z) this.zoneKills[z] = (this.zoneKills[z] || 0) + 1; } this.killEnemy(e, source); }
   }
@@ -4337,6 +4369,10 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   shoot(from, vel, dmg, source, color, life, extra = {}) {
     if ((source === 'enemy' || source === 'web' || source === 'emp') && this.pw.swallow()) { this.burst(from.x, from.y, from.z, 0x7a40ff, 2, 1); return; }
+    if (source === 'player' && this.helmet?.on && !extra.ricochet) {
+      vel.y = vel.length() * Math.tan(this.helmet.pitch);
+      extra.manual = true;
+    }
     const mesh = new THREE.Mesh(V.BOX, V.mat(color, color));
     const big = source === 'enemy' || source === 'web' || extra.shell; mesh.userData.cull = 1.5; mesh.scale.set(big ? 0.22 : 0.07, big ? 0.22 : 0.07, big ? 0.22 : 0.42);
     mesh.position.copy(from); mesh.rotation.y = Math.atan2(vel.x, vel.z); this.scene.add(mesh);
@@ -4353,6 +4389,11 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         if (Math.random() < dt * 30) this.burst(b.pos.x, b.pos.y, b.pos.z, 0xffb060, 1, 0.4);
       }
       if (this.stopT > 0 && (b.source === 'enemy' || b.source === 'web' || b.source === 'emp')) { keep.push(b); continue; } // time stopped: their shots hang in the air
+      if (b.manual) {
+        if (advanceRound(this,b,dt)) keep.push(b);
+        else this.scene.remove(b.mesh);
+        continue;
+      }
       b.pos.addScaledVector(b.vel, dt); b.life -= dt;
       if (b.homing) b.mesh.rotation.y = Math.atan2(b.vel.x, b.vel.z);
       if (b.shell) { const k = 1 - b.life / b.max; b.pos.y = 0.6 + Math.sin(k * Math.PI) * (b.arc || 3); }
@@ -4397,7 +4438,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (b.boom) { for (const o of [...this.enemies]) if (o !== e && o.state !== 'approach' && dist2d(o.pos.x - b.pos.x, o.pos.z - b.pos.z) < b.boom.r) this.hitEnemy(o, b.dmg * b.boom.k, 'player'); if (Math.random() < 0.5 || b.nova) this.ringFx(b.pos.x, 0.3, b.pos.z, b.nova ? 0xffe066 : 0xffb06a, b.boom.r, 0.2); }
     if (b.bounce > 0 && wasAlive && !this.enemies.includes(e)) {
       let next = null, bd = 4.5; for (const o of this.enemies) { if (o === e || o.state === 'approach' || b.hitSet.has(o)) continue; const d = dist2d(o.pos.x - b.pos.x, o.pos.z - b.pos.z); if (d < bd) { bd = d; next = o; } }
-      if (next) { const v = new THREE.Vector3(next.pos.x - b.pos.x, 0, next.pos.z - b.pos.z).normalize().multiplyScalar(26); this.shoot(b.pos.clone(), v, b.dmg * 0.7, 'player', 0xff6fd8, 0.3, { bounce: b.bounce - 1, boom: b.boom, hitSet: new Set(b.hitSet) }); }
+      if (next) { const v = new THREE.Vector3(next.pos.x - b.pos.x, 0, next.pos.z - b.pos.z).normalize().multiplyScalar(26); this.shoot(b.pos.clone(), v, b.dmg * 0.7, 'player', 0xff6fd8, 0.3, { ricochet: true, bounce: b.bounce - 1, boom: b.boom, hitSet: new Set(b.hitSet) }); }
     }
     if (b.pierceLeft > 0) { b.pierceLeft--; return true; }
     return false;

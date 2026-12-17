@@ -57,6 +57,23 @@ export class Sound {
   }
   tick() {
     const now = this.ctx.currentTime; if (this.ctx.state !== 'running') return;
+    if (this.helmet) {
+      if (this.nextStep <= now + 0.1) {
+        for (const freq of [48,48.6,72,97.3]) {
+          const o = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          o.frequency.value = freq;
+          gain.gain.setValueAtTime(0,now);
+          gain.gain.linearRampToValueAtTime(0.055,now+1.5);
+          gain.gain.linearRampToValueAtTime(0,now+5);
+          o.connect(gain); gain.connect(this.musicBus);
+          o.start(now); o.stop(now+5);
+        }
+        this.nextStep = now + 3.6;
+      }
+      this.inHelmet = true;
+      return;
+    }
+    if (this.inHelmet) { this.nextStep = now+0.05; this.inHelmet = false; }
     // How far ahead the notes are written: at least 0.35 s, and more when the game is stalling (a full station at x5), so a slow
     // frame never leaves a hole. What is already late is skipped, not played: late notes used to come out all at once.
     const gap = this.lastTick ? now - this.lastTick : 0; this.lastTick = now;
