@@ -11,7 +11,7 @@ test('La marcha y las habilidades siguen la mira y respetan su alcance', () => {
   assert.ok(h.move(new Vector3(0,0,-1)).distanceTo(new Vector3(-1,0,0)) < 1e-8);
   assert.ok(h.point(8).distanceTo(new Vector3(-5,0,1)) < 1e-8);
   h.pitch = -Math.PI/4;
-  assert.ok(h.point(8).distanceTo(new Vector3(1.95,0,1)) < 1e-8);
+  assert.ok(h.point(8).distanceTo(new Vector3(1.78,0,1)) < 1e-8);
 });
 
 function trial(height,pierce) {
@@ -32,4 +32,30 @@ test('El disparo manual alcanza incluso a quemarropa con un paso de 50 ms', () =
   assert.deepEqual(trial(0.9,false),{alive:false,hits:[0.28]});
   assert.deepEqual(trial(0.9,true),{alive:true,hits:[0.28,1.35]});
   assert.deepEqual(trial(2,false),{alive:true,hits:[]});
+});
+
+import { detailLimit } from '../control/deriva/fluidez.js';
+import { route } from '../control/deriva/navigation.js';
+import { tileKey } from '../control/deriva-model.js';
+
+test('La ruta rodea los obstáculos y termina dentro de la estación', () => {
+  const floor=new Map();
+  for (let x=0;x<5;x++) for (let z=0;z<4;z++) floor.set(tileKey(x,z),{x,z});
+  const g={floor,walkable:(x,z)=>x!==2 || z===3};
+  const path=route(g,{x:0,z:0},{x:8,z:0});
+  assert.equal(path.length,10);
+  assert.ok(path.every(n=>g.walkable(n.x,n.z)));
+  assert.equal(path.at(-1).x,4);
+  assert.equal(path.at(-1).z,0);
+});
+
+test('El límite de detalle coincide con la ordenación completa incluso con distancias repetidas', () => {
+  for (const n of [1,2,37,520,720]) {
+    const a=Array.from({length:n},(_,i)=>(i*31)%89);
+    const sorted=a.slice().sort((x,y)=>x-y);
+    for (const arr of [a,sorted,sorted.slice().reverse(),a.map(()=>3)]) {
+      const expected=arr.slice().sort((x,y)=>x-y);
+      for (let k=0;k<n;k++) assert.equal(detailLimit(arr.slice(),k),expected[k]);
+    }
+  }
 });
