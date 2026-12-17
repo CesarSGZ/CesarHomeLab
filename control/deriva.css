@@ -1077,3 +1077,20 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .in-helmet .dv-canvas{filter:saturate(.76) contrast(1.12) brightness(.91)}
 @media(max-width:850px){.dv-stage.in-helmet .dv-ability{width:34px}.in-helmet .dv-ability .dvi{width:18px}}
 .in-helmet .dv-toasts>*:not(:last-child){display:none}
+
+.in-helmet.visor-map :is(.dv-sub,.dv-toasts,.dv-boss,.dv-banner,.dv-achpop,.dv-bars,.dv-abilities){display:none!important}
+.in-helmet .dv-banner{top:21%;transform:scale(.7);transform-origin:top center}
+.in-helmet .dv-sub{opacity:.82}
+.in-helmet .dv-canvas{filter:none}
+.in-helmet .dv-ability{border-radius:5px}
+.in-helmet .dv-ability kbd{font:bold 11px monospace;color:#afffee}
+
+/* Escritorio bajo. Reservar espacio para los accesos, la vida y los avisos de VERA. */
+@media(min-width:761px) and (max-height:860px){
+  .dv-stage:not(.is-touch,.is-raid,.in-helmet) .dv-rail{grid-template-columns:repeat(3,34px);gap:4px;top:calc(var(--tl,90px) + 18px)}
+  .dv-stage:not(.is-touch,.is-raid,.in-helmet) .dv-ability{width:53px;height:48px}
+  .dv-stage:not(.is-touch,.is-raid,.in-helmet) .dv-ability span{display:none}
+  .dv-stage:not(.is-touch,.is-raid,.in-helmet) .dv-ability .dvi{width:23px;height:23px}
+  .dv-stage:not(.is-touch,.is-raid,.in-helmet) .dv-sub{left:auto;right:14px;transform:none;width:38%;font-size:13px;line-height:1.25}
+  .dv-stage:not(.is-touch,.is-raid,.in-helmet) .dv-toasts{left:135px}
+}

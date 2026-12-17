@@ -165,9 +165,11 @@ export function sky(g, win = false) { const f = g.spaceFx; if (!f) return; f.u.u
 // A milestone boss is about to come in: the floor cracks and glows where it will appear, sparks are sucked in, power flickers.
 export function bossOmen(g, x, z, color) {
   if (!live(g)) return;
+  aperture(g,x,z,color,false);
   cracks(g, x, z, { color, n: 9, len: 8, secs: 5 }); implode(g, x, z, { color, secs: 3.4, radius: 8, y: 0.8 }); blackout(g, { secs: 3, depth: 0.45 });
 }
 export function bossArrive(g, x, z, color) {
+  aperture(g,x,z,color,true);
   impact(g); shockwave(g, x, z, { color, radius: 11, secs: 1.1, push: 3, stun: 1.2 }); shockwave(g, x, z, { color: 0xffffff, radius: 6, secs: 0.6, tilt: false });
   sunburst(g, x, z, { color, size: 14, secs: 1.4 }); cracks(g, x, z, { color, n: 10, len: 9, secs: 6 }); sky(g);
 }
@@ -184,4 +186,35 @@ export function bossDeath(g, x, z, color, big = true) {
   sunburst(g, x, z, { color, size: big ? 26 : 14, secs: big ? 2.2 : 1.4 }); cracks(g, x, z, { color, n: big ? 12 : 7, len: big ? 10 : 6, secs: 6 });
   if (big) crystalRain(g, x, z, { color, radius: 12, n: 34, secs: 2.6 });
   sky(g, big);
+}
+
+// Three broken rings collapse into the entry point, then rise around the boss.
+// One instanced draw, no extra lights or full-screen passes.
+function aperture(g,x,z,color,opening) {
+  if (g.fxK<0.5 || !live(g)) return;
+  const n=48, mesh=new THREE.InstancedMesh(BAR,additive(color),n);
+  const matrix=new THREE.Matrix4(), scale=new THREE.Vector3();
+  mesh.position.set(x,0,z);
+  mesh.frustumCulled=false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.userData.plain=true;
+  mesh.count=0;
+  g.scene.add(mesh);
+  g.hz.custom(h=>{
+    const f=Math.min(1,h.t/(opening?1.65:3.35));
+    const k=opening?1-(1-f)**3:(1-f)**2;
+    mesh.material.opacity=Math.min(1,f*9,(1-f)*4)*0.82;
+    for (let i=0;i<n;i++) {
+      const row=i>>4, major=i%4===0;
+      const theta=(i%16)*Math.PI/8+(row===1?-1:1)*(f*2.7+row);
+      const r=0.55+(2.2+row*0.68)*k;
+      const height=opening?0.12+f*(row+1)*1.3:0.14+row*0.25*k;
+      matrix.makeRotationY(theta).scale(scale.set(major?r*0.21:r*0.085,major?0.45:0.07,0.09));
+      matrix.setPosition(Math.sin(theta)*r,height,Math.cos(theta)*r);
+      mesh.setMatrixAt(i,matrix);
+    }
+    mesh.count=n;
+    mesh.instanceMatrix.needsUpdate=true;
+    if (f===1) h.done=true;
+  },[mesh],()=>{ mesh.dispose(); mesh.material.dispose(); });
 }
