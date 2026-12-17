@@ -57,24 +57,6 @@ export class Sound {
   }
   tick() {
     const now = this.ctx.currentTime; if (this.ctx.state !== 'running') return;
-    if (this.helmet) {
-      if (this.nextStep <= now + 0.1) {
-        const breath=Math.sin(now*0.143);
-        for (const freq of [44,44.38+breath*0.21,65.41,87.7+breath*0.37,breath>0?130.81:123.47]) {
-          const o = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          o.frequency.value = freq;
-          gain.gain.setValueAtTime(0,now);
-          gain.gain.linearRampToValueAtTime(freq>120?0.014:0.046,now+1.5);
-          gain.gain.linearRampToValueAtTime(0,now+5);
-          o.connect(gain); gain.connect(this.musicBus);
-          o.start(now); o.stop(now+5);
-        }
-        this.nextStep = now + 3.6;
-      }
-      this.inHelmet = true;
-      return;
-    }
-    if (this.inHelmet) { this.nextStep = now+0.05; this.inHelmet = false; }
     // How far ahead the notes are written: at least 0.35 s, and more when the game is stalling (a full station at x5), so a slow
     // frame never leaves a hole. What is already late is skipped, not played: late notes used to come out all at once.
     const gap = this.lastTick ? now - this.lastTick : 0; this.lastTick = now;
@@ -110,24 +92,11 @@ export class Sound {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(this.sfxBus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
   }
-  knock(pan) {
-    const ctx=this.ctx;
-    if (!ctx || !ctx.createStereoPanner) return;
-    const o=ctx.createOscillator(), gain=ctx.createGain(), side=ctx.createStereoPanner(), t=ctx.currentTime;
-    o.frequency.setValueAtTime(175,t);
-    o.frequency.exponentialRampToValueAtTime(51,t+0.23);
-    gain.gain.setValueAtTime(0,t);
-    gain.gain.linearRampToValueAtTime(0.11,t+0.009);
-    gain.gain.exponentialRampToValueAtTime(0.001,t+0.39);
-    side.pan.value=pan;
-    o.connect(gain).connect(side).connect(this.sfxBus);
-    o.start(t); o.stop(t+0.4);
-  }
   shot() { if (!this.ctx || this.ctx.currentTime - this.lastShot < 0.05) return; this.lastShot = this.ctx.currentTime; this.blip(880 + Math.random() * 80, 0.06, 0.05, 'square', 0.5); }
-  kill() { if (this.helmet) return; if (!this.every('kill', 0.06)) return; this.noise(0.12, 0.08, 2200, 1.5); this.blip(300, 0.1, 0.03, 'triangle', 0.4); }
-  hit() { if (this.helmet) return; if (!this.every('hit', 0.07)) return; this.noise(0.05, 0.03, 3000, 2); }
+  kill() { if (!this.every('kill', 0.06)) return; this.noise(0.12, 0.08, 2200, 1.5); this.blip(300, 0.1, 0.03, 'triangle', 0.4); }
+  hit() { if (!this.every('hit', 0.07)) return; this.noise(0.05, 0.03, 3000, 2); }
   build() { this.blip(330, 0.12, 0.06, 'triangle', 2); setTimeout(() => this.blip(660, 0.12, 0.05, 'triangle', 1.5), 90); }
-  boom() { if (this.helmet) { if (this.every('boom',1.2)) this.noise(0.65,0.065,95); return; } if (!this.every('boom', 0.12)) return; this.noise(0.8, 0.25, 180, 0.6); this.blip(90, 0.6, 0.15, 'sine', 0.4); }
+  boom() { if (!this.every('boom', 0.12)) return; this.noise(0.8, 0.25, 180, 0.6); this.blip(90, 0.6, 0.15, 'sine', 0.4); }
   alarm() { this.blip(520, 0.35, 0.06, 'sawtooth', 0.7); setTimeout(() => this.blip(520, 0.35, 0.06, 'sawtooth', 0.7), 450); }
   hurt() { if (!this.every('hurt', 0.15)) return; this.blip(180, 0.15, 0.08, 'sawtooth', 0.5); }
   ui() { this.blip(1200, 0.04, 0.03, 'square', 1); }
@@ -142,5 +111,5 @@ export class Sound {
     else if (kind === 'warp') { this.riser(); setTimeout(() => this.boom(), 1400); }
   }
   boss() { if (!this.ctx) return; this.blip(55, 2.5, 0.2, 'sawtooth', 0.8); this.bell(hz(57), 0.06); }
-  drill() { if (this.helmet) return; this.blip(140 + Math.random() * 40, 0.12, 0.03, 'sawtooth', 1.2); }
+  drill() { this.blip(140 + Math.random() * 40, 0.12, 0.03, 'sawtooth', 1.2); }
 }

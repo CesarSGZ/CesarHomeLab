@@ -42,7 +42,7 @@ export class TacticalFx {
     scene.add(m);
   }
   impact(g,x,z,size,color) {
-    if (g.helmet?.on || size<1.6 || this.events.length>=8 || g.fxK<0.6) return;
+    if (size<1.6 || this.events.length>=8 || g.fxK<0.6) return;
     this.events.push({x,z,size,color,born:g.animT});
   }
   add(x,z,size,color,k=1) {
@@ -56,11 +56,11 @@ export class TacticalFx {
     m.count=0;
     this.time.value=t;
     if (g.phase!=='wave') this.events.length=0;
-    if (g.helmet?.on || g.raid || g.mission || g.fxK<0.4) return;
+    if (g.raid || g.mission || g.fxK<0.4) return;
     this.add(0,0,6.45,health<0.3?0xff542b:0x46ffe3);
     for (const h of g.hatches.values()) {
       if (!h.broken && h.hp>h.maxHp*0.4) continue;
-      if (!g.batcher.sees(h.cx,0,h.cz,3)) continue;
+      if (!g.helmet?.on && !g.batcher.sees(h.cx,0,h.cz,3)) continue;
       this.add(h.cx,h.cz,3.8,h.broken?0xff381d:0xff9f35,0.72+0.28*Math.sin(t*5));
     }
     for (let i=this.events.length-1;i>=0;i--) {
@@ -129,13 +129,15 @@ export class LaserBank {
   }
   add(g,s) {
     const m=this.mesh,b=s.beam;
-    if (m.count>=m.instanceMatrix.count || g.helmet?.on || s.dead || s.off>0) return;
+    if (m.count>=m.instanceMatrix.count || s.dead || s.off>0) return;
     if (!this.targets.size) for (const e of g.enemies) this.targets.add(e);
     if (!this.targets.has(b)) return;
     const a=this.from.set(s.x+Math.sin(s.aim)*0.6,0.62,s.z+Math.cos(s.aim)*0.6);
     const end=this.to.set(b.pos.x,b.def.air?0.9:0.4,b.pos.z);
     if (g.dv) { g.warpVec(a); g.warpVec(end); }
     this.dir.subVectors(end,a);
+    // From above the strip lies flat; in first person it faces the eye.
+    if (g.helmet?.on) this.axis.copy(g.helmet.eye.position).sub(a); else this.axis.set(0,1,0);
     this.side.crossVectors(this.dir,this.axis).normalize().multiplyScalar(0.18);
     this.third.crossVectors(this.dir,this.side).normalize();
     this.transform.makeBasis(this.dir,this.side,this.third).setPosition(a.lerp(end,0.5));
