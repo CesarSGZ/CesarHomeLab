@@ -11,7 +11,7 @@ test('La marcha y las habilidades siguen la mira y respetan su alcance', () => {
   assert.ok(h.move(new Vector3(0,0,-1)).distanceTo(new Vector3(-1,0,0)) < 1e-8);
   assert.ok(h.point(8).distanceTo(new Vector3(-5,0,1)) < 1e-8);
   h.pitch = -Math.PI/4;
-  assert.ok(h.point(8).distanceTo(new Vector3(1.78,0,1)) < 1e-8);
+  assert.ok(h.point(8).distanceTo(new Vector3(1.2,0,1)) < 1e-8);
 });
 
 function trial(height,pierce) {
@@ -58,4 +58,28 @@ test('El límite de detalle coincide con la ordenación completa incluso con dis
       for (let k=0;k<n;k++) assert.equal(detailLimit(arr.slice(),k),expected[k]);
     }
   }
+});
+
+// A helmet with no page: only its eyes, over a flat floor.
+const eyes = (enemies, o = {}) => Object.assign(Object.create(Helmet.prototype), { mode: 'ayuda', yaw: 0, pitch: -0.2, lock: null, trigger: false,
+  g: { player: { pos: new Vector3(0, 0, 0) }, floor: { has: () => true }, passKeys: new Set(), enemies, targetable: (e, p, r) => e.pos.distanceTo(p) < r, bossIn: () => null, nearestEnemy: (p, r, ok) => enemies.filter(e => ok(e) && e.pos.distanceTo(p) < r).sort((a, b) => a.pos.length() - b.pos.length())[0] || null } }, o);
+const foe = (x, z, extra = {}) => ({ pos: new Vector3(x, 0, z), hp: 5, scale: 1, def: { radius: 0.35 }, mesh: { position: new Vector3() }, ...extra });
+
+test('La ayuda dobla el disparo hacia quien está bajo la mira, y solo hacia él', () => {
+  const near = foe(0.5, -6), side = foe(3, -4), h = eyes([side, near]); assert.equal(h.think(), false, 'sin apretar no dispara'); assert.equal(h.lock, near);
+  const s = h.shotAt(); assert.ok(Math.abs(s.yaw - Math.atan2(0.5, -6)) < 1e-9); assert.ok(1.8 + s.slope * Math.hypot(0.5, 6) < 1.2, 'la bala llega a la altura del cuerpo');
+  const free = eyes([side, near], { mode: 'libre', trigger: true }); assert.equal(free.think(), true); assert.equal(free.lock, null); assert.equal(free.shotAt().yaw, Math.PI);
+  assert.equal(eyes([side]).think(), false); const far = eyes([side]); far.think(); assert.equal(far.lock, null, 'a un lado de la mira no hay ayuda');
+});
+
+test('En automático dispara solo a los que tienes delante, con el mismo alcance que desde arriba', () => {
+  const behind = foe(0, 3), wide = foe(3, -5), out = foe(0.2, -9.5), h = eyes([behind, wide], { mode: 'auto' }); assert.equal(h.think(), true); assert.equal(h.lock, wide);
+  const alone = eyes([behind], { mode: 'auto' }); assert.equal(alone.think(), false); const away = eyes([out], { mode: 'auto', yaw: 0.3 }); assert.equal(away.think(), false);
+});
+
+import { clearView, outline } from '../control/deriva/shell.js';
+test('El interior rodea todo el suelo sin tapar compuertas, y nadie se marca a través de una pared', () => {
+  const floor = new Map(), put = (x0, x1, z0, z1, area) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) floor.set(tileKey(x, z), { x, z, area }); }; put(0, 4, 0, 4, 'hangar'); put(5, 7, 2, 2, 'wcor'); const gates = new Set([tileKey(-1, 2)]), o = outline(floor, gates);
+  assert.deepEqual(o.doors.map(d => d.slice(0, 4)), [[0, 2, -1, 0]]); assert.equal(o.arches.length, 1); assert.equal(o.roof.length, 28); assert.equal(o.walls.length, 20 - 1 - 1 + 7);
+  assert.equal(clearView(floor, gates, 0, 2, 7, 2), true); assert.equal(clearView(floor, gates, 0, 4, 7, 2), false); assert.equal(outline(floor, gates, k => k === tileKey(0, 0)).roof.length, 27, 'lo que se come un jefe pierde sus paredes');
 });
