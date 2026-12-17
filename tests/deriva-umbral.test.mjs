@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../control/vendor/three.module.min.js';
 import { approachChart, LaserBank, TacticalFx } from '../control/deriva/tactical.js';
-import { bevel } from '../control/deriva/interior.js';
+import { bevel } from '../control/deriva/helmet.js';
 
 test('La previsión conserva todos los grupos y no modifica la oleada',()=>{
   const plan=Object.freeze([{t:0},{t:2},{t:2},{t:5}].map(Object.freeze));
@@ -29,13 +29,13 @@ test('El láser conserva extremos, contracción y limpieza sin tocar los objetiv
   assert.equal(bank.mesh.visible,false);
 });
 
-test('El reactor y las alarmas tienen presupuesto acotado y se apagan en Umbral',()=>{
+test('El reactor y las alarmas tienen presupuesto acotado y también se ven en primera persona',()=>{
   const scene=new T.Scene(), fx=new TacticalFx(scene);
   const g={phase:'wave',fxK:1,animT:1,hatches:new Map(),helmet:{on:false}};
   for(let n=0;n<100;n++) fx.impact(g,2,2,3,0xffffff);
   fx.tick(g,1.2,0.9);assert.equal(fx.mesh.count,9);
   fx.tick(g,2,0.9);assert.equal(fx.mesh.count,1);
-  g.helmet.on=true;fx.tick(g,3,0.9);assert.equal(fx.mesh.count,0);
+  g.helmet.on=true;fx.tick(g,3,0.9);assert.equal(fx.mesh.count,1);
 });
 
 test('El bisel no altera el volumen exterior de los paneles',()=>{
@@ -43,4 +43,9 @@ test('El bisel no altera el volumen exterior de los paneles',()=>{
   geo.computeBoundingBox();
   assert.deepEqual(geo.boundingBox.max.toArray(),[0.5,0.5,0.5]);
   assert.ok(geo.attributes.normal.array.every(Number.isFinite));
+});
+
+test('La primera persona corre al mismo ritmo que la vista desde arriba', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../control/deriva/engine.js', import.meta.url), 'utf8'), frame = src.slice(src.indexOf('  frame(now) {'), src.indexOf('  update(dt) {'));
+  assert.ok(!/helmet[^;\n]*\*\s*0?\.\d/.test(frame), 'sin cámara lenta propia'); assert.ok(/needsUpdate = !this\.sun\.shadow\.map/.test(src), 'al cambiar las sombras se dibujan en el acto (si no, desaparece todo lo iluminado)');
 });
