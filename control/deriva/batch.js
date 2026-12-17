@@ -63,6 +63,11 @@ export class Batcher {
     return this.sees(e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13], e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14], r + 1.5);
   }
   sees(x, y, z, r) {
+    const frustum = this.camera.userData?.helmetFrustum;
+    if (frustum) {
+      for (const p of frustum.planes) if (p.normal.x*x + p.normal.y*y + p.normal.z*z + p.constant < -r) return false;
+      return true;
+    }
     const c = this.camera, e = c.matrixWorld.elements, dx = x - e[12], dy = y - e[13], dz = z - e[14];
     const u = dx * e[0] + dy * e[1] + dz * e[2]; if (u > c.right + r || u < c.left - r) return false;
     const v = dx * e[4] + dy * e[5] + dz * e[6]; return v <= c.top + r && v >= c.bottom - r;
