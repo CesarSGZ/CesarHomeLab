@@ -142,6 +142,8 @@ export class Mercs {
   }
   pick(u) {
     const g = this.g, boss = g.spRun?.boss, near = u.m.m === 'follow' && !g.player.dead ? g.player.pos : u.pos, list = g.enemies.filter(e => inside(e) && !e.def.static && (u.m.m !== 'follow' || Math.hypot(e.pos.x - near.x, e.pos.z - near.z) < 12)); if (!list.length) return null; if (boss && list.includes(boss) && Math.hypot(boss.pos.x - u.pos.x, boss.pos.z - u.pos.z) < 14) return boss;
+    // The reactor under attack: those not following you go there first (the thickest group at it).
+    if (u.m.m !== 'follow' && g.coreFoes?.length) { const at = g.coreFoes.filter(e => inside(e)); if (at.length) { let b = null, bn = -1; for (const e of at) { let n = 0; for (const o of at) if (Math.abs(o.pos.x - e.pos.x) < 3 && Math.abs(o.pos.z - e.pos.z) < 3) n++; if (n > bn) { bn = n; b = e; } } return b; } }
     let best = null, bs = -1; const step = Math.max(1, Math.floor(list.length / 40)); for (let i = Math.floor(Math.random() * step); i < list.length; i += step) { const e = list[i]; let n = e.lead ? 5 : 1; for (let j = 0; j < list.length; j += step) if (Math.abs(list[j].pos.x - e.pos.x) < 3 && Math.abs(list[j].pos.z - e.pos.z) < 3) n++; const s = n / (4 + Math.hypot(e.pos.x - near.x, e.pos.z - near.z)); if (s > bs) { bs = s; best = e; } } return best;
   }
   walk(u, goal, dt, straight = false) {
