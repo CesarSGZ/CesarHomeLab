@@ -12,7 +12,9 @@ import { ENCOUNTERS, ENCOUNTER_ENEMIES, ENCOUNTER_HORDE, FREAK_TRAITS, GOLD_FROM
 export * from './deriva-encounters.js';
 
 export const SAVE_VERSION = 5;
-export const GRID = 50; // the map goes from -GRID to +GRID on both axes
+// The map goes from -GRID to +GRID on both axes. It was 50 until the modules of the Eclipse (21-12-2026) needed room further out; the only
+// thing saved by tile key (`eaten`) is turned over from the old numbering when the save has no `gk` (normaliseSave).
+export const GRID = 80, OLD_GRID = 50;
 export const START = Object.freeze({ scrap: 500, shards: 4 });
 export const CORE_HP = 900;
 export const MACHINE_HP = 400;
@@ -74,6 +76,16 @@ export const AREAS = Object.freeze({
   pucor: { name: 'Pasarela del puente', x0: -2, x1: 2, z0: -37, z1: -34, tint: 0x2a3142, trim: 0xb07aff, grate: true },
   puente: { name: 'Puente de mando', x0: -7, x1: 7, z0: -46, z1: -38, tint: 0x2d2a3a, trim: 0xb07aff },
   mirador: { name: 'Mirador', x0: 8, x1: 26, z0: -46, z1: -36, tint: 0x28263a, trim: 0xb07aff, wide: true },
+  // The modules of the Eclipse (21-12-2026): the assault dock (bought from 375), the mass driver (420) and the drone hive (470).
+  ascor: { name: 'Pasarela del muelle de asalto', x0: 36, x1: 40, z0: -2, z1: 2, tint: 0x2a3142, trim: 0x55c8ff, grate: true },
+  asalto: { name: 'Muelle de asalto', x0: 41, x1: 49, z0: -6, z1: 6, tint: 0x283444, trim: 0x55c8ff },
+  bahia: { name: 'Bahía de asalto', x0: 50, x1: 64, z0: -12, z1: 12, tint: 0x262d38, trim: 0x55c8ff, wide: true },
+  cncor: { name: 'Pasarela del cañón', x0: -2, x1: 2, z0: 34, z1: 38, tint: 0x2a3142, trim: 0xff9a3c, grate: true },
+  canon: { name: 'Cañón de masa', x0: -6, x1: 6, z0: 39, z1: 47, tint: 0x342c26, trim: 0xff9a3c },
+  tiro: { name: 'Galería de tiro', x0: -16, x1: 16, z0: 48, z1: 60, tint: 0x2e2924, trim: 0xff9a3c, wide: true },
+  cmcor: { name: 'Pasarela de la colmena', x0: -47, x1: -43, z0: -1, z1: 1, tint: 0x2a3142, trim: 0xb0ff5a, grate: true },
+  colmena: { name: 'Colmena de drones', x0: -56, x1: -48, z0: -6, z1: 6, tint: 0x2a3326, trim: 0xb0ff5a },
+  panal: { name: 'Panal', x0: -72, x1: -57, z0: -12, z1: 12, tint: 0x283024, trim: 0xb0ff5a, wide: true },
   // Rescue-mission stations (only loaded during a mission).
   vega_core: { name: 'Reactor de Vega', x0: -4, x1: 4, z0: -4, z1: 4, tint: 0x2c3446, trim: 0x55c8ff },
   vega_w: { name: 'Pasillo oeste', x0: -14, x1: -5, z0: -1, z1: 1, tint: 0x2a3142, trim: 0x55c8ff, grate: true },
@@ -108,6 +120,9 @@ export const MODULES = Object.freeze({
   arsenal: { name: 'Arsenal a la deriva', auto: true, needs: 'refineria', areas: ['arcor', 'arsenal', 'patio'], machine: [22, -20], cost: 5e5, unlock: 520, color: 0xff5a5a, text: 'Un pecio militar se engancha al muelle. Su fragua refuerza todas tus torretas (hasta +30 % de daño con niveles) mientras siga en pie. Trae el Patio de armas, con tres brechas nuevas.' },
   capilla: { name: 'Capilla del Cristal', auto: true, needs: 'refineria', areas: ['clcor', 'capilla', 'claustro'], machine: [31, 20], cost: 5e5, unlock: 620, color: 0xffe066, text: 'La nave abandonada de la Iglesia del Cristal. Su altar convierte las bajas en esquirlas (hasta +80 % por oleada con niveles) y cura el reactor muy despacio. Trae el Claustro, con tres brechas nuevas.' },
   cripta: { name: 'Criptas criogénicas', auto: true, areas: ['crcor', 'cripta', 'glaciar'], machine: [-27, 19], cost: 5e5, unlock: 720, color: 0x9fe8ff, text: 'Un carguero de hibernación. Su compresor enfría la estación entera: los Vítreos van hasta un 22 % más lentos mientras funcione. Trae la Galería helada, con tres brechas nuevas.' },
+  asalto: { name: 'Muelle de asalto', needs: 'refineria', areas: ['ascor', 'asalto', 'bahia'], machine: [45, 0], cost: 2e6, unlock: 375, color: 0x55c8ff, text: 'Una lanzadera que se acopla a las estaciones de tus amigos: desde ella mandas a tus mercenarias, marines y robots contra sus defensas (panel Fragatas, tecla J). En casa, cada oleada deja un pelotón de la flota en su bahía. Trae +40 de energía y la Bahía de asalto, con tres compuertas nuevas.' },
+  canon: { name: 'Cañón de masa', auto: true, needs: 'lab', areas: ['cncor', 'canon', 'tiro'], machine: [0, 43], cost: 5e5, unlock: 420, color: 0xff9a3c, text: 'Un acorazado partido en dos se queda enganchado al invernadero: su cañón sigue vivo. Cada pocos segundos gira hacia la fila con más Vítreos y la atraviesa entera: les arranca vida y los lanza hacia atrás (más daño y más seguido con niveles). Trae +45 de energía y la Galería de tiro, con tres brechas nuevas.' },
+  colmena: { name: 'Colmena de drones', auto: true, areas: ['cmcor', 'colmena', 'panal'], machine: [-52, 0], cost: 5e5, unlock: 470, color: 0xb0ff5a, text: 'Una colmena de drones de una flota perdida se pega al conducto. Al empezar cada oleada, y cada medio minuto, suelta un enjambre que caza Vítreos (primero los del reactor) hasta quemarse (más drones y más fuertes con niveles). Trae +45 de energía y el Panal, con tres brechas nuevas.' },
   puente: { name: 'Puente de mando', auto: true, needs: 'taller', areas: ['pucor', 'puente', 'mirador'], machine: [0, -42], cost: 5e5, unlock: 820, color: 0xb07aff, text: 'La proa de la nave gemela de la Lázaro. Su ordenador acelera tus habilidades (hasta −35 % de recarga) y afina a tus robots (hasta +30 % de daño). Trae el Mirador, con tres brechas nuevas.' },
 });
 export const AUTO_MODULES = Object.freeze(Object.keys(MODULES).filter(id => MODULES[id].auto));
@@ -116,6 +131,14 @@ export const autoDocks = save => (save.mission ? [] : AUTO_MODULES.filter(id => 
 const working = (save, id) => (save?.mission || save?.machines?.[id] === 0 ? 0 : save?.modules?.[id] || 0);
 export const chapelK = save => { const l = working(save, 'capilla'); return l ? 1 + 0.8 * (1 - Math.pow(0.93, l)) : 1; };
 export const cryptK = save => { const l = working(save, 'cripta'); return l ? 1 - 0.22 * (1 - Math.pow(0.9, l)) : 1; };
+// The cannon: every `every` s a slug down the fullest line (`reach` tiles long, `width` either side), `share` of each life (boss a twentieth).
+export const canonShot = save => { const l = working(save, 'canon'); return { every: Math.max(8, 18 - 0.5 * (l - 1)), share: 0.45 + 0.35 * (1 - Math.pow(0.93, l - 1)), reach: 70, width: 0.8 }; };
+// How many squads the assault dock can send to a friend's station (asalto.js).
+export const ASSAULT_COOLDOWN = 5;
+export const assaultWait = (save, name) => Math.max(0, (save?.asl?.[name] ?? -1e9) + ASSAULT_COOLDOWN - ((save?.wave || 0) + 1));
+export const assaultSlots = lvl => Math.min(6, 2 + Math.floor((lvl || 1) / 4));
+// The hive: `n` drones every `every` s, each `life` s, shooting every `fire` s for `share` of a life.
+export const hiveSwarm = save => { const l = working(save, 'colmena'); return { n: Math.min(16, 4 + Math.floor(l / 2)), every: 30, life: 18, fire: 0.6, share: 0.035 + 0.03 * (1 - Math.pow(0.93, l - 1)) }; };
 // Facilities in the wide area of each module: researched in the lab, much later, and stronger with each level of research.
 export const FACILITIES = Object.freeze({
   oxigeno: { name: 'Purificador de oxígeno', module: 'lab', area: 'garden', at: [0, 28], research: null, text: 'Da aire a la estación desde que acoplas el laboratorio. Si lo rompen, el aire dura 75 s; después no puedes disparar ni usar habilidades, tus robots se apagan y los marines aliados se ahogan poco a poco hasta que lo repares. Los mecánicos cercanos lo reparan antes que nada y entre oleadas el aire se rellena. Con Hidroponía, su jardín da esquirlas al acabar cada oleada.' },
@@ -138,7 +161,7 @@ export const fleetThanks = save => Math.min(50, save?.stats?.missions || 0);
 export const squadSize = save => 4 + Math.min(4, Math.floor(fleetThanks(save) / 10)) + Math.min(4, Math.floor((save?.modules?.radio || 0) / 2)) + Math.min(6, Math.floor(facL(save, 'escuadrones') / 3));
 export const squadK = save => 2.2 * (1 + 0.04 * fleetThanks(save)) * (1 + 0.25 * Math.pow(facL(save, 'escuadrones'), 0.6)) * Math.pow(1.06, Math.min(20, Math.max(0, (save?.modules?.radio || 0) - 1)));
 // Docking the tower costs what three waves of your income are worth (it was a flat 150 000: nothing at wave 100+).
-export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'radio' ? Math.max(MODULES.radio.cost, Math.round(3 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : MODULES[id].cost);
+export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'asalto' ? Math.max(MODULES.asalto.cost, Math.round(4 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : id === 'radio' ? Math.max(MODULES.radio.cost, Math.round(3 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : MODULES[id].cost);
 
 // No absolute ceilings: prices grow exponentially, so the economy is what limits you. These are only overflow guards.
 export const MODULE_MAX = 1e6;
@@ -149,7 +172,7 @@ export const REACTOR_MAX = 1e6;
 
 // Hatches: reinforced doors in the hull. `from` = wave where the hull gives way there; `blockedBy` = closed when that module docks.
 export const HATCHES = Object.freeze([
-  { id: 'conduit-end', area: 'conduit', name: 'Esclusa del conducto', tiles: [[-43, -1], [-43, 0], [-43, 1]], nx: -1, nz: 0 },
+  { id: 'conduit-end', area: 'conduit', name: 'Esclusa del conducto', tiles: [[-43, -1], [-43, 0], [-43, 1]], nx: -1, nz: 0, blockedBy: 'colmena' },
   { id: 'hangar-n', area: 'hangar', name: 'Hangar norte', tiles: [[-22, -11], [-21, -11], [-20, -11]], nx: 0, nz: -1, blockedBy: 'radio' },
   { id: 'hangar-s', area: 'hangar', name: 'Portón sur del hangar', tiles: [[-18, 11], [-17, 11], [-16, 11], [-15, 11], [-14, 11]], nx: 0, nz: 1 },
   { id: 'hangar-w', area: 'hangar', name: 'Hangar oeste', tiles: [[-28, -8], [-28, -7], [-28, -6]], nx: -1, nz: 0, from: 25 },
@@ -160,12 +183,12 @@ export const HATCHES = Object.freeze([
   { id: 'yard-w', area: 'scrapyard', name: 'Desguace oeste', tiles: [[-12, -28], [-12, -27], [-12, -26]], nx: -1, nz: 0, blockedBy: 'radio' },
   { id: 'yard-e', area: 'scrapyard', name: 'Desguace este', tiles: [[12, -24], [12, -23], [12, -22]], nx: 1, nz: 0, from: 25, blockedBy: 'arsenal' },
   { id: 'yard-n2', area: 'scrapyard', name: 'Desguace noreste', tiles: [[7, -34], [8, -34], [9, -34]], nx: 0, nz: -1, from: 600, blockedBy: 'puente' },
-  { id: 'garden-s', area: 'garden', name: 'Invernadero sur', tiles: [[-2, 34], [-1, 34], [0, 34], [1, 34], [2, 34]], nx: 0, nz: 1 },
+  { id: 'garden-s', area: 'garden', name: 'Invernadero sur', tiles: [[-2, 34], [-1, 34], [0, 34], [1, 34], [2, 34]], nx: 0, nz: 1, blockedBy: 'canon' },
   { id: 'garden-e', area: 'garden', name: 'Invernadero este', tiles: [[12, 28], [12, 29], [12, 30]], nx: 1, nz: 0 },
   { id: 'garden-w', area: 'garden', name: 'Invernadero oeste', tiles: [[-12, 23], [-12, 24], [-12, 25]], nx: -1, nz: 0, from: 50 },
   { id: 'garden-e2', area: 'garden', name: 'Invernadero noreste', tiles: [[12, 21], [12, 22], [12, 23]], nx: 1, nz: 0, from: 200 },
   { id: 'garden-s2', area: 'garden', name: 'Invernadero sureste', tiles: [[7, 34], [8, 34], [9, 34]], nx: 0, nz: 1, from: 700 },
-  { id: 'dock-e', area: 'dock', name: 'Muelle de atraque', tiles: [[36, -2], [36, -1], [36, 0], [36, 1], [36, 2]], nx: 1, nz: 0 },
+  { id: 'dock-e', area: 'dock', name: 'Muelle de atraque', tiles: [[36, -2], [36, -1], [36, 0], [36, 1], [36, 2]], nx: 1, nz: 0, blockedBy: 'asalto' },
   { id: 'dock-n', area: 'dock', name: 'Muelle norte', tiles: [[26, -12], [27, -12], [28, -12]], nx: 0, nz: -1, blockedBy: 'arsenal' },
   { id: 'dock-s', area: 'dock', name: 'Muelle sur', tiles: [[30, 12], [31, 12], [32, 12]], nx: 0, nz: 1, from: 50, blockedBy: 'capilla' },
   { id: 'dock-n2', area: 'dock', name: 'Muelle noreste', tiles: [[32, -12], [33, -12], [34, -12]], nx: 0, nz: -1, from: 150, blockedBy: 'arsenal' },
@@ -185,6 +208,15 @@ export const HATCHES = Object.freeze([
   { id: 'mirador-n', area: 'mirador', name: 'Mirador norte', tiles: [[14, -47], [15, -47], [16, -47], [17, -47], [18, -47]], nx: 0, nz: -1 },
   { id: 'mirador-e', area: 'mirador', name: 'Mirador este', tiles: [[27, -43], [27, -42], [27, -41]], nx: 1, nz: 0 },
   { id: 'mirador-s', area: 'mirador', name: 'Mirador sur', tiles: [[18, -35], [19, -35], [20, -35]], nx: 0, nz: 1 },
+  { id: 'bahia-e', area: 'bahia', name: 'Bahía este', tiles: [[65, -2], [65, -1], [65, 0], [65, 1], [65, 2]], nx: 1, nz: 0 },
+  { id: 'bahia-n', area: 'bahia', name: 'Bahía norte', tiles: [[56, -13], [57, -13], [58, -13]], nx: 0, nz: -1 },
+  { id: 'bahia-s', area: 'bahia', name: 'Bahía sur', tiles: [[56, 13], [57, 13], [58, 13]], nx: 0, nz: 1 },
+  { id: 'tiro-s', area: 'tiro', name: 'Tiro sur', tiles: [[-2, 61], [-1, 61], [0, 61], [1, 61], [2, 61]], nx: 0, nz: 1 },
+  { id: 'tiro-w', area: 'tiro', name: 'Tiro oeste', tiles: [[-17, 52], [-17, 53], [-17, 54]], nx: -1, nz: 0 },
+  { id: 'tiro-e', area: 'tiro', name: 'Tiro este', tiles: [[17, 55], [17, 56], [17, 57]], nx: 1, nz: 0 },
+  { id: 'panal-w', area: 'panal', name: 'Panal oeste', tiles: [[-73, -2], [-73, -1], [-73, 0], [-73, 1], [-73, 2]], nx: -1, nz: 0 },
+  { id: 'panal-n', area: 'panal', name: 'Panal norte', tiles: [[-66, -13], [-65, -13], [-64, -13]], nx: 0, nz: -1 },
+  { id: 'panal-s', area: 'panal', name: 'Panal sur', tiles: [[-66, 13], [-65, 13], [-64, 13]], nx: 0, nz: 1 },
 ]);
 // Mission stations: smaller bases of the allied fleet that you go to defend.
 export const MISSIONS = Object.freeze({
@@ -220,6 +252,9 @@ export const DECOR = Object.freeze({
   arsenal: [[17, -24, 'crates'], [27, -24, 'crates'], [17, -16, 'barrels'], [27, -16, 'crate']], patio: [[28, -34, 'wreck'], [45, -34, 'junk'], [45, -15, 'crates'], [28, -28, 'barrels'], [33, -22, 'wreck'], [41, -29, 'crates']],
   capilla: [[26, 16, 'beacon'], [36, 16, 'beacon'], [26, 24, 'beacon'], [36, 24, 'beacon']], claustro: [[22, 25, 'pod'], [43, 25, 'pod'], [22, 39, 'pod'], [43, 39, 'pod'], [27, 32, 'bed'], [38, 32, 'bed'], [27, 33, 'bed'], [38, 33, 'bed']],
   cripta: [[-32, 15, 'tube'], [-21, 15, 'tube'], [-32, 23, 'tube'], [-21, 23, 'tube']], glaciar: [[-42, 24, 'tube'], [-42, 26, 'tube'], [-42, 38, 'tube'], [-20, 38, 'tube'], [-36, 31, 'pod'], [-26, 31, 'pod']],
+  asalto: [[41, -6, 'crates'], [49, -6, 'console'], [41, 6, 'barrels'], [49, 6, 'console']], bahia: [[50, -12, 'crates'], [64, -12, 'antenna'], [50, 12, 'barrels'], [64, 12, 'crates'], [57, -8, 'wreck']],
+  canon: [[-6, 39, 'crates'], [6, 39, 'crates'], [-6, 47, 'barrels'], [6, 47, 'barrels']], tiro: [[-16, 48, 'junk'], [16, 48, 'crates'], [-16, 60, 'antenna'], [16, 60, 'junk'], [-8, 54, 'wreck']],
+  colmena: [[-56, -6, 'pod'], [-48, -6, 'pod'], [-56, 6, 'pod'], [-48, 6, 'pod']], panal: [[-72, -12, 'pod'], [-57, -12, 'crates'], [-72, 12, 'pod'], [-57, 12, 'barrels'], [-66, 6, 'tube']],
   puente: [[-7, -46, 'console'], [7, -46, 'console'], [-3, -46, 'console'], [3, -46, 'console']], mirador: [[8, -46, 'antenna'], [26, -46, 'antenna'], [26, -36, 'crates'], [12, -38, 'bench']],
   vega_core: [[-4, -4, 'console'], [4, 4, 'console']], vega_wz: [[-24, -7, 'crates'], [-24, 7, 'barrels'], [-16, -7, 'crate']], vega_ez: [[24, -7, 'crates'], [24, 7, 'barrels'], [16, 7, 'crate']],
   kep_core: [[-4, -4, 'vat'], [4, 4, 'vat']], kep_nz: [[-9, -26, 'ore'], [9, -26, 'ore'], [-9, -17, 'junk'], [5, -22, 'rig']], kep_sz: [[-9, 26, 'ore'], [9, 26, 'ore'], [9, 17, 'junk'], [-5, 22, 'rig']],
@@ -713,6 +748,7 @@ export const RESEARCH = Object.freeze({
   obramaestra: { name: 'Obra maestra', lab: 15, base: 4e7, max: 5, wave: 610, text: 'Elige una torreta tuya y conviértela en tu obra maestra: hace el triple de daño, llega dos casillas más lejos y se ve desde cualquier sitio. Una por nivel, y puedes cambiarla de una a otra entre oleadas.' },
   exotitan: { name: 'Exotitán', lab: 16, base: 1.5e8, max: 1, wave: 690, text: 'Desbloquea la habilidad . (el punto): una armadura gigante cae del cielo y te subes a ella dieciséis segundos.' },
   latido: { name: 'Último latido', lab: 17, base: 6e8, max: 1, wave: 760, text: 'Una vez por oleada, cuando el reactor baja del 30 %, revienta hacia fuera: lanza lejos a todo lo que tiene encima, le arranca media vida y recupera un 15 %.' },
+  armonia: { name: 'Armonía', lab: 14, base: 5e6, max: INF, wave: 400, text: 'Desde la oleada 400 todas las torretas gastan 1 de energía. Armonía las iguala por arriba: cada nivel acerca el daño de las pequeñas al de las grandes del mismo nivel (el pulso hasta ×5, el lanzallamas ×3,5, el arco ×2,6, mortero y láser ×1,6, riel ×1,3).' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
   omega: { name: 'Protocolo Omega', lab: 12, base: 8000, max: INF, wave: 500, text: '+5 % de todo el daño y la vida por nivel (se multiplica).' },
   halcon: { name: 'Mecha Halcón', lab: 12, base: 4000, max: 1, wave: 450, text: 'El taller puede fabricar el Mecha Halcón.' },
@@ -1233,19 +1269,27 @@ export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = (save ? globalDamage(save) : 1) * (evolved(type, research)?.dmg || 1), far = evolved(type, research)?.range || 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
   return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp * powK(save, type === 'wall' ? 'wallHp' : 'turretHp')),
-    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg * powK(save, 'turretDmg'),
+    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * harmonyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg * powK(save, 'turretDmg'),
     range: ((s.range || 0) * far * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l))) * (['lamp', 'mine', 'shield', 'amplifier', 'medbay', 'beacon'].includes(type) ? 1 : powK(save, 'turretRange')),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)) * powK(save, 'turretRate'), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
     heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
-export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
+// Robots that pull their weight (César, 21-12-2026: «en la 365 [...] apenas hacen daño y tengo un montón»). Measured on his game at wave 366:
+// they were fighting 87 % of the time, but a level-62 soldier did a third of the real damage of a level-60 pulse turret: robots grew
+// ×1.4 a level against ×1.45 for turrets, so the further you went the further behind they fell. Now damage grows ×ROBOT_GROW.dmg and
+// life ×ROBOT_GROW.hp a level, and robots that live through waves rank up (robotRank): one star at 3 waves, up to five at 40, each
+// RANK_K more damage and life. A robot that falls comes back as a recruit.
+export const ROBOT_GROW = Object.freeze({ dmg: 1.43, hp: 1.345 }), RANK_AT = Object.freeze([3, 8, 15, 25, 40]), RANK_K = 0.08;
+export const robotRank = age => RANK_AT.filter(a => (age || 0) >= a).length;
+export const RANK_NAMES = Object.freeze(['Recluta', 'Curtido', 'Veterano', 'Élite', 'Héroe', 'Leyenda']);
+export function robotStats(type, research = {}, save = null, lvl = 1, spec = null, age = 0) {
   // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
   // A little armour per wave keeps an old robot from being one-shot, nothing more.
   const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0) * familyK(type, research), kh = familyHpK(type, research), g = save ? globalDamage(save) : 1, wh = 1;
-  const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
-  return { ...r, spec: sp, lvl: Math.max(1, lvl),
-    hp: Math.round(r.hp * (k / familyK(type, research)) * kh * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.33, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp * powK(save, 'robotHp')),
-    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(1.4, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg * powK(save, 'robotDmg'), heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
+  const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1, rank = robotRank(age), vet = 1 + RANK_K * rank;
+  return { ...r, spec: sp, lvl: Math.max(1, lvl), rank,
+    hp: Math.round(r.hp * (k / familyK(type, research)) * kh * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(ROBOT_GROW.hp, L) * vet * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp * powK(save, 'robotHp')),
+    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(ROBOT_GROW.dmg, L) * vet * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg * powK(save, 'robotDmg'), heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
     rate: (r.rate || 0) * (1 + 0.04 * L) * (1 + 0.06 * (research.actuadores || 0)) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed') * powK(save, 'robotSpeed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
@@ -1265,15 +1309,69 @@ export function allyStats(save, wave) {
   return { ...ALLY, hp: ALLY.hp * k * rk * mo.hp, dmg: ALLY.dmg * k * globalDamage(save) * rk * mo.dmg, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
 // What the rifle can do with its research (the engine fires it, the simulator values it with rifleK).
+// The armoury (César, 21-12-2026: «en equipo permitas modificar el arma a mano [...] que sea más precisa, o que tenga más cadencia, o que sus
+// balas sean explosivas [...] que puedas ver un modelo 3D del arma e ir modificándolo»). Four slots, one part in each; every part trades
+// something for something (none is simply better), opens at a wave and is bought once (half a wave of income); swapping is free between
+// waves. Multipliers over the plain rifle: dmg, rate, spread (the shot's scatter), range (+tiles), speed (of the bullet); plus what it adds.
+export const RIFLE_SLOTS = Object.freeze([['b', 'Cañón'], ['m', 'Munición'], ['s', 'Mira'], ['c', 'Cargador']]);
+export const RIFLE_PARTS = Object.freeze({
+  b: {
+    estandar: { name: 'Cañón de serie', wave: 0, text: 'Equilibrado.' },
+    largo: { name: 'Cañón largo', wave: 10, dmg: 1.25, rate: 0.85, spread: 0.5, range: 1.5, speed: 1.15, text: 'Más daño, más lejos y más preciso; dispara algo más despacio.' },
+    corto: { name: 'Cañón recortado', wave: 20, dmg: 0.85, rate: 1.35, spread: 1.6, range: -1, text: 'Mucha más cadencia, a cambio de daño, precisión y alcance.' },
+    doble: { name: 'Doble cañón', wave: 60, dmg: 0.7, twin: 1, text: 'Dos balas paralelas en cada disparo, cada una con algo menos de daño.' },
+    gauss: { name: 'Riel Gauss', wave: 150, dmg: 1.15, rate: 0.7, pierce: 2, speed: 1.7, range: 1, text: 'Balas magnéticas que atraviesan a dos más; disparo lento.' },
+  },
+  m: {
+    estandar: { name: 'Munición de serie', wave: 0, text: 'Balas normales.' },
+    explosiva: { name: 'Balas explosivas', wave: 30, dmg: 0.8, splash: 1.2, splashK: 0.35, text: 'Cada bala revienta y daña alrededor; un poco menos de daño directo.' },
+    perforante: { name: 'Balas perforantes', wave: 40, dmg: 0.95, pierce: 1, text: 'Atraviesan a un Vítreo más.' },
+    criogenica: { name: 'Balas criogénicas', wave: 80, dmg: 0.9, chill: 1.4, text: 'Congelan: lo que tocan va a media velocidad un momento.' },
+    incendiaria: { name: 'Balas incendiarias', wave: 120, dmg: 0.85, burn: 0.7, text: 'Prenden fuego: tres segundos más de daño (un 70 % de la bala) después del golpe.' },
+    fragmentacion: { name: 'Fragmentación', wave: 200, dmg: 0.9, frag: 3, text: 'Si la bala mata, salen tres esquirlas hacia los de al lado.' },
+  },
+  s: {
+    hierro: { name: 'Mira de hierro', wave: 0, text: 'La de siempre.' },
+    holo: { name: 'Mira holográfica', wave: 15, spread: 0.4, range: 0.5, text: 'Mucha más precisión.' },
+    telescopica: { name: 'Mira telescópica', wave: 50, range: 3, rate: 0.9, speed: 1.2, text: 'Apuntas mucho más lejos; algo menos de cadencia.' },
+    termica: { name: 'Mira térmica', wave: 90, rate: 0.95, sees: true, hidden: 1.3, text: 'Ves y apuntas a acechadores y sombras, y les haces un 30 % más.' },
+    tactica: { name: 'Mira táctica', wave: 250, rate: 0.92, crit: 0.12, critK: 3, text: 'Un 12 % de los disparos son críticos (×3).' },
+  },
+  c: {
+    estandar: { name: 'Cargador de serie', wave: 0, text: 'El de siempre.' },
+    tambor: { name: 'Cargador de tambor', wave: 25, rate: 1.25, spread: 1.3, text: 'Un 25 % más de cadencia, algo menos preciso.' },
+    estabilizador: { name: 'Culata estabilizada', wave: 45, dmg: 1.05, spread: 0.6, rate: 0.95, text: 'Más precisión y un poco más de daño.' },
+    condensador: { name: 'Condensador', wave: 100, rate: 0.95, charge: 6, text: 'Cada seis disparos, uno cargado que atraviesa la fila entera y revienta al final.' },
+    refrigerado: { name: 'Refrigeración líquida', wave: 300, rate: 1.15, dmg: 1.05, text: 'Más cadencia y algo más de daño: lo mejor que hay, y lo más caro.' },
+  },
+});
+export const RIFLE_DEFAULT = Object.freeze({ b: 'estandar', m: 'estandar', s: 'hierro', c: 'estandar' });
+export const rifleBuild = save => ({ ...RIFLE_DEFAULT, ...(save?.rifle?.on || {}) });
+export const partOwned = (save, slot, id) => RIFLE_PARTS[slot]?.[id] && (RIFLE_PARTS[slot][id].wave === 0 || (save?.rifle?.own || []).includes(`${slot}:${id}`));
+export const partOpen = (save, slot, id) => (RIFLE_PARTS[slot]?.[id]?.wave || 0) <= Math.max(save?.best || 0, save?.wave || 0) + 1;
+export const partCost = (save, slot, id) => (RIFLE_PARTS[slot]?.[id]?.wave ? Math.max(300, Math.round((id === 'refrigerado' ? 2 : 0.5) * waveIncome(Math.max(RIFLE_PARTS[slot][id].wave, (save?.wave || 0) + 1), save))) : 0);
+// What the four parts do together.
+export function rifleParts(save) {
+  const b = rifleBuild(save), out = { dmg: 1, rate: 1, spread: 1, range: 0, speed: 1, pierce: 0, twin: 0, splash: 0, splashK: 0, chill: 0, burn: 0, frag: 0, sees: false, hidden: 1, crit: 0, critK: 1, charge: 0 };
+  for (const [slot] of RIFLE_SLOTS) { const p = RIFLE_PARTS[slot][b[slot]] || {}; for (const k of ['dmg', 'rate', 'spread', 'speed']) if (p[k]) out[k] *= p[k]; for (const k of ['range', 'pierce', 'twin', 'chill', 'burn', 'frag']) if (p[k]) out[k] += p[k];
+    if (p.splash) { out.splash = Math.max(out.splash, p.splash); out.splashK = Math.max(out.splashK, p.splashK); } if (p.sees) out.sees = true; if (p.hidden) out.hidden = p.hidden; if (p.crit) { out.crit = p.crit; out.critK = p.critK; } if (p.charge) out.charge = p.charge; }
+  return out;
+}
+export function cleanRifle(input) {
+  const on = {}, own = [...new Set((Array.isArray(input?.own) ? input.own : []).filter(k => typeof k === 'string' && (([sl, id]) => RIFLE_PARTS[sl]?.[id])(k.split(':'))))].slice(0, 40);
+  for (const [slot] of RIFLE_SLOTS) { const id = input?.on?.[slot]; if (typeof id === 'string' && RIFLE_PARTS[slot][id] && (RIFLE_PARTS[slot][id].wave === 0 || own.includes(`${slot}:${id}`)) && id !== RIFLE_DEFAULT[slot]) on[slot] = id; }
+  return own.length || Object.keys(on).length ? { on, own } : null;
+}
 export function rifle(save) {
-  const R = id => save?.research?.[id] || 0, ab = Math.min(3, R('abanico')), ex = R('explosiva'), cg = Math.min(4, R('cargado'));
-  return { rate: 1 + 0.4 * (1 - Math.pow(0.9, R('gatillo'))), spread: ab, sideK: 0.25, splash: ex ? Math.min(1.6, 0.8 + 0.08 * ex) : 0, splashK: ex ? Math.min(0.3, 0.15 + 0.015 * ex) : 0,
-    pierce: Math.min(3, R('perforante')), bounce: Math.min(2, R('rebote')), chargeEvery: cg ? 8 : 0, chargeK: cg ? 3 * (1 + 0.1 * (cg - 1)) : 1 };
+  const R = id => save?.research?.[id] || 0, ab = Math.min(3, R('abanico')), ex = R('explosiva'), cg = Math.min(4, R('cargado')), P = rifleParts(save);
+  return { rate: (1 + 0.4 * (1 - Math.pow(0.9, R('gatillo')))) * P.rate, spread: ab, sideK: 0.25, splash: Math.max(ex ? Math.min(1.6, 0.8 + 0.08 * ex) : 0, P.splash), splashK: Math.max(ex ? Math.min(0.3, 0.15 + 0.015 * ex) : 0, P.splashK),
+    pierce: Math.min(3, R('perforante')) + P.pierce, bounce: Math.min(2, R('rebote')), chargeEvery: P.charge || (cg ? 8 : 0), chargeK: cg ? 3 * (1 + 0.1 * (cg - 1)) : P.charge ? 3 : 1,
+    dmgK: P.dmg, scatter: P.spread, range: P.range, speed: P.speed, twin: P.twin, chill: P.chill, burn: P.burn, frag: P.frag, sees: P.sees, hidden: P.hidden, crit: P.crit, critK: P.critK };
 }
 // The rifle's damage against a crowd, against one shot of the plain rifle (for the simulator).
 export function rifleK(save) {
   const r = rifle(save);
-  return r.rate * (1 + r.spread * 2 * r.sideK * 0.45) * (1 + r.splashK * 2) * (1 + 0.25 * r.pierce) * (1 + 0.3 * r.bounce) * (r.chargeEvery ? 1 + (r.chargeK * 2 - 1) / r.chargeEvery : 1);
+  return r.rate * r.dmgK * (1 + r.twin) * (1 + 0.1 * (1 / r.scatter - 1)) * (1 + r.spread * 2 * r.sideK * 0.45) * (1 + r.splashK * 2) * (1 + 0.25 * r.pierce) * (1 + 0.3 * r.bounce) * (1 + r.burn * 0.8) * (1 + r.crit * (r.critK - 1)) * (r.chargeEvery ? 1 + (r.chargeK * 2 - 1) / r.chargeEvery : 1);
 }
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg; // (powK player is only for the rifle: the engine applies it to its bullets)
 // Robots: 2 with the workshop, one more every 2 workshop levels, and 2 more per level of the "Hangar de robots" research.
@@ -1335,8 +1433,29 @@ export const robotMaxLevel = (tallerLvl, research = {}) => 3 + 2 * tallerLvl + 2
 // Energy: the reactor's, plus what the station learns to draw by itself as your record grows: one every four waves from 100 and, from 350,
 // three more every five. Reactor levels cost ×1.6 each, so late on five more units were several waves of income and nothing new ever fitted.
 export const wavePower = best => Math.floor(Math.max(0, best - 100) / 4) + Math.floor(0.6 * Math.max(0, best - 350));
-export const powerCap = save => 10 + 5 * (save.reactor - 1) + (save.mission ? 0 : wavePower(Math.max(save.best || 0, save.wave || 0)));
-export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
+// Energy jumps (César, 21-12-2026: «saltos de energía para poner nuevas torretas y demás que tengan sentido con respecto a los monstruos»).
+// Each milestone you beat (every 50 waves from 100) the reactor takes in what is coming: 6 + 2 per kind of new creature in the following
+// 50 waves (between 8 and 24), announced with the names of those creatures. Counted by record: nobody loses it by going back.
+export const JUMP_FROM = 100, JUMP_EVERY = 50;
+export const comingFoes = m => Object.keys(ENEMIES).filter(id => !ENEMIES[id].boss && !ENEMIES[id].frigate && !id.startsWith('sp_') && ENEMIES[id].from > m && ENEMIES[id].from <= m + JUMP_EVERY);
+const jumpMemo = new Map();
+export const jumpSize = m => { if (m > 2600) return 8; if (!jumpMemo.has(m)) jumpMemo.set(m, Math.max(8, Math.min(24, 6 + 2 * comingFoes(m).length))); return jumpMemo.get(m); };
+export const energyJumps = best => { let t = 0, m = JUMP_FROM; for (; m <= Math.min(best, 2600); m += JUMP_EVERY) t += jumpSize(m); if (best > 2600) t += 8 * Math.floor((Math.min(best, 1e7) - m) / JUMP_EVERY + 1); return t; };
+// Every module that docks brings its own power (César: «los nuevos acoples [...] deben venir con mucha energía extra ya que si no no hay
+// forma de defenderlos»): what it gives at level 1, and 2 more per level (up to +60).
+export const MODULE_POWER = Object.freeze({ asalto: 40, canon: 45, colmena: 45, arsenal: 45, capilla: 45, cripta: 45, puente: 45 });
+export const moduleEnergy = save => { let t = 0; for (const [id, p] of Object.entries(MODULE_POWER)) { const l = save?.modules?.[id] || 0; if (l > 0) t += p + Math.min(60, 2 * (l - 1)); } return t; };
+// From wave 400 (César: «a partir de la oleada 400 todas las torretas deben costar 1 de energía, y deberían estar todas igual de chetadas»)
+// every structure that used energy uses 1, and the lab's Armonía brings each turret's damage up to what the biggest ones do at the same
+// level (PARITY_FULL at full Armonía; a pulse turret was a fifth of a rocket launcher, which cost five).
+export const PARITY_WAVE = 400;
+export const parityOn = save => Boolean(save && !save.mission && (save.wave || 0) + 1 >= PARITY_WAVE);
+export const structPower = (type, save) => { const p = STRUCTURES[type]?.power || 0; return p > 0 && parityOn(save) ? 1 : p; };
+export const PARITY_FULL = Object.freeze({ pulse: 5, flame: 3.5, arc: 2.6, mortar: 1.6, laser: 1.6, rail: 1.3, rocket: 1 });
+export const harmonyK = (type, research) => { const L = research?.armonia || 0, f = PARITY_FULL[type]; return L && f ? 1 + (f - 1) * (1 - Math.pow(0.86, L)) : 1; };
+export const powerParts = save => save.mission ? { reactor: 10 + 5 * (save.reactor - 1), record: 0, jumps: 0, modules: 0 } : { reactor: 10 + 5 * (save.reactor - 1), record: wavePower(Math.max(save.best || 0, save.wave || 0)), jumps: energyJumps(Math.max(save.best || 0, save.wave || 0)), modules: moduleEnergy(save) };
+export const powerCap = save => { const p = powerParts(save); return p.reactor + p.record + p.jumps + p.modules; };
+export const powerUsed = save => save.structures.reduce((t, s) => t + structPower(s.type, save), 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
 export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp * powK(save, 'core'));
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
@@ -1389,13 +1508,24 @@ export function ramp(n) {
   }
   if (rampMemo.size > 6000) rampMemo.clear(); rampMemo.set(n, out); return out;
 }
-export const hpScale = n => ramp(n).hp * hpScaleBase(n);
+// From 400 every turret costs 1 and Armonía levels them up: with ninety turrets more César's game had ×1.6 to spare where it had none before
+// (field-bench, 21-12-2026). The Vítreos catch up little by little while the station fills: ×1.6 of life at 460.
+const parityHp = n => 1 + 0.6 * Math.max(0, Math.min(1, (n - 400) / 60));
+export const hpScale = n => ramp(n).hp * hpScaleBase(n) * parityHp(n);
 // The reactor feels only the square root of the squeeze: losing should come from a defence that breaks, not from one leak.
 export const coreRampK = n => Math.sqrt(ramp(n).dmg);
 // What a blow takes from the reactor, as a share of its life. Reactor levels multiply its life ×1.3 and Escudo del reactor ×1.15, with no
 // end: at wave 328 an ordinary hit took 0,00008 % (a million and a half hits to bring it down), so a horde could live on top of it. From
 // wave 60 (fully by 200) what is under CORE_FEEL is compressed: a tougher reactor still lasts longer, but a crowd on it is felt.
 export const CORE_FEEL = 0.002, CORE_FEEL_EXP = 0.36;
+// The reactor under attack (César, 21-12-2026: «20 bichos pegándole al reactor, que apenas les baje la vida a ellos ni al reactor y nos
+// quedemos ahí como lelos»). At wave 366 his ten mechanics healed it faster than twenty Vítreos hurt it, and nothing near it could hurt them.
+// While somebody is at it: it heals at most CORE_HEAL_CAP a second from everything together, a crowd bites harder (coreCrowdK, up to ×3 with
+// 27 of them) and it discharges on whoever is at it (corePulse: a share of their life, more often the more there are, a little more with
+// reactor levels). Everybody in the station goes for them first (engine: coreIn, and the pickers of robots, marines and mercenaries).
+export const CORE_HEAL_CAP = 0.006, SIEGE_SECS = 1.5;
+export const coreCrowdK = n => 1 + Math.min(2, 0.08 * Math.max(0, n - 2));
+export const corePulse = (lvl, n) => ({ every: Math.max(1.4, 3.6 - 0.12 * n), share: 0.06 + 0.04 * (1 - Math.pow(0.96, Math.max(0, (lvl || 1) - 1))), radius: 6.5 });
 export const coreShare = (share, n) => { if (share <= 0 || share >= CORE_FEEL) return share; const k = Math.max(0, Math.min(1, (n - 60) / 140)), x = 1 + (CORE_FEEL_EXP - 1) * k; return CORE_FEEL * Math.pow(share / CORE_FEEL, x); };
 const hpScaleBase = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 80)) * threatK(n, n < 100 ? 1.1 : 1.25, n < 100 ? 1.3 : 1.35) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
 // How much harder the Vítreos hit your turrets and robots (not you, the reactor or the hatches). Research, levels and
@@ -1445,7 +1575,7 @@ export function tutorialStep(save) {
 }
 export function moduleState(save, id) {
   if (moduleLevel(save, id) > 0) return 'built';
-  return !MODULES[id].auto && save.wave >= MODULES[id].unlock ? 'available' : 'locked';
+  return !MODULES[id].auto && save.wave >= MODULES[id].unlock && (!MODULES[id].needs || moduleLevel(save, MODULES[id].needs) > 0) ? 'available' : 'locked';
 }
 // Everything that opens at a given wave (banners, the progress timeline and the tests use it).
 // ---------- Relics ----------
@@ -1664,6 +1794,28 @@ export const LEAD_FROM = 40, LEAD_SHARE = 0.03;
 // [trait, what it does in three words (over its head)] in order of how much it matters that you know.
 export const LEAD_TAGS = Object.freeze([['freakThief', 'Se lleva torretas'], ['freakBell', 'Los hace inmortales'], ['freakGolem', 'Se hace de ruinas'], ['freakComet', 'Rebota'], ['freakLighthouse', 'Apaga con la luz'], ['freakDoll', 'Cuatro capas'], ['jammer', 'Corta a tus mecánicos'], ['shieldaura', 'Protege a los suyos'], ['converts', 'Roba robots'], ['mechhunter', 'Caza mecánicos'], ['freezer', 'Congela torretas'], ['disruptor', 'Apaga torretas'], ['emp', 'Apaga torretas'], ['singer', 'Cura a los suyos'], ['mirror', 'Devuelve el daño'], ['sapper', 'Revienta torretas'], ['robothunter', 'Caza robots'], ['lighteater', 'Se come los focos'], ['corerunner', 'Va al reactor'], ['lancer', 'Dispara de lejos'], ['shredder', 'Destroza torretas'], ['splits', 'Se parte al morir'], ['blink', 'Se teletransporta'], ['pull', 'Arrastra todo'], ['spawns', 'Suelta crías'], ['latch', 'Se pega a tus robots'], ['charge', 'Embiste'], ['slam', 'Aplasta en área'], ['bloat', 'Revienta al llegar'], ['grows', 'Crece al destruir'], ['volley', 'Dispara en ráfagas'], ['webber', 'Teje redes'], ['saboteur', 'Va a por tus máquinas'], ['stalker', 'Invisible sin luz'], ['drill', 'Abre brechas'], ['leaper', 'Salta sobre ti'], ['breaker', 'Rompe compuertas']]);
 export const leadTag = def => LEAD_TAGS.find(([k]) => def?.[k])?.[1] || '';
+// Gifted ones (César, 21-12-2026: «sube un poco la dificultad añadiendo a cada oleada más criaturas con habilidades»): on top of every wave from
+// GIFT_FROM, a few ordinary creatures carry one gift each (engine: dones.js). Together they are GIFT_SHARE of the wave's life; the wave's own life
+// (what bosses are measured by) does not count them (`extra`).
+export const GIFT_FROM = 12, GIFT_SHARE = 0.09, giftShare = n => GIFT_SHARE * Math.min(1, 0.15 + n / 170);
+export const GIFTS = Object.freeze({
+  artillera: { name: 'Artillera', from: 12, color: 0xff8a3a, text: 'Lanza un cristal explosivo contra una torreta, un robot o tú: el círculo del suelo dice dónde cae.' },
+  curandera: { name: 'Curandera', from: 20, color: 0x6dff9c, text: 'Cada pocos segundos cura a los heridos que tiene cerca. Mátala primero.' },
+  saltadora: { name: 'Saltadora', from: 30, color: 0xffe066, text: 'Salta por encima de tus barricadas y aturde a los robots donde cae.' },
+  rencorosa: { name: 'Rencorosa', from: 45, color: 0xff3a5a, text: 'Al morir revienta un segundo después: que caiga lejos de tus torretas.' },
+  escarcha: { name: 'Escarcha', from: 60, color: 0x9fe8ff, text: 'Congela una torreta cercana unos segundos.' },
+  garfio: { name: 'Garfio', from: 90, color: 0xb07aff, text: 'Engancha a un robot (o a ti), lo arrastra hasta ella y lo aturde.' },
+  cargada: { name: 'Cargada', from: 130, color: 0x55c8ff, text: 'Se para, apunta y suelta un rayo recto que atraviesa todo lo que hay en la línea.' },
+  tambor: { name: 'Tambor', from: 180, color: 0xff6fd8, text: 'Toca, y todos los que la rodean corren y pegan más durante cuatro segundos.' },
+  doble: { name: 'Doble', from: 220, color: 0xffffff, text: 'Al morir se parte en dos más pequeñas.' },
+});
+export const giftCount = n => (n < GIFT_FROM ? 0 : Math.min(20, 1 + Math.floor(n / 18)));
+function addGifts(n, list, breaches) {
+  const r = rng(n * 1637 + 71), ids = Object.keys(GIFTS).filter(id => GIFTS[id].from <= n), count = giftCount(n), life = list.reduce((t, e) => t + (e.extra ? 0 : (ENEMIES[e.type]?.hp || 0) * (e.hk || 1)), 0);
+  const kinds = [...new Set(list.map(e => e.type))].filter(t => { const d = ENEMIES[t]; return d && !d.boss && !d.static && !d.drill && !d.freak && !d.bloat && d.hp >= 30 && d.radius <= 0.75; }); if (!ids.length || !kinds.length || !life) return;
+  const last = Math.max(10, ...list.map(e => e.t)) * 0.85;
+  for (let i = 0; i < count; i++) { const type = kinds[Math.floor(r() * kinds.length)], gift = i === 0 ? ids[ids.length - 1] : ids[Math.floor(r() * ids.length)]; list.push({ type, gift, extra: true, hk: Math.max(0.6, Math.round(life * giftShare(n) / count / ENEMIES[type].hp * 100) / 100), t: Math.round((4 + last * (i + r()) / count) * 100) / 100, breach: breaches[Math.floor(r() * breaches.length)].id, elite: false, mutation: null }); }
+}
 function addLeads(n, list, breaches) {
   const lr = rng(n * 1291 + 31), life = list.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * (e.hk || 1), 0), kinds = [...new Set(list.map(e => e.type))].filter(t => leadTag(ENEMIES[t]) && !ENEMIES[t].boss && !ENEMIES[t].static);
   if (!kinds.length || !life) return;
@@ -1742,8 +1894,9 @@ function buildSchedule(n, save) {
     list.length = 0; for (const e of big) list.push(e);
   }
   if (!save.mission && n >= LEAD_FROM && !bosses.length && !encounterFor(n)) addLeads(n, list, breaches);
+  if (!save.mission) addGifts(n, list, breaches);
   // The pact «La marea negra»: 60 % more of them (not counted in the wave's life, which is what bosses are measured by).
-  if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
+  if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && !x.gift && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null, escort: true }));
   return list.sort((a, b) => a.t - b.t);
 }
@@ -1751,9 +1904,9 @@ export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).m
 
 // ---------- Saves ----------
 export function newSave(perks = {}) {
-  const save = { v: SAVE_VERSION, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
+  const save = { v: SAVE_VERSION, gk: 1, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
-    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0 }, memory: 0, perks: { ...perks },
+    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0, assaults: 0, assaultsWon: 0 }, memory: 0, perks: { ...perks },
     favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, mortero: 1 });
@@ -1765,8 +1918,8 @@ const frac = (v, fallback = 1) => (Number.isFinite(Number(v)) ? Math.min(1, Math
 const BIG = 1e300;
 // Lifetime damage and kills of a turret or robot; only stored once there is something to store.
 function record(s) {
-  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0), wdmg = num(s.wdmg, 0, BIG, 0);
-  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills; if (wdmg > 0) out.wdmg = wdmg;
+  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0), wdmg = num(s.wdmg, 0, BIG, 0), age = int(s.age, 0, 1e6, 0);
+  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills; if (wdmg > 0) out.wdmg = wdmg; if (age > 0) out.age = age;
   // What it repaired and how much it slowed (for the Mando's analysis): totals and last wave.
   for (const k of ['rep', 'wrep', 'slw', 'wslow']) { const v = num(s[k], 0, BIG, 0); if (v > 0) out[k] = v; }
   return out;
@@ -1787,6 +1940,12 @@ export function normaliseSave(input) {
   save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
 
   save.updatedAt = int(input.updatedAt, 0, 9e15);
+  // Whether the energy jumps already earned have been told (energyJump).
+  if (input.jv) save.jv = 1;
+  // The wave of the last assault on each friend (asalto.js: one every ASSAULT_COOLDOWN waves).
+  if (input.asl && typeof input.asl === 'object') { const l = Object.entries(input.asl).filter(([k]) => k.length <= 60 && k !== '__proto__').slice(0, 50).map(([k, w]) => [k, int(w, 0, 1e7)]); if (l.length) save.asl = Object.fromEntries(l); }
+  // The rifle's parts (the armoury): what is equipped and what was bought.
+  { const rf = cleanRifle(input.rifle); if (rf) save.rifle = rf; }
   // The DERIVA version this game was last saved with (the ranking shows who plays an old one).
   if (typeof input.ver === 'string' && /^[0-9a-z]{6,16}$/.test(input.ver)) save.ver = input.ver;
   // Trophies, seals and pacts. Whoever had none of this yet (powV) and was already far along gets free seals for their record.
@@ -1888,7 +2047,8 @@ export function normaliseSave(input) {
   }
   save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
   // Floor the Tragamundos tore off and nobody has paid to put back yet.
-  const eaten = [...new Set((Array.isArray(input.eaten) ? input.eaten : []).filter(k => Number.isInteger(k) && floor.has(k) && AREAS[floor.get(k).area].wide))].slice(0, 600); if (eaten.length) save.eaten = eaten;
+  const rekey = k => (input.gk || !Number.isInteger(k) ? k : tileKey(Math.floor(k / (OLD_GRID * 2 + 1)) - OLD_GRID, (k % (OLD_GRID * 2 + 1)) - OLD_GRID));
+  const eaten = [...new Set((Array.isArray(input.eaten) ? input.eaten : []).map(rekey).filter(k => Number.isInteger(k) && floor.has(k) && AREAS[floor.get(k).area].wide))].slice(0, 600); if (eaten.length) save.eaten = eaten;
   Object.assign(save, cleanRaidFields(input));
   { const owe = num(input.debt, 0, BIG, 0); if (owe > 0) save.debt = owe; }
   { const d = input.drip === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip, 0, 1e7, 0); save.drip = d; }

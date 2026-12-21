@@ -47,7 +47,7 @@ export class Sound {
   setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }
   // Each wave plays a song of its era's list; «otra canción» in the pause menu skips to the next one.
   setWave(n) { this.wave = n; this.pickSong(); }
-  skipSong() { this.skips++; if (this.bossSong) { const l = ['coloso', 'juicio', 'depredador', 'peregrino']; this.bossSong = l[(l.indexOf(this.bossSong) + 1) % l.length]; this.band?.queue(this.bossSong); } else this.pickSong(); return this.songName(); }
+  skipSong() { this.skips++; if (this.bossSong) { const l = ['coloso', 'duelo', 'juicio', 'opera', 'depredador', 'peregrino']; this.bossSong = l[(l.indexOf(this.bossSong) + 1) % l.length]; this.band?.queue(this.bossSong); } else this.pickSong(); return this.songName(); }
   pickSong() { const l = songsFor(this.wave), id = l[(Math.max(0, (this.wave || 1) - 1) + this.skips) % l.length]; if (id === this.songId && !this.band) return; this.songId = id; if (!this.bossSong) this.band?.queue(id); }
   songName() { return SONGS[this.bossSong || this.songId].name; }
   // A boss on the field: its theme takes over at the next bar until the wave ends; the engine turns it off then.

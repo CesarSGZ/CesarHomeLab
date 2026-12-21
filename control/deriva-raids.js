@@ -92,7 +92,7 @@ export const boonOffer = (have, rnd = Math.random) => { const pool = Object.keys
 // They live on the station, take no energy and cannot die: when they fall they are back on their feet in MERC_DOWN seconds. Their hits
 // take a share of each creature's life (like the trophies), so they are worth the same on any wave. Levels are paid with scrap; a
 // star (beating their stronghold again) is worth five levels.
-export const MERC_MAX = 20, MERC_DOWN = 25;
+export const MERC_MAX = 20, MERC_DOWN = 16;
 export const MERCS = Object.freeze({
   brasa: { name: 'Brasa', title: 'La Forjadora', color: 0xff7a2a, speed: 4.6, range: 2.4, every: 1.3, tough: 1.6, intro: '«Pegas fuerte, hojalata. Mi martillo se aburre aquí abajo. ¿Dónde está esa estación tuya?»',
     line: 'El martillo ya está caliente.', skills: [{ name: 'Golpe de yunque', icon: 'fist', every: 9, text: 'Salta sobre el grupo más grande y lo aplasta: un 45 % de vida en 4 casillas.' }, { name: 'Río de lava', icon: 'flame', every: 15, text: 'Abre una grieta de fuego delante de ella que quema 6 s.' }, { name: 'Remache', icon: 'wrench', every: 22, text: 'Golpea el suelo junto a lo más dañado que tenga cerca y le devuelve un 25 % de vida.' }] },
@@ -106,7 +106,7 @@ export const MERCS = Object.freeze({
     line: 'No mires atrás.', skills: [{ name: 'Por la espalda', icon: 'ghost', every: 6, text: 'Aparece detrás del enemigo con más vida que no sea un jefe y lo remata (un 80 % de vida).' }, { name: 'Danza de sombras', icon: 'split', every: 15, text: 'Cuatro sombras suyas luchan con ella durante 6 s.' }, { name: 'Boca del vacío', icon: 'hole', every: 20, text: 'Abre un pozo que arrastra y tritura a todo lo que tiene a 5 casillas.' }] },
 });
 export const mercList = save => Object.entries(save?.mercs || {}).filter(([id]) => MERCS[id]).map(([id, m]) => ({ id, l: clampInt(m.l, 1, MERC_MAX), s: clampInt(m.s, 1, 99), ...(m.m === 'follow' ? { m: 'follow' } : {}) }));
-export const mercK = m => { const p = (m.l - 1) + 5 * (m.s - 1); return 1 + 1.4 * (1 - Math.pow(0.95, p)); }; // towards ×2.4
+export const mercK = m => { const p = (m.l - 1) + 5 * (m.s - 1); return 1.7 + 1.9 * (1 - Math.pow(0.95, p)); }; // from ×1.7 towards ×3.6 (it was ×1 to ×2.4: César, 21-12-2026, wants them strong)
 export const mercCost = (level, income) => Math.max(1000, Math.round(income * 0.3 * Math.pow(1.16, level - 1)));
 
 // ---------------- Saves ----------------

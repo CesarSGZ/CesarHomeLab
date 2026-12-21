@@ -5,6 +5,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { EYE_HEIGHT, Navigator } from './navigation.js';
 import { Shell, clearView } from './shell.js';
+import { rifleModel, animateRifle } from './armeria.js';
 import { tileKey, STRUCTURES, isCoreTile, upgradeCost } from '../deriva-model.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 2;
@@ -43,11 +44,17 @@ export class Helmet {
     window.addEventListener('blur', () => this.exit());
   }
   canEnter() { const g = this.g; return g.playing() && !g.line && !g.raid && g.el.overlay.hidden && !g.player.dead && !g.dragBuild && !g.dozing; }
+  // The parts you put on in the armoury, on top of this gun (which points to -z): rebuilt when they change.
+  dressGun() {
+    if (!this.gun) return;
+    const b = this.g.save ? Object.values(this.g.save.rifle?.on || {}).join(',') : ''; if (b === this.kitKey && this.kit) return; this.kitKey = b;
+    if (this.kit) this.gun.remove(this.kit); this.kit = rifleModel({ b: 'estandar', m: 'estandar', s: 'hierro', c: 'estandar', ...(this.g.save?.rifle?.on || {}) }, { bare: true }); this.kit.rotation.y = Math.PI; this.kit.position.set(0, 0.01, -0.06); this.gun.add(this.kit);
+  }
   toggle() {
     const g = this.g; if (this.on) { this.resume = false; this.exit(); return; } if (!this.canEnter()) return;
     if (!this.eye) this.setup(); if (g.clean) g.combatView(false);
     g.openPanel(null); g.setTool(null); g.setDozer(null); g.cancelMove(); g.selected = null; g.stage.focus({ preventScroll: true }); g.pan = null; g.camFree = g.camFocus = null; g.sound.start();
-    this.speed = g.speed; g.setSpeed(1); this.on = true; g.resize(); g.stage.classList.add('in-helmet'); this.hud.hidden = false;
+    this.speed = g.speed; g.setSpeed(1); this.on = true; this.dressGun(); g.resize(); g.stage.classList.add('in-helmet'); this.hud.hidden = false;
     const back = this.resume && this.yaw !== undefined; this.resume = false;
     if (!back) {
       this.pitch = -0.1; this.yaw = g.player.yaw - Math.PI;
@@ -268,6 +275,7 @@ export class Helmet {
   }
   // The rifle, low and to the right: it says «I shoot» without covering who you shoot at.
   hold(a, bob) {
+    if (this.kit) animateRifle(this.kit, this.g.animT || 0);
     const g = this.gun, l = this.lower; g.scale.setScalar(0.47); g.position.set((0.27 + Math.sin(this.step) * 0.006) * (1 - a), -0.225 + 0.085 * a + bob * 0.6 - 0.22 * l, -0.5 + this.kick * 0.035); g.rotation.set(this.kick * 0.05 - 0.5 * l, 0.1 * (1 - a), -0.03 * (1 - a));
     this.flame.visible = this.kick > 0.55; this.flame.material.color.set(this.hot ? 0xffb03a : 0x8cffff); this.flame.rotation.z = this.elapsed * 55;
   }
