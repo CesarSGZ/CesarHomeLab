@@ -1,6 +1,6 @@
 // DERIVA loader: the game (Three.js, ~1 MB with the engine) is only downloaded the first time the section opens.
 (() => {
-  const VERSION = '20270101a';
+  const VERSION = '20270102a';
   let game = null, loading = null, csrf = '', user = null, ready = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {
@@ -19,6 +19,11 @@
       const response = await fetch('/control/api/deriva/raids', body ? { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw await failure(response);
       return response.json();
+    },
+    async base(name) {
+      const response = await fetch(`/control/api/deriva/raids?base=${encodeURIComponent(name)}`, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw await failure(response);
+      return (await response.json()).base;
     },
     version: VERSION,
     // The version published right now (this very file, never from the cache): the game offers to update when it is newer.

@@ -469,7 +469,7 @@ test('pacts: one at a time, near the record, kept to a boss they leave their sea
 
 test('late wrecks dock by themselves, with their own breaches, reachable and without covering anything', () => {
   const at = w => M.normaliseSave({ ...M.newSave(), wave: w, best: w, modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } });
-  assert.deepEqual([518, 519, 619, 719, 819].map(w => Object.keys(at(w).modules).length), [4, 5, 6, 7, 8]); const s = at(900), areas = M.builtAreas(s), seen = new Map();
+  assert.deepEqual([419, 469, 518, 519, 619, 719, 819].map(w => Object.keys(at(w).modules).length), [5, 6, 6, 7, 8, 9, 10]); const s = at(900), areas = M.builtAreas(s), seen = new Map();
   for (const a of areas) { const A = M.AREAS[a]; for (let x = A.x0; x <= A.x1; x++) for (let z = A.z0; z <= A.z1; z++) { assert.ok(!seen.has(`${x},${z}`), `${a} over ${seen.get(`${x},${z}`)}`); assert.ok(Math.abs(x) < M.GRID && Math.abs(z) < M.GRID - 2); seen.set(`${x},${z}`, a); } }
   for (const h of M.activeHatches(s)) for (let q = 0; q < 7; q++) assert.ok(!seen.has(`${h.tiles[1][0] + h.nx * q},${h.tiles[1][1] + h.nz * q}`), `${h.id} has room to come in`);
   const field = M.costField(M.floorTiles(areas)); for (const h of M.activeHatches(s)) assert.ok(field.has(M.tileKey(h.tiles[0][0] - h.nx, h.tiles[0][1] - h.nz)), `${h.id} leads to the reactor`);
@@ -659,7 +659,7 @@ test('hordes: they grow up to 350 and then come few and tough, and the wave weig
 });
 
 test('rifle: fan, explosive, piercing, bouncing and charged shots, strong but bounded', () => {
-  assert.deepEqual(M.rifle({ research: {} }), { rate: 1, spread: 0, sideK: 0.25, splash: 0, splashK: 0, pierce: 0, bounce: 0, chargeEvery: 0, chargeK: 1 });
+  assert.deepEqual(M.rifle({ research: {} }), { rate: 1, spread: 0, sideK: 0.25, splash: 0, splashK: 0, pierce: 0, bounce: 0, chargeEvery: 0, chargeK: 1, dmgK: 1, scatter: 1, range: 0, speed: 1, twin: 0, chill: 0, burn: 0, frag: 0, sees: false, hidden: 1, crit: 0, critK: 1 });
   for (const id of ['gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado']) assert.ok(M.RESEARCH[id].wave >= 12, `${id} comes along the run`);
   const max = M.rifleK({ research: { gatillo: 500, abanico: 99, explosiva: 500, perforante: 99, rebote: 99, cargado: 99 } });
   assert.ok(max > 8 && max < 30, `bounded (${max})`);
@@ -822,7 +822,7 @@ test('El Tragamundos: the boss of wave 250; it eats floor, the save keeps it and
     const near = M.eatable(s, at.zone).filter(t => Math.abs(t.x - at.x) <= 7 && t.z - at.z < 9), foot = M.machineFootprint(s); assert.ok(near.length > 50, `${at.zone}: ${near.length}`); assert.ok(near.every(t => !foot.has(M.tileKey(t.x, t.z))));
   }
   // The save: the hole and the wrecks on it survive a reload; nothing is built there; rubbish is dropped.
-  const s = M.normaliseSave({ v: M.SAVE_VERSION, wave: 250, best: 250, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
+  const s = M.normaliseSave({ v: M.SAVE_VERSION, gk: 1, wave: 250, best: 250, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
   assert.deepEqual(s.eaten, [M.tileKey(-8, -31), M.tileKey(-7, -31)]); assert.deepEqual(M.normaliseSave(JSON.parse(JSON.stringify(s))).eaten, s.eaten); assert.equal(s.structures.length, 2, 'the wreck over the hole is still yours');
   assert.equal(M.canPlace(s, -7, -31), false); assert.equal(M.canPlace({ ...s, eaten: undefined }, -7, -31), true); assert.ok(M.floorRepairCost(s, 100) < M.waveIncome(251, s), 'putting a hundred tiles back costs less than a wave gives');
   assert.ok(M.logbook(s).some(e => e.id === 'hito:250')); s.wave = 249; assert.ok(M.newsFor(s).some(c => c.id === 'hito:250' && /Desguace/.test(c.text)), 'the card says which zone');
@@ -930,7 +930,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/asalto.js', 'deriva/dones.js', 'deriva/lords.js', 'deriva/armeria.js', 'deriva/modulos.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
@@ -996,7 +996,7 @@ test('raids: from 375 every 150 waves, 25 waves to try again, none is ever misse
   const s = M.newSave(); s.wave = 373; assert.ok(!M.raidState(s).open); s.wave = 374; assert.ok(M.raidState(s).open);
   M.raidStart(s); assert.ok(!M.raidState(s).open, 'going down counts as the try'); assert.equal(M.raidState(s).from, 400); s.wave = 399; assert.ok(M.raidState(s).open);
   const p = M.raidWin(s); assert.equal(p.merc, 'brasa'); assert.equal(M.raidState(s).from, 525); s.wave = 900; assert.equal(M.raidState(s).merc, 'boreal', 'the first one not won is the one that waits');
-  for (let i = 0; i < 4; i++) M.raidWin(s); assert.equal(Object.keys(s.mercs).length, 5); assert.equal(M.raidWin(s).star, 2); assert.ok(M.mercK({ l: 20, s: 9 }) <= 2.4);
+  for (let i = 0; i < 4; i++) M.raidWin(s); assert.equal(Object.keys(s.mercs).length, 5); assert.equal(M.raidWin(s).star, 2); assert.ok(M.mercK({ l: 1, s: 1 }) >= 1.6 && M.mercK({ l: 20, s: 9 }) <= 3.6);
   const back = M.normaliseSave({ ...s, v: M.SAVE_VERSION }); assert.deepEqual(back.mercs, s.mercs); assert.equal(back.raid.won, 6); assert.deepEqual(M.fallSave(back).mercs, s.mercs, 'falling keeps the mercenaries');
   assert.deepEqual(M.normaliseSave({ v: 5, mercs: { nadie: { l: 3 } }, gear: { x: 1 }, raid: 'x', alert: 999 }).mercs, undefined);
   for (const d of M.DUNGEONS) { assert.ok(M.MERCS[d.merc]); for (const t of [...d.foes, d.mini]) assert.ok(M.ENEMIES[t], t); }
@@ -1066,4 +1066,56 @@ test('the escort of a great boss is marked so the page can tell it apart', () =>
 test('El Pasillo is gone for good and a game remembers the version it was saved with', () => {
   const s = M.normaliseSave({ ...M.newSave(), pasillo: { stars: { p1: 3 } }, ver: '20270101a' });
   assert.equal(s.pasillo, undefined); assert.equal(s.ver, '20270101a'); assert.equal(M.normaliseSave({ ...M.newSave(), ver: '<script>' }).ver, undefined);
+});
+
+test('the map grew to ±80 and the floor the Tragamundos ate is kept on the same tiles', () => {
+  const s = { ...M.newSave(), wave: 300, best: 300, modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } }; delete s.gk;
+  const old = (x, z) => (x + 50) * 101 + (z + 50), tiles = [[-8, 25], [25, -5], [-27, 0]];
+  const n = M.normaliseSave({ ...s, eaten: tiles.map(([x, z]) => old(x, z)) });
+  assert.equal(n.gk, 1); assert.deepEqual([...n.eaten].sort(), tiles.map(([x, z]) => M.tileKey(x, z)).sort());
+  assert.deepEqual(M.normaliseSave(n).eaten, n.eaten, 'a save already turned over stays as it is');
+});
+
+test('the modules of the Eclipse: energy, three breaches each and the assault dock is bought', () => {
+  const at = (w, mods = {}) => M.normaliseSave({ ...M.newSave(), wave: w, best: w, reactor: 40, modules: { taller: 1, lab: 1, refineria: 1, radio: 1, ...mods } });
+  const s = at(480); assert.ok(s.modules.canon && s.modules.colmena && !s.modules.asalto, 'the cannon and the hive dock by themselves');
+  assert.equal(M.moduleState(at(374), 'asalto'), 'locked'); assert.equal(M.moduleState(at(375), 'asalto'), 'available'); assert.equal(M.moduleState(at(380, { refineria: 0 }), 'asalto'), 'locked');
+  const b = at(480, { asalto: 1 }); assert.equal(M.moduleEnergy(b), 40 + 45 + 45);
+  for (const id of ['bahia-e', 'tiro-s', 'panal-w']) assert.ok(M.activeHatches(b).some(h => h.id === id), id);
+  for (const id of ['dock-e', 'garden-s', 'conduit-end']) assert.ok(!M.activeHatches(b).some(h => h.id === id), `${id} is sealed`);
+  assert.ok(M.canonShot(b).every < 20 && M.hiveSwarm(b).n >= 4);
+});
+
+test('energy: jumps at the milestones, 1 per turret from 400 and Armonía levels them up', () => {
+  assert.equal(M.energyJumps(99), 0); assert.ok(M.energyJumps(100) >= 8 && M.energyJumps(365) > M.energyJumps(300)); assert.equal(M.energyJumps(1e7) > 0, true);
+  const s = { ...M.newSave(), wave: 398, structures: [{ type: 'rocket', x: 0, z: 0, lvl: 1 }, { type: 'pulse', x: 1, z: 0, lvl: 1 }], robots: [] };
+  assert.equal(M.powerUsed(s), 6); assert.equal(M.powerUsed({ ...s, wave: 399 }), 2); assert.equal(M.powerUsed({ ...s, wave: 399, mission: 'vega' }), 6);
+  const r = { armonia: 30 }; assert.ok(M.harmonyK('pulse', r) > 4.5 && M.harmonyK('rocket', r) === 1 && M.harmonyK('wall', r) === 1);
+});
+
+test('the armoury: parts trade something for something, are bought once and the save keeps them', () => {
+  const s = { ...M.newSave(), wave: 320, best: 320 };
+  for (const [slot] of M.RIFLE_SLOTS) for (const [id, p] of Object.entries(M.RIFLE_PARTS[slot])) { assert.ok(p.name && p.text, id); if (p.wave) { assert.ok(M.partCost(s, slot, id) > 0); const k = M.rifleK({ ...s, rifle: { on: { [slot]: id }, own: [`${slot}:${id}`] } }); assert.ok(k > 0.6 && k < 2.2, `${id} ${k}`); } }
+  const bad = M.normaliseSave({ ...s, rifle: { on: { b: 'gauss', m: 'nope' }, own: ['b:largo', 'x:y', 7] } }); assert.deepEqual(bad.rifle, { on: {}, own: ['b:largo'] }, 'what was not bought cannot be on');
+  const ok = M.normaliseSave({ ...s, rifle: { on: { b: 'largo' }, own: ['b:largo'] } }); assert.equal(M.rifleBuild(ok).b, 'largo'); assert.equal(M.normaliseSave(ok).rifle.on.b, 'largo');
+  assert.ok(!M.partOpen({ ...s, wave: 5, best: 5 }, 'b', 'gauss') && M.partOpen(s, 'b', 'gauss'));
+});
+
+test('assault API: the dock is needed, the base is a clean picture and the friend is told once', async () => {
+  const { env } = database(), santi = { id: 'u2', username: 'Santi' }, cesar = { id: 'u1', username: 'Cesar' };
+  const a = { ...M.newSave(), wave: 380, best: 380, modules: { taller: 1, lab: 1, refineria: 1, asalto: 1 } }, b = { ...M.newSave(), wave: 60, best: 60, structures: [{ type: 'pulse', x: -12, z: 2, lvl: 3, hp: 1 }] };
+  await call(env, cesar, { version: 0, save: a }); await call(env, santi, { version: 0, save: b });
+  const go = (user, body, q = '') => raidsApi({ env, data: { session: { user, csrfToken: 'csrf' } }, request: new Request(`https://example.test/control/api/deriva/raids${q}`, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'csrf' }, body: JSON.stringify(body) } : {}) });
+  assert.equal((await go(santi, null, '?base=Cesar')).status, 400, 'no dock');
+  const { base } = await (await go(cesar, null, '?base=Santi')).json(); assert.deepEqual(base.structures, [['pulse', -12, 2, 3]]); assert.equal(base.scrap, undefined); assert.equal(base.research, undefined);
+  assert.ok((await (await go(cesar, { action: 'assault', to: 'Santi', result: { won: true, broke: 999, core: -4 } })).json()).ok);
+  const news = (await (await go(santi)).json()).assaulted; assert.deepEqual([news[0].from, news[0].won, news[0].broke, news[0].core], ['Cesar', true, 100, 0]);
+  await go(santi, { action: 'seen' }); assert.equal((await (await go(santi)).json()).assaulted.length, 0);
+  const s = M.normaliseSave({ ...a, asl: { Santi: 379 } }); assert.equal(M.assaultWait(s, 'Santi'), 3); assert.equal(M.assaultWait(s, 'Otro'), 0);
+});
+
+test('gifted Vítreos: every wave from 12 brings a few more, on top of the wave and within their share', () => {
+  const s = { ...M.newSave(), modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } };
+  for (const n of [5, 12, 40, 100, 187, 366, 600]) { const w = M.waveSchedule(n, s), g = w.filter(e => e.gift); assert.equal(g.length, M.giftCount(n), `wave ${n}`); if (!g.length) continue; for (const e of g) assert.ok(M.GIFTS[e.gift].from <= n && e.extra && !M.ENEMIES[e.type].boss);
+    const own = M.waveLife(w, n), add = g.reduce((t, e) => t + M.ENEMIES[e.type].hp * M.hpScale(n) * e.hk, 0); assert.ok(add < own * 0.45, `${n}: ${add / own}`); }
 });

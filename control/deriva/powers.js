@@ -305,7 +305,7 @@ export class Powers {
       // Most fall at the doors, outside the floor: they get up on the inner side of the one they were coming through.
       let x = Math.round(e.pos.x), z = Math.round(e.pos.z); if (!g.walkable(x, z) && e.entry) { x = e.entry.x - e.entry.nx * 2; z = e.entry.z - e.entry.nz * 2; } this.risen = (this.risen || []).filter(a => g.allies.includes(a)); if (this.risen.length >= 10 || !g.walkable(x, z)) return false; const a = g.spawnAlly(x, z, this.marine()); this.risen.push(a); a.mesh.traverse(o => { if (o.isMesh) o.material = V.mat(0x3a8a5a, 0x1a5a34); }); g.burst(x, 0.6, z, 0x6dff9c, 16, 2); });
     every('nigromante:almas', 0.08, () => { const s = this.wrecks()[0]; if (!s) return false; this.thread(s, 0x6dff9c); return this.raise(s, 0.5); });
-    every('nigromante:cosecha', 0.05, () => { if (g.coreHp >= g.coreMax) return false; g.coreHp = Math.min(g.coreMax, g.coreHp + g.coreMax * 0.025); g.burst(0, 1.8, 0, 0x6dff9c, 14, 2.5); g.floatText('+2,5 % reactor', 0, 2.8, 0, 'shard'); });
+    every('nigromante:cosecha', 0.05, () => { if (g.coreHp >= g.coreMax) return false; g.healCore(g.coreMax * 0.025); g.burst(0, 1.8, 0, 0x6dff9c, 14, 2.5); g.floatText('+2,5 % reactor', 0, 2.8, 0, 'shard'); });
   }
   // A blow on something of yours (turret, barricade or robot): false = it never happened.
   blow(o, dmg) {

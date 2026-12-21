@@ -593,6 +593,27 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
 
+## La gran actualización del 21-12-2026 (20270102a)
+
+Todo lo pidió César de una vez; lo que no se ve en el código:
+
+- **Reactor asediado** (`updateCoreSiege`, `corePulseFire`, `healCore`; `CORE_HEAL_CAP`, `coreCrowdK`, `corePulse`). Medido en su oleada 366: diez mecánicos curaban
+  el reactor más deprisa de lo que lo hería una veintena, y nada cerca podía matarlos. Mientras le pegan cura como mucho un 0,6 %/s entre todos, la multitud muerde más y el
+  núcleo descarga sobre ellos. Todos los autónomos van a por quien le pega (`coreIn`, `nearestOf`); los que te siguen se quedan contigo.
+- **Robots** (`ROBOT_GROW`, `robotRank`, `ageRobots`): crecían ×1,4 por nivel frente a ×1,45 de las torretas. `tools`: el daño real por unidad se mide con `wdmg`, no con las cifras nominales.
+- **Energía** (`powerParts`): saltos en cada hito (`energyJumps`, por récord), módulos nuevos y pecios con energía propia (`MODULE_POWER`), y desde `PARITY_WAVE` (400) toda
+  torreta gasta 1 (`structPower`: nunca uses `STRUCTURES[x].power` a pelo). `armonia` iguala el daño por arriba (`PARITY_FULL`); `parityHp` sube la vida de los Vítreos hasta ×1,6 en la 460 para compensarlo.
+- **Módulos**: `asalto` (se compra desde la 375), `canon` (420) y `colmena` (470), en `deriva/modulos.js`. El mapa pasó de ±50 a ±80 (`GRID`): lo único guardado por clave de
+  casilla es `eaten`, que se convierte si la partida no lleva `gk`.
+- **Armería** (`RIFLE_PARTS`, `rifle()`, `deriva/armeria.js`): cuatro ranuras; todas las piezas cambian algo por algo. El modelo 3D es el mismo en el panel y en primera persona (`dressGun`).
+- **Asalto a la estación de un amigo** (`deriva/asalto.js`, pestaña «Asaltar» de Fragatas; API `raids?base=`, acciones `assault` y `seen`, tabla `deriva_assaults`). Mundo aparte como las
+  incursiones (`g.raid`). A él no se le toca nada. Equilibrio en `HARD`: contra una base parecida, mandar a todos a lo bruto pierde y mandar con cabeza gana.
+- **Vítreos con don** (`GIFTS`, `addGifts`, `deriva/dones.js`): van además de la oleada (`extra`: no cuentan en `waveLife`), un 9 % de su vida, hasta 20. Todo lo que hacen avisa antes. El primer
+  intento (14 % y curas sin límite) convertía la 366 de César en una pelea de siete minutos: una curandera cura a cada uno dos veces como mucho.
+- **Jefes ordinarios** (`deriva/lords.js`): nueve eran la misma caja en otro color. El golpe (coger impulso y embestir) sale del reloj del ataque (`blow`; en el motor, para las demás criaturas).
+- **Música**: nueve temas nuevos con instrumentos propios (`pluck`, metales, 8 bits, surf, silbido, palmas) y `swing`.
+- **Medido** (`field-bench` en paralelo con las partidas de ese día): Sepress 296 y HijoDelVerso 188, igual que antes; César 366–368, un poco más duro que lo publicado (reactor al 88–97 % en vez de 97–99 %).
+
 ## El Pasillo (quitado)
 
 Hubo un segundo modo, El Pasillo (tower defense clásico por niveles, 17-12-2026). César pidió el 21-12-2026 quitarlo del todo: no le gustaba.

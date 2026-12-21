@@ -24,6 +24,12 @@ const D = { // drum grooves shared by the songs
   gabber: { k: 'X...X...X...X.x.', s: '....x.......x...', h: '..X...X...X...X.' },
   hard: { k: 'X...X...X...X...', s: '....x.......x...', h: '..X...X...X...X.' },
   breaks: { k: 'X..X..x...X.x...', s: '....X.x...x.X..x', h: 'xxx.xxx.xxx.xxxx' },
+  dembow: { k: 'X...X...X...X...', s: '...x..x....x..x.', h: 'x.x.x.x.x.x.x.x.' },
+  swing: { k: 'X...X...X...X...', s: '....X.......X..o', h: 'x..xx..xx..xx..x' },
+  buleria: { k: 'X.....x...X.....', s: '...x..x..x.x..x.', h: '..x...x...x...x.' },
+  surf: { k: 'X...X...X.X.X...', s: '..X..XX...X..XX.', h: 'x.x.x.x.x.x.x.x.' },
+  gated: { k: 'X.....X.X.......', s: '....X.......X...', h: 'x.x.x.x.x.x.x.xx' },
+  march: { k: 'X...X...X...X...', s: 'x.xxx.x.x.xxx.xx', h: '....x.......x...' },
   tribal: { k: 'X..x..X.X..x..X.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
 };
 export const SONGS = {
@@ -44,7 +50,17 @@ export const SONGS = {
   masalla: { name: 'Más allá', root: 41, scale: 'lydian', prog: [0, 1, 4, 5], bpm: [106, 150], drum: 'four', drum2: 'hard', perc: 'clap', choir: 0.5, bell: true, bass: '.0.0.0.7.0.0.0.7', bassType: 'saw', arp: '0246b642', hookA: '4...6...7...9...8...6...4.......', hookB: 'b...a.9.a...9...8.9.b...d.b.9...', lead: 'super' },
   rojo: { name: 'Código rojo', root: 41, scale: 'phrygian', prog: [0, 0, 1, 1], bpm: [120, 178], drum: 'hard', drum2: 'gabber', kick: 'dist', perc: 'clang', bass: '..0...0...0...1.', bassType: 'square', acid: true, arp: '00100131', hookA: '0.0.0.1.0.0.3.1.0.0.0.1.4.3.1.0.', hookB: '7.7.7.8.7.7.a.8.7.7.7.8.b.a.8.7.', lead: 'acid' },
   colapso: { name: 'Colapso', root: 45, scale: 'harmonic', prog: [0, 3, 5, 4], bpm: [112, 180], drum: 'breaks', drum2: 'jungle', perc: 'clang', bass: '0..0..0...0..4..', bassType: 'reese', growl: '....0...0...6.0.', arp: '0247b742', hookA: '7.9.b.9.7.6.7...5.7.9.7.5.4.2...', hookB: 'b.b.c.b.9.b.7...a.9.7.6.7.9.b...', lead: 'super' },
+  // ---- Other worlds (21-12-2026, César: «nuevos tipos de músicas más originales») ----
+  tablao: { name: 'Tablao en órbita', root: 40, scale: 'phrygdom', prog: [0, 1, 0, 6], bpm: [108, 148], drum: 'buleria', drum2: 'tribal', perc: 'palmas', bass: '0..0..0.0..0..1.', bassType: 'pluck', arp: '012421', arpType: 'guitar', hookA: '4.5.4.2.1.2.1.0.0.1.2.4.2.1.0...', hookB: '9.8.7.8.7.5.4.5.4.2.1.2.1.0.1.0.', lead: 'spanish' },
+  cabaret: { name: 'Cabaret de latón', root: 43, scale: 'harmonic', prog: [0, 3, 4, 0], bpm: [104, 140], swing: 0.22, drum: 'swing', drum2: 'four', perc: 'clap', stabs: '......x...x.....', bass: '0...4...0...6...', bassType: 'pluck', arp: '0424', arpType: 'chip', hookA: '7..67..4..24....7..67..9..b9....', hookB: 'b..9b..9..7..4..6..76..4..2..0..', lead: 'brass' },
+  arcade: { name: 'Última ficha', root: 45, scale: 'aeolian', prog: [0, 5, 2, 6], bpm: [118, 160], drum: 'hard', drum2: 'breaks', perc: 'shaker', bass: '0.7.0.7.0.7.0.7.', bassType: 'square', arp: '047b7470', arpType: 'chip', hookA: '7.b.e.b.9.7.6.4.5.7.9.7.6...4...', hookB: 'e.e.d.e.b...9...c.c.b.9.b...7...', lead: 'chip' },
+  surfista: { name: 'Marea de asteroides', root: 40, scale: 'harmonic', prog: [0, 3, 4, 0], bpm: [116, 172], drum: 'surf', drum2: 'metal', perc: 'shaker', bass: '0.0.4.4.7.7.4.4.', bassType: 'pluck', arp: '0424', arpType: 'guitar', hookA: '0.0.2.2.3.3.4.4.7.7.6.6.4.4.2.2.', hookB: '7.8.9.8.7.6.7...4.5.6.5.4.3.4...', lead: 'surf' },
+  dembow: { name: 'Perreo gravitacional', root: 42, scale: 'phrygian', prog: [0, 5, 6, 1], bpm: [92, 136], drum: 'dembow', drum2: 'dembow', perc: 'clang', bass: '0..0..0.0..0..0.', bassType: 'sub', growl: '......0.......1.', arp: '0474', hookA: '4..4..3.4..4..5.7..5..4.3..1..0.', hookB: '7..7..8.7..5..7.a..8..7.5..4..3.', lead: 'whistle' },
+  ochenta: { name: 'Autopista de Tántalo', root: 41, scale: 'aeolian', prog: [0, 5, 6, 4], bpm: [100, 138], drum: 'gated', drum2: 'four', perc: 'tom', bass: '0.0.0.0.0.0.0.0.', bassType: 'saw', arp: '0247', bell: true, hookA: '7.......9...b...a.......9...7...', hookB: 'e...d...b.......9...b...a.9.7...', lead: 'super' },
+  taiko: { name: 'Tambores del vacío', root: 38, scale: 'hungarian', prog: [0, 0, 3, 4], bpm: [96, 144], drum: 'tribal', drum2: 'march', perc: 'tom', choir: 0.7, bell: true, stabs: 'x...............', bass: '0.......0.0.....', bassType: 'reese', arp: '0424', arpType: 'guitar', hookA: '7.......6.4.....3...4.3.2...0...', hookB: 'b...9.7.6.......7.6.4.3.2...0...', lead: 'whistle' },
   // ---- Bosses ----
+  duelo: { name: 'Duelo al sol negro', boss: true, root: 40, scale: 'phrygdom', prog: [0, 1, 6, 0], bpm: [158, 168], drum: 'buleria', drum2: 'metal', perc: 'palmas', choir: 0.8, stabs: 'X.....X.........', bass: '0..0..0.0..0..1.', bassType: 'reese', riff: '0..0..0.0..0..1.', arp: '012421', arpType: 'guitar', hookA: '7...8...9.8.7...5...4...2.1.0...', hookB: 'b.c.b.9.8.9.8.7.7.8.7.5.4.2.1.0.', lead: 'spanish' },
+  opera: { name: 'Ópera de hierro', boss: true, root: 38, scale: 'harmonic', prog: [0, 5, 3, 4], bpm: [150, 160], drum: 'march', drum2: 'blast', perc: 'tom', choir: 1, stabs: 'X...X...X.X.X...', bass: '0.0.0.0.0.0.0.0.', bassType: 'reese', riff: '0.00..0.0.00..4.', arp: '04740474', hookA: '7...7.7.9...7...b...9...7...6...', hookB: 'e...d...b...9...b.a.9.7.6...7...', lead: 'brass' },
   coloso: { name: 'Coloso', boss: true, root: 38, scale: 'phrygian', prog: [0, 0, 1, 3], bpm: [168, 176], drum: 'metal', drum2: 'blast', perc: 'tom', choir: 1, stabs: 'X..x..X.........', bass: '0.000.000.000.1.', bassType: 'reese', riff: '00.00.00.000.1.3', arp: '07870787', hookA: '7.......8...7...5.......4...3...', hookB: 'b...c.b.a...8...7...8.7.5...4...', lead: 'guitar' },
   juicio: { name: 'Juicio final', boss: true, root: 36, scale: 'harmonic', prog: [0, 5, 3, 4], bpm: [156, 166], drum: 'hard', drum2: 'tribal', kick: 'dist', perc: 'tom', choir: 1, stabs: 'X.....X...X.....', bass: '..0...0...0...0.', bassType: 'reese', riff: '..00..00..00..44', arp: '0247b742', hookA: '7...9...b...9...c...b...9.8.7...', hookB: 'e...d.c.b...9...c.b.9...8.9.b...', lead: 'super' },
   depredador: { name: 'Depredador', boss: true, root: 41, scale: 'hungarian', prog: [0, 3, 0, 4], bpm: [174, 182], drum: 'dnb2', drum2: 'breaks', perc: 'clang', choir: 0.6, stabs: 'X.........X.....', bass: '0.......0.......', bassType: 'sub', growl: '0.0..3..0.0.4.6.', arp: '03420342', hookA: '0...3...4...3...2...0...6.......', hookB: '7.9.a.b.a.9.7...b.a.9.7.6.7.9...', lead: 'guitar' },
@@ -53,19 +69,19 @@ export const SONGS = {
 };
 // Which songs an era plays: a different one each wave, in order, so two waves in a row never sound the same.
 const ERA_LISTS = [
-  [1, ['neon', 'fuga', 'martillo']],
-  [25, ['sierra', 'martillo', 'fuga', 'acido', 'neon']],
-  [100, ['anillo', 'jungla', 'psico', 'sierra', 'acero', 'fuga']],
-  [200, ['glaciar', 'colapso', 'acero', 'jungla', 'acido', 'sierra', 'psico']],
-  [300, ['leviatan', 'eclipse', 'rojo', 'colapso', 'acero', 'glaciar']],
-  [400, ['eclipse', 'rojo', 'abismo', 'sierra', 'leviatan', 'psico']],
-  [500, ['abismo', 'colapso', 'rojo', 'eclipse', 'leviatan', 'acido']],
-  [700, ['coro', 'rojo', 'abismo', 'leviatan', 'colapso', 'anillo']],
-  [1000, ['masalla', 'colapso', 'coro', 'rojo', 'abismo', 'glaciar', 'eclipse']],
+  [1, ['neon', 'fuga', 'arcade', 'martillo', 'ochenta']],
+  [25, ['sierra', 'ochenta', 'martillo', 'surfista', 'fuga', 'arcade', 'acido', 'neon']],
+  [100, ['anillo', 'tablao', 'jungla', 'cabaret', 'psico', 'sierra', 'surfista', 'acero', 'fuga']],
+  [200, ['glaciar', 'dembow', 'colapso', 'taiko', 'acero', 'jungla', 'cabaret', 'acido', 'sierra', 'psico']],
+  [300, ['leviatan', 'tablao', 'eclipse', 'rojo', 'cabaret', 'colapso', 'dembow', 'taiko', 'acero', 'surfista', 'glaciar']],
+  [400, ['eclipse', 'taiko', 'rojo', 'arcade', 'abismo', 'tablao', 'sierra', 'leviatan', 'dembow', 'psico']],
+  [500, ['abismo', 'cabaret', 'colapso', 'rojo', 'taiko', 'eclipse', 'surfista', 'leviatan', 'acido']],
+  [700, ['coro', 'tablao', 'rojo', 'abismo', 'taiko', 'leviatan', 'colapso', 'ochenta', 'anillo']],
+  [1000, ['masalla', 'arcade', 'colapso', 'coro', 'cabaret', 'rojo', 'abismo', 'tablao', 'glaciar', 'eclipse', 'taiko']],
 ];
 export const songsFor = n => ERA_LISTS.filter(([from]) => (n || 1) >= from).pop()?.[1] || ERA_LISTS[0][1];
 export const trackFor = n => { const l = songsFor(n); return l[Math.max(0, (n || 1) - 1) % l.length]; };
-const BOSS_SONGS = ['coloso', 'juicio', 'depredador'];
+const BOSS_SONGS = ['coloso', 'duelo', 'juicio', 'opera', 'depredador'];
 export const bossSongFor = (n, solo = false) => (solo ? 'peregrino' : BOSS_SONGS[Math.floor((n || 0) / (n % 50 ? 1 : 50)) % BOSS_SONGS.length]);
 
 const deg = c => (c === '.' ? null : parseInt(c, 16));
@@ -132,8 +148,9 @@ export class Music {
       this.padGain.gain.setTargetAtTime(fight ? 1 : 1.5, t, 0.4); this.choirGain.gain.setTargetAtTime((P.choir || 0) * (fight ? 0.9 : 0.35), t, 0.5);
       this.echo.delayTime.setTargetAtTime(60 / this.bpm * 0.75, t, 0.02); this.fb.gain.setTargetAtTime(fight ? 0.22 : 0.4, t, 0.2);
     }
-    const dur = this.stepDur; if (this.mode === 'fight') this.fight(s, t, dur); else this.calm(s, t, dur);
-    this.i++; return dur;
+    // Swing: every other sixteenth comes late, the way a brass band walks.
+    const dur = this.stepDur, sw = this.song.swing || 0; if (this.mode === 'fight') this.fight(s, t, dur); else this.calm(s, t, dur);
+    this.i++; return dur * (s % 2 ? 1 - sw : 1 + sw);
   }
   // A sixteenth that arrived too late to be played (the game stalled): the song moves on without it, in time.
   skip() { const dur = this.stepDur; if (this.i % 16 === 0) { this.bar++; if (this.mode === 'fight') this.fightBar = this.bar; } this.i++; return dur; }
@@ -169,6 +186,7 @@ export class Music {
       if (fill) { if (P.perc === 'tom') this.tom(t, 0.8, (s - 8) >> 1); else this.snare(t, 0.35 + 0.1 * (s % 4)); if (big && s >= 12) this.snare(t + dur / 2, 0.45); }
       const ha = AMP[g.h[s]]; if (ha) this.hat(t, 0.3 * ha, g.h[s] === 'X' || (drop && s % 4 === 2));
       if (drop && s % 2) this.hat(t, 0.12);
+      if (P.perc === 'palmas' && 'x.xx.x.xx.x.x.xx'[s] === 'x') this.palma(t, s % 6 === 0 ? 0.42 : 0.26, s);
       if (P.perc === 'clap' && (s === 4 || s === 12)) this.clap(t, 0.4);
       if (P.perc === 'clang' && (s === 6 || s === 11) && c % 2) this.clang(t, 0.4, s);
       if (P.perc === 'shaker') this.hat(t, s % 4 === 2 ? 0.14 : 0.07);
@@ -209,6 +227,8 @@ export class Music {
     const b = this.gain(this.drums); this.env(b, t, 0.001, v * 0.7, 0.11); const o = this.osc('triangle', 260, t, t + 0.13, b); o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06);
   }
   clap(t, v) { for (let j = 0; j < 3; j++) { const g = this.gain(this.drums); this.env(g, t + j * 0.011, 0.001, v * 0.95, j === 2 ? 0.14 : 0.02); if (j === 2) g.connect(this.verb); this.hiss(t + j * 0.011, 0.16, this.filt('bandpass', 1500, 1.1, g)); } }
+  // Palmas: dry hands, sordas and claras by turns.
+  palma(t, v, s) { const g = this.gain(this.drums); this.env(g, t, 0.001, v * 1.3, 0.05); g.connect(this.verb); this.hiss(t, 0.06, this.filt('bandpass', s % 2 ? 1150 : 2300, 1.8, g)); }
   hat(t, v, open = false) { const len = open ? 0.15 : 0.035, g = this.gain(this.drums); this.env(g, t, 0.001, v * 1.9, len); this.hiss(t, len + 0.02, this.filt('highpass', 7600, 0.8, g)); }
   rim(t, v) { const g = this.gain(this.drums); this.env(g, t, 0.001, v, 0.04); this.osc('square', 820, t, t + 0.05, this.filt('bandpass', 1700, 3, g)); }
   tom(t, v, s) { const f = [98, 82, 73, 110, 65][Math.abs(s) % 5], g = this.gain(this.drums); this.env(g, t, 0.002, v * 0.9, 0.34); g.connect(this.verb); const o = this.osc('sine', f, t, t + 0.36, g); o.frequency.setValueAtTime(f * 2.1, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); const n = this.gain(this.drums); this.env(n, t, 0.001, v * 0.2, 0.05); this.hiss(t, 0.06, this.filt('bandpass', 700, 0.8, n)); }
@@ -231,9 +251,17 @@ export class Music {
   // A bass that speaks: two saws through a resonant filter that opens and closes on every note, in a different shape each time.
   growl(t, m, v, len, shape) { const g = this.gain(this.growlBus); this.env(g, t, 0.004, v * 0.6, len); const f = this.filt('bandpass', 400, 3.2, g), r = hz(m < 33 ? m + 12 : m), a = [300, 1500, 500, 2300, 800][shape], b = [1800, 350, 2500, 450, 1300][shape]; f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + len * 0.5); f.frequency.exponentialRampToValueAtTime(a, t + len); const o = this.osc('sawtooth', r, t, t + len + 0.03, f, -12); this.osc('square', r * 1.005, t, t + len + 0.03, f, 12); const mg = this.gain(o.frequency); mg.gain.value = r * 1.2; this.osc('sine', r * 2, t, t + len + 0.03, mg); }
   acid(t, f0, v, len, open, accent) { const g = this.gain(this.acidBus); this.env(g, t, 0.002, v * (accent ? 0.75 : 0.5), len); const f = this.filt('lowpass', 500, 9, g); f.frequency.setValueAtTime(500 + 3600 * Math.min(1, open) * (accent ? 1.3 : 1), t); f.frequency.exponentialRampToValueAtTime(220 + 300 * open, t + len); this.osc('sawtooth', f0, t, t + len + 0.03, f); }
-  arp(t, f0, v, len, cut) { const g = this.gain(this.arpBus); this.env(g, t, 0.002, v, len); const f = this.filt('lowpass', Math.max(300, cut), 4, g); this.osc('sawtooth', f0, t, t + len + 0.03, f, (this.i % 2 ? 6 : -6)); }
+  // A plucked string: a hard attack and harmonics that die sooner the higher they are.
+  pluck(t, f0, v, len, to, trem = 0) { const out = this.gain(to), L = Math.max(0.25, len); out.gain.setValueAtTime(1, t); if (trem) { this.osc('triangle', trem, t, t + L + 0.1, (g => { g.gain.value = 0.45; g.connect(out.gain); return g; })(this.ctx.createGain())); } for (let h = 1; h <= 5; h++) { const g = this.gain(out); this.env(g, t, 0.002, v / Math.pow(h, 0.9), L / Math.sqrt(h)); this.osc(h % 2 ? 'triangle' : 'sine', f0 * h * (1 + h * h * 0.0004), t, t + L + 0.1, g); } const n = this.gain(out); this.env(n, t, 0.001, v * 0.5, 0.018); this.hiss(t, 0.03, this.filt('bandpass', 2600, 1.2, n)); }
+  arp(t, f0, v, len, cut) { if (this.song.arpType === 'guitar') { this.pluck(t, f0 / 2, v * 0.55, 0.22, this.arpBus); return; } if (this.song.arpType === 'chip') { const g = this.gain(this.arpBus); this.env(g, t, 0.001, v * 0.5, len * 0.7); this.osc('square', f0, t, t + len, g); return; } const g = this.gain(this.arpBus); this.env(g, t, 0.002, v, len); const f = this.filt('lowpass', Math.max(300, cut), 4, g); this.osc('sawtooth', f0, t, t + len + 0.03, f, (this.i % 2 ? 6 : -6)); }
   lead(t, f0, v, len, kind, wide) {
     if (kind === 'guitar') { const g = this.gain(this.gtrBus); this.env(g, t, 0.005, v * 0.2, len + 0.1); const o = this.osc('sawtooth', f0, t, t + len + 0.14, g, -4), p = this.osc('sawtooth', f0 * (wide ? 1.4983 : 1), t, t + len + 0.14, g, 4), vg = this.gain(o.frequency); vg.connect(p.frequency); vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f0 * 0.014, t + len); this.osc('sine', 6, t, t + len + 0.14, vg); return; }
+    if (kind === 'spanish') { // rasgueo on the long notes: the chord brushed, then the note
+      if (len > 0.3) for (let j = 0; j < 4; j++) this.pluck(t + j * 0.016, f0 * [0.5, 0.75, 1, 1.5][j], v * 0.5, 0.4, this.leadBus); else this.pluck(t, f0, v * 0.95, len + 0.2, this.leadBus); if (wide) this.pluck(t, f0 * 2, v * 0.35, len + 0.1, this.leadBus); return; }
+    if (kind === 'surf') { this.pluck(t, f0, v * 1.1, len + 0.35, this.leadBus, 9); this.pluck(t + 0.004, f0 * 1.003, v * 0.6, len + 0.3, this.echo, 9); return; }
+    if (kind === 'chip') { const g = this.gain(this.leadBus); this.env(g, t, 0.001, v * 0.5, len + 0.04); const o = this.osc('square', f0, t, t + len + 0.06, g); if (len > 0.16) { const lfo = this.gain(o.frequency); lfo.gain.setValueAtTime(0, t + 0.08); lfo.gain.linearRampToValueAtTime(f0 * 0.02, t + 0.14); this.osc('square', 7, t, t + len, lfo); } o.frequency.setValueAtTime(f0 * 2, t); o.frequency.setValueAtTime(f0, t + 0.018); return; }
+    if (kind === 'brass') { const g = this.gain(this.leadBus); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.6, t + 0.03); g.gain.setTargetAtTime(v * 0.42, t + 0.05, 0.06); g.gain.setTargetAtTime(0.0001, t + len, 0.03); const f = this.filt('lowpass', 700, 2.2, g); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(3600, t + 0.05); f.frequency.setTargetAtTime(1700, t + 0.08, 0.1); for (const d of [-9, 9]) { const o = this.osc('sawtooth', f0, t, t + len + 0.2, f, d); o.frequency.setValueAtTime(f0 * 0.94, t); o.frequency.linearRampToValueAtTime(f0, t + 0.035); } if (wide) this.osc('sawtooth', f0 / 2, t, t + len + 0.2, f); return; }
+    if (kind === 'whistle') { const g = this.gain(this.leadBus); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.75, t + 0.02); g.gain.setTargetAtTime(0.0001, t + len, 0.04); const o = this.osc('sine', f0 * 2, t, t + len + 0.25, g), vb = this.gain(o.frequency); vb.gain.setValueAtTime(0, t); vb.gain.linearRampToValueAtTime(f0 * 0.03, t + 0.2); this.osc('sine', 5.5, t, t + len + 0.25, vb); this.osc('triangle', f0, t, t + len + 0.2, this.filt('lowpass', 1800, 0.7, g)); return; }
     if (kind === 'acid') { this.acid(t, f0, v * 1.5, Math.min(len, 0.3), 0.9, true); return; }
     const g = this.gain(this.leadBus); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.36, t + 0.006); g.gain.setTargetAtTime(v * 0.22, t + 0.02, 0.08); g.gain.setTargetAtTime(0.0001, t + len, 0.05);
     const f = this.filt('lowpass', 5200, 0.7, g); for (const d of [-19, -7, 6, 18]) this.osc('sawtooth', f0, t, t + len + 0.3, f, d); if (wide) this.osc('sawtooth', f0 * 2, t, t + len + 0.3, this.filt('lowpass', 4200, 0.7, g), 3);
