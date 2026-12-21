@@ -21,8 +21,6 @@ import { Thumbs, th as thumb } from './thumbs.js';
 import { ABILITY_ICON, EVENT_ICON, KIND_ICON, PANEL_ICON, RES_COLOR, entryIcon, fromEmoji, icon } from './icons.js';
 import { deepDown } from './deep.js';
 import { Raid } from './raid.js';
-import { LineMode } from './pasillo.js';
-import { mergeLine, starsEarned, LEVELS } from '../deriva-pasillo.js';
 import { Mercs, hero, poseHero } from './mercs.js';
 import { Marines, TRADES, dress } from './marines.js';
 import * as GE from './gear.js';
@@ -162,7 +160,8 @@ class Game {
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
     this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
     { let c = null; try { c = JSON.parse(localStorage.getItem('deriva:nucleo')); } catch {} this.nucleo = new Nucleo(c, { onChange: id => { this.applyNucleo(id); this.saveNucleo(); } }); }
-    this.fmt = fmt; this.raid = null; this.line = null; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.bindInput();
+    this.fmt = fmt; this.raid = null; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.bindInput();
+    this.verTimer = setInterval(() => { if (this.active) this.checkVersion(); }, 60000);
     this.last = performance.now(); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
     this.load();
   }
@@ -177,7 +176,7 @@ class Game {
         <div class="dv-tr"><span class="dv-res" title="Chatarra: para construir, mejorar y reparar">${ICON.scrap}<b data-scrap>0</b></span><span class="dv-res" title="Esquirlas: para investigar">${ICON.shard}<b data-shards>0</b></span>
           <span class="dv-res dv-fav" data-act="panel" data-arg="radio" role="button" tabindex="0" title="Favor de la flota: para pedir refuerzos, suministros o un bombardeo por la radio (C)" hidden>${ICON.favor}<b data-favor>0</b></span>
           <span class="dv-res" title="Energía usada / disponible. Mejora el reactor para tener más.">${ICON.power}<b data-power>0/0</b></span>
-          <button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-clean title="Ocultar construcción y menús durante el combate (F3)" aria-pressed="false" hidden>F3</button><button type="button" data-helmet title="Primera persona (F2): la misma partida desde los ojos de tu marine. Con teclado y ratón">1.ª persona</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">${icon('expand')}</button><button type="button" data-act="menu" title="Pausa">${icon('pause')}</button></div>
+          <button type="button" class="dv-newver" data-act="version" title="Hay una versión nueva" hidden>Actualizar</button><button type="button" class="dv-god" data-act="panel" data-arg="god" title="God mode" hidden>GOD</button><button type="button" data-clean title="Ocultar construcción y menús durante el combate (F3)" aria-pressed="false" hidden>F3</button><button type="button" data-helmet title="Primera persona (F2): la misma partida desde los ojos de tu marine. Con teclado y ratón">1.ª persona</button><button type="button" data-act="speed" title="Velocidad (X)">x1</button><button type="button" data-act="fullscreen" title="Pantalla completa (F)">${icon('expand')}</button><button type="button" data-act="menu" title="Pausa">${icon('pause')}</button></div>
         <div class="dv-boss" data-boss hidden><label></label><div><i></i></div></div>
         <div class="dv-bars"><div class="dv-bar dv-hp"><label>${esc(this.name)}</label><div><i data-hp></i></div></div>
           <div class="dv-bar dv-core"><label>REACTOR</label><div><i data-core></i></div></div>
@@ -201,7 +200,7 @@ class Game {
     this.stage = q('.dv-stage'); this.canvas = q('.dv-canvas'); this.worldLayer = q('.dv-world');
     this.el = { fps: q('[data-fps]'), wave: q('[data-wave]'), best: q('[data-best]'), status: q('[data-status]'), scrap: q('[data-scrap]'), shards: q('[data-shards]'), favor: q('[data-favor]'), pay: q('[data-pay]'), power: q('[data-power]'),
       hp: q('[data-hp]'), core: q('[data-core]'), oxy: q('[data-oxy]'), oxyBar: q('[data-oxybar]'), abilities: q('[data-abilities]'), tools: q('[data-tools]'), rail: q('[data-rail]'), next: q('[data-next]'), panel: q('[data-panel]'), tip: q('[data-tip]'),
-      sub: q('[data-sub]'), pows: q('[data-pows]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]') };
+      sub: q('[data-sub]'), pows: q('[data-pows]'), pings: q('[data-pings]'), toasts: q('[data-toasts]'), banner: q('[data-banner]'), overlay: q('[data-overlay]'), boss: q('[data-boss]'), down: q('[data-down]'), speed: q('[data-act="speed"]'), stick: q('[data-stick]'), vig: q('[data-vig]'), bars: q('[data-bars]'), flash: q('[data-flash]'), cine: q('[data-cine]'), achpop: q('[data-achpop]'), verBtn: q('[data-act="version"]') };
     this.stage.addEventListener('click', e => { if (e.target.closest?.('[data-wave]')) this.godTap(); this.onClick(e); });
     this.cleanButton=q('[data-clean]');
     this.cleanButton.onclick=()=>this.combatView(!this.clean);
@@ -309,7 +308,7 @@ class Game {
   resize() {
     const w = Math.max(1, this.stage.clientWidth), h = Math.max(1, this.stage.clientHeight);
     // The «Núcleo gráfico» can draw fewer dots and let the screen stretch them (never on top of the retro look, which is already small).
-    const px = this.line || this.helmet?.on ? 1 : this.px;
+    const px = this.helmet?.on ? 1 : this.px;
     const k = (px > 1 ? 1 : this.nucleo.value('nitidez')) / px;
     this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = px === 1 && k < 1 ? 'auto' : '';
     this.aspect = w / h; this.viewW = w; this.viewH = h; this.updateCamera();
@@ -356,7 +355,6 @@ class Game {
       this.lastInput = performance.now();
       if (!this.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (this.line) { if ([' ', 'arrowup', 'arrowdown', 'escape', 'enter'].includes(k)) e.preventDefault(); if (!e.repeat) this.line.key(k); return; }
       if (k==='f3' && !this.raid && !this.touch) {
         e.preventDefault();
         if (!e.repeat && this.phase==='wave' && !this.paused && !this.helmet.on) this.combatView(!this.clean);
@@ -400,7 +398,7 @@ class Game {
       if (k === ',') this.call('reinforce');
     });
     window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => { this.keys.clear(); this.line?.away(); if (this.raid) this.raid.pause(); if (this.phase === 'wave' && this.active) this.togglePause(true); });
+    window.addEventListener('blur', () => { this.keys.clear(); if (this.raid) this.raid.pause(); if (this.phase === 'wave' && this.active) this.togglePause(true); });
     const move = e => { const r = this.canvas.getBoundingClientRect(); this.mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1; this.mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1; this.mouse.cx = e.clientX - r.left; this.mouse.cy = e.clientY - r.top; };
     // Free camera: drag with the wheel pressed (or Alt + left button) to look around; a tap on the wheel brings it back.
     const groundAt = (cx, cy) => { const r = this.canvas.getBoundingClientRect(); this.raycaster.setFromCamera(new THREE.Vector2((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1), this.camera); const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(this.ground, p) ? p : null; };
@@ -546,7 +544,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      line: () => this.openLine(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
+      version: () => this.updateGame(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
       tropick: () => this.pickTrophy(arg), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
       troswap: () => { const [boss, to] = arg.split(':'), from = this.save.trophies?.[boss]?.at(-1); if (from && M.swapTrophy(this.save, boss, from, to)) { this.powersChanged(); this.sound.build(); this.toast(`Ahora llevas «${M.powerDef(arg).name}».`); this.openPanel('trofeos'); } },
       pactsign: () => this.signPact(arg), pactbreak: () => this.breakPact(), sealpick: () => { if (M.takeSeal(this.save, arg)) { this.powersChanged(); this.sound.stinger?.('victory'); this.burst(0, 2, 0, M.PACTS[arg].color, 40, 5); this.toast(`Sello de «${M.PACTS[arg].name}»: ${M.PACTS[arg].seal.text}.`); this.openPanel('trofeos'); } },
@@ -715,7 +713,7 @@ class Game {
     const list = this.rankCache.data.players || [], top = Math.max(1, ...list.map(p => p.best)), hours = ms => { const h = ms / 3600000; return h >= 1 ? `${h.toFixed(1)} h` : `${Math.round(ms / 60000)} min`; };
     return `<div class="dv-rank">${list.map((p, i) => `<div class="dv-rankrow ${p.you ? 'you' : ''}"><span class="pos">${i + 1}</span><div class="who"><b>${esc(p.name)}</b>
       <div class="bar"><i style="width:${(p.best / top) * 100}%"></i></div><small>Récord ${fmt(p.best)} · ahora en la ${fmt(p.wave + 1)} · ${fmt(p.kills)} bajas · ${p.bosses} jefes · ${p.achievements} logros · ${hours(p.playMs)} jugadas</small>
-      <small>${p.turrets} torretas · ${p.walls ?? 0} barricadas · ${p.robots} robots · reactor ${p.reactor} · ${p.missions} misiones · ${p.runs} partida${p.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p>Nadie ha jugado todavía.</p>'}</div>`;
+      <small>${p.turrets} torretas · ${p.walls ?? 0} barricadas · ${p.robots} robots · reactor ${p.reactor} · ${p.missions} misiones · ${p.runs} partida${p.runs === 1 ? '' : 's'}${p.ver ? ` · <span class="${p.ver === this.api.version ? 'dv-vok' : 'dv-vold'}">versión ${esc(p.ver)}${p.ver === this.api.version ? '' : ' (antigua)'}</span>` : ''}</small></div></div>`).join('') || '<p>Nadie ha jugado todavía.</p>'}</div>`;
   }
   // x10 only with the god mode's turbo on.
   toggleSpeed() { const list = this.godFlag('turbo') ? [1, 2, 3, 5, 10] : [1, 2, 3, 5]; this.setSpeed(list[(list.indexOf(this.speed) + 1) % list.length]); }
@@ -723,7 +721,7 @@ class Game {
   setActive(active) {
     if (!active) this.helmet.exit();
     this.active = active; this.sound.suspend(!active);
-    if (!active) { this.keys.clear(); this.line?.away(); if (this.raid) this.raid.pause(); if (this.phase === 'wave') this.togglePause(true); this.persist(true); }
+    if (!active) { this.keys.clear(); if (this.raid) this.raid.pause(); if (this.phase === 'wave') this.togglePause(true); this.persist(true); }
     else { this.last = performance.now(); setTimeout(() => this.resize(), 30); }
   }
 
@@ -774,6 +772,7 @@ class Game {
     this.serialise();
     this.save.stats.playMs += Math.max(0, Date.now() - this.lastSaved); this.lastSaved = Date.now();
     const copy = JSON.parse(JSON.stringify(this.save));
+    if (this.api.version) copy.ver = this.api.version;
     // While infinite money is on, the server (and so the ranking) only ever sees your real money.
     if (this.godFlag('money') && this.godOn.bank) Object.assign(copy, this.godOn.bank);
     try { localStorage.setItem(`deriva:backup:${this.user?.id}`, JSON.stringify(copy)); } catch {}
@@ -789,7 +788,6 @@ class Game {
         // server's copy has played more (kills only go up), load it; if ours has, save ours over it.
         if (e.status === 409 && retry && Number.isInteger(e.version)) {
           let srv = null; try { srv = await this.api.load(); } catch {}
-          if (srv?.save?.pasillo || copy.pasillo) { this.save.pasillo = copy.pasillo = mergeLine(copy.pasillo, srv?.save?.pasillo); } // the corridor never loses a star: the best of both
           if (srv?.save && (srv.save.stats?.kills || 0) > (copy.stats?.kills || 0)) { this.adoptServer(srv); return; }
           this.version = Number.isInteger(srv?.version) ? srv.version : e.version; return attempt(false);
         }
@@ -802,8 +800,7 @@ class Game {
   adoptServer(srv) {
     if (this.phase === 'wave' || this.mission || this.raid) return;
     this.version = srv.version || this.version;
-    { const line = this.save.pasillo; try { this.save = M.normaliseSave(srv.save); } catch { return; } if (line) { this.save.pasillo = mergeLine(line, this.save.pasillo); if (JSON.stringify(this.save.pasillo) !== JSON.stringify(srv.save.pasillo)) this.saveTimer = 2; } }
-    if (this.line) return;
+    try { this.save = M.normaliseSave(srv.save); } catch { return; }
     this.openPanel(null); this.applySave(); this.updateHud(true); this.renderTools(); if (this.phase === 'build') this.renderNext();
     this.toast('Tu partida ha avanzado en otra pestaña u otro dispositivo: he cargado la versión más reciente.');
   }
@@ -844,16 +841,32 @@ class Game {
     const s = this.save, started = s.wave > 0 || s.structures.length > 0, got = Object.keys(s.achievements).length;
     this.overlay(`<div class="dv-card dv-title"><small>MISSION CONTROL PRESENTA</small><h1>DERIVA</h1><p class="dv-sub">Modo infinito</p>
       <p>Estación Lázaro, a la deriva sobre Tántalo. La tripulación ya no está. Algo vive en el cristal del anillo, y ha olido el calor de tu reactor.</p>
+      ${this.newVer ? `<p class="dv-ok">Hay una versión nueva de DERIVA (${esc(this.newVer)}). Al continuar se carga sola; tu partida queda guardada.</p>` : ''}
       ${this.migrated && started ? '<p class="dv-ok">La estación ha cambiado de forma, pero tu avance sigue aquí: oleada, investigación, módulos y robots. Lo que tenías en torretas te lo devolvemos en chatarra.</p>' : ''}
       <div class="dv-actions">${s.lost ? `<button type="button" class="dv-btn primary" data-act="newgame">La Lázaro cayó · levantarla</button>` : started ? `<button type="button" class="dv-btn primary" data-act="continue">Continuar · oleada ${s.wave + 1}${this.triesLeft() < M.MAX_TRIES ? ' (último intento)' : ''}</button><button type="button" class="dv-btn" data-act="newgame">Volver atrás o empezar de cero</button>`
-        : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}${this.lineButton()}
+        : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}
         <button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button></div>
-      <p class="dv-meta">Récord: oleada ${s.best} · ${got}/${M.ACHIEVEMENTS.length} logros · ${fmt(s.stats.kills)} Vítreos · ${ICON.memory} ${fmt(s.memory)} recuerdos · guardado en tu cuenta (${esc(this.name)})</p>
+      <p class="dv-meta">Récord: oleada ${s.best} · ${got}/${M.ACHIEVEMENTS.length} logros · ${fmt(s.stats.kills)} Vítreos · ${ICON.memory} ${fmt(s.memory)} recuerdos · guardado en tu cuenta (${esc(this.name)})${this.api.version ? ` · versión ${esc(this.api.version)}` : ''}</p>
       ${this.touch ? '<p class="dv-meta">En el móvil: mueve con el joystick, dispara solo, toca para construir y seleccionar, mantén pulsado para enviar un robot.</p>' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}</div>`);
   }
-  // The other mode: from the first card and from the welcome one.
-  lineButton() { const p = this.save.pasillo, n = p ? LEVELS.filter(l => p.stars?.[l.id]).length : 0; return `<button type="button" class="dv-linego" data-act="line"><i>${icon('gate', '#6dff9c')}</i><span><b>EL PASILLO</b>${p?.plays ? `Nivel ${Math.min(LEVELS.length, n + 1)} · ★ ${starsEarned(p, this.save.best)}` : 'Otro modo de juego: solo colocas torres y soldados'}</span>${p?.plays ? '' : '<em>NUEVO</em>'}</button>`; }
-  openLine() { if (this.phase !== 'title') return; this.openPanel(null); (this.lineMode ||= new LineMode(this)).open(); }
+  // A newer DERIVA has been published while this tab was open: whoever plays on an old version does not see the changes (César saw
+  // players still on versions of several days before). Looked at every few minutes; a button in the top bar puts it on at once
+  // (never in the middle of a wave), and going in from the title or the welcome card updates it by itself. The game is saved first.
+  async checkVersion(force = false) {
+    if (!this.api.latest || this.newVer || this.updating || (!force && Date.now() - (this.verAt || 0) < 240000)) return;
+    this.verAt = Date.now(); const v = await this.api.latest();
+    if (!v || v === this.api.version || !/^[0-9a-z]{6,16}$/.test(v)) return;
+    this.newVer = v; this.el.verBtn.hidden = false; this.el.verBtn.title = `Versión ${v} (estás en la ${this.api.version})`;
+    if (this.phase === 'title') { this.toTitle(); return; }
+    this.toast(this.phase === 'wave' ? 'Hay una versión nueva de DERIVA: al acabar la oleada, pulsa «Actualizar» arriba (tu partida se guarda).' : 'Hay una versión nueva de DERIVA con cambios: pulsa «Actualizar» arriba. Tu partida se guarda antes.');
+  }
+  async updateGame() {
+    if (this.updating || this.phase === 'wave' || this.phase === 'failed' || this.mission || this.raid) { if (this.phase === 'wave') this.toast('Se actualiza al acabar la oleada.'); return; }
+    this.updating = true; this.overlay(`<div class="dv-card"><h2>Actualizando DERIVA</h2><p>Guardando tu partida y cargando la versión ${esc(this.newVer || '')}…</p></div>`);
+    if (this.phase !== 'title') this.persist(true); else { this.phase = 'build'; this.persist(true); this.phase = 'title'; }
+    try { await this.saving; } catch {}
+    location.reload();
+  }
   // «Bienvenido de nuevo a la estación»: every time the game opens, how it is going, a few jokes depending on how it is
   // going, the rivals on the ranking and what is waiting (the next milestone, bosses still to meet).
   showWelcome() {
@@ -900,7 +913,7 @@ class Game {
       ${smooth ? `<div class="dv-wnews"><small>NUEVO</small><ul><li>${icon('bolt', '#55f0ff')} <b>Mucho más fluido:</b> y si tu ordenador va justo, VERA baja sola lo que menos se nota. Tú mandas en Pausa → Fluidez → Núcleo gráfico.</li></ul></div>` : ''}
       ${fresh ? `<div class="dv-wnews"><small>LA ESTACIÓN HA CAMBIADO</small><ul><li>${icon('trophy', '#f2c14e')} <b>Trofeos de jefe:</b> cada jefe que has vencido te deja elegir uno de tres poderes, para siempre. Los que ya venciste también cuentan.</li><li>${icon('pact', '#ff6fd8')} <b>Pactos:</b> cambia una regla hasta el siguiente jefe y quédate su sello. Si caes ya no vuelves 100 oleadas atrás: 25 como mucho, con toda tu estación.</li><li>${icon('crown', '#ffd24a')} <b>Cabecillas:</b> unos pocos Vítreos grandes en cada oleada, con un letrero que dice qué hacen.</li><li>${icon('warn', '#ff9a3c')} <b>Los sucesos se ven:</b> aviso, cuenta atrás y la estación entera cambiando de color.</li><li>${icon('module', '#b07aff')} <b>Desde la 520</b> se te enganchan pecios con sus propias brechas. Más sitio que defender.</li></ul></div>` : ''}
       ${rank ? this.rivalsHtml(rank) : '<div class="dv-wrivals" data-rivals><p class="dv-meta">Cargando el pique…</p></div>'}
-      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">${icon('skull', '#ff6fd8')} Bestiario</button><button type="button" class="dv-btn" data-act="wlog">${icon('book', '#d0a878')} Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div>${this.lineButton()}</div>`;
+      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">${icon('skull', '#ff6fd8')} Bestiario</button><button type="button" class="dv-btn" data-act="wlog">${icon('book', '#d0a878')} Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
   }
   confirmNew() { this.overlay(HL.fallHtml(this.realSave(), fmt, { lost: Boolean(this.save.lost) })); }
   // The save with your real money (never God mode's).
@@ -919,7 +932,7 @@ class Game {
   }
   // Starting from nothing: achievements, record, trophies and seals stay.
   newRun() {
-    this.fallen = []; const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, bread: s.bread, known: s.known, logSeen: s.logSeen, memory: s.memory, legacy, ...(s.pasillo ? { pasillo: s.pasillo } : {}), trophies: s.trophies, seals: s.seals, ...(s.gear ? { gear: s.gear } : {}), ...(s.mercs ? { mercs: s.mercs } : {}), ...(s.raid ? { raid: { won: s.raid.won || 0, tries: 0 } } : {}), ...(s.sealFree ? { sealFree: s.sealFree } : {}), ...(s.reforge ? { reforge: s.reforge } : {}) };
+    this.fallen = []; const s = this.save, legacy = Math.max(s.legacy || 0, s.best), keep = { achievements: s.achievements, stats: { ...s.stats, runs: s.stats.runs + 1 }, best: s.best, seen: s.seen, bread: s.bread, known: s.known, logSeen: s.logSeen, memory: s.memory, legacy, trophies: s.trophies, seals: s.seals, ...(s.gear ? { gear: s.gear } : {}), ...(s.mercs ? { mercs: s.mercs } : {}), ...(s.raid ? { raid: { won: s.raid.won || 0, tries: 0 } } : {}), ...(s.sealFree ? { sealFree: s.sealFree } : {}), ...(s.reforge ? { reforge: s.reforge } : {}) };
     this.save = Object.assign(M.newSave(M.mergePerks(s.perks, legacy)), keep); if (this.godOn?.bank) delete this.godOn.bank;
     this.snapshot = null; this.phase = 'build'; this.applySave(); this.persist(true); this.enterGame();
   }
@@ -975,6 +988,7 @@ class Game {
     s.scrap -= cost; s.mercs[id] = { ...s.mercs[id], l: m.l + 1 }; this.mercs.sync(); const u = this.mercs.units.find(x => x.id === id); if (u) { this.ringFx(u.pos.x, 0.2, u.pos.z, u.def.color, 2.4, 0.6); this.burst(u.pos.x, 1, u.pos.z, u.def.color, 24, 4); } this.sound.build(); this.updateHud(true); this.persist(); this.openPanel('planeta');
   }
   enterGame() {
+    if (this.newVer) { this.updateGame(); return; }
     this.loadRaids();
     this.overlay(''); this.phase = 'build'; this.paused = false; this.stage.focus({ preventScroll: true });
     this.sound.start(); this.sound.setTension(0);
@@ -3469,10 +3483,6 @@ class Game {
     requestAnimationFrame(this.frame);
     if (!this.active) { this.last = now; return; }
     const gap = (now - this.last) / 1000, nuc = this.nucleo;
-    if (this.line) { // the corridor has a world of its own (pasillo.js); the graphics core looks after it just the same
-      if (nuc.auto && nuc.target === 30 && gap < 0.03) return; const t0 = performance.now(); if (this.line.fighting) nuc.frame(gap, this.workT || 0, false); else nuc.resetWindow(); this.fpsMeter(gap); this.last = now;
-      if (this.saveTimer > 0 && (this.saveTimer -= gap) <= 0) this.persist(true); this.line.frame(Math.min(0.05, gap)); this.workT = (performance.now() - t0) / 1000; return;
-    }
     if (nuc.auto && nuc.target === 30 && gap < 0.03) return; // battery saver: every other frame of the screen
     if (!this.paused && (this.phase === 'wave' || this.phase === 'build')) nuc.frame(gap, this.workT || 0, this.phase === 'build'); else nuc.resetWindow(); this.fpsMeter(gap);
     const real = Math.min(0.05, gap), t0 = performance.now(); this.last = now;
