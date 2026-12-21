@@ -930,7 +930,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva-pasillo.js', 'deriva/pasillo.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
@@ -1057,4 +1057,13 @@ test('drawing in series: equal pieces share geometry, go in one draw and everyth
   assert.ok(seen.in && seen.hidden && seen.n >= 10 && seen.calls <= 12, JSON.stringify(seen)); assert.equal(b.stats.culled, 2, 'the two far away are skipped');
   assert.equal(scene.children.length, kids); assert.ok(walls.every(w => w.visible)); walls[0].traverse(o => assert.equal(o.layers.mask, 1)); assert.equal(scene.matrixWorldAutoUpdate, true);
   assert.throws(() => b.render({ render: () => { throw new Error('x'); } }, scene)); assert.ok(walls.every(w => w.visible) && scene.children.length === kids, 'also after an error');
+});
+
+test('the escort of a great boss is marked so the page can tell it apart', () => {
+  const s = { ...M.newSave(), wave: 99, best: 99, modules: { taller: 5, lab: 5 } }, list = M.waveSchedule(100, s).filter(e => M.ENEMIES[e.type].boss); assert.equal(list.length, 1); assert.equal(list[0].escort, true);
+});
+
+test('El Pasillo is gone for good and a game remembers the version it was saved with', () => {
+  const s = M.normaliseSave({ ...M.newSave(), pasillo: { stars: { p1: 3 } }, ver: '20270101a' });
+  assert.equal(s.pasillo, undefined); assert.equal(s.ver, '20270101a'); assert.equal(M.normaliseSave({ ...M.newSave(), ver: '<script>' }).ver, undefined);
 });
