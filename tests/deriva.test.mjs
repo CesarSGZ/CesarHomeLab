@@ -930,7 +930,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/asalto.js', 'deriva/armeria.js', 'deriva/modulos.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/asalto.js', 'deriva/dones.js', 'deriva/armeria.js', 'deriva/modulos.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
@@ -996,7 +996,7 @@ test('raids: from 375 every 150 waves, 25 waves to try again, none is ever misse
   const s = M.newSave(); s.wave = 373; assert.ok(!M.raidState(s).open); s.wave = 374; assert.ok(M.raidState(s).open);
   M.raidStart(s); assert.ok(!M.raidState(s).open, 'going down counts as the try'); assert.equal(M.raidState(s).from, 400); s.wave = 399; assert.ok(M.raidState(s).open);
   const p = M.raidWin(s); assert.equal(p.merc, 'brasa'); assert.equal(M.raidState(s).from, 525); s.wave = 900; assert.equal(M.raidState(s).merc, 'boreal', 'the first one not won is the one that waits');
-  for (let i = 0; i < 4; i++) M.raidWin(s); assert.equal(Object.keys(s.mercs).length, 5); assert.equal(M.raidWin(s).star, 2); assert.ok(M.mercK({ l: 20, s: 9 }) <= 2.4);
+  for (let i = 0; i < 4; i++) M.raidWin(s); assert.equal(Object.keys(s.mercs).length, 5); assert.equal(M.raidWin(s).star, 2); assert.ok(M.mercK({ l: 1, s: 1 }) >= 1.6 && M.mercK({ l: 20, s: 9 }) <= 3.6);
   const back = M.normaliseSave({ ...s, v: M.SAVE_VERSION }); assert.deepEqual(back.mercs, s.mercs); assert.equal(back.raid.won, 6); assert.deepEqual(M.fallSave(back).mercs, s.mercs, 'falling keeps the mercenaries');
   assert.deepEqual(M.normaliseSave({ v: 5, mercs: { nadie: { l: 3 } }, gear: { x: 1 }, raid: 'x', alert: 999 }).mercs, undefined);
   for (const d of M.DUNGEONS) { assert.ok(M.MERCS[d.merc]); for (const t of [...d.foes, d.mini]) assert.ok(M.ENEMIES[t], t); }
@@ -1112,4 +1112,10 @@ test('assault API: the dock is needed, the base is a clean picture and the frien
   const news = (await (await go(santi)).json()).assaulted; assert.deepEqual([news[0].from, news[0].won, news[0].broke, news[0].core], ['Cesar', true, 100, 0]);
   await go(santi, { action: 'seen' }); assert.equal((await (await go(santi)).json()).assaulted.length, 0);
   const s = M.normaliseSave({ ...a, asl: { Santi: 379 } }); assert.equal(M.assaultWait(s, 'Santi'), 3); assert.equal(M.assaultWait(s, 'Otro'), 0);
+});
+
+test('gifted Vítreos: every wave from 12 brings a few more, on top of the wave and within their share', () => {
+  const s = { ...M.newSave(), modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } };
+  for (const n of [5, 12, 40, 100, 187, 366, 600]) { const w = M.waveSchedule(n, s), g = w.filter(e => e.gift); assert.equal(g.length, M.giftCount(n), `wave ${n}`); if (!g.length) continue; for (const e of g) assert.ok(M.GIFTS[e.gift].from <= n && e.extra && !M.ENEMIES[e.type].boss);
+    const own = M.waveLife(w, n), add = g.reduce((t, e) => t + M.ENEMIES[e.type].hp * M.hpScale(n) * e.hk, 0); assert.ok(add < own * 0.45, `${n}: ${add / own}`); }
 });

@@ -26,6 +26,7 @@ import { Marines, TRADES, dress } from './marines.js';
 import * as GE from './gear.js';
 import { LateModules } from './modulos.js';
 import { Assault } from './asalto.js';
+import * as DN from './dones.js';
 import { rifleHtml, rifleModel, animateRifle } from './armeria.js';
 import { Bars, Batcher } from './batch.js';
 import { detailLimit, GUARDS, IDS, Nucleo, PRESETS, SYSTEMS, TARGETS } from './fluidez.js';
@@ -2384,6 +2385,7 @@ class Game {
     // An «Anomalía» takes three abilities of other Vítreos; the wave's variant (after 1000) takes its borrowed ones and a colour.
     if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
     const va = this.variant; if (va && !item.sp && type === va.base && Math.random() < va.share) { e.def = { ...def, name: va.name, ...Object.fromEntries(va.flags.map(f => [f, f === 'splits' ? 'swarmer' : true])) }; e.hp *= va.hp; e.maxHp *= va.hp; e.variant = true; V.eliteAura(mesh, def.radius + 0.25, va.color); }
+    if (item.gift && M.GIFTS[item.gift]) { e.gift = item.gift; e.dmg *= Math.min(1.6, Math.sqrt(Math.max(1, e.hk))) / Math.max(1, e.hk); DN.dress(e); }
     if (item.escort) { e.escort = true; e.tag = `ESCOLTA DE ${M.setPieceFor(n)?.name.toUpperCase() || 'JEFE'}`; V.escortLook(mesh, (def.radius || 0.8) * 1.7); }
     if (def.boss) { if (!e.escort) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2); if (!item.sp && this.phase === 'wave') this.after(0.05, () => { if (this.enemies.includes(e) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) { const c = ENEMY_COLOR[type] || 0xffffff; W.shockwave(this, e.pos.x, e.pos.z, { color: c, radius: 5, secs: 0.7, tilt: false }); W.cracks(this, e.pos.x, e.pos.z, { color: c, n: 5, len: 4, secs: 3 }); } }); }
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
@@ -3125,7 +3127,7 @@ class Game {
     if (this.phase === 'wave') { this.el.next.innerHTML = ''; this.el.next.hidden = true; return; }
     this.el.next.hidden = false;
     const sched = M.waveSchedule(n, s), counts = {}; sched.forEach(e => { counts[e.type] = (counts[e.type] || 0) + 1; });
-    const fresh = M.newEnemiesIn(n, s), breaches = M.waveBreaches(n, s), repair = this.allRepairs().reduce((t, x) => t + x.cost, 0), elites = sched.filter(e => e.elite).length, muts = sched.filter(e => e.mutation).length;
+    const fresh = M.newEnemiesIn(n, s), breaches = M.waveBreaches(n, s), repair = this.allRepairs().reduce((t, x) => t + x.cost, 0), elites = sched.filter(e => e.elite).length, gifted = sched.filter(e => e.gift), muts = sched.filter(e => e.mutation).length;
     this.lastRepairSig = Math.round(repair);
     const min = this.nextMin ??= (() => { try { const v = localStorage.getItem('deriva:nextmin'); if (v != null) return v === '1'; } catch {} return this.stage.classList.contains('is-touch'); })();
     // Short alert chips (the full explanation is in the tooltip and in «Más detalles»).
@@ -3144,6 +3146,7 @@ class Game {
       ...(this.mission ? [] : this.eventsFor(n).map(e => ['bad', `${icon(...(EVENT_ICON[e.id] || ['warn', '#fff']))}${esc(e.name)}`, e.text, `ev:${e.id}`, true])),
       !this.mission && s.pact && ['warn', `${icon('pact', '#ff6fd8')}${esc(M.PACTS[s.pact.id].name)}`, `${M.PACTS[s.pact.id].curse} ${M.PACTS[s.pact.id].boon}`, 'mech:pacts', true],
       th && [th.good ? 'ok' : 'bad', th.name, th.storm ? `Las torretas de tipo ${M.STRUCTURES[th.family].name} se quedan sin energía toda la oleada.` : th.text, `theme:${th.id}`],
+      gifted.length && ['bad', `${gifted.length} con don`, `Criaturas con una habilidad (anillo y corona de color): ${[...new Set(gifted.map(e => M.GIFTS[e.gift].name))].join(', ')}.`, `gift:${gifted[0].gift}`],
       elites && ['warn', `${elites} élite`, 'Más vida y más daño.', 'elite'],
       (tp || bp) && ['warn', `${tp + bp} resistentes`, `${tp} reflectantes (las torretas casi no les hacen nada), ${bp} antirrobot (los robots casi no les hacen nada).`, tp ? 'mut:turretproof' : 'mut:botproof'],
       learned.length && ['warn', 'Aprendido', `Resisten: ${learned.map(t => (M.STRUCTURES[t] || M.ROBOTS[t]).name).join(', ')}. Reparte el daño.`, 'mech:learn'],
@@ -3929,6 +3932,7 @@ class Game {
         goal = e.through ? inPos : mid;
         if (e.through && e.pos.distanceTo(inPos) < 0.25) e.state = 'inside';
       }
+      if (e.gift && e.state === 'inside') DN.act(this, e, dt);
       if (e.state === 'inside' && def.solo) {
         if (this.coreDistance(e.pos) < def.range + def.radius * (e.baseScale || 1) * 0.6) { if (this.spRun?.coreHit) this.spRun.coreHit(e, dt); else this.enemyAttack(e, { kind: 'core' }, dt); }
         else goal = this.stepAlong(e, this.groundField) || { x: 0, z: 0 };
@@ -4516,7 +4520,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   killEnemy(e, source) {
     if (!this.enemies.includes(e)) return;
     if (this.phase === 'wave' && source !== 'god' && source !== 'self') this.streakAdd(e.def.boss ? 10 : 1);
-    this.enemies = this.enemies.filter(x => x !== e); this.dieFx(e); this.pw.kill(e, source); deepDown(this, e); if (e.def.freak) FR.down(this, e, source);
+    this.enemies = this.enemies.filter(x => x !== e); this.dieFx(e); this.pw.kill(e, source); deepDown(this, e); if (e.def.freak) FR.down(this, e, source); if (e.gift && source !== 'self') DN.die(this, e);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
     if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); if (e.fr) { this.scene.add(e.mesh); e.fr.phase = 'crash'; e.fr.t = 0; e.fr.e = null; } }
@@ -5223,7 +5227,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     let nImp = 0; const mtx = this._impM || (this._impM = new THREE.Matrix4()), q = this._impQ || (this._impQ = new THREE.Quaternion()), sc = this._impS || (this._impS = new THREE.Vector3()), ps = this._impP || (this._impP = new THREE.Vector3()), col = this._impC || (this._impC = new THREE.Color()), up = this._impU || (this._impU = new THREE.Vector3(0, 1, 0));
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i], dist = dist2d(e.pos.x - cx, e.pos.z - cz), off = !e.def.boss && (Math.abs(e.pos.x - cx) > seeX || Math.abs(e.pos.z - cz) > seeZ || Boolean(visor && !this.helmet.sees(e.pos.x, 0.8, e.pos.z, 1.8)));
-      const lod = off ? 0 : crowd && !e.def.boss && !e.lead && !e.def.static && dist > cut && e.vis > 0.5 && !e.under ? 1 : 2;
+      const lod = off ? 0 : crowd && !e.def.boss && !e.gift && !e.lead && !e.def.static && dist > cut && e.vis > 0.5 && !e.under ? 1 : 2;
       if (lod < 2) {
         if (!e.offscreen) { e.offscreen = true; e.mesh.visible = false; e.mesh.matrixWorldAutoUpdate = false; } e.lx = e.pos.x; e.lz = e.pos.z;
         if (lod === 1 && nImp < imp.instanceMatrix.count) { const r = (e.def.radius || 0.4) * (e.scale || 1), bob = Math.sin(t * 3 + e.seed * 9) * 0.08; ps.set(e.pos.x, (e.def.air ? 1.1 : 0.45) + bob + r * 0.6, e.pos.z); if (this.dv) this.warpVec(ps); q.setFromAxisAngle(up, t * 1.5 + e.seed * 6); sc.set(r * 0.75, r * 1.5, r * 0.75); mtx.compose(ps, q, sc); imp.setMatrixAt(nImp, mtx); col.setHex(ENEMY_COLOR[e.type] || 0x9ff6ff); if (e.hitT > 0) col.setHex(0xffffff); imp.setColorAt(nImp, col); nImp++; }

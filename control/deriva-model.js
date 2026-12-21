@@ -1791,6 +1791,28 @@ export const LEAD_FROM = 40, LEAD_SHARE = 0.03;
 // [trait, what it does in three words (over its head)] in order of how much it matters that you know.
 export const LEAD_TAGS = Object.freeze([['freakThief', 'Se lleva torretas'], ['freakBell', 'Los hace inmortales'], ['freakGolem', 'Se hace de ruinas'], ['freakComet', 'Rebota'], ['freakLighthouse', 'Apaga con la luz'], ['freakDoll', 'Cuatro capas'], ['jammer', 'Corta a tus mecánicos'], ['shieldaura', 'Protege a los suyos'], ['converts', 'Roba robots'], ['mechhunter', 'Caza mecánicos'], ['freezer', 'Congela torretas'], ['disruptor', 'Apaga torretas'], ['emp', 'Apaga torretas'], ['singer', 'Cura a los suyos'], ['mirror', 'Devuelve el daño'], ['sapper', 'Revienta torretas'], ['robothunter', 'Caza robots'], ['lighteater', 'Se come los focos'], ['corerunner', 'Va al reactor'], ['lancer', 'Dispara de lejos'], ['shredder', 'Destroza torretas'], ['splits', 'Se parte al morir'], ['blink', 'Se teletransporta'], ['pull', 'Arrastra todo'], ['spawns', 'Suelta crías'], ['latch', 'Se pega a tus robots'], ['charge', 'Embiste'], ['slam', 'Aplasta en área'], ['bloat', 'Revienta al llegar'], ['grows', 'Crece al destruir'], ['volley', 'Dispara en ráfagas'], ['webber', 'Teje redes'], ['saboteur', 'Va a por tus máquinas'], ['stalker', 'Invisible sin luz'], ['drill', 'Abre brechas'], ['leaper', 'Salta sobre ti'], ['breaker', 'Rompe compuertas']]);
 export const leadTag = def => LEAD_TAGS.find(([k]) => def?.[k])?.[1] || '';
+// Gifted ones (César, 21-12-2026: «sube un poco la dificultad añadiendo a cada oleada más criaturas con habilidades»): on top of every wave from
+// GIFT_FROM, a few ordinary creatures carry one gift each (engine: dones.js). Together they are GIFT_SHARE of the wave's life; the wave's own life
+// (what bosses are measured by) does not count them (`extra`).
+export const GIFT_FROM = 12, GIFT_SHARE = 0.09, giftShare = n => GIFT_SHARE * Math.min(1, 0.15 + n / 170);
+export const GIFTS = Object.freeze({
+  artillera: { name: 'Artillera', from: 12, color: 0xff8a3a, text: 'Lanza un cristal explosivo contra una torreta, un robot o tú: el círculo del suelo dice dónde cae.' },
+  curandera: { name: 'Curandera', from: 20, color: 0x6dff9c, text: 'Cada pocos segundos cura a los heridos que tiene cerca. Mátala primero.' },
+  saltadora: { name: 'Saltadora', from: 30, color: 0xffe066, text: 'Salta por encima de tus barricadas y aturde a los robots donde cae.' },
+  rencorosa: { name: 'Rencorosa', from: 45, color: 0xff3a5a, text: 'Al morir revienta un segundo después: que caiga lejos de tus torretas.' },
+  escarcha: { name: 'Escarcha', from: 60, color: 0x9fe8ff, text: 'Congela una torreta cercana unos segundos.' },
+  garfio: { name: 'Garfio', from: 90, color: 0xb07aff, text: 'Engancha a un robot (o a ti), lo arrastra hasta ella y lo aturde.' },
+  cargada: { name: 'Cargada', from: 130, color: 0x55c8ff, text: 'Se para, apunta y suelta un rayo recto que atraviesa todo lo que hay en la línea.' },
+  tambor: { name: 'Tambor', from: 180, color: 0xff6fd8, text: 'Toca, y todos los que la rodean corren y pegan más durante cuatro segundos.' },
+  doble: { name: 'Doble', from: 220, color: 0xffffff, text: 'Al morir se parte en dos más pequeñas.' },
+});
+export const giftCount = n => (n < GIFT_FROM ? 0 : Math.min(20, 1 + Math.floor(n / 18)));
+function addGifts(n, list, breaches) {
+  const r = rng(n * 1637 + 71), ids = Object.keys(GIFTS).filter(id => GIFTS[id].from <= n), count = giftCount(n), life = list.reduce((t, e) => t + (e.extra ? 0 : (ENEMIES[e.type]?.hp || 0) * (e.hk || 1)), 0);
+  const kinds = [...new Set(list.map(e => e.type))].filter(t => { const d = ENEMIES[t]; return d && !d.boss && !d.static && !d.drill && !d.freak && !d.bloat && d.hp >= 30 && d.radius <= 0.75; }); if (!ids.length || !kinds.length || !life) return;
+  const last = Math.max(10, ...list.map(e => e.t)) * 0.85;
+  for (let i = 0; i < count; i++) { const type = kinds[Math.floor(r() * kinds.length)], gift = i === 0 ? ids[ids.length - 1] : ids[Math.floor(r() * ids.length)]; list.push({ type, gift, extra: true, hk: Math.max(0.6, Math.round(life * giftShare(n) / count / ENEMIES[type].hp * 100) / 100), t: Math.round((4 + last * (i + r()) / count) * 100) / 100, breach: breaches[Math.floor(r() * breaches.length)].id, elite: false, mutation: null }); }
+}
 function addLeads(n, list, breaches) {
   const lr = rng(n * 1291 + 31), life = list.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * (e.hk || 1), 0), kinds = [...new Set(list.map(e => e.type))].filter(t => leadTag(ENEMIES[t]) && !ENEMIES[t].boss && !ENEMIES[t].static);
   if (!kinds.length || !life) return;
@@ -1869,8 +1891,9 @@ function buildSchedule(n, save) {
     list.length = 0; for (const e of big) list.push(e);
   }
   if (!save.mission && n >= LEAD_FROM && !bosses.length && !encounterFor(n)) addLeads(n, list, breaches);
+  if (!save.mission) addGifts(n, list, breaches);
   // The pact «La marea negra»: 60 % more of them (not counted in the wave's life, which is what bosses are measured by).
-  if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
+  if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && !x.gift && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null, escort: true }));
   return list.sort((a, b) => a.t - b.t);
 }
