@@ -119,6 +119,7 @@ export function allEntries() {
   const out = FACTS.map(f => ({ ...f }));
   for (const e of M.STATION_EVENTS) out.push({ id: `ev:${e.id}`, sec: 'event', from: e.from, name: e.name, what: e.text, todo: TIPS.ev[e.id], log: `ev:${e.id}` });
   for (const [id, t] of Object.entries(M.THEMES)) out.push({ id: `theme:${id}`, sec: 'theme', from: t.from, name: t.name, what: t.text, todo: TIPS.theme[id], log: `theme:${id}` });
+  for (const [id, f] of Object.entries(M.GIFTS)) out.push({ id: `gift:${id}`, sec: 'mutation', from: f.from, name: `Don: ${f.name}`, what: f.text, todo: 'Se la reconoce por el anillo y la corona de ese color. Dispárale primero.', color: f.color });
   for (const m of M.MUTATIONS) out.push({ id: `mut:${m.id}`, sec: 'mutation', from: m.from, name: m.name, what: m.text, todo: TIPS.mut[m.id], color: m.color, log: `mut:${m.id}` });
   for (const m of M.MECHANICS) if (!m.id.startsWith('frost')) out.push({ id: `mech:${m.id}`, sec: 'threat', from: m.from, name: m.name, what: m.text, todo: MECH_TIPS[m.id], log: `mech:${m.id}` });
   const first = {}; for (const sp of [...M.SETPIECES].sort((a, b) => a.n - b.n)) for (const a of sp.phases.flat()) { const k = a.split(':')[0]; first[k] ??= sp.n; }
@@ -144,6 +145,7 @@ export function inWave(n, save) {
   if (ev.nests) ids.push('nests'); if (ev.meteors) ids.push('meteors'); if (ev.storms) ids.push('storms'); if (ev.eclipse) ids.push('eclipse'); if (ev.rifts) ids.push('rifts'); if (ev.corruption) ids.push('corruption');
   const sp = M.setPieceFor(n); if (sp) for (const a of new Set(sp.phases.flat().map(x => x.split(':')[0]))) if (ATTACKS[a]) ids.push(`atk:${a}`);
   if (has(e => e.type === 'crystallizer')) ids.push('crystallizer');
+  for (const id of Object.keys(M.GIFTS)) if (has(e => e.gift === id)) ids.push(`gift:${id}`);
   for (const m of M.MUTATIONS) if (has(e => e.mutation === m.id)) ids.push(`mut:${m.id}`);
   return [...new Set(ids)];
 }
