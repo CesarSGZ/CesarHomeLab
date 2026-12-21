@@ -1238,14 +1238,22 @@ export function structureStats(type, level = 1, research = {}, save = null) {
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)) * powK(save, 'turretRate'), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
     heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
 }
-export function robotStats(type, research = {}, save = null, lvl = 1, spec = null) {
+// Robots that pull their weight (César, 21-12-2026: «en la 365 [...] apenas hacen daño y tengo un montón»). Measured on his game at wave 366:
+// they were fighting 87 % of the time, but a level-62 soldier did a third of the real damage of a level-60 pulse turret: robots grew
+// ×1.4 a level against ×1.45 for turrets, so the further you went the further behind they fell. Now damage grows ×ROBOT_GROW.dmg and
+// life ×ROBOT_GROW.hp a level, and robots that live through waves rank up (robotRank): one star at 3 waves, up to five at 40, each
+// RANK_K more damage and life. A robot that falls comes back as a recruit.
+export const ROBOT_GROW = Object.freeze({ dmg: 1.43, hp: 1.345 }), RANK_AT = Object.freeze([3, 8, 15, 25, 40]), RANK_K = 0.08;
+export const robotRank = age => RANK_AT.filter(a => (age || 0) >= a).length;
+export const RANK_NAMES = Object.freeze(['Recluta', 'Curtido', 'Veterano', 'Élite', 'Héroe', 'Leyenda']);
+export function robotStats(type, research = {}, save = null, lvl = 1, spec = null, age = 0) {
   // Robots no longer grow on their own with the waves: like turrets, they only get stronger with levels and research.
   // A little armour per wave keeps an old robot from being one-shot, nothing more.
   const r = ROBOTS[type], k = Math.pow(MULT.robotica, research.robotica || 0) * familyK(type, research), kh = familyHpK(type, research), g = save ? globalDamage(save) : 1, wh = 1;
-  const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1;
-  return { ...r, spec: sp, lvl: Math.max(1, lvl),
-    hp: Math.round(r.hp * (k / familyK(type, research)) * kh * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(1.33, L) * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp * powK(save, 'robotHp')),
-    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(1.4, L) * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg * powK(save, 'robotDmg'), heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
+  const sp = (spec && ROBOT_SPECS[type]?.[spec]) || {}, L = Math.max(1, lvl) - 1, rank = robotRank(age), vet = 1 + RANK_K * rank;
+  return { ...r, spec: sp, lvl: Math.max(1, lvl), rank,
+    hp: Math.round(r.hp * (k / familyK(type, research)) * kh * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * wh * Math.pow(ROBOT_GROW.hp, L) * vet * (sp.hp || 1) * relicK(save, 'robot') * momentum(save).hp * powK(save, 'robotHp')),
+    dmg: (r.dmg || 0) * k * g * Math.pow(MULT.sincronia, research.sincronia || 0) * Math.pow(ROBOT_GROW.dmg, L) * vet * (sp.dmg || 1) * relicK(save, 'robot') * momentum(save).dmg * powK(save, 'robotDmg'), heal: r.heal ? Math.round(mechanicRate(L + 1, spec) * 1000) / 10 : 0, // % of the target's life per second
     rate: (r.rate || 0) * (1 + 0.04 * L) * (1 + 0.06 * (research.actuadores || 0)) * (sp.rate || 1), speed: r.speed * Math.min(1.6, 1 + 0.06 * L) * (sp.speed || 1) * relicK(save, 'speed') * powK(save, 'robotSpeed'), range: (r.range || 0) * (sp.range || 1),
     splash: sp.splash || r.splash || 0, taunt: (r.taunt || 0) * (sp.taunt || 1), pierce: Boolean(sp.pierce), slows: Boolean(sp.slow), half: Boolean(sp.half) };
 }
@@ -1396,6 +1404,14 @@ export const coreRampK = n => Math.sqrt(ramp(n).dmg);
 // end: at wave 328 an ordinary hit took 0,00008 % (a million and a half hits to bring it down), so a horde could live on top of it. From
 // wave 60 (fully by 200) what is under CORE_FEEL is compressed: a tougher reactor still lasts longer, but a crowd on it is felt.
 export const CORE_FEEL = 0.002, CORE_FEEL_EXP = 0.36;
+// The reactor under attack (César, 21-12-2026: «20 bichos pegándole al reactor, que apenas les baje la vida a ellos ni al reactor y nos
+// quedemos ahí como lelos»). At wave 366 his ten mechanics healed it faster than twenty Vítreos hurt it, and nothing near it could hurt them.
+// While somebody is at it: it heals at most CORE_HEAL_CAP a second from everything together, a crowd bites harder (coreCrowdK, up to ×3 with
+// 27 of them) and it discharges on whoever is at it (corePulse: a share of their life, more often the more there are, a little more with
+// reactor levels). Everybody in the station goes for them first (engine: coreIn, and the pickers of robots, marines and mercenaries).
+export const CORE_HEAL_CAP = 0.006, SIEGE_SECS = 1.5;
+export const coreCrowdK = n => 1 + Math.min(2, 0.08 * Math.max(0, n - 2));
+export const corePulse = (lvl, n) => ({ every: Math.max(1.4, 3.6 - 0.12 * n), share: 0.06 + 0.04 * (1 - Math.pow(0.96, Math.max(0, (lvl || 1) - 1))), radius: 6.5 });
 export const coreShare = (share, n) => { if (share <= 0 || share >= CORE_FEEL) return share; const k = Math.max(0, Math.min(1, (n - 60) / 140)), x = 1 + (CORE_FEEL_EXP - 1) * k; return CORE_FEEL * Math.pow(share / CORE_FEEL, x); };
 const hpScaleBase = n => { let log = 0; for (let i = 0; i < HP_STEPS.length; i++) { const [from, g] = HP_STEPS[i], to = HP_STEPS[i + 1]?.[0] ?? Infinity; if (n > from) log += (Math.min(n, to) - from) * Math.log(g); } return Math.exp(log) * (1 + n / 150) * (1 + 1.2 * Math.min(1, (n - 1) / 80)) * threatK(n, n < 100 ? 1.1 : 1.25, n < 100 ? 1.3 : 1.35) * Math.pow(LEGACY_WALL, Math.max(0, n - LEGACY_FROM)); }; // tougher from wave 1 to 30, then twice as tough, plus the threat jumps
 // How much harder the Vítreos hit your turrets and robots (not you, the reactor or the hatches). Research, levels and
@@ -1765,8 +1781,8 @@ const frac = (v, fallback = 1) => (Number.isFinite(Number(v)) ? Math.min(1, Math
 const BIG = 1e300;
 // Lifetime damage and kills of a turret or robot; only stored once there is something to store.
 function record(s) {
-  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0), wdmg = num(s.wdmg, 0, BIG, 0);
-  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills; if (wdmg > 0) out.wdmg = wdmg;
+  const out = {}, dmg = num(s.dmg, 0, BIG, 0), kills = int(s.kills, 0, 1e12, 0), wdmg = num(s.wdmg, 0, BIG, 0), age = int(s.age, 0, 1e6, 0);
+  if (dmg > 0) out.dmg = dmg; if (kills > 0) out.kills = kills; if (wdmg > 0) out.wdmg = wdmg; if (age > 0) out.age = age;
   // What it repaired and how much it slowed (for the Mando's analysis): totals and last wave.
   for (const k of ['rep', 'wrep', 'slw', 'wslow']) { const v = num(s[k], 0, BIG, 0); if (v > 0) out[k] = v; }
   return out;

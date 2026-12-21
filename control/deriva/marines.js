@@ -47,7 +47,7 @@ export class Marines {
   // The big zones, with how badly each one needs somebody: who is inside it, its hatches under attack, and a little of everything else.
   zones() {
     const g = this.g, need = new Map(); for (const id of g.mission ? [...new Set([...g.floor.values()].map(t => t.area))].filter(a => M.AREAS[a].wide) : g.bigZones()) if (!g.detach?.areas.includes(id)) need.set(id, 1.5 + Math.random()); need.set(g.mission ? [...need.keys()][0] : 'core', 2);
-    for (const e of g.enemies) { if (e.state === 'approach' || e.def.static) continue; const z = g.zoneOf(e.pos.x, e.pos.z), v = (e.lead || e.def.boss ? 6 : 0.4); if (need.has(z)) need.set(z, need.get(z) + v); } for (const h of g.hatches.values()) if (h.hp < h.maxHp || h.broken) { const z = h.def.area; if (need.has(z)) need.set(z, need.get(z) + 4); }
+    for (const e of g.enemies) { if (e.state === 'approach' || e.def.static) continue; const z = g.zoneOf(e.pos.x, e.pos.z), v = (e.lead || e.def.boss ? 6 : 0.4) + (g.coreSet?.has(e) ? 3 : 0); if (need.has(z)) need.set(z, need.get(z) + v); } for (const h of g.hatches.values()) if (h.hp < h.maxHp || h.broken) { const z = h.def.area; if (need.has(z)) need.set(z, need.get(z) + 4); }
     return [...need].map(([id, v]) => ({ id, need: v }));
   }
   spot(zone) { const l = this.g.zoneTiles(zone).filter(t => this.g.walkable(t.x, t.z) && !this.g.structAt?.has(M.tileKey(t.x, t.z))); if (!l.length) return null; const a = M.AREAS[zone], cx = (a.x0 + a.x1) / 2, cz = (a.z0 + a.z1) / 2; let b = null, bs = 1e9; for (let i = 0; i < 8; i++) { const t = rnd(l), s = Math.hypot(t.x - cx, t.z - cz) * 0.5 + Math.random() * 6 + this.list().filter(m => Math.hypot(m.pos.x - t.x, m.pos.z - t.z) < 2.5).length * 4; if (s < bs) { bs = s; b = t; } } return b; }
@@ -76,7 +76,7 @@ export class Marines {
   }
   // Whoever is close; else somebody in its zone. Never one outside the hull (it used to wait for those for ever).
   pick(a, t) {
-    const g = this.g; let b = null, bs = 1e9; for (const e of g.enemies) { if (e.state === 'approach' || e.hp <= 0 || (e.vis ?? 1) < 0.5 || e.leapT > 0 || e.under || e.def.eater) continue; const x = Math.round(e.pos.x), z = Math.round(e.pos.z), k = M.tileKey(x, z), d = Math.hypot(e.pos.x - a.pos.x, e.pos.z - a.pos.z); if (d > a.range && (!g.floor.has(k) || g.detachKeys?.has(k) || g.eaten?.has(k))) continue; const area = g.zoneOf(e.pos.x, e.pos.z), s = d + (d < a.range ? 0 : area === a.zone ? 3 : 14) - (e.lead ? 2 : 0) - (a.kind === 'tirador' ? Math.min(4, (e.maxHp / (e.hk || 1)) > 400 ? 4 : 0) : 0); if (s < bs && d < 24) { bs = s; b = e; } } return b;
+    const g = this.g; let b = null, bs = 1e9; for (const e of g.enemies) { if (e.state === 'approach' || e.hp <= 0 || (e.vis ?? 1) < 0.5 || e.leapT > 0 || e.under || e.def.eater) continue; const x = Math.round(e.pos.x), z = Math.round(e.pos.z), k = M.tileKey(x, z), d = Math.hypot(e.pos.x - a.pos.x, e.pos.z - a.pos.z); if (d > a.range && (!g.floor.has(k) || g.detachKeys?.has(k) || g.eaten?.has(k))) continue; const area = g.zoneOf(e.pos.x, e.pos.z), core = g.coreSet?.has(e), s = (core && d >= a.range ? 2 + d * 0.3 : d + (d < a.range ? 0 : area === a.zone ? 3 : 14)) - (e.lead ? 2 : 0) - (a.kind === 'tirador' ? Math.min(4, (e.maxHp / (e.hk || 1)) > 400 ? 4 : 0) : 0); if (s < bs && (d < 24 || core)) { bs = s; b = e; } } return b;
   }
   fire(a, e, t) {
     const g = this.g, from = v3(a.pos.x + a.dir.x * 0.5, 0.66, a.pos.z + a.dir.z * 0.5);
