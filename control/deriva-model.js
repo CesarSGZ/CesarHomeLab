@@ -7,7 +7,6 @@ import { powK, powAdd, pactFlag, cleanBack } from './deriva-powers.js';
 export * from './deriva-powers.js';
 // The marine's gear, the raids, the mercenaries, the alert and the monoliths (also a leaf).
 import { COOL_FLOOR, alertLoot, cleanRaidFields } from './deriva-raids.js';
-import { cleanLine } from './deriva-pasillo.js';
 export * from './deriva-raids.js';
 import { ENCOUNTERS, ENCOUNTER_ENEMIES, ENCOUNTER_HORDE, FREAK_TRAITS, GOLD_FROM, encounterFor, goldFor } from './deriva-encounters.js';
 export * from './deriva-encounters.js';
@@ -1788,7 +1787,8 @@ export function normaliseSave(input) {
   save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
 
   save.updatedAt = int(input.updatedAt, 0, 9e15);
-  if (input.pasillo) save.pasillo = cleanLine(input.pasillo, Math.max(save.best, int(input.wave, 0, 1e7))); // the other mode: stars, improvements and record
+  // The DERIVA version this game was last saved with (the ranking shows who plays an old one).
+  if (typeof input.ver === 'string' && /^[0-9a-z]{6,16}$/.test(input.ver)) save.ver = input.ver;
   // Trophies, seals and pacts. Whoever had none of this yet (powV) and was already far along gets free seals for their record.
   for (const [b, list] of Object.entries(TROPHIES)) { const l = (Array.isArray(input.trophies?.[b]) ? input.trophies[b] : []).filter((x, i, a) => list.some(t => t.id === x) && a.indexOf(x) === i); if (l.length) save.trophies[b] = l; }
   for (const id of Object.keys(PACTS)) { const l = int(input.seals?.[id], 0, SEAL_MAX, 0); if (l) save.seals[id] = l; }

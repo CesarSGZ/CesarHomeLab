@@ -265,6 +265,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - `control/deriva/engine.js` (motor, HUD, controles de teclado y táctiles), `models.js` (vóxeles, `bake()` funde las piezas para que
   quepan cientos de monstruos, decorado, texturas) y `audio.js` (música y efectos con Web Audio). `control/deriva.js` lo carga al abrir
   la sección. Si cambias el juego, sube `VERSION` en `deriva.js` y los `?v=` de `deriva.css`/`deriva.js` en `control/index.html`.
+- **Versión nueva** (20270101a, lo pidió César el 21-12-2026: había jugadores en versiones de varios días antes). Cada 4 minutos el juego lee
+  `deriva.js` sin caché (`api.latest`, `checkVersion`); si hay otra, sale el botón verde **Actualizar** arriba (nunca recarga en mitad de
+  una oleada), la portada lo dice y entrar desde la portada o la bienvenida la carga sola (`updateGame`: guarda y recarga). Cada partida
+  guarda con qué versión se jugó (`save.ver`) y el ranking lo enseña, en naranja si es antigua.
 - **Fragata en la base rival** (`frigateArrive`, `updateFrigates`, `frigateBoard`, modelo `V.frigateShip(cargo)` con la carga a la
   vista): diana roja donde se acoplará, llega del espacio (3 s), se acopla con las garras y cuenta 8 s con la bodega abriéndose;
   si aguanta baja y aborda (bombas que vuelan a las torretas, piratas por la rampa, cápsulas de torreta, esferas de EMP y furia) y
@@ -589,34 +593,14 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - Probar sin desplegar: `Claude\Temporal\deriva-dev\index.html` monta `engine.js` con guardado en localStorage (servir
   `Escritorio\Claude` con `python -m http.server`). `node --test tests/deriva.test.mjs`.
 
-## El Pasillo (el otro modo de juego)
+## El Pasillo (quitado)
 
-Lo pidió César el 17 de diciembre de 2026: un tower defense clásico, sin personaje, en un pasillo ancho por el que vienen en línea recta. Se entra por
-la portada y por la bienvenida (`lineButton`, `openLine`). Tres piezas:
-
-- `control/deriva-pasillo.js`: **todas las reglas y los datos**, sin pantalla. `Corridor` es la partida (paso fijo de 1/30 s; `step`, `place`, `upgrade`, `sell`,
-  `call`, `power`); lo que pasa sale como lista de sucesos (`drain`). `PIECES` (15, con dos especialidades cada una en el nivel 4), `FOES` (números propios, modelos
-  del modo infinito), `POWERS`, `LEVELS` (15 en tres sectores), `ECHOES` (9), `ENDLESS`, `TREE` (mejoras con estrellas), `BOONS` (mejoras del Sin fin).
-- `control/deriva/pasillo.js` (`LineMode`): lo que se ve. Escena, cámara y botones propios; usa el dibujante, los modelos, las miniaturas y el sonido del juego.
-  Mientras está abierto, `game.line` existe y `frame()` y el teclado van a él. En vertical la cámara gira y vienen desde arriba.
-- `tools/deriva-sim/pasillo.mjs`: juega con **las mismas reglas** miles de partidas en segundos. Sin opciones, la tabla de niveles; `--fit` busca la `k` de
-  cada uno (vida de los Vítreos); `--solo`, defensas de una sola pieza; `--endless`; `--hard`. **Todo cambio de números pasa por aquí.**
-
-Decisiones que no se ven en el código:
-
-- **Se juega sin tocar el infinito**: los 15 niveles se abren uno tras otro y cada uno abre piezas. El récord del infinito abre además los ecos (25, 50, 100…
-  400), las piezas antes de tiempo (`wave` en `PIECES`), el Sin fin (50) y una estrella cada 50 oleadas. Nada de aquí da ventaja allí.
-- **Repetir pieza sube su precio** (`REPEAT`, 16 % por copia): sin eso, un suelo lleno de torretas básicas ganaba igual que una mezcla (medido).
-- **Nadie queda parado para siempre** (`siege`): cuanto más lo frenas, más fuerte muerde; si no, dos rodadores contra una muralla con mecánico no acababan nunca.
-- Dificultad medida con jugadores simulados buenos a la primera: del 98 % en el nivel 1 al 35–55 % en los últimos, y 20–60 % en los ecos. La pesadilla (`HARD`)
-  se puede ganar en todos con las mejoras puestas, pero en los últimos ecos por los pelos.
-- **Progreso** en `save.pasillo` (`cleanLine`, `mergeLine`): estrellas, pesadillas, mejoras y récord. Va en la misma partida de DERIVA, sobrevive a caer, a empezar de cero
-  y a jugar en dos sitios (se queda lo mejor de cada uno). Los ids de los niveles no se cambian nunca. Una partida a medias no se guarda.
-- El ranking devuelve `line` (estrellas y récord del Sin fin) y se ve dentro del Pasillo. `tests/deriva-pasillo.test.mjs` cubre reglas, guardado y equilibrio.
+Hubo un segundo modo, El Pasillo (tower defense clásico por niveles, 17-12-2026). César pidió el 21-12-2026 quitarlo del todo: no le gustaba.
+Se borraron sus ficheros, su botón, su progreso (`save.pasillo` ya no se guarda) y su sitio en el ranking. No lo recuperes.
 
 ## Primera persona
 
-Botón **1.ª persona** o **F2**, en preparación y en combate, con teclado y ratón (ni en el móvil, ni en El Pasillo, ni en las incursiones). La hizo ChatGPT (PR 237 a 239) como
+Botón **1.ª persona** o **F2**, en preparación y en combate, con teclado y ratón (ni en el móvil ni en las incursiones). La hizo ChatGPT (PR 237 a 239) como
 una escena aparte, oscura, con todos los Vítreos iguales y las torretas como cajas; César pidió el 17 de diciembre de 2026 que se vieran bien los enemigos y las torres y
 que lo que pase sea lo mismo que desde arriba. Desde entonces:
 
