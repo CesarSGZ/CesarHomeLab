@@ -1307,15 +1307,69 @@ export function allyStats(save, wave) {
   return { ...ALLY, hp: ALLY.hp * k * rk * mo.hp, dmg: ALLY.dmg * k * globalDamage(save) * rk * mo.dmg, count: 3 + Math.floor((save.research.aliados || 0) / 5) + (moduleLevel(save, 'radio') ? 1 : 0) };
 }
 // What the rifle can do with its research (the engine fires it, the simulator values it with rifleK).
+// The armoury (César, 21-12-2026: «en equipo permitas modificar el arma a mano [...] que sea más precisa, o que tenga más cadencia, o que sus
+// balas sean explosivas [...] que puedas ver un modelo 3D del arma e ir modificándolo»). Four slots, one part in each; every part trades
+// something for something (none is simply better), opens at a wave and is bought once (half a wave of income); swapping is free between
+// waves. Multipliers over the plain rifle: dmg, rate, spread (the shot's scatter), range (+tiles), speed (of the bullet); plus what it adds.
+export const RIFLE_SLOTS = Object.freeze([['b', 'Cañón'], ['m', 'Munición'], ['s', 'Mira'], ['c', 'Cargador']]);
+export const RIFLE_PARTS = Object.freeze({
+  b: {
+    estandar: { name: 'Cañón de serie', wave: 0, text: 'Equilibrado.' },
+    largo: { name: 'Cañón largo', wave: 10, dmg: 1.25, rate: 0.85, spread: 0.5, range: 1.5, speed: 1.15, text: 'Más daño, más lejos y más preciso; dispara algo más despacio.' },
+    corto: { name: 'Cañón recortado', wave: 20, dmg: 0.85, rate: 1.35, spread: 1.6, range: -1, text: 'Mucha más cadencia, a cambio de daño, precisión y alcance.' },
+    doble: { name: 'Doble cañón', wave: 60, dmg: 0.7, twin: 1, text: 'Dos balas paralelas en cada disparo, cada una con algo menos de daño.' },
+    gauss: { name: 'Riel Gauss', wave: 150, dmg: 1.15, rate: 0.7, pierce: 2, speed: 1.7, range: 1, text: 'Balas magnéticas que atraviesan a dos más; disparo lento.' },
+  },
+  m: {
+    estandar: { name: 'Munición de serie', wave: 0, text: 'Balas normales.' },
+    explosiva: { name: 'Balas explosivas', wave: 30, dmg: 0.8, splash: 1.2, splashK: 0.35, text: 'Cada bala revienta y daña alrededor; un poco menos de daño directo.' },
+    perforante: { name: 'Balas perforantes', wave: 40, dmg: 0.95, pierce: 1, text: 'Atraviesan a un Vítreo más.' },
+    criogenica: { name: 'Balas criogénicas', wave: 80, dmg: 0.9, chill: 1.4, text: 'Congelan: lo que tocan va a media velocidad un momento.' },
+    incendiaria: { name: 'Balas incendiarias', wave: 120, dmg: 0.85, burn: 0.7, text: 'Prenden fuego: tres segundos más de daño (un 70 % de la bala) después del golpe.' },
+    fragmentacion: { name: 'Fragmentación', wave: 200, dmg: 0.9, frag: 3, text: 'Si la bala mata, salen tres esquirlas hacia los de al lado.' },
+  },
+  s: {
+    hierro: { name: 'Mira de hierro', wave: 0, text: 'La de siempre.' },
+    holo: { name: 'Mira holográfica', wave: 15, spread: 0.4, range: 0.5, text: 'Mucha más precisión.' },
+    telescopica: { name: 'Mira telescópica', wave: 50, range: 3, rate: 0.9, speed: 1.2, text: 'Apuntas mucho más lejos; algo menos de cadencia.' },
+    termica: { name: 'Mira térmica', wave: 90, rate: 0.95, sees: true, hidden: 1.3, text: 'Ves y apuntas a acechadores y sombras, y les haces un 30 % más.' },
+    tactica: { name: 'Mira táctica', wave: 250, rate: 0.92, crit: 0.12, critK: 3, text: 'Un 12 % de los disparos son críticos (×3).' },
+  },
+  c: {
+    estandar: { name: 'Cargador de serie', wave: 0, text: 'El de siempre.' },
+    tambor: { name: 'Cargador de tambor', wave: 25, rate: 1.25, spread: 1.3, text: 'Un 25 % más de cadencia, algo menos preciso.' },
+    estabilizador: { name: 'Culata estabilizada', wave: 45, dmg: 1.05, spread: 0.6, rate: 0.95, text: 'Más precisión y un poco más de daño.' },
+    condensador: { name: 'Condensador', wave: 100, rate: 0.95, charge: 6, text: 'Cada seis disparos, uno cargado que atraviesa la fila entera y revienta al final.' },
+    refrigerado: { name: 'Refrigeración líquida', wave: 300, rate: 1.15, dmg: 1.05, text: 'Más cadencia y algo más de daño: lo mejor que hay, y lo más caro.' },
+  },
+});
+export const RIFLE_DEFAULT = Object.freeze({ b: 'estandar', m: 'estandar', s: 'hierro', c: 'estandar' });
+export const rifleBuild = save => ({ ...RIFLE_DEFAULT, ...(save?.rifle?.on || {}) });
+export const partOwned = (save, slot, id) => RIFLE_PARTS[slot]?.[id] && (RIFLE_PARTS[slot][id].wave === 0 || (save?.rifle?.own || []).includes(`${slot}:${id}`));
+export const partOpen = (save, slot, id) => (RIFLE_PARTS[slot]?.[id]?.wave || 0) <= Math.max(save?.best || 0, save?.wave || 0) + 1;
+export const partCost = (save, slot, id) => (RIFLE_PARTS[slot]?.[id]?.wave ? Math.max(300, Math.round((id === 'refrigerado' ? 2 : 0.5) * waveIncome(Math.max(RIFLE_PARTS[slot][id].wave, (save?.wave || 0) + 1), save))) : 0);
+// What the four parts do together.
+export function rifleParts(save) {
+  const b = rifleBuild(save), out = { dmg: 1, rate: 1, spread: 1, range: 0, speed: 1, pierce: 0, twin: 0, splash: 0, splashK: 0, chill: 0, burn: 0, frag: 0, sees: false, hidden: 1, crit: 0, critK: 1, charge: 0 };
+  for (const [slot] of RIFLE_SLOTS) { const p = RIFLE_PARTS[slot][b[slot]] || {}; for (const k of ['dmg', 'rate', 'spread', 'speed']) if (p[k]) out[k] *= p[k]; for (const k of ['range', 'pierce', 'twin', 'chill', 'burn', 'frag']) if (p[k]) out[k] += p[k];
+    if (p.splash) { out.splash = Math.max(out.splash, p.splash); out.splashK = Math.max(out.splashK, p.splashK); } if (p.sees) out.sees = true; if (p.hidden) out.hidden = p.hidden; if (p.crit) { out.crit = p.crit; out.critK = p.critK; } if (p.charge) out.charge = p.charge; }
+  return out;
+}
+export function cleanRifle(input) {
+  const on = {}, own = [...new Set((Array.isArray(input?.own) ? input.own : []).filter(k => typeof k === 'string' && (([sl, id]) => RIFLE_PARTS[sl]?.[id])(k.split(':'))))].slice(0, 40);
+  for (const [slot] of RIFLE_SLOTS) { const id = input?.on?.[slot]; if (typeof id === 'string' && RIFLE_PARTS[slot][id] && (RIFLE_PARTS[slot][id].wave === 0 || own.includes(`${slot}:${id}`)) && id !== RIFLE_DEFAULT[slot]) on[slot] = id; }
+  return own.length || Object.keys(on).length ? { on, own } : null;
+}
 export function rifle(save) {
-  const R = id => save?.research?.[id] || 0, ab = Math.min(3, R('abanico')), ex = R('explosiva'), cg = Math.min(4, R('cargado'));
-  return { rate: 1 + 0.4 * (1 - Math.pow(0.9, R('gatillo'))), spread: ab, sideK: 0.25, splash: ex ? Math.min(1.6, 0.8 + 0.08 * ex) : 0, splashK: ex ? Math.min(0.3, 0.15 + 0.015 * ex) : 0,
-    pierce: Math.min(3, R('perforante')), bounce: Math.min(2, R('rebote')), chargeEvery: cg ? 8 : 0, chargeK: cg ? 3 * (1 + 0.1 * (cg - 1)) : 1 };
+  const R = id => save?.research?.[id] || 0, ab = Math.min(3, R('abanico')), ex = R('explosiva'), cg = Math.min(4, R('cargado')), P = rifleParts(save);
+  return { rate: (1 + 0.4 * (1 - Math.pow(0.9, R('gatillo')))) * P.rate, spread: ab, sideK: 0.25, splash: Math.max(ex ? Math.min(1.6, 0.8 + 0.08 * ex) : 0, P.splash), splashK: Math.max(ex ? Math.min(0.3, 0.15 + 0.015 * ex) : 0, P.splashK),
+    pierce: Math.min(3, R('perforante')) + P.pierce, bounce: Math.min(2, R('rebote')), chargeEvery: P.charge || (cg ? 8 : 0), chargeK: cg ? 3 * (1 + 0.1 * (cg - 1)) : P.charge ? 3 : 1,
+    dmgK: P.dmg, scatter: P.spread, range: P.range, speed: P.speed, twin: P.twin, chill: P.chill, burn: P.burn, frag: P.frag, sees: P.sees, hidden: P.hidden, crit: P.crit, critK: P.critK };
 }
 // The rifle's damage against a crowd, against one shot of the plain rifle (for the simulator).
 export function rifleK(save) {
   const r = rifle(save);
-  return r.rate * (1 + r.spread * 2 * r.sideK * 0.45) * (1 + r.splashK * 2) * (1 + 0.25 * r.pierce) * (1 + 0.3 * r.bounce) * (r.chargeEvery ? 1 + (r.chargeK * 2 - 1) / r.chargeEvery : 1);
+  return r.rate * r.dmgK * (1 + r.twin) * (1 + 0.1 * (1 / r.scatter - 1)) * (1 + r.spread * 2 * r.sideK * 0.45) * (1 + r.splashK * 2) * (1 + 0.25 * r.pierce) * (1 + 0.3 * r.bounce) * (1 + r.burn * 0.8) * (1 + r.crit * (r.critK - 1)) * (r.chargeEvery ? 1 + (r.chargeK * 2 - 1) / r.chargeEvery : 1);
 }
 export const playerDamage = save => 8 * R(save, 'calibre') * globalDamage(save) * relicK(save, 'player') * momentum(save).dmg; // (powK player is only for the rifle: the engine applies it to its bullets)
 // Robots: 2 with the workshop, one more every 2 workshop levels, and 2 more per level of the "Hangar de robots" research.
@@ -1860,6 +1914,8 @@ export function normaliseSave(input) {
   save.updatedAt = int(input.updatedAt, 0, 9e15);
   // Whether the energy jumps already earned have been told (energyJump).
   if (input.jv) save.jv = 1;
+  // The rifle's parts (the armoury): what is equipped and what was bought.
+  { const rf = cleanRifle(input.rifle); if (rf) save.rifle = rf; }
   // The DERIVA version this game was last saved with (the ranking shows who plays an old one).
   if (typeof input.ver === 'string' && /^[0-9a-z]{6,16}$/.test(input.ver)) save.ver = input.ver;
   // Trophies, seals and pacts. Whoever had none of this yet (powV) and was already far along gets free seals for their record.

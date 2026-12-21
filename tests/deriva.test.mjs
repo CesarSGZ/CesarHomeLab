@@ -659,7 +659,7 @@ test('hordes: they grow up to 350 and then come few and tough, and the wave weig
 });
 
 test('rifle: fan, explosive, piercing, bouncing and charged shots, strong but bounded', () => {
-  assert.deepEqual(M.rifle({ research: {} }), { rate: 1, spread: 0, sideK: 0.25, splash: 0, splashK: 0, pierce: 0, bounce: 0, chargeEvery: 0, chargeK: 1 });
+  assert.deepEqual(M.rifle({ research: {} }), { rate: 1, spread: 0, sideK: 0.25, splash: 0, splashK: 0, pierce: 0, bounce: 0, chargeEvery: 0, chargeK: 1, dmgK: 1, scatter: 1, range: 0, speed: 1, twin: 0, chill: 0, burn: 0, frag: 0, sees: false, hidden: 1, crit: 0, critK: 1 });
   for (const id of ['gatillo', 'abanico', 'explosiva', 'perforante', 'rebote', 'cargado']) assert.ok(M.RESEARCH[id].wave >= 12, `${id} comes along the run`);
   const max = M.rifleK({ research: { gatillo: 500, abanico: 99, explosiva: 500, perforante: 99, rebote: 99, cargado: 99 } });
   assert.ok(max > 8 && max < 30, `bounded (${max})`);
@@ -1091,4 +1091,12 @@ test('energy: jumps at the milestones, 1 per turret from 400 and Armonía levels
   const s = { ...M.newSave(), wave: 398, structures: [{ type: 'rocket', x: 0, z: 0, lvl: 1 }, { type: 'pulse', x: 1, z: 0, lvl: 1 }], robots: [] };
   assert.equal(M.powerUsed(s), 6); assert.equal(M.powerUsed({ ...s, wave: 399 }), 2); assert.equal(M.powerUsed({ ...s, wave: 399, mission: 'vega' }), 6);
   const r = { armonia: 30 }; assert.ok(M.harmonyK('pulse', r) > 4.5 && M.harmonyK('rocket', r) === 1 && M.harmonyK('wall', r) === 1);
+});
+
+test('the armoury: parts trade something for something, are bought once and the save keeps them', () => {
+  const s = { ...M.newSave(), wave: 320, best: 320 };
+  for (const [slot] of M.RIFLE_SLOTS) for (const [id, p] of Object.entries(M.RIFLE_PARTS[slot])) { assert.ok(p.name && p.text, id); if (p.wave) { assert.ok(M.partCost(s, slot, id) > 0); const k = M.rifleK({ ...s, rifle: { on: { [slot]: id }, own: [`${slot}:${id}`] } }); assert.ok(k > 0.6 && k < 2.2, `${id} ${k}`); } }
+  const bad = M.normaliseSave({ ...s, rifle: { on: { b: 'gauss', m: 'nope' }, own: ['b:largo', 'x:y', 7] } }); assert.deepEqual(bad.rifle, { on: {}, own: ['b:largo'] }, 'what was not bought cannot be on');
+  const ok = M.normaliseSave({ ...s, rifle: { on: { b: 'largo' }, own: ['b:largo'] } }); assert.equal(M.rifleBuild(ok).b, 'largo'); assert.equal(M.normaliseSave(ok).rifle.on.b, 'largo');
+  assert.ok(!M.partOpen({ ...s, wave: 5, best: 5 }, 'b', 'gauss') && M.partOpen(s, 'b', 'gauss'));
 });
