@@ -120,7 +120,7 @@ export const MODULES = Object.freeze({
   arsenal: { name: 'Arsenal a la deriva', auto: true, needs: 'refineria', areas: ['arcor', 'arsenal', 'patio'], machine: [22, -20], cost: 5e5, unlock: 520, color: 0xff5a5a, text: 'Un pecio militar se engancha al muelle. Su fragua refuerza todas tus torretas (hasta +30 % de daño con niveles) mientras siga en pie. Trae el Patio de armas, con tres brechas nuevas.' },
   capilla: { name: 'Capilla del Cristal', auto: true, needs: 'refineria', areas: ['clcor', 'capilla', 'claustro'], machine: [31, 20], cost: 5e5, unlock: 620, color: 0xffe066, text: 'La nave abandonada de la Iglesia del Cristal. Su altar convierte las bajas en esquirlas (hasta +80 % por oleada con niveles) y cura el reactor muy despacio. Trae el Claustro, con tres brechas nuevas.' },
   cripta: { name: 'Criptas criogénicas', auto: true, areas: ['crcor', 'cripta', 'glaciar'], machine: [-27, 19], cost: 5e5, unlock: 720, color: 0x9fe8ff, text: 'Un carguero de hibernación. Su compresor enfría la estación entera: los Vítreos van hasta un 22 % más lentos mientras funcione. Trae la Galería helada, con tres brechas nuevas.' },
-  asalto: { name: 'Muelle de asalto', needs: 'refineria', areas: ['ascor', 'asalto', 'bahia'], machine: [45, 0], cost: 2e6, unlock: 375, color: 0x55c8ff, text: 'Una lanzadera que se acopla a las estaciones de tus amigos: desde ella mandas a tus mercenarias, marines y robots contra sus defensas (panel Asalto, tecla J). En casa, cada oleada deja un pelotón de la flota en su bahía. Trae +40 de energía y la Bahía de asalto, con tres compuertas nuevas.' },
+  asalto: { name: 'Muelle de asalto', needs: 'refineria', areas: ['ascor', 'asalto', 'bahia'], machine: [45, 0], cost: 2e6, unlock: 375, color: 0x55c8ff, text: 'Una lanzadera que se acopla a las estaciones de tus amigos: desde ella mandas a tus mercenarias, marines y robots contra sus defensas (panel Fragatas, tecla J). En casa, cada oleada deja un pelotón de la flota en su bahía. Trae +40 de energía y la Bahía de asalto, con tres compuertas nuevas.' },
   canon: { name: 'Cañón de masa', auto: true, needs: 'lab', areas: ['cncor', 'canon', 'tiro'], machine: [0, 43], cost: 5e5, unlock: 420, color: 0xff9a3c, text: 'Un acorazado partido en dos se queda enganchado al invernadero: su cañón sigue vivo. Cada pocos segundos gira hacia la fila con más Vítreos y la atraviesa entera: les arranca vida y los lanza hacia atrás (más daño y más seguido con niveles). Trae +45 de energía y la Galería de tiro, con tres brechas nuevas.' },
   colmena: { name: 'Colmena de drones', auto: true, areas: ['cmcor', 'colmena', 'panal'], machine: [-52, 0], cost: 5e5, unlock: 470, color: 0xb0ff5a, text: 'Una colmena de drones de una flota perdida se pega al conducto. Al empezar cada oleada, y cada medio minuto, suelta un enjambre que caza Vítreos (primero los del reactor) hasta quemarse (más drones y más fuertes con niveles). Trae +45 de energía y el Panal, con tres brechas nuevas.' },
   puente: { name: 'Puente de mando', auto: true, needs: 'taller', areas: ['pucor', 'puente', 'mirador'], machine: [0, -42], cost: 5e5, unlock: 820, color: 0xb07aff, text: 'La proa de la nave gemela de la Lázaro. Su ordenador acelera tus habilidades (hasta −35 % de recarga) y afina a tus robots (hasta +30 % de daño). Trae el Mirador, con tres brechas nuevas.' },
@@ -134,6 +134,8 @@ export const cryptK = save => { const l = working(save, 'cripta'); return l ? 1 
 // The cannon: every `every` s a slug down the fullest line (`reach` tiles long, `width` either side), `share` of each life (boss a twentieth).
 export const canonShot = save => { const l = working(save, 'canon'); return { every: Math.max(8, 18 - 0.5 * (l - 1)), share: 0.45 + 0.35 * (1 - Math.pow(0.93, l - 1)), reach: 70, width: 0.8 }; };
 // How many squads the assault dock can send to a friend's station (asalto.js).
+export const ASSAULT_COOLDOWN = 5;
+export const assaultWait = (save, name) => Math.max(0, (save?.asl?.[name] ?? -1e9) + ASSAULT_COOLDOWN - ((save?.wave || 0) + 1));
 export const assaultSlots = lvl => Math.min(6, 2 + Math.floor((lvl || 1) / 4));
 // The hive: `n` drones every `every` s, each `life` s, shooting every `fire` s for `share` of a life.
 export const hiveSwarm = save => { const l = working(save, 'colmena'); return { n: Math.min(16, 4 + Math.floor(l / 2)), every: 30, life: 18, fire: 0.6, share: 0.035 + 0.03 * (1 - Math.pow(0.93, l - 1)) }; };
@@ -1878,7 +1880,7 @@ export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).m
 export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, gk: 1, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
-    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0 }, memory: 0, perks: { ...perks },
+    stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0, assaults: 0, assaultsWon: 0 }, memory: 0, perks: { ...perks },
     favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, mortero: 1 });
@@ -1914,6 +1916,8 @@ export function normaliseSave(input) {
   save.updatedAt = int(input.updatedAt, 0, 9e15);
   // Whether the energy jumps already earned have been told (energyJump).
   if (input.jv) save.jv = 1;
+  // The wave of the last assault on each friend (asalto.js: one every ASSAULT_COOLDOWN waves).
+  if (input.asl && typeof input.asl === 'object') { const l = Object.entries(input.asl).filter(([k]) => k.length <= 60 && k !== '__proto__').slice(0, 50).map(([k, w]) => [k, int(w, 0, 1e7)]); if (l.length) save.asl = Object.fromEntries(l); }
   // The rifle's parts (the armoury): what is equipped and what was bought.
   { const rf = cleanRifle(input.rifle); if (rf) save.rifle = rf; }
   // The DERIVA version this game was last saved with (the ranking shows who plays an old one).

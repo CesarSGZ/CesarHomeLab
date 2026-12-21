@@ -25,6 +25,7 @@ import { Mercs, hero, poseHero } from './mercs.js';
 import { Marines, TRADES, dress } from './marines.js';
 import * as GE from './gear.js';
 import { LateModules } from './modulos.js';
+import { Assault } from './asalto.js';
 import { rifleHtml, rifleModel, animateRifle } from './armeria.js';
 import { Bars, Batcher } from './batch.js';
 import { detailLimit, GUARDS, IDS, Nucleo, PRESETS, SYSTEMS, TARGETS } from './fluidez.js';
@@ -567,7 +568,7 @@ class Game {
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
       hatchup: () => this.hatchUpgrade(sel), robot: () => this.buildRobot(arg), robotlvl: () => { const [t, l] = arg.split(':'); this.buildRobot(t, Number(l)); }, rebuy: () => this.rebuyFallen(), follow: () => this.order(sel, 'follow'), guard: () => this.order(sel, 'guard', sel?.pos),
       allfollow: () => this.orderAll('follow'), allguard: () => this.orderAll('guard'), spread: () => this.spreadRobots(), pickrobot: () => { const r = this.robots[Number(arg)]; if (r) this.select({ kind: 'robot', ref: r }); },
-      raid: () => this.raid?.act(arg), raidgo: () => this.raidGo(),
+      assault: () => this.assaultGo(arg), raid: () => this.raid?.act(arg), raidgo: () => this.raidGo(),
       rpart: () => this.rifleLook(arg), rwear: () => this.rifleWear(arg), rbuy: () => this.rifleBuy(arg),
       gearup: () => this.gearUp(arg), gearfork: () => { const [id, f] = arg.split(':'); if (this.phase !== 'build' || M.gearLevel(this.save, id) < M.GEAR_FORK) return; this.save.gear[id].f = f; this.toast(`${M.ABILITIES[id].name}: ${M.GEAR[id].forks[f].name.toLowerCase()}.`); this.persist(); this.openPanel('equipo'); },
       mercup: () => this.mercUp(arg), mercmode: () => { const m = this.save.mercs?.[arg]; if (!m) return; if (m.m === 'follow') delete m.m; else m.m = 'follow'; this.mercs.sync(); this.persist(); this.openPanel('planeta'); },
@@ -2777,7 +2778,7 @@ class Game {
   renderTools() {
     const s = this.save, n = s.wave + 1;
     const panels = [['mando', 'U', 'Mando', n > M.MANDO_WAVE], ['taller', 'T', 'Robots', n >= M.MODULES.taller.unlock], ['lab', 'L', 'Laboratorio', n >= M.MODULES.lab.unlock], ['station', 'M', 'Estación', true], ['radio', 'C', 'Radio', n >= 15 || M.moduleLevel(s, 'radio') > 0],
-      ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || (this.raids?.incoming || []).length > 0], ['equipo', '', 'Equipo', n >= 8], ['trofeos', '', 'Trofeos', s.best >= 45], ['planeta', '', 'Planeta', Math.max(s.best, n) >= M.RAID_FROM - 30 || Object.keys(s.mercs || {}).length > 0], ['progreso', 'P', 'Hitos', true], ['bestiario', 'I', 'Bestiario', true], ['bitacora', '', 'Bitácora', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
+      ['fragatas', 'J', 'Fragatas', s.best >= M.FRIGATE_WAVE || M.moduleLevel(s, 'asalto') > 0 || (this.raids?.incoming || []).length > 0], ['equipo', '', 'Equipo', n >= 8], ['trofeos', '', 'Trofeos', s.best >= 45], ['planeta', '', 'Planeta', Math.max(s.best, n) >= M.RAID_FROM - 30 || Object.keys(s.mercs || {}).length > 0], ['progreso', 'P', 'Hitos', true], ['bestiario', 'I', 'Bestiario', true], ['bitacora', '', 'Bitácora', true], ['ranking', 'Y', 'Ranking', true], ['legado', 'K', 'Legado', s.memory > 0 || s.best >= 5 || Object.keys(s.perks || {}).length > 0], ['logros', 'O', 'Logros', true]].filter(x => x[3] || this.panel === x[0]);
     const fixOn = isFix(this.dozer), dozeOn = this.dozer && !fixOn, broken = this.allRepairs().filter(x => x.kind === 'structure' || x.kind === 'hatch').length;
     // The two mass tools go first and stand out: demolish (red) and repair (green), each «hold and drag».
     const mass = `<button type="button" class="dv-tool mass dozer ${dozeOn ? 'on' : ''}" data-act="dozer" data-arg="${this.dozerPick || 'walls'}" title="Demoler en masa (Supr): mantén pulsado y arrastra por encima de lo que quieras quitar; te devuelve la chatarra"><kbd>Supr</kbd>${icon('dozer', '#ff8a6a', 'dv-ti')}<span>Demoler</span><b>${dozeOn ? 'Activo · Esc' : 'Mantén y arrastra'}</b></button>`
@@ -4150,13 +4151,34 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     catch (e) { this.claiming.delete(id); this.toast(e.message || 'No se pudo cobrar.'); }
   }
   cargoIcons(f) { return Object.entries(f || {}).map(([id, l]) => `<span title="${esc(M.CARGO[id]?.name || id)}">${fromEmoji(M.CARGO[id]?.icon || '?', '#ff9a6a')}${l}</span>`).join(' '); }
+  // The assault dock: whose station, how developed it is against yours, and what you bring.
+  assaultHtml() {
+    const s = this.save, slots = M.assaultSlots(M.moduleLevel(s, 'asalto'));
+    return `<p>Tu lanzadera se acopla a la estación de un amigo, tal y como la tiene ahora, y mandas a tus escuadras contra ella: ${slots} escuadras y dos tandas de refuerzos. Tienes cuatro minutos para tumbar su reactor. A él no le pasa nada: solo le llega el aviso.</p>` +
+      (this.raids.targets.map(t => { const k = t.best / Math.max(1, s.best), wait = M.assaultWait(s, t.name), few = t.best < 10;
+        return `<div class="dv-raid"><div><b>${esc(t.name)}</b><small>Récord ${fmt(t.best)} · ${t.turrets ?? '?'} torretas · reactor ${t.reactor ?? '?'}</small><p>${k > 1.15 ? 'Más desarrollada que la tuya: difícil, paga más.' : k > 0.7 ? 'Parecida a la tuya.' : 'Menos desarrollada: más fácil, paga menos.'}</p></div>${few ? '<span class="dv-meta">Muy nueva</span>' : wait ? `<span class="dv-meta">En ${wait} oleada${wait > 1 ? 's' : ''}</span>` : `<button type="button" class="dv-btn small primary" data-act="assault" data-arg="${esc(t.name)}" ${this.phase === 'build' ? '' : 'disabled'}>Asaltar</button>`}</div>`; }).join('') || '<p class="dv-meta">No hay más jugadores todavía.</p>');
+  }
+  async assaultGo(name) {
+    if (this.phase !== 'build' || this.mission || this.raid || this.assaulting || !M.moduleLevel(this.save, 'asalto') || M.assaultWait(this.save, name)) return;
+    this.assaulting = true; let base = null;
+    try { this.persist(true); await this.saving; base = await this.api.base(name); } catch (e) { this.toast(e.message || 'No se pudo llegar a esa estación.'); }
+    this.assaulting = false; if (!base || this.phase !== 'build' || this.raid) return;
+    this.setTool(null); this.cancelMove(); this.selected = null; this.openPanel(null); this.hideMid(); new Assault(this, base).start();
+  }
+  // A friend came while you were away: told once.
+  assaultNews() {
+    const l = this.raids?.assaulted || []; if (!l.length) return; this.raids.assaulted = [];
+    for (const a of l.slice(0, 3)) this.toast(`${a.from} asaltó tu estación: rompió el ${a.broke} % de tu defensa${a.won ? ' y tumbó tu reactor' : ` y dejó tu reactor al ${a.core} %`}. No has perdido nada.`);
+    this.api.raids({ action: 'seen' }).catch(() => {});
+  }
   frigateHtml() {
     const s = this.save, R = this.raids;
     if (!this.api.raids) return '<p>Las fragatas solo funcionan en la web.</p>';
     if (!R) { this.loadRaids(); return '<p class="dv-meta">Cargando el hangar…</p>'; }
     const btn = (act, label, c, ok, cls = '', arg = '') => `<button type="button" class="dv-btn small ${cls}" data-act="${act}" ${arg !== '' ? `data-arg="${arg}"` : ''} ${ok ? '' : 'disabled'}>${label}${c ? ` · ${c}` : ''}</button>`;
-    const tab = this.fr.tab, tabs = `<div class="dv-mtabs three">${[['enviar', 'Mandar'], ['enviadas', `Mis fragatas (${R.outgoing.length})`], ['contra', `Contra ti (${R.incoming.length})`]].map(([id, l]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="frtab" data-arg="${id}">${l}</button>`).join('')}</div>`;
+    const tab = this.fr.tab, tabs = `<div class="dv-mtabs three">${[...(M.moduleLevel(s, 'asalto') ? [['asalto', 'Asaltar']] : []), ['enviar', 'Mandar'], ['enviadas', `Mis fragatas (${R.outgoing.length})`], ['contra', `Contra ti (${R.incoming.length})`]].map(([id, l]) => `<button type="button" class="${tab === id ? 'on' : ''}" data-act="frtab" data-arg="${id}">${l}</button>`).join('')}</div>`;
     const status = r => r.status === 'pending' ? `<em class="warn">en camino a su oleada ${r.wave}</em>` : r.status === 'expired' ? 'no llegó a tiempo (te devuelven el 80 %)' : r.result?.shotDown ? '<em class="bad">la derribaron antes de soltar la carga</em>' : `${r.result?.lost ? '<b class="ok">¡le hizo perder la oleada!</b> ' : ''}destruyó ${r.result?.destroyed || 0} torretas, ${r.result?.robots || 0} robots y ${r.result?.hatches || 0} compuertas`;
+    if (tab === 'asalto' && M.moduleLevel(s, 'asalto')) return tabs + this.assaultHtml();
     if (tab === 'enviadas') return tabs + (R.outgoing.map(r => `<div class="dv-raid"><div><b>→ ${esc(r.to)} · oleada ${r.wave}</b><small>${this.cargoIcons(r.frigate)} · costó ${fmt(r.cost)}</small><p>${status(r)}</p></div>${r.status !== 'pending' && !r.claimed && r.reward > 0 ? btn('frclaim', 'Cobrar', cost(r.reward), true, 'primary', String(r.id)) : r.claimed ? '<span class="dv-ok">Cobrado</span>' : ''}</div>`).join('') || '<p class="dv-meta">Aún no has mandado ninguna.</p>') + `<div class="dv-actions">${btn('frrefresh', 'Actualizar', '', true)}</div>`;
     if (tab === 'contra') return tabs + '<p class="dv-meta">Sabes lo que viene: prepárate. Si la derribas antes de 8 segundos, su carga no hace nada (y te llevas un logro).</p>' +
       (R.incoming.map(r => `<div class="dv-raid in"><div><b>← ${esc(r.from)} · llega en tu oleada ${r.wave}</b><small>${this.cargoIcons(r.frigate)}</small><p>${Object.keys(r.frigate).map(id => esc(M.CARGO[id].name)).join(', ')}</p></div></div>`).join('') || '<p>No viene nada contra ti. De momento.</p>') +
@@ -4247,7 +4269,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     clearTimeout(this.midT); this.midT = setTimeout(() => this.hideMid(), 16000);
   }
   hideMid() { clearTimeout(this.midT); this.stage.querySelector('.dv-news.mini')?.remove(); }
-  async loadRaids() { if (!this.api.raids) return; try { this.raids = await this.api.raids(); } catch { this.raids = this.raids || null; } if (this.panel === 'fragatas') this.openPanel('fragatas'); this.renderTools(); if (this.phase === 'build') this.renderNext(); }
+  async loadRaids() { if (!this.api.raids) return; try { this.raids = await this.api.raids(); } catch { this.raids = this.raids || null; } this.assaultNews(); if (this.panel === 'fragatas') this.openPanel('fragatas'); this.renderTools(); if (this.phase === 'build') this.renderNext(); }
   incomingFor(n) { return (this.raids?.incoming || []).filter(r => r.wave === n); }
   // An enemy frigate: a red reticle where it will dock, then it comes in from space, docks over a hangar with its claws out and
   // counts down 8 s with the bay opening. If it survives, it drops lower and boards: bombs fly to your turrets, pirates run
