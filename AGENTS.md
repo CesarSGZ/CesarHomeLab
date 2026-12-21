@@ -64,6 +64,7 @@ rojo al pasar), `state` (done, doing, wait, todo, optional), `who`, `how`, `done
 ## DERIVA: el tower defense de Mission Control
 
 Sección `/control/#deriva` (`control/deriva.js`, `control/deriva/`, `control/deriva-model.js`, `tools/deriva-sim/`). El modo de siempre son las Oleadas (el infinito).
+Modos: Oleadas (el infinito) y Guerra Orbital (estrategia en vivo por salas, `control/deriva-orbital.js` y `control/deriva/orbital*.js`).
 **Antes de tocar DERIVA, lee entero `docs/deriva.md`**: ahí están las reglas de equilibrio, los sistemas y cómo se prueba.
 Cada cambio del juego se documenta allí, no aquí. Lo que nunca se salta:
 

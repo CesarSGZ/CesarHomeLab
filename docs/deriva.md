@@ -614,6 +614,22 @@ Todo lo pidió César de una vez; lo que no se ve en el código:
 - **Música**: nueve temas nuevos con instrumentos propios (`pluck`, metales, 8 bits, surf, silbido, palmas) y `swing`.
 - **Medido** (`field-bench` en paralelo con las partidas de ese día): Sepress 296 y HijoDelVerso 188, igual que antes; César 366–368, un poco más duro que lo publicado (reactor al 88–97 % en vez de 97–99 %).
 
+## Guerra Orbital (modo estrategia, 20270103a)
+
+Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, en vivo con otros o contra bots. Es un juego propio dentro de DERIVA
+(nombres, piezas y reglas nuestros), no una copia de ninguno. Se abre desde el título. No toca la partida de Oleadas ni guarda nada en ella.
+
+- **Reglas** (`deriva-orbital.js`): sin pantalla y **deterministas**: todos simulan la misma partida y solo viajan las órdenes. Nada de `Math.random`, `Date`, senos ni
+  potencias ahí dentro (cada navegador los redondea a su manera): azar con `rnd(S)`, y solo sumas, productos y raíces. El estado `S` es JSON puro (`pack`/`unpack`).
+  Una orden nueva se comprueba en `order()`: llega de otra persona. `S.ev` solo sirve para dibujar.
+- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
+- **Red** (`deriva/orbital-net.js`, `functions/control/api/deriva/salas.js`; tablas `deriva_rooms` y `deriva_room_msgs`): quien crea la sala reparte un turno cada 0,2 s. Conexión directa
+  entre navegadores (una orden tarda unos 0,15 s); si no hay en 3 s, por el servidor (unos 3 s por orden: se juega, pero lento). Cada 25 turnos se compara un número y a quien se
+  descuadra se le manda la partida entera. El estado se numera con `S.t`, el turno **jugado**, nunca con el último repartido. Quien se va deja un bot y puede volver desde la lista;
+  si se va el anfitrión, cada uno sigue por su cuenta contra bots.
+- **Probar**: `node --test tests/deriva-orbital.test.mjs tests/deriva-orbital-red.test.mjs`; equilibrio con `tools/orbital-sim/partida.mjs` y `niveles.mjs` (cada nivel de bot gana al
+  anterior; las partidas entre bots duran de 6 a 30 minutos según el sistema).
+
 ## El Pasillo (quitado)
 
 Hubo un segundo modo, El Pasillo (tower defense clásico por niveles, 17-12-2026). César pidió el 21-12-2026 quitarlo del todo: no le gustaba.
