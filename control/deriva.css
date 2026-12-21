@@ -1184,3 +1184,6 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .dv-mtabs.three:has(button:nth-child(4)){grid-template-columns:repeat(4,1fr)}
 .dv-stage.is-assault .dv-abilities,.dv-stage.is-assault .dv-stick{display:none}.dv-asl-card.sup{width:104px;border-style:dashed}.dv-asl-card:disabled{opacity:.55}
 .dv-stage.is-assault .dv-sub{bottom:110px}
+.dv-buylvls{min-width:0;max-width:100%;box-sizing:border-box}.dv-buylvls .dv-btn{white-space:nowrap;margin-left:0;margin-right:0;padding-left:9px;padding-right:9px}
+.dv-panel[data-name="fragatas"] .dv-raid{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:0 0 8px;padding:9px 11px;background:#0c1626;border:1px solid var(--dv-line)}.dv-panel[data-name="fragatas"] .dv-raid p{margin:2px 0 0;font-size:13px;color:var(--dv-dim)}.dv-panel[data-name="fragatas"] .dv-raid small{display:block}
+@media (max-width:520px){.dv-rtop{grid-template-columns:1fr}.dv-rview{height:130px}}
