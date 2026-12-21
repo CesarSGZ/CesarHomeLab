@@ -12,7 +12,9 @@ import { ENCOUNTERS, ENCOUNTER_ENEMIES, ENCOUNTER_HORDE, FREAK_TRAITS, GOLD_FROM
 export * from './deriva-encounters.js';
 
 export const SAVE_VERSION = 5;
-export const GRID = 50; // the map goes from -GRID to +GRID on both axes
+// The map goes from -GRID to +GRID on both axes. It was 50 until the modules of the Eclipse (21-12-2026) needed room further out; the only
+// thing saved by tile key (`eaten`) is turned over from the old numbering when the save has no `gk` (normaliseSave).
+export const GRID = 80, OLD_GRID = 50;
 export const START = Object.freeze({ scrap: 500, shards: 4 });
 export const CORE_HP = 900;
 export const MACHINE_HP = 400;
@@ -74,6 +76,16 @@ export const AREAS = Object.freeze({
   pucor: { name: 'Pasarela del puente', x0: -2, x1: 2, z0: -37, z1: -34, tint: 0x2a3142, trim: 0xb07aff, grate: true },
   puente: { name: 'Puente de mando', x0: -7, x1: 7, z0: -46, z1: -38, tint: 0x2d2a3a, trim: 0xb07aff },
   mirador: { name: 'Mirador', x0: 8, x1: 26, z0: -46, z1: -36, tint: 0x28263a, trim: 0xb07aff, wide: true },
+  // The modules of the Eclipse (21-12-2026): the assault dock (bought from 375), the mass driver (420) and the drone hive (470).
+  ascor: { name: 'Pasarela del muelle de asalto', x0: 36, x1: 40, z0: -2, z1: 2, tint: 0x2a3142, trim: 0x55c8ff, grate: true },
+  asalto: { name: 'Muelle de asalto', x0: 41, x1: 49, z0: -6, z1: 6, tint: 0x283444, trim: 0x55c8ff },
+  bahia: { name: 'Bahía de asalto', x0: 50, x1: 64, z0: -12, z1: 12, tint: 0x262d38, trim: 0x55c8ff, wide: true },
+  cncor: { name: 'Pasarela del cañón', x0: -2, x1: 2, z0: 34, z1: 38, tint: 0x2a3142, trim: 0xff9a3c, grate: true },
+  canon: { name: 'Cañón de masa', x0: -6, x1: 6, z0: 39, z1: 47, tint: 0x342c26, trim: 0xff9a3c },
+  tiro: { name: 'Galería de tiro', x0: -16, x1: 16, z0: 48, z1: 60, tint: 0x2e2924, trim: 0xff9a3c, wide: true },
+  cmcor: { name: 'Pasarela de la colmena', x0: -47, x1: -43, z0: -1, z1: 1, tint: 0x2a3142, trim: 0xb0ff5a, grate: true },
+  colmena: { name: 'Colmena de drones', x0: -56, x1: -48, z0: -6, z1: 6, tint: 0x2a3326, trim: 0xb0ff5a },
+  panal: { name: 'Panal', x0: -72, x1: -57, z0: -12, z1: 12, tint: 0x283024, trim: 0xb0ff5a, wide: true },
   // Rescue-mission stations (only loaded during a mission).
   vega_core: { name: 'Reactor de Vega', x0: -4, x1: 4, z0: -4, z1: 4, tint: 0x2c3446, trim: 0x55c8ff },
   vega_w: { name: 'Pasillo oeste', x0: -14, x1: -5, z0: -1, z1: 1, tint: 0x2a3142, trim: 0x55c8ff, grate: true },
@@ -108,6 +120,9 @@ export const MODULES = Object.freeze({
   arsenal: { name: 'Arsenal a la deriva', auto: true, needs: 'refineria', areas: ['arcor', 'arsenal', 'patio'], machine: [22, -20], cost: 5e5, unlock: 520, color: 0xff5a5a, text: 'Un pecio militar se engancha al muelle. Su fragua refuerza todas tus torretas (hasta +30 % de daño con niveles) mientras siga en pie. Trae el Patio de armas, con tres brechas nuevas.' },
   capilla: { name: 'Capilla del Cristal', auto: true, needs: 'refineria', areas: ['clcor', 'capilla', 'claustro'], machine: [31, 20], cost: 5e5, unlock: 620, color: 0xffe066, text: 'La nave abandonada de la Iglesia del Cristal. Su altar convierte las bajas en esquirlas (hasta +80 % por oleada con niveles) y cura el reactor muy despacio. Trae el Claustro, con tres brechas nuevas.' },
   cripta: { name: 'Criptas criogénicas', auto: true, areas: ['crcor', 'cripta', 'glaciar'], machine: [-27, 19], cost: 5e5, unlock: 720, color: 0x9fe8ff, text: 'Un carguero de hibernación. Su compresor enfría la estación entera: los Vítreos van hasta un 22 % más lentos mientras funcione. Trae la Galería helada, con tres brechas nuevas.' },
+  asalto: { name: 'Muelle de asalto', needs: 'refineria', areas: ['ascor', 'asalto', 'bahia'], machine: [45, 0], cost: 2e6, unlock: 375, color: 0x55c8ff, text: 'Una lanzadera que se acopla a las estaciones de tus amigos: desde ella mandas a tus mercenarias, marines y robots contra sus defensas (panel Asalto, tecla J). En casa, cada oleada deja un pelotón de la flota en su bahía. Trae +40 de energía y la Bahía de asalto, con tres compuertas nuevas.' },
+  canon: { name: 'Cañón de masa', auto: true, needs: 'lab', areas: ['cncor', 'canon', 'tiro'], machine: [0, 43], cost: 5e5, unlock: 420, color: 0xff9a3c, text: 'Un acorazado partido en dos se queda enganchado al invernadero: su cañón sigue vivo. Cada pocos segundos gira hacia la fila con más Vítreos y la atraviesa entera: les arranca vida y los lanza hacia atrás (más daño y más seguido con niveles). Trae +45 de energía y la Galería de tiro, con tres brechas nuevas.' },
+  colmena: { name: 'Colmena de drones', auto: true, areas: ['cmcor', 'colmena', 'panal'], machine: [-52, 0], cost: 5e5, unlock: 470, color: 0xb0ff5a, text: 'Una colmena de drones de una flota perdida se pega al conducto. Al empezar cada oleada, y cada medio minuto, suelta un enjambre que caza Vítreos (primero los del reactor) hasta quemarse (más drones y más fuertes con niveles). Trae +45 de energía y el Panal, con tres brechas nuevas.' },
   puente: { name: 'Puente de mando', auto: true, needs: 'taller', areas: ['pucor', 'puente', 'mirador'], machine: [0, -42], cost: 5e5, unlock: 820, color: 0xb07aff, text: 'La proa de la nave gemela de la Lázaro. Su ordenador acelera tus habilidades (hasta −35 % de recarga) y afina a tus robots (hasta +30 % de daño). Trae el Mirador, con tres brechas nuevas.' },
 });
 export const AUTO_MODULES = Object.freeze(Object.keys(MODULES).filter(id => MODULES[id].auto));
@@ -116,6 +131,12 @@ export const autoDocks = save => (save.mission ? [] : AUTO_MODULES.filter(id => 
 const working = (save, id) => (save?.mission || save?.machines?.[id] === 0 ? 0 : save?.modules?.[id] || 0);
 export const chapelK = save => { const l = working(save, 'capilla'); return l ? 1 + 0.8 * (1 - Math.pow(0.93, l)) : 1; };
 export const cryptK = save => { const l = working(save, 'cripta'); return l ? 1 - 0.22 * (1 - Math.pow(0.9, l)) : 1; };
+// The cannon: every `every` s a slug down the fullest line (`reach` tiles long, `width` either side), `share` of each life (boss a twentieth).
+export const canonShot = save => { const l = working(save, 'canon'); return { every: Math.max(8, 18 - 0.5 * (l - 1)), share: 0.45 + 0.35 * (1 - Math.pow(0.93, l - 1)), reach: 70, width: 0.8 }; };
+// How many squads the assault dock can send to a friend's station (asalto.js).
+export const assaultSlots = lvl => Math.min(6, 2 + Math.floor((lvl || 1) / 4));
+// The hive: `n` drones every `every` s, each `life` s, shooting every `fire` s for `share` of a life.
+export const hiveSwarm = save => { const l = working(save, 'colmena'); return { n: Math.min(16, 4 + Math.floor(l / 2)), every: 30, life: 18, fire: 0.6, share: 0.035 + 0.03 * (1 - Math.pow(0.93, l - 1)) }; };
 // Facilities in the wide area of each module: researched in the lab, much later, and stronger with each level of research.
 export const FACILITIES = Object.freeze({
   oxigeno: { name: 'Purificador de oxígeno', module: 'lab', area: 'garden', at: [0, 28], research: null, text: 'Da aire a la estación desde que acoplas el laboratorio. Si lo rompen, el aire dura 75 s; después no puedes disparar ni usar habilidades, tus robots se apagan y los marines aliados se ahogan poco a poco hasta que lo repares. Los mecánicos cercanos lo reparan antes que nada y entre oleadas el aire se rellena. Con Hidroponía, su jardín da esquirlas al acabar cada oleada.' },
@@ -138,7 +159,7 @@ export const fleetThanks = save => Math.min(50, save?.stats?.missions || 0);
 export const squadSize = save => 4 + Math.min(4, Math.floor(fleetThanks(save) / 10)) + Math.min(4, Math.floor((save?.modules?.radio || 0) / 2)) + Math.min(6, Math.floor(facL(save, 'escuadrones') / 3));
 export const squadK = save => 2.2 * (1 + 0.04 * fleetThanks(save)) * (1 + 0.25 * Math.pow(facL(save, 'escuadrones'), 0.6)) * Math.pow(1.06, Math.min(20, Math.max(0, (save?.modules?.radio || 0) - 1)));
 // Docking the tower costs what three waves of your income are worth (it was a flat 150 000: nothing at wave 100+).
-export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'radio' ? Math.max(MODULES.radio.cost, Math.round(3 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : MODULES[id].cost);
+export const dockCost = (id, save, n = (save?.wave || 0) + 1) => (id === 'asalto' ? Math.max(MODULES.asalto.cost, Math.round(4 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : id === 'radio' ? Math.max(MODULES.radio.cost, Math.round(3 * (70 + 60 * (save?.modules?.refineria || 0)) * Math.pow(1.075, n - 1))) : MODULES[id].cost);
 
 // No absolute ceilings: prices grow exponentially, so the economy is what limits you. These are only overflow guards.
 export const MODULE_MAX = 1e6;
@@ -149,7 +170,7 @@ export const REACTOR_MAX = 1e6;
 
 // Hatches: reinforced doors in the hull. `from` = wave where the hull gives way there; `blockedBy` = closed when that module docks.
 export const HATCHES = Object.freeze([
-  { id: 'conduit-end', area: 'conduit', name: 'Esclusa del conducto', tiles: [[-43, -1], [-43, 0], [-43, 1]], nx: -1, nz: 0 },
+  { id: 'conduit-end', area: 'conduit', name: 'Esclusa del conducto', tiles: [[-43, -1], [-43, 0], [-43, 1]], nx: -1, nz: 0, blockedBy: 'colmena' },
   { id: 'hangar-n', area: 'hangar', name: 'Hangar norte', tiles: [[-22, -11], [-21, -11], [-20, -11]], nx: 0, nz: -1, blockedBy: 'radio' },
   { id: 'hangar-s', area: 'hangar', name: 'Portón sur del hangar', tiles: [[-18, 11], [-17, 11], [-16, 11], [-15, 11], [-14, 11]], nx: 0, nz: 1 },
   { id: 'hangar-w', area: 'hangar', name: 'Hangar oeste', tiles: [[-28, -8], [-28, -7], [-28, -6]], nx: -1, nz: 0, from: 25 },
@@ -160,12 +181,12 @@ export const HATCHES = Object.freeze([
   { id: 'yard-w', area: 'scrapyard', name: 'Desguace oeste', tiles: [[-12, -28], [-12, -27], [-12, -26]], nx: -1, nz: 0, blockedBy: 'radio' },
   { id: 'yard-e', area: 'scrapyard', name: 'Desguace este', tiles: [[12, -24], [12, -23], [12, -22]], nx: 1, nz: 0, from: 25, blockedBy: 'arsenal' },
   { id: 'yard-n2', area: 'scrapyard', name: 'Desguace noreste', tiles: [[7, -34], [8, -34], [9, -34]], nx: 0, nz: -1, from: 600, blockedBy: 'puente' },
-  { id: 'garden-s', area: 'garden', name: 'Invernadero sur', tiles: [[-2, 34], [-1, 34], [0, 34], [1, 34], [2, 34]], nx: 0, nz: 1 },
+  { id: 'garden-s', area: 'garden', name: 'Invernadero sur', tiles: [[-2, 34], [-1, 34], [0, 34], [1, 34], [2, 34]], nx: 0, nz: 1, blockedBy: 'canon' },
   { id: 'garden-e', area: 'garden', name: 'Invernadero este', tiles: [[12, 28], [12, 29], [12, 30]], nx: 1, nz: 0 },
   { id: 'garden-w', area: 'garden', name: 'Invernadero oeste', tiles: [[-12, 23], [-12, 24], [-12, 25]], nx: -1, nz: 0, from: 50 },
   { id: 'garden-e2', area: 'garden', name: 'Invernadero noreste', tiles: [[12, 21], [12, 22], [12, 23]], nx: 1, nz: 0, from: 200 },
   { id: 'garden-s2', area: 'garden', name: 'Invernadero sureste', tiles: [[7, 34], [8, 34], [9, 34]], nx: 0, nz: 1, from: 700 },
-  { id: 'dock-e', area: 'dock', name: 'Muelle de atraque', tiles: [[36, -2], [36, -1], [36, 0], [36, 1], [36, 2]], nx: 1, nz: 0 },
+  { id: 'dock-e', area: 'dock', name: 'Muelle de atraque', tiles: [[36, -2], [36, -1], [36, 0], [36, 1], [36, 2]], nx: 1, nz: 0, blockedBy: 'asalto' },
   { id: 'dock-n', area: 'dock', name: 'Muelle norte', tiles: [[26, -12], [27, -12], [28, -12]], nx: 0, nz: -1, blockedBy: 'arsenal' },
   { id: 'dock-s', area: 'dock', name: 'Muelle sur', tiles: [[30, 12], [31, 12], [32, 12]], nx: 0, nz: 1, from: 50, blockedBy: 'capilla' },
   { id: 'dock-n2', area: 'dock', name: 'Muelle noreste', tiles: [[32, -12], [33, -12], [34, -12]], nx: 0, nz: -1, from: 150, blockedBy: 'arsenal' },
@@ -185,6 +206,15 @@ export const HATCHES = Object.freeze([
   { id: 'mirador-n', area: 'mirador', name: 'Mirador norte', tiles: [[14, -47], [15, -47], [16, -47], [17, -47], [18, -47]], nx: 0, nz: -1 },
   { id: 'mirador-e', area: 'mirador', name: 'Mirador este', tiles: [[27, -43], [27, -42], [27, -41]], nx: 1, nz: 0 },
   { id: 'mirador-s', area: 'mirador', name: 'Mirador sur', tiles: [[18, -35], [19, -35], [20, -35]], nx: 0, nz: 1 },
+  { id: 'bahia-e', area: 'bahia', name: 'Bahía este', tiles: [[65, -2], [65, -1], [65, 0], [65, 1], [65, 2]], nx: 1, nz: 0 },
+  { id: 'bahia-n', area: 'bahia', name: 'Bahía norte', tiles: [[56, -13], [57, -13], [58, -13]], nx: 0, nz: -1 },
+  { id: 'bahia-s', area: 'bahia', name: 'Bahía sur', tiles: [[56, 13], [57, 13], [58, 13]], nx: 0, nz: 1 },
+  { id: 'tiro-s', area: 'tiro', name: 'Tiro sur', tiles: [[-2, 61], [-1, 61], [0, 61], [1, 61], [2, 61]], nx: 0, nz: 1 },
+  { id: 'tiro-w', area: 'tiro', name: 'Tiro oeste', tiles: [[-17, 52], [-17, 53], [-17, 54]], nx: -1, nz: 0 },
+  { id: 'tiro-e', area: 'tiro', name: 'Tiro este', tiles: [[17, 55], [17, 56], [17, 57]], nx: 1, nz: 0 },
+  { id: 'panal-w', area: 'panal', name: 'Panal oeste', tiles: [[-73, -2], [-73, -1], [-73, 0], [-73, 1], [-73, 2]], nx: -1, nz: 0 },
+  { id: 'panal-n', area: 'panal', name: 'Panal norte', tiles: [[-66, -13], [-65, -13], [-64, -13]], nx: 0, nz: -1 },
+  { id: 'panal-s', area: 'panal', name: 'Panal sur', tiles: [[-66, 13], [-65, 13], [-64, 13]], nx: 0, nz: 1 },
 ]);
 // Mission stations: smaller bases of the allied fleet that you go to defend.
 export const MISSIONS = Object.freeze({
@@ -220,6 +250,9 @@ export const DECOR = Object.freeze({
   arsenal: [[17, -24, 'crates'], [27, -24, 'crates'], [17, -16, 'barrels'], [27, -16, 'crate']], patio: [[28, -34, 'wreck'], [45, -34, 'junk'], [45, -15, 'crates'], [28, -28, 'barrels'], [33, -22, 'wreck'], [41, -29, 'crates']],
   capilla: [[26, 16, 'beacon'], [36, 16, 'beacon'], [26, 24, 'beacon'], [36, 24, 'beacon']], claustro: [[22, 25, 'pod'], [43, 25, 'pod'], [22, 39, 'pod'], [43, 39, 'pod'], [27, 32, 'bed'], [38, 32, 'bed'], [27, 33, 'bed'], [38, 33, 'bed']],
   cripta: [[-32, 15, 'tube'], [-21, 15, 'tube'], [-32, 23, 'tube'], [-21, 23, 'tube']], glaciar: [[-42, 24, 'tube'], [-42, 26, 'tube'], [-42, 38, 'tube'], [-20, 38, 'tube'], [-36, 31, 'pod'], [-26, 31, 'pod']],
+  asalto: [[41, -6, 'crates'], [49, -6, 'console'], [41, 6, 'barrels'], [49, 6, 'console']], bahia: [[50, -12, 'crates'], [64, -12, 'antenna'], [50, 12, 'barrels'], [64, 12, 'crates'], [57, -8, 'wreck']],
+  canon: [[-6, 39, 'crates'], [6, 39, 'crates'], [-6, 47, 'barrels'], [6, 47, 'barrels']], tiro: [[-16, 48, 'junk'], [16, 48, 'crates'], [-16, 60, 'antenna'], [16, 60, 'junk'], [-8, 54, 'wreck']],
+  colmena: [[-56, -6, 'pod'], [-48, -6, 'pod'], [-56, 6, 'pod'], [-48, 6, 'pod']], panal: [[-72, -12, 'pod'], [-57, -12, 'crates'], [-72, 12, 'pod'], [-57, 12, 'barrels'], [-66, 6, 'tube']],
   puente: [[-7, -46, 'console'], [7, -46, 'console'], [-3, -46, 'console'], [3, -46, 'console']], mirador: [[8, -46, 'antenna'], [26, -46, 'antenna'], [26, -36, 'crates'], [12, -38, 'bench']],
   vega_core: [[-4, -4, 'console'], [4, 4, 'console']], vega_wz: [[-24, -7, 'crates'], [-24, 7, 'barrels'], [-16, -7, 'crate']], vega_ez: [[24, -7, 'crates'], [24, 7, 'barrels'], [16, 7, 'crate']],
   kep_core: [[-4, -4, 'vat'], [4, 4, 'vat']], kep_nz: [[-9, -26, 'ore'], [9, -26, 'ore'], [-9, -17, 'junk'], [5, -22, 'rig']], kep_sz: [[-9, 26, 'ore'], [9, 26, 'ore'], [9, 17, 'junk'], [-5, 22, 'rig']],
@@ -1483,7 +1516,7 @@ export function tutorialStep(save) {
 }
 export function moduleState(save, id) {
   if (moduleLevel(save, id) > 0) return 'built';
-  return !MODULES[id].auto && save.wave >= MODULES[id].unlock ? 'available' : 'locked';
+  return !MODULES[id].auto && save.wave >= MODULES[id].unlock && (!MODULES[id].needs || moduleLevel(save, MODULES[id].needs) > 0) ? 'available' : 'locked';
 }
 // Everything that opens at a given wave (banners, the progress timeline and the tests use it).
 // ---------- Relics ----------
@@ -1789,7 +1822,7 @@ export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).m
 
 // ---------- Saves ----------
 export function newSave(perks = {}) {
-  const save = { v: SAVE_VERSION, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
+  const save = { v: SAVE_VERSION, gk: 1, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
     stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0 }, memory: 0, perks: { ...perks },
     favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, updatedAt: 0 };
@@ -1928,7 +1961,8 @@ export function normaliseSave(input) {
   }
   save.seen = (Array.isArray(input.seen) ? input.seen : []).filter(t => ENEMIES[t]);
   // Floor the Tragamundos tore off and nobody has paid to put back yet.
-  const eaten = [...new Set((Array.isArray(input.eaten) ? input.eaten : []).filter(k => Number.isInteger(k) && floor.has(k) && AREAS[floor.get(k).area].wide))].slice(0, 600); if (eaten.length) save.eaten = eaten;
+  const rekey = k => (input.gk || !Number.isInteger(k) ? k : tileKey(Math.floor(k / (OLD_GRID * 2 + 1)) - OLD_GRID, (k % (OLD_GRID * 2 + 1)) - OLD_GRID));
+  const eaten = [...new Set((Array.isArray(input.eaten) ? input.eaten : []).map(rekey).filter(k => Number.isInteger(k) && floor.has(k) && AREAS[floor.get(k).area].wide))].slice(0, 600); if (eaten.length) save.eaten = eaten;
   Object.assign(save, cleanRaidFields(input));
   { const owe = num(input.debt, 0, BIG, 0); if (owe > 0) save.debt = owe; }
   { const d = input.drip === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip, 0, 1e7, 0); save.drip = d; }

@@ -24,6 +24,7 @@ import { Raid } from './raid.js';
 import { Mercs, hero, poseHero } from './mercs.js';
 import { Marines, TRADES, dress } from './marines.js';
 import * as GE from './gear.js';
+import { LateModules } from './modulos.js';
 import { Bars, Batcher } from './batch.js';
 import { detailLimit, GUARDS, IDS, Nucleo, PRESETS, SYSTEMS, TARGETS } from './fluidez.js';
 import { TIERS, marineBody, marineExtras, marineLevel, marineTier } from './hero.js';
@@ -160,7 +161,7 @@ class Game {
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
     this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
     { let c = null; try { c = JSON.parse(localStorage.getItem('deriva:nucleo')); } catch {} this.nucleo = new Nucleo(c, { onChange: id => { this.applyNucleo(id); this.saveNucleo(); } }); }
-    this.fmt = fmt; this.raid = null; this.coreFoes = []; this.coreSet = new Set(); this.coreHealLeft = Infinity; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.bindInput();
+    this.fmt = fmt; this.raid = null; this.coreFoes = []; this.coreSet = new Set(); this.coreHealLeft = Infinity; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.late = new LateModules(this); this.bindInput();
     this.verTimer = setInterval(() => { if (this.active) this.checkVersion(); }, 60000);
     this.last = performance.now(); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
     this.load();
@@ -2333,7 +2334,7 @@ class Game {
     this.newsDone(this.newsQ.length); const fresh = M.newEnemiesIn(n, this.save);
     if (!this.mission) { const ls = [...new Set(this.schedule.filter(x => x.lead).map(x => x.type))]; if (ls.length) this.after(2.4, () => this.whisper(`VERA: Cabecillas: ${ls.map(t => `${M.ENEMIES[t].name} (${M.leadTag(M.ENEMIES[t]).toLowerCase()})`).join(', ')}.`)); }
     fresh.forEach((t, i) => { this.save.seen.push(t); if (M.WHISPERS.newEnemy[t]) setTimeout(() => this.whisper(M.WHISPERS.newEnemy[t]), 1500 + i * 6500); });
-    this.phase = 'wave'; this.nucleo.waveStart(); this.pw.waveStart(); if (!this.mission) { this.mercs.waveStart(); if (M.isOpen(this.save, 'monolith', n)) this.mono.start(n); else this.mono.clear(); } this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
+    this.phase = 'wave'; this.nucleo.waveStart(); this.pw.waveStart(); if (!this.mission) { this.mercs.waveStart(); this.late.waveStart(); if (M.isOpen(this.save, 'monolith', n)) this.mono.start(n); else this.mono.clear(); } this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
     if (!this.mission) {
       for (let i = 0; i < ev.nests; i++) { const tiles = [...this.floor.values()].filter(t => M.AREAS[t.area]?.wide && !this.decor.has(M.tileKey(t.x, t.z)) && !this.structAt?.has(M.tileKey(t.x, t.z))); const t = tiles[Math.floor(Math.random() * tiles.length)]; if (t) { this.spawn({ type: 'nest' }, new THREE.Vector3(t.x, 0, t.z)); this.burst(t.x, 0.5, t.z, 0xff6fd8, 30, 3); } }
       if (ev.allies) setTimeout(() => { if (this.phase === 'wave') this.sendShip(false); }, 12000);
@@ -2465,7 +2466,7 @@ class Game {
     this.frenzy = null; this._hz?.clear(); this.spRun = null;
     for (const fr of this.frigates) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     for (const a of this.allies) if (!a.merc) { this.scene.remove(a.mesh); this.burst(a.pos.x, 0.6, a.pos.z, 0x55c8ff, 8, 2); }
-    this.allies = []; this.mercs?.waveEnd(); this.marines?.clear(); this.mono?.clear(); this.barrier = 0;
+    this.allies = []; this.mercs?.waveEnd(); this.late?.clear(); this.marines?.clear(); this.mono?.clear(); this.barrier = 0;
     for (const r of this.rifts) this.scene.remove(r.mesh); this.rifts = [];
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
     this.eclipse = false; this.storm = null;
@@ -3081,6 +3082,9 @@ class Game {
     if (id === 'lab') { const next = M.labUnlocks(lvl + 1).map(x => M.RESEARCH[x].name); return `${lvl ? `Ahora: cada investigación llega hasta el nivel ${lvl * 6 + Math.floor(n / 4)}. ` : ''}Siguiente nivel: +6 a ese tope${next.length ? ` y abre ${next.join(', ')}` : ''}.`; }
     if (id === 'refineria') return `${lvl ? `Ahora: +${fmt(60 * lvl * L)} de chatarra al acabar cada oleada. ` : ''}Cada nivel: +${fmt(60 * L)} más por oleada (crece con las oleadas).`;
     const pc = k => `${Math.round(Math.abs(k - 1) * 100)} %`, at = (mid, l) => ({ ...s, modules: { ...s.modules, [mid]: l }, machines: { ...s.machines, [mid]: 1 }, trophies: {}, seals: {}, pact: null });
+    if (id === 'asalto') return `Pelotón de ${2 + Math.min(6, Math.floor(lvl / 3))} marines en la bahía cada oleada; asaltos con ${M.assaultSlots(lvl)} escuadras. Siguiente nivel: ${2 + Math.min(6, Math.floor((lvl + 1) / 3))} marines, ${M.assaultSlots(lvl + 1)} escuadras. +${M.MODULE_POWER.asalto + Math.min(60, 2 * (lvl - 1))} de energía.`;
+    if (id === 'canon') { const a = M.canonShot(at(id, lvl)), b = M.canonShot(at(id, lvl + 1)); return `Ahora: un disparo cada ${a.every.toFixed(1)} s que quita un ${pc(1 + a.share)} de vida a lo que cruza. Siguiente nivel: cada ${b.every.toFixed(1)} s, ${pc(1 + b.share)}. +${M.MODULE_POWER.canon + Math.min(60, 2 * (lvl - 1))} de energía.`; }
+    if (id === 'colmena') { const a = M.hiveSwarm(at(id, lvl)), b = M.hiveSwarm(at(id, lvl + 1)); return `Ahora: ${a.n} drones cada ${a.every} s. Siguiente nivel: ${b.n} drones, más fuertes. +${M.MODULE_POWER.colmena + Math.min(60, 2 * (lvl - 1))} de energía.`; }
     if (id === 'arsenal') return `Ahora: +${pc(M.powK({ ...at(id, lvl), modules: { arsenal: lvl } }, 'turretDmg'))} de daño de todas las torretas. Siguiente nivel: +${pc(M.powK({ ...at(id, lvl), modules: { arsenal: lvl + 1 } }, 'turretDmg'))}.`;
     if (id === 'capilla') return `Ahora: +${pc(M.chapelK(at(id, lvl)))} de esquirlas por oleada. Siguiente nivel: +${pc(M.chapelK(at(id, lvl + 1)))}.`;
     if (id === 'cripta') return `Ahora: los Vítreos van un ${pc(M.cryptK(at(id, lvl)))} más lentos. Siguiente nivel: ${pc(M.cryptK(at(id, lvl + 1)))}.`;
@@ -3306,7 +3310,7 @@ class Game {
         M.AUTO_MODULES.filter(id => !s.modules[id] && M.MODULES[id].unlock - 60 <= s.wave).slice(0, 1).map(id => `<div class="dv-item locked"><div><b>Un pecio a la deriva: ${esc(M.MODULES[id].name)}</b><p>${esc(M.MODULES[id].text)}</p><small>Se acoplará solo al superar la oleada ${M.MODULES[id].unlock - 1}.</small></div></div>`).join('') +
         Object.entries(M.MODULES).filter(([id]) => M.moduleVisible(s, id)).map(([id, m]) => {
           const st = M.moduleState(s, id), lvl = M.moduleLevel(s, id), c = M.moduleCost(id, lvl);
-          const action = st === 'available' ? `<button type="button" class="dv-btn small primary" data-act="dock" data-arg="${id}" ${s.scrap < M.dockCost(id, s) || this.phase !== 'build' ? 'disabled' : ''}>Acoplar · ${cost(m.cost)}</button>`
+          const action = st === 'available' ? `<button type="button" class="dv-btn small primary" data-act="dock" data-arg="${id}" ${s.scrap < M.dockCost(id, s) || this.phase !== 'build' ? 'disabled' : ''}>Acoplar · ${cost(M.dockCost(id, s))}</button>`
             : st === 'built' ? (lvl < M.MODULE_MAX ? `<button type="button" class="dv-btn small" data-act="modup" data-arg="${id}" ${s.scrap >= c.scrap && s.shards >= c.shards ? '' : 'disabled'}>Nivel ${lvl + 1} · ${cost(c.scrap, c.shards)}</button>` : '<span class="dv-ok">Máx.</span>') : '<span class="dv-lock">Bloqueado</span>';
           return `<div class="dv-item ${st}"><div><b>${esc(m.name)}${lvl ? ` · nivel ${lvl}` : ''}</b><p>${esc(m.text)}</p><small>${st === 'locked' ? `Tras la oleada ${m.unlock}` : esc(this.moduleLine(id, lvl))}</small></div>${action}</div>`;
         }).join('') + `<p class="dv-meta">${this.touch ? 'Toca' : 'Haz clic en'} compuertas, reactor, módulos y torretas para repararlos o mejorarlos. Con las oleadas el casco cede y se abren brechas nuevas.</p>`;
@@ -3557,7 +3561,7 @@ class Game {
     }
     this.shields = this.structures.filter(s => s.type === 'shield' && !s.dead && !s.build && s.off <= 0);
     this.boostMap();
-    this.beacons = this.structures.filter(s => s.type === 'beacon'); this.buildGrid(); this.updateEnemies(dt); this.updateCoreSiege(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.marines.update(dt); this.mercs.tick(dt); this.mono.tick(dt); this.updateFleet(dt); this.updateFrigates(dt); this.updateFx(dt); this.hz.update(dt); if (!(this.stopT > 0 && this.spRun?.boss && FR.stopped(this, this.spRun.boss))) this.spRun?.update(dt); if (this.stopT > 0) this.stopT = Math.max(0, this.stopT - dt); FR.updateMecha(this, dt); this.pw.tick(dt); this.sound.setBoss(Boolean(this.spRun?.boss && this.enemies.includes(this.spRun.boss))); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
+    this.beacons = this.structures.filter(s => s.type === 'beacon'); this.buildGrid(); this.updateEnemies(dt); this.updateCoreSiege(dt); this.updateStructures(dt); this.by = null; this.updateRobots(dt); this.by = null; this.marines.update(dt); this.mercs.tick(dt); this.late.tick(dt); this.mono.tick(dt); this.updateFleet(dt); this.updateFrigates(dt); this.updateFx(dt); this.hz.update(dt); if (!(this.stopT > 0 && this.spRun?.boss && FR.stopped(this, this.spRun.boss))) this.spRun?.update(dt); if (this.stopT > 0) this.stopT = Math.max(0, this.stopT - dt); FR.updateMecha(this, dt); this.pw.tick(dt); this.sound.setBoss(Boolean(this.spRun?.boss && this.enemies.includes(this.spRun.boss))); this.updateBuiltInGuns(dt); this.updateFalling(dt); this.updateSupport(dt); this.updateBullets(dt); this.by = null; this.updateTraps(dt); this.updateEvents(dt);
     this.aimAtYou(dt);
     if (this.barrier > 0) { this.barrier = Math.max(0, this.barrier - dt); if (this.barrier <= 0) GE.barrierEnd(this, false); }
     if (this.phase === 'wave') this.waveStats.minCore = Math.min(this.waveStats.minCore, this.coreHp / this.coreMax);

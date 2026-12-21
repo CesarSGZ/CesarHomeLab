@@ -1121,6 +1121,28 @@ export function machine(id) {
   } else if (id === 'puente') {
     // The bridge's computer: a holo-sphere of the station over a ring of consoles.
     cyl(g, 1.15, 1.25, 0.2, 0, 0.1, 0, 0x2e2a40, 0, 1, 8); for (let i = 0; i < 6; i++) { const w = pivot(g, 0, 0, 0); w.rotation.y = i * 1.047; box(w, 0.8, 0.6, 0.3, 0, 0.45, 1.0, 0x4a4468); const s = glow(box(w, 0.66, 0.36, 0.04, 0, 0.78, 0.92, 0xc8a0ff, 0x7a40d0)); s.rotation.x = -0.6; } cyl(g, 0.35, 0.5, 0.5, 0, 0.4, 0, 0x5a5478); p.holo = pivot(g, 0, 1.7, 0); const s = new THREE.Mesh(geom('IcosahedronGeometry', 0.75, 1), new THREE.MeshBasicMaterial({ color: 0xc08aff, wireframe: true, transparent: true, opacity: 0.6 })); s.userData.noFlash = s.userData.keep = true; p.holo.add(s); glow(shape(p.holo, OCTA, [0.2, 0.35, 0.2], 0, 0, 0, 0xffffff, 0xc08aff)); p.ring = glow(new THREE.Mesh(geom('TorusGeometry', 1.0, 0.03, 4, 36), mat(0xc08aff, 0x8a40ff))); p.ring.position.y = 1.7; g.add(p.ring);
+  } else if (id === 'asalto') {
+    // The assault dock: a cradle with clamps holding a sleek dropship, its ramp down, a turning beacon and fuel lines.
+    box(g, 2.6, 0.22, 2.6, 0, 0.11, 0, 0x2a3442); box(g, 2.3, 0.03, 2.3, 0, 0.24, 0, 0x55c8ff, 0x103050);
+    for (const sx of [-1, 1]) { box(g, 0.22, 1.1, 0.5, sx * 1.05, 0.75, 0, 0x5a6878); box(g, 0.5, 0.16, 0.5, sx * 0.85, 1.28, 0, 0x8796a8); }
+    p.ship = pivot(g, 0, 1.05, 0); box(p.ship, 1.4, 0.42, 0.9, 0, 0, -0.05, 0x6a7a8c); box(p.ship, 1.0, 0.3, 0.7, 0, 0.3, -0.1, 0x8796a8);
+    const nose = shape(p.ship, geom('ConeGeometry', 0.36, 0.8, 4), [1, 1, 1], 0, 0.02, 0.78, 0x8796a8); nose.rotation.x = Math.PI / 2; nose.rotation.y = Math.PI / 4;
+    glow(box(p.ship, 0.7, 0.14, 0.04, 0, 0.32, 0.27, 0x9ff6ff, 0x2a8fd0)); for (const sx of [-1, 1]) { box(p.ship, 0.6, 0.06, 0.5, sx * 0.85, -0.05, -0.2, 0x5a6878); p['jet' + sx] = glow(box(p.ship, 0.16, 0.16, 0.12, sx * 0.4, 0, -0.55, 0x55c8ff, 0x2a8fd0)); }
+    p.ramp = pivot(p.ship, 0, -0.2, -0.5); box(p.ramp, 0.5, 0.05, 0.6, 0, 0, -0.3, 0x4a5568);
+    box(g, 0.14, 1.6, 0.14, 1.15, 0.9, -1.1, 0x4a5568); p.beacon = pivot(g, 1.15, 1.8, -1.1); glow(box(p.beacon, 0.3, 0.1, 0.1, 0.1, 0, 0, 0x55c8ff, 0x2a8fd0));
+  } else if (id === 'canon') {
+    // The mass driver: a long barrel on a turning mount, coils along it that light up one after the other, and capacitor banks.
+    cyl(g, 1.25, 1.35, 0.28, 0, 0.14, 0, 0x3a3230, 0, 1, 10); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; box(g, 0.45, 0.8, 0.45, Math.cos(a) * 1.05, 0.55, Math.sin(a) * 1.05, 0x5a4a3a); glow(box(g, 0.3, 0.1, 0.46, Math.cos(a) * 1.05, 0.9, Math.sin(a) * 1.05, 0xff9a3c, 0xff6a00)); }
+    p.turret = pivot(g, 0, 0.75, 0); cyl(p.turret, 0.6, 0.7, 0.55, 0, 0.2, 0, 0x6a5a4a);
+    const barrel = pivot(p.turret, 0, 0.62, 0); barrel.rotation.x = -0.18; box(barrel, 0.36, 0.36, 2.6, 0, 0, 1.2, 0x8a7a6a); box(barrel, 0.5, 0.5, 0.7, 0, 0, -0.1, 0x5a4a3a);
+    p.coils = []; for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(geom('TorusGeometry', 0.3, 0.07, 6, 16), new THREE.MeshLambertMaterial({ color: 0xff9a3c, emissive: 0xff5a00, flatShading: true })); c.position.z = 0.4 + i * 0.45; c.userData.noFlash = true; barrel.add(c); p.coils.push(c); }
+    p.muzzle = glow(box(barrel, 0.24, 0.24, 0.08, 0, 0, 2.52, 0xffe0b0, 0xffa040));
+  } else if (id === 'colmena') {
+    // The drone hive: a tower of glowing hexagonal cells and a swarm circling it.
+    cyl(g, 1.2, 1.3, 0.25, 0, 0.12, 0, 0x2e3a28, 0, 1, 6); p.cells = [];
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) { const a = i * 1.047 + k * 0.52, r = 0.62 - k * 0.12, c = cyl(g, 0.22, 0.22, 0.42, Math.cos(a) * r, 0.5 + k * 0.42, Math.sin(a) * r, 0x5a6a3a, 0, 1, 6); c.rotation.z = Math.PI / 2; c.rotation.y = -a; const l = glow(cyl(g, 0.16, 0.16, 0.44, Math.cos(a) * r, 0.5 + k * 0.42, Math.sin(a) * r, 0xb0ff5a, 0x5a9a10, 0.8, 6)); l.rotation.copy(c.rotation); p.cells.push(l); }
+    glow(shape(g, OCTA, [0.25, 0.4, 0.25], 0, 1.95, 0, 0xdfff9a, 0x8ad030)); p.swarm = pivot(g, 0, 1.2, 0); p.bugs = [];
+    for (let i = 0; i < 7; i++) { const b = glow(box(p.swarm, 0.1, 0.05, 0.1, 0, 0, 0, 0xb0ff5a, 0x6ad010)); p.bugs.push(b); }
   } else if (id === 'pista') {
     // Landing pad: a big plate with a painted ring and running lights.
     box(g, 3.2, 0.12, 3.2, 0, 0.06, 0, 0x2a3038); box(g, 2.6, 0.02, 2.6, 0, 0.13, 0, 0x3a4250);
@@ -1167,6 +1189,9 @@ export function animateMachine(g, id, t, broken) {
   if (id === 'capilla') { p.cry.rotation.y = t * 0.7; p.cry.position.y = 1.75 + Math.sin(t * 1.2) * 0.12; p.halo.rotation.set(Math.PI / 2 + Math.sin(t * 0.6) * 0.25, Math.cos(t * 0.5) * 0.25, 0); p.flames.forEach((f, i) => { f.scale.y = 0.1 + Math.sin(t * 9 + i * 2) * 0.03; }); }
   if (id === 'cripta') { p.fan.rotation.y = t * 8; p.mist.forEach((b, i) => { const k = (t * 0.4 + i / 6) % 1, a = i * 1.047 + t * 0.3; b.position.set(Math.cos(a) * k * 1.6, 1.9 - k * 1.5, Math.sin(a) * k * 1.6); b.scale.setScalar(0.15 + k * 0.5); }); }
   if (id === 'puente') { p.holo.rotation.y = t * 0.6; p.ring.rotation.set(Math.PI / 2 + Math.sin(t * 0.7) * 0.4, Math.cos(t * 0.5) * 0.4, 0); }
+  if (id === 'asalto') { p.ship.position.y = 1.05 + Math.sin(t * 1.3) * 0.05; p.beacon.rotation.y = t * 2.4; p.ramp.rotation.x = 0.5 + Math.sin(t * 0.4) * 0.25; for (const sx of [-1, 1]) p['jet' + sx].scale.setScalar(0.8 + Math.sin(t * 9 + sx) * 0.2); }
+  if (id === 'canon') { p.turret.rotation.y = p.turret.userData.aim ?? Math.sin(t * 0.25) * 0.8; p.coils.forEach((c, i) => { const k = (t * 1.6 - i * 0.18) % 1; c.material.emissiveIntensity = 0.4 + (k < 0.2 ? 2.6 * (1 - k / 0.2) : 0); }); p.muzzle.scale.setScalar(0.8 + Math.sin(t * 7) * 0.2); }
+  if (id === 'colmena') { p.cells.forEach((c, i) => { c.visible = Math.sin(t * 2 + i * 1.3) > -0.6; }); p.bugs.forEach((b, i) => { const a = t * (1.6 + i * 0.13) + i * 0.9, r = 1.1 + Math.sin(t + i) * 0.25; b.position.set(Math.cos(a) * r, Math.sin(t * 2 + i) * 0.5, Math.sin(a) * r); b.rotation.y = -a; }); }
   if (id === 'pista') { p.lights.forEach((l, i) => { l.visible = Math.floor(t * 6) % 12 === i || Math.floor(t * 6 + 6) % 12 === i; }); p.wind.rotation.y = Math.sin(t * 0.9) * 0.6 + 0.5; }
 }
 

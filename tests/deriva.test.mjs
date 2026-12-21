@@ -469,7 +469,7 @@ test('pacts: one at a time, near the record, kept to a boss they leave their sea
 
 test('late wrecks dock by themselves, with their own breaches, reachable and without covering anything', () => {
   const at = w => M.normaliseSave({ ...M.newSave(), wave: w, best: w, modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } });
-  assert.deepEqual([518, 519, 619, 719, 819].map(w => Object.keys(at(w).modules).length), [4, 5, 6, 7, 8]); const s = at(900), areas = M.builtAreas(s), seen = new Map();
+  assert.deepEqual([419, 469, 518, 519, 619, 719, 819].map(w => Object.keys(at(w).modules).length), [5, 6, 6, 7, 8, 9, 10]); const s = at(900), areas = M.builtAreas(s), seen = new Map();
   for (const a of areas) { const A = M.AREAS[a]; for (let x = A.x0; x <= A.x1; x++) for (let z = A.z0; z <= A.z1; z++) { assert.ok(!seen.has(`${x},${z}`), `${a} over ${seen.get(`${x},${z}`)}`); assert.ok(Math.abs(x) < M.GRID && Math.abs(z) < M.GRID - 2); seen.set(`${x},${z}`, a); } }
   for (const h of M.activeHatches(s)) for (let q = 0; q < 7; q++) assert.ok(!seen.has(`${h.tiles[1][0] + h.nx * q},${h.tiles[1][1] + h.nz * q}`), `${h.id} has room to come in`);
   const field = M.costField(M.floorTiles(areas)); for (const h of M.activeHatches(s)) assert.ok(field.has(M.tileKey(h.tiles[0][0] - h.nx, h.tiles[0][1] - h.nz)), `${h.id} leads to the reactor`);
@@ -822,7 +822,7 @@ test('El Tragamundos: the boss of wave 250; it eats floor, the save keeps it and
     const near = M.eatable(s, at.zone).filter(t => Math.abs(t.x - at.x) <= 7 && t.z - at.z < 9), foot = M.machineFootprint(s); assert.ok(near.length > 50, `${at.zone}: ${near.length}`); assert.ok(near.every(t => !foot.has(M.tileKey(t.x, t.z))));
   }
   // The save: the hole and the wrecks on it survive a reload; nothing is built there; rubbish is dropped.
-  const s = M.normaliseSave({ v: M.SAVE_VERSION, wave: 250, best: 250, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
+  const s = M.normaliseSave({ v: M.SAVE_VERSION, gk: 1, wave: 250, best: 250, scrap: 1e9, modules: { taller: 5 }, structures: [{ type: 'pulse', x: -8, z: -31, lvl: 3, hp: 0 }, { type: 'pulse', x: 5, z: -31, lvl: 3, hp: 1 }], eaten: [M.tileKey(-8, -31), M.tileKey(-7, -31), 99999999, M.tileKey(0, 0), '-8,-31', null] });
   assert.deepEqual(s.eaten, [M.tileKey(-8, -31), M.tileKey(-7, -31)]); assert.deepEqual(M.normaliseSave(JSON.parse(JSON.stringify(s))).eaten, s.eaten); assert.equal(s.structures.length, 2, 'the wreck over the hole is still yours');
   assert.equal(M.canPlace(s, -7, -31), false); assert.equal(M.canPlace({ ...s, eaten: undefined }, -7, -31), true); assert.ok(M.floorRepairCost(s, 100) < M.waveIncome(251, s), 'putting a hundred tiles back costs less than a wave gives');
   assert.ok(M.logbook(s).some(e => e.id === 'hito:250')); s.wave = 249; assert.ok(M.newsFor(s).some(c => c.id === 'hito:250' && /Desguace/.test(c.text)), 'the card says which zone');
@@ -1066,4 +1066,29 @@ test('the escort of a great boss is marked so the page can tell it apart', () =>
 test('El Pasillo is gone for good and a game remembers the version it was saved with', () => {
   const s = M.normaliseSave({ ...M.newSave(), pasillo: { stars: { p1: 3 } }, ver: '20270101a' });
   assert.equal(s.pasillo, undefined); assert.equal(s.ver, '20270101a'); assert.equal(M.normaliseSave({ ...M.newSave(), ver: '<script>' }).ver, undefined);
+});
+
+test('the map grew to ±80 and the floor the Tragamundos ate is kept on the same tiles', () => {
+  const s = { ...M.newSave(), wave: 300, best: 300, modules: { taller: 1, lab: 1, refineria: 1, radio: 1 } }; delete s.gk;
+  const old = (x, z) => (x + 50) * 101 + (z + 50), tiles = [[-8, 25], [25, -5], [-27, 0]];
+  const n = M.normaliseSave({ ...s, eaten: tiles.map(([x, z]) => old(x, z)) });
+  assert.equal(n.gk, 1); assert.deepEqual([...n.eaten].sort(), tiles.map(([x, z]) => M.tileKey(x, z)).sort());
+  assert.deepEqual(M.normaliseSave(n).eaten, n.eaten, 'a save already turned over stays as it is');
+});
+
+test('the modules of the Eclipse: energy, three breaches each and the assault dock is bought', () => {
+  const at = (w, mods = {}) => M.normaliseSave({ ...M.newSave(), wave: w, best: w, reactor: 40, modules: { taller: 1, lab: 1, refineria: 1, radio: 1, ...mods } });
+  const s = at(480); assert.ok(s.modules.canon && s.modules.colmena && !s.modules.asalto, 'the cannon and the hive dock by themselves');
+  assert.equal(M.moduleState(at(374), 'asalto'), 'locked'); assert.equal(M.moduleState(at(375), 'asalto'), 'available'); assert.equal(M.moduleState(at(380, { refineria: 0 }), 'asalto'), 'locked');
+  const b = at(480, { asalto: 1 }); assert.equal(M.moduleEnergy(b), 40 + 45 + 45);
+  for (const id of ['bahia-e', 'tiro-s', 'panal-w']) assert.ok(M.activeHatches(b).some(h => h.id === id), id);
+  for (const id of ['dock-e', 'garden-s', 'conduit-end']) assert.ok(!M.activeHatches(b).some(h => h.id === id), `${id} is sealed`);
+  assert.ok(M.canonShot(b).every < 20 && M.hiveSwarm(b).n >= 4);
+});
+
+test('energy: jumps at the milestones, 1 per turret from 400 and Armonía levels them up', () => {
+  assert.equal(M.energyJumps(99), 0); assert.ok(M.energyJumps(100) >= 8 && M.energyJumps(365) > M.energyJumps(300)); assert.equal(M.energyJumps(1e7) > 0, true);
+  const s = { ...M.newSave(), wave: 398, structures: [{ type: 'rocket', x: 0, z: 0, lvl: 1 }, { type: 'pulse', x: 1, z: 0, lvl: 1 }], robots: [] };
+  assert.equal(M.powerUsed(s), 6); assert.equal(M.powerUsed({ ...s, wave: 399 }), 2); assert.equal(M.powerUsed({ ...s, wave: 399, mission: 'vega' }), 6);
+  const r = { armonia: 30 }; assert.ok(M.harmonyK('pulse', r) > 4.5 && M.harmonyK('rocket', r) === 1 && M.harmonyK('wall', r) === 1);
 });
