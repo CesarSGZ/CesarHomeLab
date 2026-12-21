@@ -20,6 +20,11 @@
       if (!response.ok) throw await failure(response);
       return response.json();
     },
+    async base(name) {
+      const response = await fetch(`/control/api/deriva/raids?base=${encodeURIComponent(name)}`, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw await failure(response);
+      return (await response.json()).base;
+    },
     version: VERSION,
     // The version published right now (this very file, never from the cache): the game offers to update when it is newer.
     async latest() {

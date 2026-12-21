@@ -930,7 +930,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/asalto.js', 'deriva/armeria.js', 'deriva/modulos.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
@@ -1099,4 +1099,17 @@ test('the armoury: parts trade something for something, are bought once and the 
   const bad = M.normaliseSave({ ...s, rifle: { on: { b: 'gauss', m: 'nope' }, own: ['b:largo', 'x:y', 7] } }); assert.deepEqual(bad.rifle, { on: {}, own: ['b:largo'] }, 'what was not bought cannot be on');
   const ok = M.normaliseSave({ ...s, rifle: { on: { b: 'largo' }, own: ['b:largo'] } }); assert.equal(M.rifleBuild(ok).b, 'largo'); assert.equal(M.normaliseSave(ok).rifle.on.b, 'largo');
   assert.ok(!M.partOpen({ ...s, wave: 5, best: 5 }, 'b', 'gauss') && M.partOpen(s, 'b', 'gauss'));
+});
+
+test('assault API: the dock is needed, the base is a clean picture and the friend is told once', async () => {
+  const { env } = database(), santi = { id: 'u2', username: 'Santi' }, cesar = { id: 'u1', username: 'Cesar' };
+  const a = { ...M.newSave(), wave: 380, best: 380, modules: { taller: 1, lab: 1, refineria: 1, asalto: 1 } }, b = { ...M.newSave(), wave: 60, best: 60, structures: [{ type: 'pulse', x: -12, z: 2, lvl: 3, hp: 1 }] };
+  await call(env, cesar, { version: 0, save: a }); await call(env, santi, { version: 0, save: b });
+  const go = (user, body, q = '') => raidsApi({ env, data: { session: { user, csrfToken: 'csrf' } }, request: new Request(`https://example.test/control/api/deriva/raids${q}`, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'csrf' }, body: JSON.stringify(body) } : {}) });
+  assert.equal((await go(santi, null, '?base=Cesar')).status, 400, 'no dock');
+  const { base } = await (await go(cesar, null, '?base=Santi')).json(); assert.deepEqual(base.structures, [['pulse', -12, 2, 3]]); assert.equal(base.scrap, undefined); assert.equal(base.research, undefined);
+  assert.ok((await (await go(cesar, { action: 'assault', to: 'Santi', result: { won: true, broke: 999, core: -4 } })).json()).ok);
+  const news = (await (await go(santi)).json()).assaulted; assert.deepEqual([news[0].from, news[0].won, news[0].broke, news[0].core], ['Cesar', true, 100, 0]);
+  await go(santi, { action: 'seen' }); assert.equal((await (await go(santi)).json()).assaulted.length, 0);
+  const s = M.normaliseSave({ ...a, asl: { Santi: 379 } }); assert.equal(M.assaultWait(s, 'Santi'), 3); assert.equal(M.assaultWait(s, 'Otro'), 0);
 });
