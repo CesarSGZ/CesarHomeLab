@@ -356,6 +356,7 @@ class Game {
   bindInput() {
     const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '');
     window.addEventListener('keydown', e => {
+      if (this.war) return;
       this.lastInput = performance.now();
       if (!this.active || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
@@ -548,7 +549,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      version: () => this.updateGame(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
+      version: () => this.updateGame(), orbital: () => this.openWar(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
       tropick: () => this.pickTrophy(arg), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
       troswap: () => { const [boss, to] = arg.split(':'), from = this.save.trophies?.[boss]?.at(-1); if (from && M.swapTrophy(this.save, boss, from, to)) { this.powersChanged(); this.sound.build(); this.toast(`Ahora llevas «${M.powerDef(arg).name}».`); this.openPanel('trofeos'); } },
       pactsign: () => this.signPact(arg), pactbreak: () => this.breakPact(), sealpick: () => { if (M.takeSeal(this.save, arg)) { this.powersChanged(); this.sound.stinger?.('victory'); this.burst(0, 2, 0, M.PACTS[arg].color, 40, 5); this.toast(`Sello de «${M.PACTS[arg].name}»: ${M.PACTS[arg].seal.text}.`); this.openPanel('trofeos'); } },
@@ -844,16 +845,19 @@ class Game {
     if ((this.phase === 'wave' || this.phase === 'failed') && this.snapshot) this.restoreSnapshot();
     this.phase = 'title'; this.paused = false; this.openPanel(null); this.sound.setTension(0);
     const s = this.save, started = s.wave > 0 || s.structures.length > 0, got = Object.keys(s.achievements).length;
-    this.overlay(`<div class="dv-card dv-title"><small>MISSION CONTROL PRESENTA</small><h1>DERIVA</h1><p class="dv-sub">Modo infinito</p>
+    this.overlay(`<div class="dv-card dv-title"><small>MISSION CONTROL PRESENTA</small><h1>DERIVA</h1><p class="dv-sub">Oleadas · modo infinito</p>
       <p>Estación Lázaro, a la deriva sobre Tántalo. La tripulación ya no está. Algo vive en el cristal del anillo, y ha olido el calor de tu reactor.</p>
       ${this.newVer ? `<p class="dv-ok">Hay una versión nueva de DERIVA (${esc(this.newVer)}). Al continuar se carga sola; tu partida queda guardada.</p>` : ''}
       ${this.migrated && started ? '<p class="dv-ok">La estación ha cambiado de forma, pero tu avance sigue aquí: oleada, investigación, módulos y robots. Lo que tenías en torretas te lo devolvemos en chatarra.</p>' : ''}
       <div class="dv-actions">${s.lost ? `<button type="button" class="dv-btn primary" data-act="newgame">La Lázaro cayó · levantarla</button>` : started ? `<button type="button" class="dv-btn primary" data-act="continue">Continuar · oleada ${s.wave + 1}${this.triesLeft() < M.MAX_TRIES ? ' (último intento)' : ''}</button><button type="button" class="dv-btn" data-act="newgame">Volver atrás o empezar de cero</button>`
-        : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}
+        : '<button type="button" class="dv-btn primary" data-act="continue">Empezar</button>'}${this.warButton()}
         <button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button></div>
       <p class="dv-meta">Récord: oleada ${s.best} · ${got}/${M.ACHIEVEMENTS.length} logros · ${fmt(s.stats.kills)} Vítreos · ${ICON.memory} ${fmt(s.memory)} recuerdos · guardado en tu cuenta (${esc(this.name)})${this.api.version ? ` · versión ${esc(this.api.version)}` : ''}</p>
       ${this.touch ? '<p class="dv-meta">En el móvil: mueve con el joystick, dispara solo, toca para construir y seleccionar, mantén pulsado para enviar un robot.</p>' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}</div>`);
   }
+  // GUERRA ORBITAL, the strategy mode: downloaded the first time it is opened.
+  warButton() { return `<button type="button" class="dv-wargo" data-act="orbital"><i></i><span><b>GUERRA ORBITAL</b>Estrategia en vivo: mundos redondos, bases, ejércitos y lunas que se lanzan. Con amigos o contra bots.</span><em>NUEVO</em></button>`; }
+  async openWar() { if (this.phase !== 'title' || this.war || this.warLoading) return; this.warLoading = true; try { const { OrbitalWar } = await import('./orbital.js'); this.openPanel(null); new OrbitalWar(this).open(); } catch (e) { console.error(e); this.toast('No se pudo cargar Guerra Orbital. Prueba a recargar la página.'); } this.warLoading = false; }
   // A newer DERIVA has been published while this tab was open: whoever plays on an old version does not see the changes (César saw
   // players still on versions of several days before). Looked at every few minutes; a button in the top bar puts it on at once
   // (never in the middle of a wave), and going in from the title or the welcome card updates it by itself. The game is saved first.
@@ -918,7 +922,7 @@ class Game {
       ${smooth ? `<div class="dv-wnews"><small>NUEVO</small><ul><li>${icon('bolt', '#55f0ff')} <b>Mucho más fluido:</b> y si tu ordenador va justo, VERA baja sola lo que menos se nota. Tú mandas en Pausa → Fluidez → Núcleo gráfico.</li></ul></div>` : ''}
       ${fresh ? `<div class="dv-wnews"><small>LA ESTACIÓN HA CAMBIADO</small><ul><li>${icon('trophy', '#f2c14e')} <b>Trofeos de jefe:</b> cada jefe que has vencido te deja elegir uno de tres poderes, para siempre. Los que ya venciste también cuentan.</li><li>${icon('pact', '#ff6fd8')} <b>Pactos:</b> cambia una regla hasta el siguiente jefe y quédate su sello. Si caes ya no vuelves 100 oleadas atrás: 25 como mucho, con toda tu estación.</li><li>${icon('crown', '#ffd24a')} <b>Cabecillas:</b> unos pocos Vítreos grandes en cada oleada, con un letrero que dice qué hacen.</li><li>${icon('warn', '#ff9a3c')} <b>Los sucesos se ven:</b> aviso, cuenta atrás y la estación entera cambiando de color.</li><li>${icon('module', '#b07aff')} <b>Desde la 520</b> se te enganchan pecios con sus propias brechas. Más sitio que defender.</li></ul></div>` : ''}
       ${rank ? this.rivalsHtml(rank) : '<div class="dv-wrivals" data-rivals><p class="dv-meta">Cargando el pique…</p></div>'}
-      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">${icon('skull', '#ff6fd8')} Bestiario</button><button type="button" class="dv-btn" data-act="wlog">${icon('book', '#d0a878')} Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div></div>`;
+      <div class="dv-actions"><button type="button" class="dv-btn primary" data-act="continue">A la estación · oleada ${n}</button><button type="button" class="dv-btn" data-act="wbest">${icon('skull', '#ff6fd8')} Bestiario</button><button type="button" class="dv-btn" data-act="wlog">${icon('book', '#d0a878')} Bitácora</button><button type="button" class="dv-btn" data-act="title">Menú</button></div>${this.warButton()}</div>`;
   }
   confirmNew() { this.overlay(HL.fallHtml(this.realSave(), fmt, { lost: Boolean(this.save.lost) })); }
   // The save with your real money (never God mode's).
@@ -3531,6 +3535,8 @@ class Game {
   frame(now) {
     requestAnimationFrame(this.frame);
     if (!this.active) { this.last = now; return; }
+    // The strategy mode is on (orbital.js): the station sleeps under it.
+    if (this.war) { const real = Math.min(0.25, (now - this.last) / 1000); this.last = now; this.sound.setMood?.(); this.war.frame(real); return; }
     const gap = (now - this.last) / 1000, nuc = this.nucleo;
     if (nuc.auto && nuc.target === 30 && gap < 0.03) return; // battery saver: every other frame of the screen
     if (!this.paused && (this.phase === 'wave' || this.phase === 'build')) nuc.frame(gap, this.workT || 0, this.phase === 'build'); else nuc.resetWindow(); this.fpsMeter(gap);

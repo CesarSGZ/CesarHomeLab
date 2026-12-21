@@ -1,6 +1,6 @@
 // DERIVA loader: the game (Three.js, ~1 MB with the engine) is only downloaded the first time the section opens.
 (() => {
-  const VERSION = '20270102a';
+  const VERSION = '20270103a';
   let game = null, loading = null, csrf = '', user = null, ready = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {
@@ -24,6 +24,12 @@
       const response = await fetch(`/control/api/deriva/raids?base=${encodeURIComponent(name)}`, { credentials: 'same-origin', cache: 'no-store' });
       if (!response.ok) throw await failure(response);
       return (await response.json()).base;
+    },
+    // The rooms of Guerra Orbital: rooms('?room=…') reads, rooms(null, body) does.
+    async rooms(query, body) {
+      const response = await fetch(`/control/api/deriva/salas${query || ''}`, body ? { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify(body) } : { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw await failure(response);
+      return response.json();
     },
     version: VERSION,
     // The version published right now (this very file, never from the cache): the game offers to update when it is newer.

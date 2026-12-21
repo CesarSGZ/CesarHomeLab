@@ -59,7 +59,9 @@ export async function onRequest({ request, env, data }) {
   }
   if (input.a === 'join') {
     let why = ''; const r = await change(input.room, v => { why = ''; if (v.setup.sides.some(s => s.uid === me)) return null; if (v.state !== 'open') { why = 'Esa partida ya ha empezado.'; return null; } const free = v.setup.sides.find(s => s.kind === 'open') || (v.setup.sides.length < MAPS[v.setup.map].sides ? (v.setup.sides.push({ kind: 'open', uid: null, name: '', bot: 1, team: v.setup.sides.length, color: v.setup.sides.length % 6 }), v.setup.sides[v.setup.sides.length - 1]) : null); if (!free) { why = 'La sala está llena.'; return null; } Object.assign(free, { kind: 'human', uid: me, name: my }); return { setup: v.setup }; });
-    if (!r) return json({ ok: false, error: 'Esa sala no existe.' }, { status: 404 }); if (why) return json({ ok: false, error: why }, { status: 409 }); return json({ ok: true, me, room: r });
+    if (!r) return json({ ok: false, error: 'Esa sala no existe.' }, { status: 404 }); if (why) return json({ ok: false, error: why }, { status: 409 });
+    // Whoever comes back to a game that is on does not want the letters of before.
+    const last = r.state === 'play' ? await db.prepare('SELECT MAX(id) AS n FROM deriva_room_msgs WHERE room = ? AND to_id = ?').bind(r.id, me).first() : null; return json({ ok: true, me, room: r, since: last?.n || 0 });
   }
   if (input.a === 'leave') { await change(input.room, v => (v.host === me ? { state: 'done' } : v.state === 'open' ? { setup: { ...v.setup, sides: v.setup.sides.map(s => (s.uid === me ? { ...s, kind: 'open', uid: null, name: '' } : s)) } } : null)); return json({ ok: true }); }
   const r = await get(input.room); if (!r) return json({ ok: false, error: 'Esa sala ya no existe.' }, { status: 404 }); const inside = JSON.parse(r.setup).sides; if (!inside.some(s => s.uid === me)) return json({ ok: false, error: 'No estás en esa sala.' }, { status: 403 });
