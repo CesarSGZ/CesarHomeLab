@@ -713,6 +713,7 @@ export const RESEARCH = Object.freeze({
   obramaestra: { name: 'Obra maestra', lab: 15, base: 4e7, max: 5, wave: 610, text: 'Elige una torreta tuya y conviértela en tu obra maestra: hace el triple de daño, llega dos casillas más lejos y se ve desde cualquier sitio. Una por nivel, y puedes cambiarla de una a otra entre oleadas.' },
   exotitan: { name: 'Exotitán', lab: 16, base: 1.5e8, max: 1, wave: 690, text: 'Desbloquea la habilidad . (el punto): una armadura gigante cae del cielo y te subes a ella dieciséis segundos.' },
   latido: { name: 'Último latido', lab: 17, base: 6e8, max: 1, wave: 760, text: 'Una vez por oleada, cuando el reactor baja del 30 %, revienta hacia fuera: lanza lejos a todo lo que tiene encima, le arranca media vida y recupera un 15 %.' },
+  armonia: { name: 'Armonía', lab: 14, base: 5e6, max: INF, wave: 400, text: 'Desde la oleada 400 todas las torretas gastan 1 de energía. Armonía las iguala por arriba: cada nivel acerca el daño de las pequeñas al de las grandes del mismo nivel (el pulso hasta ×5, el lanzallamas ×3,5, el arco ×2,6, mortero y láser ×1,6, riel ×1,3).' },
   amplificador: { name: 'Amplificador', lab: 12, base: 900, max: 1, wave: 500, text: 'Desbloquea el amplificador.' },
   omega: { name: 'Protocolo Omega', lab: 12, base: 8000, max: INF, wave: 500, text: '+5 % de todo el daño y la vida por nivel (se multiplica).' },
   halcon: { name: 'Mecha Halcón', lab: 12, base: 4000, max: 1, wave: 450, text: 'El taller puede fabricar el Mecha Halcón.' },
@@ -1233,7 +1234,7 @@ export function structureStats(type, level = 1, research = {}, save = null) {
   const s = STRUCTURES[type], l = level - 1, g = (save ? globalDamage(save) : 1) * (evolved(type, research)?.dmg || 1), far = evolved(type, research)?.range || 1;
   const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
   return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp * powK(save, type === 'wall' ? 'wallHp' : 'turretHp')),
-    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg * powK(save, 'turretDmg'),
+    dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * harmonyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg * powK(save, 'turretDmg'),
     range: ((s.range || 0) * far * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l))) * (['lamp', 'mine', 'shield', 'amplifier', 'medbay', 'beacon'].includes(type) ? 1 : powK(save, 'turretRange')),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)) * powK(save, 'turretRate'), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
     heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
@@ -1343,8 +1344,29 @@ export const robotMaxLevel = (tallerLvl, research = {}) => 3 + 2 * tallerLvl + 2
 // Energy: the reactor's, plus what the station learns to draw by itself as your record grows: one every four waves from 100 and, from 350,
 // three more every five. Reactor levels cost ×1.6 each, so late on five more units were several waves of income and nothing new ever fitted.
 export const wavePower = best => Math.floor(Math.max(0, best - 100) / 4) + Math.floor(0.6 * Math.max(0, best - 350));
-export const powerCap = save => 10 + 5 * (save.reactor - 1) + (save.mission ? 0 : wavePower(Math.max(save.best || 0, save.wave || 0)));
-export const powerUsed = save => save.structures.reduce((t, s) => t + STRUCTURES[s.type].power, 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
+// Energy jumps (César, 21-12-2026: «saltos de energía para poner nuevas torretas y demás que tengan sentido con respecto a los monstruos»).
+// Each milestone you beat (every 50 waves from 100) the reactor takes in what is coming: 6 + 2 per kind of new creature in the following
+// 50 waves (between 8 and 24), announced with the names of those creatures. Counted by record: nobody loses it by going back.
+export const JUMP_FROM = 100, JUMP_EVERY = 50;
+export const comingFoes = m => Object.keys(ENEMIES).filter(id => !ENEMIES[id].boss && !ENEMIES[id].frigate && !id.startsWith('sp_') && ENEMIES[id].from > m && ENEMIES[id].from <= m + JUMP_EVERY);
+const jumpMemo = new Map();
+export const jumpSize = m => { if (m > 2600) return 8; if (!jumpMemo.has(m)) jumpMemo.set(m, Math.max(8, Math.min(24, 6 + 2 * comingFoes(m).length))); return jumpMemo.get(m); };
+export const energyJumps = best => { let t = 0, m = JUMP_FROM; for (; m <= Math.min(best, 2600); m += JUMP_EVERY) t += jumpSize(m); if (best > 2600) t += 8 * Math.floor((Math.min(best, 1e7) - m) / JUMP_EVERY + 1); return t; };
+// Every module that docks brings its own power (César: «los nuevos acoples [...] deben venir con mucha energía extra ya que si no no hay
+// forma de defenderlos»): what it gives at level 1, and 2 more per level (up to +60).
+export const MODULE_POWER = Object.freeze({ asalto: 40, canon: 45, colmena: 45, arsenal: 45, capilla: 45, cripta: 45, puente: 45 });
+export const moduleEnergy = save => { let t = 0; for (const [id, p] of Object.entries(MODULE_POWER)) { const l = save?.modules?.[id] || 0; if (l > 0) t += p + Math.min(60, 2 * (l - 1)); } return t; };
+// From wave 400 (César: «a partir de la oleada 400 todas las torretas deben costar 1 de energía, y deberían estar todas igual de chetadas»)
+// every structure that used energy uses 1, and the lab's Armonía brings each turret's damage up to what the biggest ones do at the same
+// level (PARITY_FULL at full Armonía; a pulse turret was a fifth of a rocket launcher, which cost five).
+export const PARITY_WAVE = 400;
+export const parityOn = save => Boolean(save && !save.mission && (save.wave || 0) + 1 >= PARITY_WAVE);
+export const structPower = (type, save) => { const p = STRUCTURES[type]?.power || 0; return p > 0 && parityOn(save) ? 1 : p; };
+export const PARITY_FULL = Object.freeze({ pulse: 5, flame: 3.5, arc: 2.6, mortar: 1.6, laser: 1.6, rail: 1.3, rocket: 1 });
+export const harmonyK = (type, research) => { const L = research?.armonia || 0, f = PARITY_FULL[type]; return L && f ? 1 + (f - 1) * (1 - Math.pow(0.86, L)) : 1; };
+export const powerParts = save => save.mission ? { reactor: 10 + 5 * (save.reactor - 1), record: 0, jumps: 0, modules: 0 } : { reactor: 10 + 5 * (save.reactor - 1), record: wavePower(Math.max(save.best || 0, save.wave || 0)), jumps: energyJumps(Math.max(save.best || 0, save.wave || 0)), modules: moduleEnergy(save) };
+export const powerCap = save => { const p = powerParts(save); return p.reactor + p.record + p.jumps + p.modules; };
+export const powerUsed = save => save.structures.reduce((t, s) => t + structPower(s.type, save), 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
 export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp * powK(save, 'core'));
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
@@ -1803,6 +1825,8 @@ export function normaliseSave(input) {
   save.best = int(input.best, 0, 1e7); save.legacy = int(input.legacy, 0, 1e7);
 
   save.updatedAt = int(input.updatedAt, 0, 9e15);
+  // Whether the energy jumps already earned have been told (energyJump).
+  if (input.jv) save.jv = 1;
   // The DERIVA version this game was last saved with (the ranking shows who plays an old one).
   if (typeof input.ver === 'string' && /^[0-9a-z]{6,16}$/.test(input.ver)) save.ver = input.ver;
   // Trophies, seals and pacts. Whoever had none of this yet (powV) and was already far along gets free seals for their record.
