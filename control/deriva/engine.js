@@ -969,9 +969,27 @@ class Game {
     const s = this.save; let wait = 0; this.ageRobots();
     if (n % 50 === 0 && n > best0) s.reforge = (s.reforge || 0) + 1;
     const won = M.settlePact(s); if (won) { const p = M.PACTS[won.id]; wait = 3.6; this.after(2.6, () => { this.sound.stinger?.('victory'); this.flashScreen('#fff4d0', 0.5); this.burst(0, 2, 0, p.color, 70, 7); this.cinematic({ eyebrow: 'PACTO CUMPLIDO', title: p.name.toUpperCase(), sub: `${won.full ? 'Su sello ya estaba al máximo' : `Sello ${'I'.repeat(won.level)}: ${p.seal.text}, para siempre`}. +${fmt(won.pay)} de chatarra.`, kind: 'win hito', secs: 3.6 }); }); }
+    if (n >= M.JUMP_FROM && n % M.JUMP_EVERY === 0 && n > best0) { const at = 2.6 + wait; wait += 4.2; this.after(at, () => this.energyJump(n)); }
+    if (n + 1 === M.PARITY_WAVE && n >= best0) { const at = 2.6 + wait; wait += 5; this.after(at, () => this.parityProtocol()); }
     const docks = M.autoDocks(s); docks.forEach((id, i) => this.after(2.8 + wait + i * 4.4, () => this.autoDock(id))); wait += docks.length * 4.4;
     if (M.trophiesPending(s).length) this.after(3 + wait, () => { if (this.phase === 'build') this.chooseTrophy(); });
     if (won) this.pw.refresh();
+  }
+  // A milestone beaten: the reactor drinks in the crystal of what is coming and gives more energy (M.energyJumps).
+  energyJump(n) {
+    if (this.phase !== 'build' || this.mission) return; const j = M.jumpSize(n), foes = M.comingFoes(n).map(id => M.ENEMIES[id].name);
+    this.sound.stinger?.('victory'); this.flashScreen('#9ffff0', 0.35); this.wideT = 3; this.focusOn(0, 0, 3.4);
+    for (let i = 0; i < 5; i++) this.after(0.16 * i, () => { this.ringFx(0, 0.3 + i * 0.4, 0, i % 2 ? 0xffffff : 0x3ff0d0, 2 + i * 2.6, 0.9); this.burst(0, 2.6, 0, 0x3ff0d0, 30, 6); });
+    W.sunburst?.(this, 0, 0, { color: 0x3ff0d0, size: 14 }); V.flash(this.reactor, true); this.reactorFlash = 0.3;
+    this.cinematic({ eyebrow: 'SALTO DE ENERGÍA', title: `+${j} DE ENERGÍA`, sub: foes.length ? `El reactor se prepara para lo que viene: ${foes.slice(0, 5).join(', ')}${foes.length > 5 ? '…' : ''}.` : 'El reactor absorbe el cristal del hito.', kind: 'win hito', secs: 4 });
+    this.updateHud(true); this.renderTools();
+  }
+  // Wave 400: every turret costs 1 of energy from now on, and the lab opens Armonía.
+  parityProtocol() {
+    if (this.phase !== 'build' || this.mission) return; this.sound.stinger?.('victory'); this.flashScreen('#ffe7a0', 0.45); this.wideT = 4.5; this.letterbox(4.2);
+    for (const st of this.structures) if (!st.dead && M.STRUCTURES[st.type].power > 1) { this.after(Math.random() * 1.6, () => { this.ringFx(st.x, 0.2, st.z, 0xffe066, 1.4, 0.6); this.burst(st.x, 1.1, st.z, 0xffe066, 6, 2); }); }
+    this.cinematic({ eyebrow: 'PROTOCOLO ECLIPSE', title: 'TODAS LAS TORRETAS: 1 DE ENERGÍA', sub: 'La red de la estación se rehace para lo que viene. En el laboratorio se abre Armonía: iguala por arriba el daño de todas tus torretas.', kind: 'era', secs: 5.2 });
+    this.after(5.4, () => this.toast(`Energía libre: ${this.powerFree()}. Llena la estación de torretas e investiga Armonía en el laboratorio.`)); this.updateHud(true); this.renderTools();
   }
   // A wreck docks by itself: the siren, its shadow coming out of the dark and the blow that shakes the station.
   autoDock(id) {
@@ -996,6 +1014,7 @@ class Game {
   }
   enterGame() {
     if (this.newVer) { this.updateGame(); return; }
+    if (!this.mission && !this.save.jv && M.energyJumps(this.save.best || 0) > 0) { this.save.jv = 1; const j = M.energyJumps(this.save.best || 0); setTimeout(() => this.toast(`Saltos de energía: por los hitos que ya venciste, tu reactor da +${j} de energía. Cada hito nuevo (cada 50 oleadas) trae otro salto.`), 3500); }
     this.loadRaids();
     this.overlay(''); this.phase = 'build'; this.paused = false; this.stage.focus({ preventScroll: true });
     this.sound.start(); this.sound.setTension(0);
@@ -1358,7 +1377,7 @@ class Game {
       if (this.phase === 'wave' && (m.raiseT = (m.raiseT || 0) + dt) >= 6) { const w = this.structures.find(s => s.dead && near(s.x, s.z) && !this.eaten?.has(M.tileKey(s.x, s.z))); if (w) { m.raiseT = 0; const c = Math.ceil(this.repairCostOf({ kind: 'structure', ref: w })); if (this.save.scrap >= c) { this.save.scrap -= c; this.fix({ kind: 'structure', ref: w }); this.floatText(`-${fmt(c)}`, w.x, 1.2, w.z, 'scrap'); this.ringFx(w.x, 0.2, w.z, 0x6dff9c, 1.2, 0.5); this.lightning([new THREE.Vector3(m.x, 1.6, m.z), new THREE.Vector3(w.x, 0.6, w.z)], 0x6dff9c); } } else m.raiseT = 5; }
     }
   }
-  powerUsed() { return this.structures.reduce((t, s) => t + M.STRUCTURES[s.type].power, 0) + this.robots.reduce((t, r) => t + M.ROBOTS[r.type].power, 0); }
+  powerUsed() { return this.structures.reduce((t, s) => t + M.structPower(s.type, this.save), 0) + this.robots.reduce((t, r) => t + M.ROBOTS[r.type].power, 0); }
   powerFree() { return this.godFlag('power') ? 1e9 : M.powerCap(this.save) - this.powerUsed(); }
   maxLvl() { return this.godFlag('nocap') ? 9999 : M.maxLevel(this.save); }
   robotMax() { return this.godFlag('nocap') ? 9999 : M.robotMaxLevel(M.moduleLevel(this.save, 'taller'), this.save.research); }
@@ -1400,7 +1419,7 @@ class Game {
   placeProblem(t) {
     const d = M.STRUCTURES[this.tool];
     if (!this.placeable(t)) return 'Aquí no se puede';
-    if (d.power > 0 && d.power > this.powerFree()) return 'Sin energía: mejora el reactor'; // what uses no energy can always be built
+    if (d.power > 0 && M.structPower(this.tool, this.save) > this.powerFree()) return 'Sin energía: mejora el reactor'; // what uses no energy can always be built
     if (this.save.scrap < this.toolCost()) return 'Te falta chatarra';
     return '';
   }
@@ -2753,7 +2772,7 @@ class Game {
     this.el.tools.innerHTML = mass + this.toolsShown().map(([t, d]) => {
       const lock = this.locked(t), r = d.research && M.RESEARCH[d.research], soon = lock && r?.wave && n < r.wave, needLab = lock && !soon && (r.lab || 1) > M.moduleLevel(s, 'lab');
       return `<button type="button" class="dv-tool ${this.tool === t ? 'on' : ''} ${lock ? 'locked' : ''} ${s.scrap < d.cost ? 'poor' : ''}" data-act="tool" data-arg="${t}" title="${esc(d.name)}: ${esc(d.text)}">
-        <kbd>${d.key}</kbd>${thumb(`turret:${t}`, 'dv-ti')}<span>${esc(d.name)}</span><b>${soon ? `Oleada ${r.wave}` : needLab ? `Lab. ${r.lab || 1}` : lock ? 'Investigar' : cost(d.cost, 0, d.power)}</b></button>`;
+        <kbd>${d.key}</kbd>${thumb(`turret:${t}`, 'dv-ti')}<span>${esc(d.name)}</span><b>${soon ? `Oleada ${r.wave}` : needLab ? `Lab. ${r.lab || 1}` : lock ? 'Investigar' : cost(d.cost, 0, M.structPower(t, s))}</b></button>`;
     }).join('');
     // Panels live in their own column on the left, so the bottom bar is only for building.
     this.el.rail.innerHTML = panels.map(([p, k, name]) =>
@@ -3167,10 +3186,10 @@ class Game {
         const up = ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
         el.innerHTML = head(d.name, ref.type === 'wall' ? `BARRICADA · NIVEL ${ref.lvl} DE ${max}` : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
           ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
-          <p class="dv-meta">Energía ${d.power} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
+          <p class="dv-meta">Energía ${M.structPower(ref.type, s)} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
           <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl, this.save)), s.scrap >= M.moveCost(ref.type, ref.lvl, this.save)) : ''}
           ${!this.mission && M.masterSlots(s) && M.MASTER.types.includes(ref.type) ? btn('star', ref.star ? 'Deja de ser tu obra maestra' : `Hacerla tu obra maestra · ${this.structures.filter(x => x.star).length} de ${M.masterSlots(s)}`, ref.star ? '' : 'daño ×3, +2 de alcance', true, ref.star ? '' : 'primary') : ''}
-          ${(l => btn('dup', `Duplicar (nivel ${l})`, cost(M.buyCost(ref.type, l), 0, d.power), s.scrap >= M.buyCost(ref.type, l) && (!d.power || d.power <= this.powerFree())))(Math.min(ref.lvl, max))}
+          ${(l => btn('dup', `Duplicar (nivel ${l})`, cost(M.buyCost(ref.type, l), 0, M.structPower(ref.type, s)), s.scrap >= M.buyCost(ref.type, l) && (!d.power || M.structPower(ref.type, s) <= this.powerFree())))(Math.min(ref.lvl, max))}
           ${btn('sell', ref.dead ? 'Retirar los restos' : 'Vender', value ? `+${cost(value)}` : '', true, 'danger')}</div>
           <p class="dv-meta">Invertido: ${fmt(inv)}. Al venderla entera recuperas todo; si está dañada, la parte que le queda. Moverla cuesta el 8 % de lo invertido.</p>`;
       } else if (kind === 'lamp' || kind === 'mine') {
@@ -3246,7 +3265,7 @@ class Game {
       el.innerHTML = head(d.name, 'CONSTRUIR') + `<p>${esc(d.text)}</p>
         <div class="dv-lvlpick"><button type="button" class="dv-btn small" data-act="blvl" data-arg="${lvl - 1}" ${lvl > 1 ? '' : 'disabled'}>−</button><b>Nivel ${lvl}</b><button type="button" class="dv-btn small" data-act="blvl" data-arg="${lvl + 1}" ${lvl < max ? '' : 'disabled'}>+</button></div>
         <div class="dv-actions">${(b => (b > 1 && b !== lvl ? btn('blvl', `Como tu mejor ${d.name.toLowerCase()} (nivel ${b})`, cost(M.buyCost(t, b)), true, '', String(b)) : ''))(Math.min(max, Math.max(0, ...this.structures.filter(x => x.type === t && !x.dead).map(x => x.lvl))))}${btn('blvl', 'Nivel 1', '', lvl !== 1, '', '1')}${btn('blvl', 'El mejor que pueda pagar', '', true, 'primary', 'best')}</div>
-        <dl><dt>Precio</dt><dd class="${s.scrap < c ? 'warn' : ''}">${fmt(c)}</dd>${st.dmg ? `<dt>Daño</dt><dd>${fmt(st.dmg)}</dd><dt>Alcance</dt><dd>${st.range.toFixed(1)}</dd><dt>Disparos/s</dt><dd>${st.rate.toFixed(1)}</dd>` : ''}<dt>Energía</dt><dd>${d.power}</dd></dl>
+        <dl><dt>Precio</dt><dd class="${s.scrap < c ? 'warn' : ''}">${fmt(c)}</dd>${st.dmg ? `<dt>Daño</dt><dd>${fmt(st.dmg)}</dd><dt>Alcance</dt><dd>${st.range.toFixed(1)}</dd><dt>Disparos/s</dt><dd>${st.rate.toFixed(1)}</dd>` : ''}<dt>Energía</dt><dd>${M.structPower(t, s)}</dd></dl>
         <p class="dv-meta">Comprarla a un nivel alto cuesta lo mismo que construirla y mejorarla, pero te ahorras las esperas. Tope ahora: nivel ${max}. ${this.touch ? 'Toca el suelo para colocarla; arrastra para poner varias en fila.' : 'Clic en el suelo para colocarla; mantén y arrastra para poner varias en fila. Rueda + Ctrl o [ ] cambian el nivel.'}</p>`;
     } else if (name === 'taller') {
       const ok = this.machineOk('taller'), cap = M.robotCap(s);
@@ -5245,7 +5264,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         const problem = this.moving ? (this.placeable(tile, this.moving, this.moving.type) ? '' : 'Aquí no se puede') : this.placeProblem(tile), col = problem ? 0xff4a4a : 0x55f0ff;
         this.ghostBox.material = V.mat(col, col, 0.5); this.ghostRing.material.color.set(col);
         const d = M.STRUCTURES[this.moving ? this.moving.type : this.tool];
-        const tip = `<b>${esc(d.name)}${!this.moving && this.toolLevel() > 1 ? ` · nivel ${this.toolLevel()}` : ''}</b>${this.moving ? `<span>Mover: ${cost(M.moveCost(this.moving.type, this.moving.lvl, this.save))}</span>` : `<span>${cost(this.toolCost(), 0, d.power)}</span>${this.dragBuild?.n > 1 ? `<span>${this.dragBuild.n} puestas · ${fmt(this.dragBuild.spent)}</span>` : ''}`}${problem ? `<em>${problem}</em>` : ''}`;
+        const tip = `<b>${esc(d.name)}${!this.moving && this.toolLevel() > 1 ? ` · nivel ${this.toolLevel()}` : ''}</b>${this.moving ? `<span>Mover: ${cost(M.moveCost(this.moving.type, this.moving.lvl, this.save))}</span>` : `<span>${cost(this.toolCost(), 0, M.structPower(this.tool, this.save))}</span>${this.dragBuild?.n > 1 ? `<span>${this.dragBuild.n} puestas · ${fmt(this.dragBuild.spent)}</span>` : ''}`}${problem ? `<em>${problem}</em>` : ''}`;
         if (this.el.tip.innerHTML !== tip) this.el.tip.innerHTML = tip;
         this.el.tip.hidden = false; this.el.tip.style.transform = `translate(${this.mouse.cx + 18}px, ${this.mouse.cy + 14}px)`;
       }
