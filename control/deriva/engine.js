@@ -5257,7 +5257,10 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         else if (e.squash > 0 && !(e.pulseT > 0)) { e.squash = Math.max(0, e.squash - dt); const q = e.squash / 0.14; e.mesh.scale.set(s0 * (1 + 0.14 * q), s0 * (1 - 0.18 * q), s0 * (1 + 0.14 * q)); }
         const mv = dist2d(e.pos.x - (e.lx ?? e.pos.x), e.pos.z - (e.lz ?? e.pos.z)); e.lx = e.pos.x; e.lz = e.pos.z;
         if (!e.rise && !e.def.air && !e.def.static && mv > 0.002) e.mesh.position.y = Math.abs(Math.sin(t * 11 + e.seed * 7)) * 0.05 * s0;
-        if (!e.def.static) e.mesh.rotation.x += ((e.attacking ? 0.14 : mv > 0.002 && !e.def.air ? 0.07 : 0) - e.mesh.rotation.x) * Math.min(1, dt * 8); }
+        // The blow (21-12-2026: most of them hit without moving): it leans back while it winds up and lunges at the hit, from the clock of its attack.
+        const left = e.attacking && !e.def.static && !e.jumpY ? clamp(e.cool * (e.def.rate || 1), 0, 1) : -1, wind = left >= 0 && left < 0.45 ? 1 - left / 0.45 : 0, hitK = left > 0.75 ? (left - 0.75) / 0.25 : 0;
+        if (!e.def.static) e.mesh.rotation.x += ((hitK ? 0.34 * hitK : wind ? -0.2 * wind : e.attacking ? 0.1 : mv > 0.002 && !e.def.air ? 0.07 : 0) - e.mesh.rotation.x) * Math.min(1, dt * (hitK ? 22 : 9));
+        if (left >= 0) { const L = (hitK * 0.5 - wind * 0.16) * Math.min(1.4, 0.4 + (e.def.radius || 0.4)) * (e.def.gunner || e.def.lancer || e.def.webber ? -0.35 : 1); e.mesh.position.x += Math.sin(e.mesh.rotation.y) * L; e.mesh.position.z += Math.cos(e.mesh.rotation.y) * L; } }
       if (e.rise > 0) { e.rise = Math.max(0, e.rise - dt * 1.2); e.mesh.position.y = -1.4 * ease(e.rise); if (Math.random() < dt * 30) this.burst(e.pos.x + (Math.random() - 0.5) * 1.5, 0.1, e.pos.z + (Math.random() - 0.5) * 1.5, 0x3a3f4a, 1, 2); }
       if (e.enraged && Math.random() < dt * 10) this.burst(e.pos.x, 1 + Math.random(), e.pos.z, 0xff3030, 1, 1.5);
       if (e.slow > 0 && Math.random() < dt * 4) this.burst(e.pos.x, 0.6, e.pos.z, 0xaee9ff, 1, 0.5);

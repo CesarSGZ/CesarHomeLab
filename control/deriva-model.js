@@ -1508,7 +1508,10 @@ export function ramp(n) {
   }
   if (rampMemo.size > 6000) rampMemo.clear(); rampMemo.set(n, out); return out;
 }
-export const hpScale = n => ramp(n).hp * hpScaleBase(n);
+// From 400 every turret costs 1 and Armonía levels them up: with ninety turrets more César's game had ×1.6 to spare where it had none before
+// (field-bench, 21-12-2026). The Vítreos catch up little by little while the station fills: ×1.6 of life at 460.
+const parityHp = n => 1 + 0.6 * Math.max(0, Math.min(1, (n - 400) / 60));
+export const hpScale = n => ramp(n).hp * hpScaleBase(n) * parityHp(n);
 // The reactor feels only the square root of the squeeze: losing should come from a defence that breaks, not from one leak.
 export const coreRampK = n => Math.sqrt(ramp(n).dmg);
 // What a blow takes from the reactor, as a share of its life. Reactor levels multiply its life ×1.3 and Escudo del reactor ×1.15, with no
