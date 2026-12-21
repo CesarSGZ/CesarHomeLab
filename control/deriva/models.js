@@ -2,6 +2,7 @@
 // the engine renders at low resolution so it reads as pixel art in 3D. Animations are procedural (see animate*).
 import * as THREE from '../vendor/three.module.min.js';
 import { GRAND } from './bosses.js';
+import { LORDS } from './lords.js';
 import { DEEP } from './deep.js';
 import { TITANS } from './titans.js';
 import { FOES } from './foes.js';
@@ -711,6 +712,7 @@ function crystalize(g, color) {
 }
 function enemyBase(type) {
   if (GRAND[type]) return GRAND[type][0]();
+  if (LORDS[type]) return LORDS[type][0]();
   if (DEEP[type]) return DEEP[type][0]();
   if (TITANS[type]) return TITANS[type][0]();
   if (FOES[type]) return FOES[type][0]();
@@ -822,6 +824,7 @@ function enemyBase(type) {
 export function animateEnemy(g, type, t, e) {
   if (type === 'leviathan') { animateLeviathan(g, t, e); return; }
   if (GRAND[type]) { GRAND[type][1](g, t, e); return; }
+  if (LORDS[type]) { LORDS[type][1](g, t, e); return; }
   if (DEEP[type]) { DEEP[type][1](g, t, e); return; }
   if (TITANS[type]) { TITANS[type][1](g, t, e); return; }
   if (FOES[type]) { FOES[type][1](g, t, e); return; }
