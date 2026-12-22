@@ -3,7 +3,7 @@ import { DAY } from '../marea-model.js';
 import { Sim, DT } from './sim.js';
 
 export class Solo {
-  constructor(S, uid, name) { this.sim = new Sim(S); this.uid = uid; this.sim.join(uid, name); this.acc = 0; this.fresh = true; this.span = DT; this.others = []; }
+  constructor(S, uid, name) { if (S instanceof Solo) { Object.assign(this, S); return; } this.sim = new Sim(S); this.uid = uid; this.sim.join(uid, name); this.acc = 0; this.fresh = true; this.span = DT; this.others = []; }
   get S() { return this.sim.S; } get base() { return this.sim.base; } get isle() { return this.sim.isle; } get me() { return this.S.ps[this.uid]; } get drops() { return this.sim.drops; }
   get host() { return true; } get dayLen() { return this.sim.dayLen(); }
   get left() { const N = this.sim.night; return N ? N.left ?? N.total : 0; } get total() { return this.sim.night?.total || 0; }

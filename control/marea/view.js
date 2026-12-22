@@ -1,6 +1,6 @@
 // MAREA NEGRA: draws what lives and what is built. Creatures arrive as short lists many times a second (feed) and are moved smoothly between one and the next.
 import * as THREE from '../vendor/three.module.min.js';
-import { BUILDS, MOBS, BEASTS, BOSSES, GUARDS, ELITES, MATS, AMMO, FOLK, isShell } from '../marea-model.js';
+import { COATS, BUILDS, MOBS, BEASTS, BOSSES, GUARDS, ELITES, MATS, AMMO, FOLK, isShell } from '../marea-model.js';
 import { Sim } from './sim.js';
 import { mid, top } from './base.js';
 import { Kit, Flock, solo, GL, kitMat } from './kit.js';
@@ -10,7 +10,7 @@ import { piece, held } from './props.js';
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S3 = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 const place = (x, y, z, a, s = 1, rx = 0, rz = 0) => { if (rx || rz) Q.setFromEuler(E.set(rx, a, rz, 'YXZ')); else Q.setFromAxisAngle(UP, a); return M4.compose(P.set(x, y, z), Q, typeof s === 'number' ? S3.setScalar(s) : S3.set(...s)); };
 export const spec = (t, f = 0) => (f & 128 ? GUARDS[t] : f & 16 ? BOSSES[t] : MOBS[t] || BEASTS[t] || BOSSES[t] || GUARDS[t]);
-export const COATS = [0xc85038, 0x3a78c0, 0x58a048, 0xd8a030, 0x9058b8, 0x38a8a0, 0xd06a98, 0x8a8f98];
+export { COATS };
 const wrap = d => { d %= 6.2832; return d > Math.PI ? d - 6.2832 : d < -Math.PI ? d + 6.2832 : d; };
 const angOf = p => { const s = BUILDS[p.t].snap; return s === 'wall' ? (p.s ? Math.PI / 2 : 0) : s === 'stair' || s === 'roof' ? [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.a & 3] : isShell(p.t) ? 0 : p.a || 0; };
 

@@ -221,3 +221,11 @@ export const FEATS = Object.freeze([
 export const DAY = 420, DUSK = 30, BAG = 160, STORE = 500;
 export const cleanName = s => String(s || '').replace(/[<>&"]/g, '').slice(0, 24);
 export const has = (have, cost) => Object.entries(cost).every(([k, n]) => (have[k] || 0) >= n);
+// The coat of each person who plays together.
+export const COATS = [0xc85038, 0x3a78c0, 0x58a048, 0xd8a030, 0x9058b8, 0x38a8a0, 0xd06a98, 0x8a8f98];
+// A saved island as it comes from outside: the shape it must have, or null. What is missing is put by Sim.tidy.
+export const cleanSave = S => {
+  if (!S || typeof S !== 'object' || Array.isArray(S) || !Number.isInteger(S.seed) || !Array.isArray(S.pieces) || !S.ps || typeof S.ps !== 'object' || !S.faro || !S.store) return null;
+  const fin = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d); S.name = cleanName(S.name) || 'La isla'; S.n = Math.round(fin(S.n, 0, 1e6, 0)); S.day = Math.round(fin(S.day, 1, 1e6, S.n + 1)); S.isle = Math.round(fin(S.isle, 1, 1e4, 1)); S.played = fin(S.played, 0, 1e10, 0); S.faro.l = Math.round(fin(S.faro.l, 1, 99, 1)); if (!DIFFS.some(d => d.id === S.diff)) S.diff = 'normal'; if (!['day', 'dusk', 'night'].includes(S.phase)) { S.phase = 'day'; S.t = 0; }
+  S.pieces = S.pieces.filter(p => p && Object.hasOwn(BUILDS, p.t) && Number.isInteger(p.id)).slice(0, 1600); for (const u in S.ps) if (!S.ps[u] || !Array.isArray(S.ps[u].arms)) delete S.ps[u]; return S;
+};
