@@ -614,7 +614,7 @@ Todo lo pidió César de una vez; lo que no se ve en el código:
 - **Música**: nueve temas nuevos con instrumentos propios (`pluck`, metales, 8 bits, surf, silbido, palmas) y `swing`.
 - **Medido** (`field-bench` en paralelo con las partidas de ese día): Sepress 296 y HijoDelVerso 188, igual que antes; César 366–368, un poco más duro que lo publicado (reactor al 88–97 % en vez de 97–99 %).
 
-## Guerra Orbital (modo estrategia, 20270103a)
+## Guerra Orbital (modo estrategia, 20270104a)
 
 Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, en vivo con otros o contra bots. Es un juego propio dentro de DERIVA
 (nombres, piezas y reglas nuestros), no una copia de ninguno. Se abre desde el título. No toca la partida de Oleadas ni guarda nada en ella.
@@ -622,13 +622,25 @@ Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, 
 - **Reglas** (`deriva-orbital.js`): sin pantalla y **deterministas**: todos simulan la misma partida y solo viajan las órdenes. Nada de `Math.random`, `Date`, senos ni
   potencias ahí dentro (cada navegador los redondea a su manera): azar con `rnd(S)`, y solo sumas, productos y raíces. El estado `S` es JSON puro (`pack`/`unpack`).
   Una orden nueva se comprueba en `order()`: llega de otra persona. `S.ev` solo sirve para dibujar.
-- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
+- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`, `orbital-light.js`, `orbital-fx.js`, `orbital-music.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
 - **Red** (`deriva/orbital-net.js`, `functions/control/api/deriva/salas.js`; tablas `deriva_rooms` y `deriva_room_msgs`): quien crea la sala reparte un turno cada 0,2 s. Conexión directa
   entre navegadores (una orden tarda unos 0,15 s); si no hay en 3 s, por el servidor (unos 3 s por orden: se juega, pero lento). Cada 25 turnos se compara un número y a quien se
   descuadra se le manda la partida entera. El estado se numera con `S.t`, el turno **jugado**, nunca con el último repartido. Quien se va deja un bot y puede volver desde la lista;
   si se va el anfitrión, cada uno sigue por su cuenta contra bots.
 - **Probar**: `node --test tests/deriva-orbital.test.mjs tests/deriva-orbital-red.test.mjs`; equilibrio con `tools/orbital-sim/partida.mjs` y `niveles.mjs` (cada nivel de bot gana al
-  anterior; las partidas entre bots duran de 6 a 30 minutos según el sistema).
+  anterior; las partidas entre bots duran de 9 a 40 minutos según el sistema). `tools/orbital-sim/obediencia.mjs` manda grupos a sitios difíciles y cuenta cuántos llegan.
+
+**Reforma del 22-12-2026** (César: mejores gráficos, que las unidades obedezcan y no se atasquen, menos mecánico, más mecánicas del género, progresión más lenta y música tranquila):
+
+- **Obediencia**: antes llegaba a su sitio el 100/98/87/18/98 % (base, tras pelea, destino inalcanzable, ochenta juntos, otra isla); ahora entre el 99 y el 100 % en las cinco. Si se
+  toca el movimiento (`go`, `steer`, `crowd`, `reach`), se vuelve a pasar. Un destino al que no hay camino se cambia por el punto más cercano y se avisa (`far`).
+- **Escalones** (`tier` 1, 2 y 3): la Capitana y los obreros hacen lo básico; la fábrica avanzada da constructores avanzados, y solo ellos levantan lo gordo; la forja hace titanes. En partidas
+  entre bots: primera fábrica avanzada a los 4,5-5,5 min, fusión sobre los 7, primer titán hacia los 20.
+- **Mecánicas**: patrulla, posturas (libre, firme, sin disparar), formación en línea arrastrando, reciclar chatarra, descarga de la Capitana, muros, minas, transporte, titanes, señales al equipo y
+  construcción por zonas o en línea. Sin hacer a propósito: segunda vista en pantalla, repetición de la partida y elegir dónde se aterriza.
+- **Dibujo**: cada pieza es una malla instanciada con sus partes móviles en el sombreador (`an`, `mot`: paso, amplitud, giro de torreta, obra). `Light` pone la luz (HDR, brillo, tono). Tres calidades, a mano en
+  el menú (`deriva:orbital-q`) o bajando solas si van más de 32 ms por fotograma. En `sim()`, `S.ev` se vacía **antes** de aplicar las órdenes: si no, se pierden sus avisos.
+- **Música**: `sound.calm(true)` al entrar y `calm(false)` al salir. Las canciones de Oleadas no cambian.
 
 ## El Pasillo (quitado)
 
