@@ -109,3 +109,25 @@ test('rooms: a system of one\'s own travels, and each one chooses their world an
   await go('b', { a: 'join', room: room.id }); const r = await go('b', { a: 'me', room: room.id, side: { at: 1, cls: 3, team: 4, color: 6, name: 'Otro', uid: 'a' } }), me = r.room.setup.sides.find(s => s.uid === 'b'); assert.deepEqual([me.at, me.cls, me.team, me.color, me.name], [1, 3, 4, 6, 'b']); assert.equal((await go('b', { a: 'me', room: room.id, side: { at: 2, cls: 99 } })).room.setup.sides.find(s => s.uid === 'b').at, null, 'nobody starts on that moon'); assert.equal((await go('c', { a: 'me', room: room.id, side: { at: 1 } })).s, 403);
   const S = O.newGame({ ...room.setup, land: true, sides: [{ team: 0 }, { team: 1, at: 1 }] }); assert.equal(S.map, 'Casa'); assert.ok(S.land.zones.some(z => z.s === 1 && z.b === 1));
 });
+
+test('a igual mineral, lo avanzado pesa más que lo básico', () => {
+  const worth = k => { const U = O.UNITS[k], w = U.w[0]; return U.hp / U.cost * (w.dmg / w.cd) / U.cost; };
+  assert.ok(worth('coloso') > worth('rodador') * 1.1); assert.ok(worth('bastion') > worth('soldado')); assert.ok(worth('gavilan') > worth('halcon'));
+});
+
+test('construir gasta energía según quién construye, y sin mineral la energía se sigue yendo', () => {
+  assert.ok(O.drain('colibri') > O.drain('obrero') && O.drain('obrero') > O.drain('taller') && O.drain('taller') > O.drain('taller2'));
+  for (const k of Object.keys(O.DEFS)) if (!O.DEFS[k].wild) assert.ok(O.energyOf(k) > 0, k);
+  const S = O.newGame({ map: 'duelo', seed: 5, wild: 0, sides: [{ name: 'a', team: 0 }, { name: 'b', team: 1 }] }), s = S.sides[0], c = S.ents.find(e => e.k === 'capitana' && e.s === 0);
+  const f = O.add(S, 0, 'taller', c.b, O.offset(c, 5, 0, S.bodies[c.b].R)); f.pq = ['soldado', 'soldado']; s.m = 0; O.step(S); s.m = 0; O.step(S);
+  assert.ok(s.eff < 1); assert.ok(Math.abs(s.eo - O.BUILDS.taller.br * O.drain('taller')) < 1e-6);
+});
+
+test('el ejército de un bot no se queda parado por algo que ve en otro mundo', () => {
+  const S = O.newGame({ map: 'granmundo', seed: 100, wild: 0, sides: [2, 2].map((bot, i) => ({ name: `B${i}`, bot, team: i })) }); O.step(S);
+  const cap = i => S.ents.find(e => e.k === 'capitana' && e.s === i), a = cap(0), R = S.bodies[a.b].R; assert.equal(a.b, cap(1).b, 'los dos en el mismo mundo');
+  for (let i = 0; i < 130; i++) O.add(S, 0, 'soldado', a.b, O.offset(a, (i % 12) - 6, Math.floor(i / 12) - 6, R));
+  const T = O.terrain(S.bodies[1]), p = T.at(T.land.indexOf(T.main)); O.add(S, 1, 'fusion', 1, p); O.add(S, 0, 'sonda', 1, O.offset(p, 1, 0, S.bodies[1].R)); O.step(S);
+  O.think(S, S.sides[0]); const going = S.ents.filter(e => e.s === 0 && e.k === 'soldado').flatMap(e => e.q.filter(o => o.o === 'am'));
+  assert.ok(going.length > 100, `salen (${going.length})`); assert.ok(going.every(o => o.b === a.b), 'y por su mundo');
+});

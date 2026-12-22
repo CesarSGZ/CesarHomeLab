@@ -1,7 +1,7 @@
 // DERIVA sound: the effects (Web Audio, no audio files) and the knobs of the music, that lives in music.js (songs and band).
 // The engine tells it the wave (which song), the tension (preparing or fighting, and how hot it is) and whether there is a boss.
-import { Music, SONGS, songsFor, trackFor, bossSongFor } from './music.js';
-import { Calm } from './orbital-music.js';
+import { Music, SONGS, BOSS_SONGS, songsFor, trackFor, bossSongFor } from './music.js';
+import { Score, ORBITAL } from '../score.js';
 export { SONGS, songsFor, trackFor, bossSongFor };
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -45,12 +45,14 @@ export class Sound {
   hush(k) { if (this.ctx) this.master.gain.setTargetAtTime(0.9 * k, this.ctx.currentTime, k < 1 ? 0.12 : 0.4); }
   suspend(off) { if (!this.ctx) return; if (off) this.ctx.suspend?.(); else this.ctx.resume?.(); }
   // 0: preparing. Over 0.15: fighting, and the more, the hotter (the engine raises it with what is going on).
-  // The strategy mode has its own quiet music; with it on, the songs wait.
-  calm(on) { this.quiet = on; if (!on) { this.air?.stop(); this.air = null; if (this.ctx) this.nextStep = this.ctx.currentTime + 0.4; } }
+  // The strategy mode has its own orchestra (score.js), with a theme per kind of world; with it on, the songs wait.
+  scene(id) { this.sceneId = ORBITAL[id] ? id : 'luna'; this.air?.set(this.sceneId, this.sceneId === 'menu' || this.air.id === 'menu'); }
+  finale(won) { this.air?.finale(won); }
+  calm(on) { this.quiet = on; this.sceneId = 'menu'; if (!on) { this.air?.stop(); this.air = null; if (this.ctx) this.nextStep = this.ctx.currentTime + 0.4; } }
   setTension(v) { this.tension = Math.max(0, Math.min(1, v)); }
   // Each wave plays a song of its era's list; «otra canción» in the pause menu skips to the next one.
   setWave(n) { this.wave = n; this.pickSong(); }
-  skipSong() { this.skips++; if (this.bossSong) { const l = ['coloso', 'duelo', 'juicio', 'opera', 'depredador', 'peregrino']; this.bossSong = l[(l.indexOf(this.bossSong) + 1) % l.length]; this.band?.queue(this.bossSong); } else this.pickSong(); return this.songName(); }
+  skipSong() { this.skips++; if (this.bossSong) { const l = [...BOSS_SONGS, 'peregrino']; this.bossSong = l[(l.indexOf(this.bossSong) + 1) % l.length]; this.band?.queue(this.bossSong); } else this.pickSong(); return this.songName(); }
   pickSong() { const l = songsFor(this.wave), id = l[(Math.max(0, (this.wave || 1) - 1) + this.skips) % l.length]; if (id === this.songId && !this.band) return; this.songId = id; if (!this.bossSong) this.band?.queue(id); }
   songName() { return SONGS[this.bossSong || this.songId].name; }
   // A boss on the field: its theme takes over at the next bar until the wave ends; the engine turns it off then.
@@ -62,7 +64,7 @@ export class Sound {
     const now = this.ctx.currentTime; if (this.ctx.state !== 'running') return;
     // How far ahead the notes are written: at least 0.35 s, and more when the game is stalling (a full station at x5), so a slow
     // frame never leaves a hole. What is already late is skipped, not played: late notes used to come out all at once.
-    if (this.quiet) { (this.air ||= new Calm(this.ctx, this.musicBus)).tick(now, this.tension); this.lastTick = now; this.nextStep = now + 0.3; return; }
+    if (this.quiet) { (this.air ||= new Score(this.ctx, this.musicBus, ORBITAL, this.sceneId)).tick(now, this.tension); this.lastTick = now; this.nextStep = now + 0.3; return; }
     const gap = this.lastTick ? now - this.lastTick : 0; this.lastTick = now;
     this.ahead = Math.min(1.6, Math.max(0.35, gap * 2.2, (this.ahead || 0.35) - 0.01));
     if (this.nextStep < now - 4) this.nextStep = now + 0.05;

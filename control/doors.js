@@ -4,6 +4,26 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const name = id => room?.players.find(p => p.id === id)?.name || 'Jugador';
   const initials = label => label.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase();
+  // The music: a theme per phase. It only sounds in a room, with this page in front, and after somebody has touched it (browsers ask for that).
+  const THEMES = { crafting: 'taller', choosing: 'eleccion', preparation: 'eleccion', assigning: 'eleccion', sealed: 'sellado', revealed: 'sellado', combat: 'juicio', results: 'final', finished: 'final' };
+  let audio = null, score = null, musicOn = true, touched = false, loadingMusic = false, played = '';
+  try { musicOn = localStorage.getItem('doors-music') !== 'no'; } catch {}
+  async function music() {
+    const want = musicOn && touched && room && room.phase !== 'cancelled' && !document.hidden && document.querySelector('#doors.active');
+    if (!want) { if (audio?.state === 'running') audio.suspend(); return; }
+    const theme = THEMES[room.phase] || 'salas';
+    if (!audio) {
+      if (loadingMusic) return;
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      loadingMusic = true;
+      try {
+        const { Score, PUERTAS } = await import('./score.js?v=20270107a'), bus = new AC();
+        const volume = bus.createGain(); volume.gain.value = 0.3; volume.connect(bus.destination); score = new Score(bus, volume, PUERTAS, theme); audio = bus;
+      } catch { return; } finally { loadingMusic = false; }
+    }
+    if (audio.state === 'suspended') await audio.resume();
+    score.set(theme, true); if (room.phase === 'finished' && played !== room.code) score.finale(true); played = room.phase === 'finished' ? room.code : ''; score.tick(audio.currentTime, 0);
+  }
   const btn = (label, action, cls = '', attrs = '') => `<button type="button" class="dg-button ${cls}" data-act="${action}" ${attrs}>${label}</button>`;
   const living = () => room.players.filter(p => p.lives > 0);
   const mine = () => room.players.find(p => p.id === user.id);
@@ -88,7 +108,7 @@
   }
   const portal = (i, small = false) => `<div class="dg-portal ${small ? 'small' : ''}" aria-hidden="true" style="--portal-hue:${[38, 185, 267, 340][i % 4]}"><span class="dg-portal-aura"></span><span class="dg-portal-arch"><i></i><b>✦</b></span><span class="dg-portal-floor"></span></div>`;
   function header() {
-    return `<header class="dg-header"><div><p class="dg-kicker">PARTY GAME / MULTIJUGADOR</p><h2>Juego de las <em>Puertas.</em></h2><p>Inventa lo imposible. Elige tu destino. Convéncelos de que puedes sobrevivir.</p></div><div class="dg-header-actions"><span class="dg-signal" data-dg-signal>${online ? '● CONECTADO' : '○ RECONECTANDO'}</span>${btn(rulesOpen ? 'Cerrar reglas' : 'Cómo se juega', 'rules', 'quiet')}${room ? btn('Mis salas', 'back', 'quiet') : ''}</div></header>`;
+    return `<header class="dg-header"><div><p class="dg-kicker">PARTY GAME / MULTIJUGADOR</p><h2>Juego de las <em>Puertas.</em></h2><p>Inventa lo imposible. Elige tu destino. Convéncelos de que puedes sobrevivir.</p></div><div class="dg-header-actions"><span class="dg-signal" data-dg-signal>${online ? '● CONECTADO' : '○ RECONECTANDO'}</span>${btn(musicOn ? '♪ Música: sí' : '♪ Música: no', 'music', 'quiet', `aria-pressed="${musicOn}"`)}${btn(rulesOpen ? 'Cerrar reglas' : 'Cómo se juega', 'rules', 'quiet')}${room ? btn('Mis salas', 'back', 'quiet') : ''}</div></header>`;
   }
   function rules() {
     if (!rulesOpen) return '';
@@ -239,9 +259,10 @@
     box.textContent = message; box.classList.add('visible'); setTimeout(() => box.classList.remove('visible'), 4000);
   }
   async function onClick(event) {
-    const b = event.target.closest('[data-act]'); if (!b || busy) return;
+    touched = true; const b = event.target.closest('[data-act]'); if (!b || busy) return;
     const action = b.dataset.act;
-    if (action === 'rules') { rulesOpen = !rulesOpen; paint(); }
+    if (action === 'music') { musicOn = !musicOn; try { localStorage.setItem('doors-music', musicOn ? 'si' : 'no'); } catch {} paint(); music(); }
+    else if (action === 'rules') { rulesOpen = !rulesOpen; paint(); }
     else if (action === 'back') { room = null; error = ''; remember(); paint(); await refreshList(); }
     else if (action === 'refresh') { error = ''; if (room) await refreshRoom(); else await refreshList(); }
     else if (action === 'enter') await enter(b.dataset.code, b.dataset.member === 'true');
@@ -281,7 +302,7 @@
       if (invitation) await enter(invitation);
       else if (remembered && rooms.some(r => r.code === remembered && r.member)) await enter(remembered, true);
       setInterval(() => { if (!document.hidden && document.querySelector('#doors.active')) { if (room) refreshRoom(); else refreshList(); } }, 3000);
-      setInterval(updateSignal, 500);
+      setInterval(updateSignal, 500); setInterval(music, 250);
       window.addEventListener('homelab:view', event => { if (event.detail === 'doors' || event.detail?.id === 'doors') { if (room) refreshRoom(); else refreshList(); } });
       document.addEventListener('visibilitychange', () => { if (!document.hidden && document.querySelector('#doors.active')) { if (room) refreshRoom(); else refreshList(); } });
     } catch (e) { root.innerHTML = `<div class="dg-error" role="alert">No se pudo abrir el juego: ${esc(e.message)}. Recarga la página.</div>`; }
