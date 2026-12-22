@@ -661,6 +661,24 @@ investigación, motores en las lunas, pantalla completa):
 - **Pantalla completa**: botón y Mayús+F. Salir de ella no abre la pausa de Oleadas.
 - Sin hacer: segunda vista en pantalla, ejército compartido entre aliados y repetición de la partida.
 
+**Tercera entrega, 20270106a** (César: círculos que se vean, pausa, tropas rápidas, mejores gráficos, tutorial, ver a los bots y mundos enormes con mar):
+
+- **Entrada «Click Noiz»**: la sección se llama como la comunidad y al abrirla se elige juego (`toTitle()` en `engine.js`, `.dv-modes`; portadas en `deriva/img/`). `titleStation()` es la portada de siempre de DERIVA.
+  Un juego nuevo es otra tarjeta ahí. El de estrategia se sigue llamando Guerra Orbital, con «aniquilación planetaria» como descripción: es un juego propio, con nombre propio.
+- **Lo que se ve al elegir** (`orbital-hud.js`): elegir y construir arrastrando dibuja su círculo sobre el suelo; Alt o el botón Caja/Círculo cambia la forma. Pausa con opciones; contra bots el tiempo se para.
+- **Choques** (`orbital-break.js`): caída, rotura en trozos y onda. Solo dibuja; las reglas no cambian.
+- **Economía**: de flujo, como la del género: mineral y energía por segundo, y si falta algo todo va más lento a la vez. Las proporciones entre extractor, planta, fábricas y tropas salen de comparar
+  las tablas públicas del original; lo avanzado rendía poco para su precio y se subió.
+- **Velocidad**: tierra ×1,36, mar ×1,4, aire ×1,22 y órbita ×1,25, y giran más rápido. Si se vuelve a tocar, pasar `obediencia.mjs`.
+- **Bots en el mar**: hacen astilleros, barcazas y flotas si su mar tiene al menos 300 casillas y el 10 % del mundo. `spotFree` descarta los yacimientos donde no se puede construir (se atascaban pidiéndolo).
+- **Mundos únicos enormes**: `pontos` (R 140, 66 % mar) y `pangea` (R 136, 42 % mar), ocho bandos y sin lunas.
+- **Tutorial** (`orbital-tutor.js`): doce pasos con comprobación, también con el dedo. **Mirar** (`this.watch`): todos los bandos pueden ser bots; la cámara va sola a donde se pelea hasta que la mueves.
+- **Mando de administrador** (`orbital-god.js`): solo con permiso del servidor y en guerras sin más personas, porque cambia `S` directamente y descuadraría a los demás.
+- **Calidad**: automática de serie (`pace()`), o baja, media y alta a mano (`deriva:orbital-graf`). La alta lleva sombras de 4096, oclusión ambiental, nitidez, hierba (`orbital-grass.js`) y relieve fino del suelo.
+- **Lo que cuesta dibujar un mundo**: casi todo es el sombreado del suelo. `tiles()` lo parte en cuadrados y `cull()` no manda lo que tapa el horizonte, tampoco los árboles; en baja y media el relieve sale de
+  derivadas (`FAST`) en vez de leer más texturas. En la gráfica integrada del PC de César, Pangea a 1366×768: alta 27 fotogramas por segundo, media 43 y baja 47.
+- **Medido entre bots** (cuatro partidas por pareja): Normal 3–1 a Fácil, Difícil 4–0 a Normal, Brutal 4–0 a Difícil (en dos mapas). Diez mapas simulados sin valores raros.
+
 ## El Pasillo (quitado)
 
 Hubo un segundo modo, El Pasillo (tower defense clásico por niveles, 17-12-2026). César pidió el 21-12-2026 quitarlo del todo: no le gustaba.
