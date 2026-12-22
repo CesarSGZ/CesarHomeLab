@@ -18,13 +18,17 @@ const BUILD_ORDER = Object.keys(BUILDS), GO = { KeyW: [0, 1], ArrowUp: [0, 1], K
 
 export class Play {
   constructor(o) {
-    Object.assign(this, { stage: o.stage, box: o.box, link: o.link, snd: o.snd, touch: o.touch, onExit: o.onExit, onSave: o.onSave, god: o.god, room: o.room || null }); this.set = readSet(); this.keys = new Set(); this.v = { x: 0, y: 0, z: 0 }; this.wind = 100; this.sel = -1; this.mags = new Map(); this.cd = 0; this.t = 0; this.re = 0; this.fireOn = this.aimOn = false; this.bcat = 'base'; this.bsel = {}; this.btier = 0; this.brot = 0; this.arrows = []; this.warpN = 0; this.acc = 0; this.stepT = 0; this.zoom = 1; this.lookX = this.lookY = 0; this.joy = [0, 0]; this.paused = false; this.over = null;
+    Object.assign(this, { stage: o.stage, box: o.box, link: o.link, snd: o.snd, touch: o.touch, onExit: o.onExit, onSave: o.onSave, god: o.god, room: o.room || null, shared: !!o.shared, coat: o.coat || 0 }); this.set = readSet(); this.keys = new Set(); this.v = { x: 0, y: 0, z: 0 }; this.wind = 100; this.sel = -1; this.mags = new Map(); this.cd = 0; this.t = 0; this.re = 0; this.fireOn = this.aimOn = false; this.bcat = 'base'; this.bsel = {}; this.btier = 0; this.brot = 0; this.arrows = []; this.warpN = 0; this.acc = 0; this.stepT = 0; this.zoom = 1; this.lookX = this.lookY = 0; this.joy = [0, 0]; this.paused = false; this.over = null;
     const p = this.me; this.pos = { x: p.x, y: p.y, z: p.z }; this.yaw = p.yaw || Math.PI * 0; this.pitch = p.pitch || 0; this.eyeY = p.y; this.warpN = p.warp || 0; this.sel = Math.min(p.w ?? -1, p.arms.length - 1); for (const a of p.arms) if (a.m) this.mags.set(a.id, a.m); this.stage.S = this.S; this.newWorld(); this.hud = new Hud(this); this.bind(); this.dress(); this.stage.onWorld = () => this.dress(); this.stage.onLower = () => this.hud.feed('He bajado un poco los gráficos para que vaya fluido.', 'info'); this.last = performance.now(); if (this.arm_ && !(this.mags.get(this.arm_.id) > 0)) this.wantRe = 0.8;
   }
   get S() { return this.link.S; } get me() { return this.link.me; } get base() { return this.link.base; } get isle() { return this.link.isle; }
   newWorld() { this.stage.world(this.isle, (x, z) => this.base.ground(x, z, Math.max(this.isle.h(x, z), TOP) + 0.7, 0.7)); }
   // After the island is drawn anew (another quality, another island): hands, pieces and lights again.
   dress() { const s = this.stage; this.hands?.dispose(); this.hands = new Hands(s.cam, s.land.mat, COATS[this.coat || 0]); this.ghost = null; this.ghostK = null; this.arm(); this.rebuilt(); for (const d of this.link.drops) s.view.drops.set(d.id, { ...d }); s.land.last = [1e9, 1e9]; }
+  // The island has come again from the start (one got lost, or the page was away for a while).
+  whole() { const v = this.stage.view; this.stage.S = this.S; v.drops.clear(); v.shots.clear(); this.stage.fx.clear(); this.nodesNew = true; if (this.stage.isle !== this.isle) this.newWorld(); else this.dress(); }
+  // From playing alone to having the island open: the same game with another line.
+  share(link, room) { this.link = link; this.room = room; this.shared = true; }
   rebuilt() { const s = this.stage; s.view.dirty = true; s.view.ids = this.base.ids; s.land.built(this.S.pieces, mid); this.lampL = s.lamps(this.S.pieces); s.land.faro(Math.min(9, this.S.faro.l)); }
 
   // ---- Hands on ----
@@ -46,7 +50,7 @@ export class Play {
   open(tab, o) { this.over = tab; this.fireOn = this.aimOn = false; this.keys.clear(); if (!this.build) this.setBuild(false); this.unlock(); this.hud.panel(tab, o); if (!['construir', 'regalo'].includes(tab)) this.tab = tab; this.snd.play('panel'); }
   close() { if (!this.over) return; this.over = null; this.hud.panel(null); this.snd.play('cerrar'); this.lock(); }
   pause(on) { if (this.paused === on) return; this.paused = on; this.fireOn = this.aimOn = false; this.keys.clear(); if (on) { this.unlock(); this.onSave?.(); } this.hud.pause(on); this.snd.hush?.(on && !this.shared); if (!on) { this.last = performance.now(); this.lock(); } }
-  get shared() { return !!this.room; }
+  
   gifts() { if (this.me.gift || this.S.offer) this.open('regalo'); }
 
   // ---- What is in the hand ----
@@ -139,10 +143,10 @@ export class Play {
 
   // ---- Every frame ----
   frame(now) {
-    const real = Math.min(0.5, (now - this.last) / 1000); this.last = now; let dt = Math.min(0.05, real); if (this.paused && !this.shared) { this.stage.draw(0, real); return; } if (this.stop > 0) { this.stop -= real; dt *= 0.15; } this.t += dt; const st = this.stage, S = this.S; st.S = S; S.faro.max = M.faroHp(S.faro.l);
+    const real = Math.min(0.5, (now - this.last) / 1000); this.last = now; let dt = Math.min(0.05, real); if (this.paused && !this.shared) { this.stage.draw(0, real); return; } if (this.link.missed) { this.link.missed = false; this.whole(); } if (this.stop > 0) { this.stop -= real; if (!this.shared) dt *= 0.15; } this.t += dt; const st = this.stage, S = this.S; st.S = S; S.faro.max = M.faroHp(S.faro.l);
     const w = this.arm_ && WEAPONS[this.arm_.id]; this.block = this.aimOn && !this.build && !this.me.dead && !!w && w.kind === 'melee' && !this.over; this.walk(dt); if (this.soon) for (let i = this.soon.length - 1; i >= 0; i--) if ((this.soon[i][0] -= dt) <= 0) { const f = this.soon[i][1]; this.soon.splice(i, 1); f(); } this.camera(dt); this.attack(dt); this.flyArrows(dt);
     if ((this.acc += dt) >= 0.05) { this.acc = 0; const p = this.pos; this.send({ k: 'mv', v: [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.z * 100) / 100, Math.round(this.yaw * 100) / 100, Math.round(this.pitch * 100) / 100, (this.speed > 0.5 ? 1 : 0) | (this.block ? 2 : 0) | (this.run ? 4 : 0) | (this.ground ? 0 : 8) | (this.build ? 16 : 0)], warp: this.warpN }); }
-    const ev = this.link.step(real > 0.05 && !this.stop ? Math.min(0.25, real) : dt); if (this.link.fresh && this.link.snap) st.view.feed(this.link.snap, this.link.span); for (const e of ev) this.on(e);
+    const ev = this.link.step(real > 0.05 && !(this.stop > 0) ? Math.min(0.25, real) : dt); if (this.link.fresh && this.link.snap) st.view.feed(this.link.snap, this.link.span); for (const e of ev) this.on(e);
     if (this.newPieces) { this.newPieces = false; this.rebuilt(); } const cam = st.cam.position; st.sky(S, this.link.dayLen, dt); this.dirv(D); st.land.nodes(cam, D, S.gone, this.t, this.nodesNew); this.nodesNew = false; st.land.lamps(this.lampL || [], cam, st.night); st.view.creatures(dt, cam); st.view.people([...this.link.people(), ...this.folk(dt)], dt); st.view.pieces(S.pieces, cam, dt, S); st.view.fly(dt); st.view.done(); this.ghosting(); this.hands.off = this.me.dead || (this.up && 0) || (this.zoom > 2.2 ? 1 : 0); this.hands.step(dt, { speed: this.speed || 0, ground: this.ground, run: this.run, aim: this.aimOn && !this.build, vy: this.v.y, fire: this.fireOn, block: this.block, ready: !w?.mag || (this.mags.get(this.arm_?.id) || 0) > 0 && !(this.re > 0) });
     this.ambient(dt); const a = this.over || this.build ? null : this.look(); if (a?.t !== this.act?.t || a?.sub !== this.act?.sub) { this.holding = null; } this.act = a; if (this.holding && a?.hold) { if (!this.keys.has('KeyE') && !this.useOn) this.holding = null; else if ((this.holdT += dt) >= a.hold) { this.holding = null; this.useOn = false; a.f(); this.snd.play('usa'); } } this.hud.frame(dt); this.snd.frame(this, dt); st.draw(dt, real);
   }
@@ -155,6 +159,7 @@ export class Play {
   on(e) {
     const [k, a, b, c, d, f, g] = e, st = this.stage, fx = st.fx, V_ = st.view, mine = this.link.uid, cam = st.cam.position, S = this.S, hud = this.hud, snd = this.snd, at = (x, y, z) => ({ x, y, z });
     switch (k) {
+      case 'whole': this.whole(); break; case 'rebuilt': this.newPieces = true; break; case 'grown': this.nodesNew = true; break;
       case 'dmg': { const m = V_.hit(b); if (a === mine) { if (m) { hud.number(m, c, d); fx.burst(m.x + (Math.random() - 0.5) * m.r, m.y + m.h * (d ? 0.9 : 0.55), m.z + (Math.random() - 0.5) * m.r, 5, spec(m.t, m.f) && m.t in M.BEASTS ? 0x9a2a28 : 0x2ab8b0, { v: 3.4, s: 0.06, life: 0.6 }); } snd.play(d ? 'cabeza' : 'acierto'); } break; }
       case 'die': { const m = V_.kill(a, c, d, f, g); if (m) { const beast = M.BEASTS[b], col = beast ? 0x9a2a28 : 0x30d8cc; fx.burst(c, d + m.h * 0.5, f, 14 + m.h * 6, col, { v: 4 + m.r, s: 0.1 + m.r * 0.05, life: 0.9 }); if (!beast) { fx.smoke(c, d + m.h * 0.4, f, 6, 0x0c1a20, 0.6 + m.r * 0.6, 1.1, 0.6); } snd.play('muere', { ...at(c, d, f), big: m.h > 2.4 }); if (m.f & 16) { fx.boom(c, d + 2, f, 8, beast ? 'fuego' : 'negro', cam); fx.wave(c, d + 2, f, 26, 0xffd080, 1.4, 4); this.stop = 0.25; snd.play('jefeMuere'); } } break; }
       case 'atk': V_.strike(a, 0.45); { const m = V_.mobs.get(a); if (m) snd.play('gruñe', { ...at(m.x, m.y, m.z), t: m.t, big: m.h > 2.4 }); } break; case 'leap': V_.strike(a, 0.6); break;

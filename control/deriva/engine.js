@@ -150,8 +150,8 @@ class Portrait {
 
 class Game {
   enemyDef(type) { return M.ENEMIES[type] || {}; }
-  constructor(root, { api, user }) {
-    this.root = root; this.api = api; this.user = user; this.name = user?.username || 'Marine';
+  constructor(root, { api, user, home = null, start = 'station', ready = null }) {
+    this.root = root; this.api = api; this.user = user; this.home = home; this.first = start; this.onReady = ready; this.name = user?.username || 'Marine';
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.version = 0; this.save = M.newSave(); this.phase = 'loading'; this.paused = false; this.active = true;
     this.time = 0; this.animT = 0; this.speed = 1; this.zoom = this.touch ? 15 : 19; this.px = this.touch ? 2 : 1; this.tool = null; this.moving = null; this.selected = null; this.panel = null;
@@ -549,7 +549,7 @@ class Game {
     this.sound.ui();
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
-      version: () => this.updateGame(), orbital: () => this.openWar(), learnwar: () => this.openWar(true), modes: () => this.toTitle(), station: () => this.titleStation(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
+      version: () => this.updateGame(), orbital: () => this.openWar(), learnwar: () => this.openWar(true), modes: () => (this.home ? this.home() : this.toTitle()), station: () => this.titleStation(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
       tropick: () => this.pickTrophy(arg), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
       troswap: () => { const [boss, to] = arg.split(':'), from = this.save.trophies?.[boss]?.at(-1); if (from && M.swapTrophy(this.save, boss, from, to)) { this.powersChanged(); this.sound.build(); this.toast(`Ahora llevas «${M.powerDef(arg).name}».`); this.openPanel('trofeos'); } },
       pactsign: () => this.signPact(arg), pactbreak: () => this.breakPact(), sealpick: () => { if (M.takeSeal(this.save, arg)) { this.powersChanged(); this.sound.stinger?.('victory'); this.burst(0, 2, 0, M.PACTS[arg].color, 40, 5); this.toast(`Sello de «${M.PACTS[arg].name}»: ${M.PACTS[arg].seal.text}.`); this.openPanel('trofeos'); } },
@@ -751,8 +751,8 @@ class Game {
     const gone = (loaded?.robots?.length || 0) - this.save.robots.length;
     if (loaded && gone > 0) setTimeout(() => this.toast(`Ahora hay un tope de ${M.robotCap(this.save)} robots: ${gone} se han desmontado y te devuelvo lo que costaron en chatarra.`), 2500);
     if (this.god) { try { this.godOn = JSON.parse(localStorage.getItem(`deriva:god:${this.user?.id}`) || '{}'); } catch { this.godOn = {}; }  }
-    this.applySave(); this.toTitle();
-    if ((this.save.wave > 0 || this.save.best > 0) && !this.save.lost) this.showWelcome();
+    this.applySave(); this.toTitle(); this.play(this.first); this.onReady?.();
+    if (!this.war && !this.warLoading && (this.save.wave > 0 || this.save.best > 0) && !this.save.lost) this.showWelcome();
     if (this.migrated && loaded) { this.phase = 'build'; this.persist(true); this.phase = 'title'; }
   }
   serialise() {
@@ -841,19 +841,17 @@ class Game {
     this.fieldsDirty = true; this.selected = null;
     this.renderTools(); this.renderAbilities(); this.renderNext(); this.updateHud(true);
   }
+  // What was chosen in Click Noiz: the station, the war or its tutorial.
+  play(what) { if (what === 'war' || what === 'tutor') this.openWar(what === 'tutor'); else if (this.phase === 'title') this.titleStation(); }
   toTitle() {
     if ((this.phase === 'wave' || this.phase === 'failed') && this.snapshot) this.restoreSnapshot();
     this.phase = 'title'; this.paused = false; this.openPanel(null); this.sound.setTension(0);
-    // First of all, what to play: the station or the war.
-    const s = this.save, started = s.wave > 0 || s.structures.length > 0, go = s.lost ? '<button type="button" class="dv-btn primary" data-act="newgame">La Lázaro cayó · levantarla</button>' : `<button type="button" class="dv-btn primary" data-act="continue">${started ? `Continuar · oleada ${s.wave + 1}` : 'Empezar'}</button>`, V = this.api.version ? `?v=${encodeURIComponent(this.api.version)}` : '', pic = n => new URL(`./img/${n}.webp${V}`, import.meta.url).href;
-    this.overlay(`<div class="dv-modes"><header><h1>Click Noiz</h1><p>¿A qué jugamos?</p></header><div class="dv-modegrid">
-      <article class="dv-mode a"><img src="${pic('modo-deriva')}" alt="" width="768" height="432"><div><h2>DERIVA</h2><p class="dv-kind">Defensa de la estación · modo infinito</p><p>Llevas a un marine por la estación Lázaro. Construye torretas, mejora tu arma y tus robots y aguanta oleadas de Vítreos cada vez peores, con un jefe cada diez.</p><div class="dv-actions">${go}<button type="button" class="dv-btn" data-act="station">Tu partida y controles</button></div><p class="dv-meta">${started ? `Récord: oleada ${s.best} · ${fmt(s.stats.kills)} Vítreos` : 'Partidas de unos minutos por oleada. Se guarda sola.'}</p></div></article>
-      <article class="dv-mode b"><img src="${pic('modo-orbital')}" alt="" width="768" height="432"><div><h2>GUERRA ORBITAL</h2><p class="dv-kind">Estrategia · aniquilación planetaria</p><p>Mandas un bando entero en planetas redondos. Saca mineral, levanta fábricas, fabrica ejércitos y titanes, salta a otros mundos y lanza una luna contra el del rival.</p><div class="dv-actions"><button type="button" class="dv-btn primary" data-act="orbital">Jugar</button><button type="button" class="dv-btn" data-act="learnwar">Tutorial</button></div><p class="dv-meta">Solo contra bots o en vivo con amigos. De 10 a 40 minutos.</p></div></article></div>
-      ${this.newVer ? `<p class="dv-ok">Hay una versión nueva de DERIVA (${esc(this.newVer)}). Al continuar se carga sola; tu partida queda guardada.</p>` : ''}<button type="button" class="dv-btn" data-act="fullscreen">Pantalla completa</button></div>`);
+    this.titleStation();
   }
   // The station's own page: its story, starting again, the numbers and the controls.
   titleStation() {
     const s = this.save, started = s.wave > 0 || s.structures.length > 0, got = Object.keys(s.achievements).length;
+    try { const v = JSON.parse(localStorage.getItem('clicknoiz:visto')) || {}; v.deriva = s.best ? `Tu récord: oleada ${s.best}` : ''; localStorage.setItem('clicknoiz:visto', JSON.stringify(v)); } catch { /* only a note for the door */ }
     this.overlay(`<div class="dv-card dv-title"><small>MISSION CONTROL PRESENTA</small><h1>DERIVA</h1><p class="dv-sub">Oleadas · modo infinito</p>
       <p>Estación Lázaro, a la deriva sobre Tántalo. La tripulación ya no está. Algo vive en el cristal del anillo, y ha olido el calor de tu reactor.</p>
       ${this.newVer ? `<p class="dv-ok">Hay una versión nueva de DERIVA (${esc(this.newVer)}). Al continuar se carga sola; tu partida queda guardada.</p>` : ''}

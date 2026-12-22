@@ -102,7 +102,7 @@ export class Sim {
   }
   // The owner's drawer (F9): only where the world runs, and only for whoever the server says.
   god(uid, k, v) {
-    const S = this.S, p = S.ps[uid]; if (!p) return; switch (k) {
+    const S = this.S, p = S.ps[uid]; if (!p) return; S.god = 1; switch (k) {
       case 'mats': for (const m in M.MATS) S.store[m] = (S.store[m] || 0) + 500; for (const a in M.AMMO) p.items[a] = (p.items[a] || 0) + 500; for (const a of ['bomba', 'molotov', 'hielo', 'venda', 'elixir', 'guiso']) p.items[a] = (p.items[a] || 0) + 20; break; case 'arms': for (const id in WEAPONS) if (!p.arms.some(a => a.id === id)) this.arm(p, id, 1); p.tool = 5; p.armor = 6; break; case 'faro': S.faro.l++; S.faro.hp = M.faroHp(S.faro.l); this.say('faro', S.faro.l); break; case 'cores': S.cores = Object.keys(GUARDS); break; case 'lv': p.lv += 5; p.pts += 5; break; case 'inm': p.inm = !p.inm; break;
       case 'dusk': if (S.phase === 'day') { S.phase = 'dusk'; S.t = 0; this.dusk(); } break; case 'win': if (S.phase === 'night') { this.mobs = this.mobs.filter(m => m.camp || m.guard); this.night.list = []; this.dawn(); } break; case 'n5': S.n += 5; S.day += 5; break; case 'kill': for (const m of [...this.mobs]) this.hurt(m, 1e12, { p }); break; case 'relics': S.relics = Object.keys(M.RELICS); break; case 'folk': S.folk = Object.keys(M.FOLK); break; case 'market': S.tradeDay = 0; S.trade = null; this.market(); break; case 'boss': if (BOSSES[v]) this.boss(v, p.x - Math.sin(p.yaw) * 22, p.z - Math.cos(p.yaw) * 22, false); break;
     } this.sum(); this.news = true;
