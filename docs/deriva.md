@@ -622,7 +622,7 @@ Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, 
 - **Reglas** (`deriva-orbital.js`): sin pantalla y **deterministas**: todos simulan la misma partida y solo viajan las órdenes. Nada de `Math.random`, `Date`, senos ni
   potencias ahí dentro (cada navegador los redondea a su manera): azar con `rnd(S)`, y solo sumas, productos y raíces. El estado `S` es JSON puro (`pack`/`unpack`).
   Una orden nueva se comprueba en `order()`: llega de otra persona. `S.ev` solo sirve para dibujar.
-- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`, `orbital-light.js`, `orbital-fx.js`, `orbital-music.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
+- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`, `orbital-light.js`, `orbital-fx.js`; la música, en `control/score.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
 - **Red** (`deriva/orbital-net.js`, `functions/control/api/deriva/salas.js`; tablas `deriva_rooms` y `deriva_room_msgs`): quien crea la sala reparte un turno cada 0,2 s. Conexión directa
   entre navegadores (una orden tarda unos 0,15 s); si no hay en 3 s, por el servidor (unos 3 s por orden: se juega, pero lento). Cada 25 turnos se compara un número y a quien se
   descuadra se le manda la partida entera. El estado se numera con `S.t`, el turno **jugado**, nunca con el último repartido. Quien se va deja un bot y puede volver desde la lista;
@@ -678,6 +678,17 @@ investigación, motores en las lunas, pantalla completa):
 - **Lo que cuesta dibujar un mundo**: casi todo es el sombreado del suelo. `tiles()` lo parte en cuadrados y `cull()` no manda lo que tapa el horizonte, tampoco los árboles; en baja y media el relieve sale de
   derivadas (`FAST`) en vez de leer más texturas. En la gráfica integrada del PC de César, Pangea a 1366×768: alta 27 fotogramas por segundo, media 43 y baja 47.
 - **Medido entre bots** (cuatro partidas por pareja): Normal 3–1 a Fácil, Difícil 4–0 a Normal, Brutal 4–0 a Difícil (en dos mapas). Diez mapas simulados sin valores raros.
+
+**Música nueva y bots que no se paran, 20270107a** (César: música nueva para todos los juegos, acorde al estilo de cada uno):
+
+- **DERIVA** (`deriva/music.js`): once canciones de oleada y tres de jefe nuevas, delante en la lista de cada era; las de antes siguen entre ellas. Instrumentos nuevos: `theremin`, `organ` y arpegio de
+  `marimba`; ritmos `half`, `steppa`, `indus` y `samba`. `low` baja los graves de una canción que tape al resto.
+- **Guerra Orbital** (`control/score.js`, `ORBITAL`): una orquesta pequeña con un tema por tipo de mundo y otro de menú. Tres capas según el combate: calma (cuerdas, arpa y melodía a ratos),
+  alerta (chelos) y guerra (tambores, trompas y coro). Cambia al acabar la frase de ocho compases; entre el menú y la guerra, en el compás siguiente. `finale()` cierra con victoria o derrota.
+- **Juego de las Puertas** (`PUERTAS`, el mismo fichero): un tema por fase. Suena solo dentro de una sala, con la página delante y tras tocar algo; el botón «♪ Música» la quita y se recuerda.
+- **Al componer**: cada compás empieza en una nota de su acorde, y hay una prueba que lo comprueba. Todo lo toca el navegador; no hay ficheros de audio.
+- **Bots parados** (fallo desde 20270105a): si veían algo caro en una luna, mandaban allí a todo el ejército sin tener cómo cruzar, la orden fallaba y la guerra se quedaba quieta para siempre (Gran Mundo,
+  desde el minuto 25). `target(true)` solo mira el mundo propio mientras haya un rival en él, y desde el minuto 25 van a la base más cercana. Hay prueba.
 
 ## El Pasillo (quitado)
 
