@@ -56,7 +56,7 @@ export class Sim {
     if (p.dead && !['gift', 'relic', 'perk'].includes(c.k)) return; const no = t => this.say('no', uid, t);
     switch (c.k) {
       case 'hit': return this.strike(p, c); case 'burst': return this.burst(p, c); case 'fx': this.say('fx', uid, String(c.f || '').slice(0, 12), num(c.a), num(c.b), num(c.c)); return;
-      case 'w': p.w = clamp(c.i | 0, -1, p.arms.length - 1); return; case 'load': { const a = c.a; if (M.AMMO[a]) p.items[a] = Math.max(0, (p.items[a] || 0) - clamp(c.n | 0, 0, 400)); return; }
+      case 'dash': if (!(p.dashT > this.time)) { p.dashT = this.time + 0.8; p.dodge = this.time + 0.4; } return; case 'mag': { const a = p.arms[c.i | 0]; if (a) a.m = clamp(c.m | 0, 0, WEAPONS[a.id].mag || 0); return; } case 'w': p.w = clamp(c.i | 0, -1, p.arms.length - 1); return; case 'load': { const a = c.a; if (M.AMMO[a]) p.items[a] = Math.max(0, (p.items[a] || 0) - clamp(c.n | 0, 0, 400)); return; }
       case 'node': return this.dig(p, c.i | 0); case 'build': return this.build(p, c); case 'undo': { const q = this.base.ids.get(c.id); if (!q) return; if (S.phase === 'night') return no('De noche no se desmonta.'); const b = M.buildCost(q.t, q.k || 0), k = 0.8 * Math.max(0.3, q.hp / M.maxHp(q, S)), back = {}; for (const m in b) back[m] = Math.floor(b[m] * k); if (q.l > 1) for (let i = 1; i < q.l; i++) for (const [m, n] of Object.entries(M.levelCost(q.t, i))) add(back, m, Math.floor(n * 0.7)); this.give(p, back); this.gone([q], false); this.fall(); return; }
       case 'fix': return this.fix(p, this.base.ids.get(c.id)); case 'fixall': { let n = 0; for (const q of [...S.pieces].sort((a, b) => a.hp / M.maxHp(a, S) - b.hp / M.maxHp(b, S))) if (q.hp < M.maxHp(q, S)) { if (!this.fix(p, q, true)) break; n++; } if (S.faro.hp < M.faroHp(S.faro.l) && S.phase !== 'night' && this.pay(p, { piedra: 20, madera: 20 })) { S.faro.hp = M.faroHp(S.faro.l); n++; } no(n ? `Reparadas ${n} piezas.` : 'Nada que reparar.'); return; }
       case 'tier': { const q = this.base.ids.get(c.id), k = c.t | 0; if (!q || !M.isShell(q.t) || !M.TIERS[k] || k <= q.k) return; if ((M.TIERS[k].faro || 1) > S.faro.l) return no(`Pide el faro al nivel ${M.TIERS[k].faro}.`); if (!this.pay(p, M.buildCost(q.t, k), 1 - S.bonus.cheap)) return; q.k = k; q.hp = M.maxHp(q, S); this.say('up', q.id); this.touch(); return; }
@@ -115,7 +115,7 @@ export class Sim {
   }
   sail(p) {
     const S = this.S; if (S.cores.length < 5 || S.faro.l < 7) return this.say('no', p.uid, 'Para zarpar hacen falta los cinco guardianes y el faro al nivel 7.'); if (S.phase !== 'day') return; for (const q of S.pieces) { for (const [m, n] of Object.entries(M.buildCost(q.t, q.k || 0))) add(S.store, m, n); for (let l = 1; l < (q.l || 1); l++) for (const [m, n] of Object.entries(M.levelCost(q.t, l))) add(S.store, m, n); }
-    S.isle++; S.seed = 1 + Math.floor(this.rnd() * 1e9); S.pieces = []; S.cores = []; S.folk = []; S.gone = {}; S.opened = {}; S.trade = null; this.mobs = []; this.beasts = []; this.drops = []; this.campOk = new Set(); this.nodeHp.clear(); this.world(); this.sum(); add(S.store, 'perla', 5); for (const q of Object.values(S.ps)) this.home(q); this.say('sail', S.isle); this.board();
+    S.isle++; S.seed = 1 + Math.floor(this.rnd() * 1e9); S.pieces = []; S.cores = []; S.folk = []; S.gone = {}; S.opened = {}; S.seen = {}; S.trade = null; this.mobs = []; this.beasts = []; this.drops = []; this.campOk = new Set(); this.nodeHp.clear(); this.world(); this.sum(); add(S.store, 'perla', 5); for (const q of Object.values(S.ps)) this.home(q); this.say('sail', S.isle); this.board();
   }
 
   // ---- Blows of people ----
@@ -172,12 +172,12 @@ export class Sim {
 
   // ---- What gets hurt ----
   wound(p, dmg, from) {
-    if (p.dead || p.god) return; const a = M.ARMOR[p.armor], def = Math.min(0.85, 1 - (1 - a.def) * (1 - Math.min(0.4, p.b.def || 0)) * 0.93 ** (p.al - 1)); dmg *= 1 - def; if (p.dodge > this.time) dmg *= 0.3; p.hp -= dmg; p.hitT = this.time; this.say('ow', p.uid, Math.round(dmg), from?.x ?? p.x, from?.z ?? p.z); if (p.hp > 0) return; if (p.b.second && p.secondN !== this.S.n) { p.secondN = this.S.n; p.hp = p.mhp / 3; this.say('second', p.uid); return; }
+    if (p.dead || p.god) return; const a = M.ARMOR[p.armor], def = Math.min(0.85, 1 - (1 - a.def) * (1 - Math.min(0.4, p.b.def || 0)) * 0.93 ** (p.al - 1)); dmg *= 1 - def; if (p.dodge > this.time) dmg *= 0.25; if (p.act & 2 && from) { const a = Math.atan2(-((from.x ?? p.x) - p.x), -((from.z ?? p.z) - p.z)) - p.yaw; if (Math.cos(a) > 0.35) { dmg *= 0.35; this.say('tink', 0); } } p.hp -= dmg; p.hitT = this.time; this.say('ow', p.uid, Math.round(dmg), from?.x ?? p.x, from?.z ?? p.z); if (p.hp > 0) return; if (p.b.second && p.secondN !== this.S.n) { p.secondN = this.S.n; p.hp = p.mhp / 3; this.say('second', p.uid); return; }
     p.hp = 0; p.dead = this.S.bonus.heal ? 8 : 13; add(this.S.st, 'falls', 1); this.say('fall', p.uid); if (!this.near(p) && this.bagN(p)) { const d = { id: this.id++, x: p.x, y: p.y, z: p.z, k: 'saco', n: 1, all: p.bag, sack: p.uid, at: this.time }; p.bag = {}; this.drops.push(d); this.say('drop', { ...d, all: 0 }); }
   }
   hitFaro(dmg) { const S = this.S; if (S.phase !== 'night' || !this.night) return; const def = Math.min(0.6, 0.06 * S.faro.l); S.faro.hp -= dmg * (1 - def); this.night.touched = 1; if (this.every('faro', 0.5)) this.say('farohit', Math.round(S.faro.hp)); if (S.faro.hp <= 0) this.lost(); }
   crack(q, dmg, by) { if (!this.base.ids.has(q.id)) return; const [x, y, z] = mid(q), dome = q.t === 'escudo' ? null : this.domeAt(x, y + 1, z); if (dome) { this.soak(dome, dmg); return; } q.hp -= dmg; if (by && this.has('espejo') && M.isShell(q.t)) this.hurt(by, dmg * 0.33, { el0: 1 }); if (q.hp <= 0) { this.gone([q], true); this.fall(); } else if (this.every('hp' + q.id, 0.3)) this.say('php', q.id, Math.round(q.hp)); }
-  gone(l, broke) { for (const q of l) { this.base.remove(q); this.heat.delete(q.id); this.say('gone', q.id, broke ? 1 : 0); } this.domes = null; this.touch(); }
+  gone(l, broke) { for (const q of l) { this.base.remove(q); this.heat.delete(q.id); this.say('gone', q.id, broke ? 1 : 0, { ...q }); } this.domes = null; this.touch(); }
   fall() { const l = this.base.loose(); if (l.length) this.gone(l, true); }
 
   // ---- Days and nights ----
@@ -223,7 +223,7 @@ export class Sim {
     const S = this.S; for (const p of this.people) {
       if (p.dead) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.hp = p.mhp * 0.6; p.food = Math.max(p.food, 35); this.home(p); this.say('back', p.uid, null); } continue; }
       p.food = Math.max(0, p.food - dt * 0.16 * (1 - (p.b.hunger || 0)) * (S.phase === 'night' ? 0.6 : 1)); const home = this.near(p), calm = this.time - (p.hitT || -99) > 6; if (p.food <= 0) p.hp = Math.max(1, p.hp - dt * 1.2); else if (calm) p.hp = Math.min(p.mhp, p.hp + dt * (home ? 1.6 + S.cozy * 0.05 : 0.7) * (home && S.bonus.heal ? 2 : 1) * (p.food > 25 ? 1 : 0.4) * p.mhp / 100); if (this.has('lagrima') && home) p.hp = Math.min(p.mhp, p.hp + dt * 4); for (const k in p.buffs) if (S.played > p.buffs[k][1]) { delete p.buffs[k]; this.sum(); } if (p.drumT > 0 && (p.drumT -= dt) <= 0) p.drum = 0;
-      if (this.isle.lava(p.x, p.z) && p.y < this.isle.h(p.x, p.z) + 1.4) { if (this.every('lava' + p.uid, 0.4)) this.wound(p, 18, p); } if (this.every('pick' + p.uid, 0.15)) { this.pick(p, this.has('iman') ? 6.6 : 2.2); if (home && this.bagN(p)) this.dump(p); }
+      if (this.isle.lava(p.x, p.z) && p.y < this.isle.h(p.x, p.z) + 1.4) { if (this.every('lava' + p.uid, 0.4)) this.wound(p, 18, p); } if (S.phase === 'night' && this.isle.h(p.x, p.z) < -0.4 && p.y < 0.6 && this.every('mar' + p.uid, 1)) this.wound(p, 9 * M.dmgMul(S.n + 1), p); if (this.every('pick' + p.uid, 0.15)) { this.pick(p, this.has('iman') ? 6.6 : 2.2); if (home && this.bagN(p)) this.dump(p); }
     }
   }
   second() {
@@ -242,7 +242,7 @@ export class Sim {
   }
   // The day has its own: animals near people, and the camps of those who stayed.
   wild(dt) {
-    if (!this.every('wild', 1.2)) return; const S = this.S, ppl = this.alive; for (const b of [...this.beasts]) if (!ppl.some(p => hyp(p.x - b.x, p.z - b.z) < 95)) { this.beasts.splice(this.beasts.indexOf(b), 1); this.say('away', b.id); }
+    if (!this.every('wild', 1.2)) return; const S = this.S, ppl = this.alive; S.seen = S.seen || {}; for (const o of this.isle.pois) if (!S.seen[o.kind + o.id] && ppl.some(p => hyp(p.x - o.x, p.z - o.z) < 62)) S.seen[o.kind + o.id] = 1; for (const b of [...this.beasts]) if (!ppl.some(p => hyp(p.x - b.x, p.z - b.z) < 95)) { this.beasts.splice(this.beasts.indexOf(b), 1); this.say('away', b.id); }
     if (ppl.length && this.beasts.length < 9 + ppl.length * 4) { const p = ppl[Math.floor(this.rnd() * ppl.length)], a = this.rnd() * 6.283, d = 38 + this.rnd() * 34, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, h = this.isle.h(x, z); if (h > 0.9 && hyp(x, z) > this.R + 8 && !this.isle.lava(x, z) && !ppl.some(q => hyp(q.x - x, q.z - z) < 30)) { const bio = this.isle.biome(x, z, h), l = Object.entries(BEASTS).filter(([, b]) => b.in.includes(bio)); if (l.length) { const [t, b] = l[Math.floor(this.rnd() ** 1.4 * l.length)], k = (1 + 0.04 * S.n) * (1 + (S.isle - 1) * 0.6), n = t === 'lobo' && this.rnd() < 0.5 ? 2 : 1; for (let i = 0; i < n; i++) this.beasts.push({ id: this.id++, t, d: b, x: x + i * 2, z, y: h + (b.fly || 0), a, hp: b.hp * k, mhp: b.hp * k, dmg: (b.dmg || 0) * k * this.diff.dmg, v: b.v, r: b.r, h: b.h, cd: 1, kx: 0, kz: 0, act: 0, wx: x, wz: z, wt: 0 }); } } }
     this.campOk = this.campOk || new Set(); for (const o of this.isle.pois) if (o.kind === 'camp' && !S.opened[o.id] && !this.campOk.has(o.id) && ppl.some(p => hyp(p.x - o.x, p.z - o.z) < 46)) { this.campOk.add(o.id); const n = Math.max(1, o.lvl * 3 - 2 + (S.isle - 1) * 20), pool = Object.entries(MOBS).filter(([k, m]) => m.from <= n + 1 && m.cost < 9 && k !== 'erizo' && m.go === 'walk'); for (let i = 0; i < 4 + o.lvl; i++) { const [t] = pool[Math.floor(this.rnd() * pool.length)], a = this.rnd() * 6.283, x = o.x + Math.cos(a) * 5, z = o.z + Math.sin(a) * 5; this.spawn(t, x, z, { n, camp: o.id, home: [x, z], el: i === 0 && o.lvl > 1 ? Object.keys(M.ELITES)[Math.floor(this.rnd() * 5)] : null }); } }
     for (const m of [...this.mobs]) if (m.camp && !ppl.some(p => hyp(p.x - m.x, p.z - m.z) < 100)) { this.mobs.splice(this.mobs.indexOf(m), 1); this.say('away', m.id); this.campOk.delete(m.camp); }
@@ -337,7 +337,7 @@ export class Sim {
   // ---- For the others ----
   // Creatures, packed in short: [id, type, x, y, z, angle, hp %, state] many times a second.
   static T = [...Object.keys(MOBS), ...Object.keys(BEASTS), ...Object.keys(BOSSES), ...Object.keys(GUARDS)];
-  snap() { const f = v => Math.round(v * 20) / 20, r = m => [m.id, Sim.T.indexOf(m.t) + (m.guard ? 0 : 0), f(m.x), f(m.y), f(m.z), Math.round(m.a * 50) / 50, Math.max(1, Math.round((m.hp / m.mhp) * 100)), (m.go > 0.2 ? 1 : 0) | (m.burn ? 2 : 0) | (m.cold > 0 ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.boss ? 16 : 0) | (m.tox ? 32 : 0) | (m.under ? 64 : 0) | (m.guard ? 128 : 0), m.el ? Object.keys(M.ELITES).indexOf(m.el) + 1 : 0]; return [...this.mobs.map(r), ...this.beasts.map(r)]; }
+  snap(fine) { const f = fine ? v => v : v => Math.round(v * 20) / 20, r = m => [m.id, Sim.T.indexOf(m.t) + (m.guard ? 0 : 0), f(m.x), f(m.y), f(m.z), fine ? m.a : Math.round(m.a * 50) / 50, Math.max(1, Math.round((m.hp / m.mhp) * 100)), (m.go > 0.2 ? 1 : 0) | (m.burn ? 2 : 0) | (m.cold > 0 ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.boss ? 16 : 0) | (m.tox ? 32 : 0) | (m.under ? 64 : 0) | (m.guard ? 128 : 0), m.el ? Object.keys(M.ELITES).indexOf(m.el) + 1 : 0]; return [...this.mobs.map(r), ...this.beasts.map(r)]; }
 }
 const S_boss = s => s.mobs.some(m => m.boss && !m.guard);
 export { FLAT, TOP, key, mid, top };
