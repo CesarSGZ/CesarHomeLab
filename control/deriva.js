@@ -1,6 +1,6 @@
 // DERIVA loader: the game (Three.js, ~1 MB with the engine) is only downloaded the first time the section opens.
 (() => {
-  const VERSION = '20270105a';
+  const VERSION = '20270107a';
   let game = null, loading = null, csrf = '', user = null, ready = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {
@@ -63,7 +63,7 @@
       .then(module => { game = module.mount(root(), { api, user }); })
       .catch(error => {
         loading = null;
-        root().innerHTML = `<p class="eyebrow"><span></span> DERIVA</p><h2>No se pudo cargar el juego.</h2><p>${String(error.message || error).replace(/[<>&]/g, '')}</p>`;
+        root().innerHTML = `<p class="eyebrow"><span></span> CLICK NOIZ</p><h2>No se pudo cargar el juego.</h2><p>${String(error.message || error).replace(/[<>&]/g, '')}</p>`;
       });
   }
   window.addEventListener('homelab:view', event => { if (event.detail === 'deriva') open(); else game?.setActive(false); });

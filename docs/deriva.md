@@ -622,7 +622,7 @@ Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, 
 - **Reglas** (`deriva-orbital.js`): sin pantalla y **deterministas**: todos simulan la misma partida y solo viajan las órdenes. Nada de `Math.random`, `Date`, senos ni
   potencias ahí dentro (cada navegador los redondea a su manera): azar con `rnd(S)`, y solo sumas, productos y raíces. El estado `S` es JSON puro (`pack`/`unpack`).
   Una orden nueva se comprueba en `order()`: llega de otra persona. `S.ev` solo sirve para dibujar.
-- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`, `orbital-light.js`, `orbital-fx.js`, `orbital-music.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
+- **Pantalla** (`deriva/orbital.js`, `orbital-models.js`, `orbital-world.js`, `orbital-light.js`, `orbital-fx.js`; la música, en `control/score.js`): solo lee `S` y manda órdenes con `net.send`. Mientras está abierta, `game.war` duerme a la estación.
 - **Red** (`deriva/orbital-net.js`, `functions/control/api/deriva/salas.js`; tablas `deriva_rooms` y `deriva_room_msgs`): quien crea la sala reparte un turno cada 0,2 s. Conexión directa
   entre navegadores (una orden tarda unos 0,15 s); si no hay en 3 s, por el servidor (unos 3 s por orden: se juega, pero lento). Cada 25 turnos se compara un número y a quien se
   descuadra se le manda la partida entera. El estado se numera con `S.t`, el turno **jugado**, nunca con el último repartido. Quien se va deja un bot y puede volver desde la lista;
@@ -660,6 +660,35 @@ investigación, motores en las lunas, pantalla completa):
   Medido el 22-12 entre bots: Normal 9–1 a Fácil, Difícil 18–6 a Normal, Brutal 7–2 a Difícil.
 - **Pantalla completa**: botón y Mayús+F. Salir de ella no abre la pausa de Oleadas.
 - Sin hacer: segunda vista en pantalla, ejército compartido entre aliados y repetición de la partida.
+
+**Tercera entrega, 20270106a** (César: círculos que se vean, pausa, tropas rápidas, mejores gráficos, tutorial, ver a los bots y mundos enormes con mar):
+
+- **Entrada «Click Noiz»**: la sección se llama como la comunidad y al abrirla se elige juego (`toTitle()` en `engine.js`, `.dv-modes`; portadas en `deriva/img/`). `titleStation()` es la portada de siempre de DERIVA.
+  Un juego nuevo es otra tarjeta ahí. El de estrategia se sigue llamando Guerra Orbital, con «aniquilación planetaria» como descripción: es un juego propio, con nombre propio.
+- **Lo que se ve al elegir** (`orbital-hud.js`): elegir y construir arrastrando dibuja su círculo sobre el suelo; Alt o el botón Caja/Círculo cambia la forma. Pausa con opciones; contra bots el tiempo se para.
+- **Choques** (`orbital-break.js`): caída, rotura en trozos y onda. Solo dibuja; las reglas no cambian.
+- **Economía**: de flujo, como la del género: mineral y energía por segundo, y si falta algo todo va más lento a la vez. Las proporciones entre extractor, planta, fábricas y tropas salen de comparar
+  las tablas públicas del original; lo avanzado rendía poco para su precio y se subió.
+- **Velocidad**: tierra ×1,36, mar ×1,4, aire ×1,22 y órbita ×1,25, y giran más rápido. Si se vuelve a tocar, pasar `obediencia.mjs`.
+- **Bots en el mar**: hacen astilleros, barcazas y flotas si su mar tiene al menos 300 casillas y el 10 % del mundo. `spotFree` descarta los yacimientos donde no se puede construir (se atascaban pidiéndolo).
+- **Mundos únicos enormes**: `pontos` (R 140, 66 % mar) y `pangea` (R 136, 42 % mar), ocho bandos y sin lunas.
+- **Tutorial** (`orbital-tutor.js`): doce pasos con comprobación, también con el dedo. **Mirar** (`this.watch`): todos los bandos pueden ser bots; la cámara va sola a donde se pelea hasta que la mueves.
+- **Mando de administrador** (`orbital-god.js`): solo con permiso del servidor y en guerras sin más personas, porque cambia `S` directamente y descuadraría a los demás.
+- **Calidad**: automática de serie (`pace()`), o baja, media y alta a mano (`deriva:orbital-graf`). La alta lleva sombras de 4096, oclusión ambiental, nitidez, hierba (`orbital-grass.js`) y relieve fino del suelo.
+- **Lo que cuesta dibujar un mundo**: casi todo es el sombreado del suelo. `tiles()` lo parte en cuadrados y `cull()` no manda lo que tapa el horizonte, tampoco los árboles; en baja y media el relieve sale de
+  derivadas (`FAST`) en vez de leer más texturas. En la gráfica integrada del PC de César, Pangea a 1366×768: alta 27 fotogramas por segundo, media 43 y baja 47.
+- **Medido entre bots** (cuatro partidas por pareja): Normal 3–1 a Fácil, Difícil 4–0 a Normal, Brutal 4–0 a Difícil (en dos mapas). Diez mapas simulados sin valores raros.
+
+**Música nueva y bots que no se paran, 20270107a** (César: música nueva para todos los juegos, acorde al estilo de cada uno):
+
+- **DERIVA** (`deriva/music.js`): once canciones de oleada y tres de jefe nuevas, delante en la lista de cada era; las de antes siguen entre ellas. Instrumentos nuevos: `theremin`, `organ` y arpegio de
+  `marimba`; ritmos `half`, `steppa`, `indus` y `samba`. `low` baja los graves de una canción que tape al resto.
+- **Guerra Orbital** (`control/score.js`, `ORBITAL`): una orquesta pequeña con un tema por tipo de mundo y otro de menú. Tres capas según el combate: calma (cuerdas, arpa y melodía a ratos),
+  alerta (chelos) y guerra (tambores, trompas y coro). Cambia al acabar la frase de ocho compases; entre el menú y la guerra, en el compás siguiente. `finale()` cierra con victoria o derrota.
+- **Juego de las Puertas** (`PUERTAS`, el mismo fichero): un tema por fase. Suena solo dentro de una sala, con la página delante y tras tocar algo; el botón «♪ Música» la quita y se recuerda.
+- **Al componer**: cada compás empieza en una nota de su acorde, y hay una prueba que lo comprueba. Todo lo toca el navegador; no hay ficheros de audio.
+- **Bots parados** (fallo desde 20270105a): si veían algo caro en una luna, mandaban allí a todo el ejército sin tener cómo cruzar, la orden fallaba y la guerra se quedaba quieta para siempre (Gran Mundo,
+  desde el minuto 25). `target(true)` solo mira el mundo propio mientras haya un rival en él, y desde el minuto 25 van a la base más cercana. Hay prueba.
 
 ## El Pasillo (quitado)
 
