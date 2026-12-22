@@ -1,4 +1,4 @@
-// MAREA NEGRA: the island. The same seed always gives the same land, so only what changes is saved. The lighthouse is at (0, 0) on a flat headland;
+// ÚLTIMA SEÑAL: the island. The same seed always gives the same land, so only what changes is saved. The lighthouse is at (0, 0) on a flat headland;
 // the open sea is to the south (+z) and the island goes on to the north (−z): forest behind, swamp to the west, volcano to the east, snow far north and
 // the crystal ruins between them. No drawing here.
 import { NODES, FOLK, clamp } from '../marea-model.js';

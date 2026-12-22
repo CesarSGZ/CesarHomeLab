@@ -1,4 +1,4 @@
-// MAREA NEGRA: what one holds, seen from one's own eyes: it sways, kicks, swings, reloads and is put away.
+// ÚLTIMA SEÑAL: what one holds, seen from one's own eyes: it sways, kicks, swings, reloads and is put away.
 import * as THREE from '../vendor/three.module.min.js';
 import { WEAPONS, THROWS } from '../marea-model.js';
 import { solo } from './kit.js';

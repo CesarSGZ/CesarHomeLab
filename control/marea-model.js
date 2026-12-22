@@ -1,4 +1,4 @@
-// MAREA NEGRA: the numbers. An island, a lighthouse and a black tide that comes up every night. This file only holds tables and pure functions
+// ÚLTIMA SEÑAL: the numbers. An island, a lighthouse and a black tide that comes up every night. This file only holds tables and pure functions
 // (what things cost, what they do, how each night grows); the rules that move them live in marea/sim.js and the drawing in the rest of marea/.
 export const SAVE = 1;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -65,7 +65,7 @@ export const THROWS = Object.freeze({
   hielo: { name: 'Granada criogénica', color: 0xa8e0ff, n: 3, st: 'alquimia', faro: 5, cost: { escarcha: 5, polvora: 6 }, dmg: 90, blast: 5.5, cold: 4, text: 'Congela a todo el grupo.' },
 });
 export const FOODS = Object.freeze({
-  baya: { name: 'Bayas', raw: true, food: 9, hp: 4 }, seta: { name: 'Hongos', raw: true, food: 8, hp: 2 }, carne: { name: 'Carne cruda', raw: true, food: 12, hp: -4 },
+  baya: { name: 'Bayas', raw: true, food: 9, hp: 4 }, seta: { name: 'Hongos', raw: true, food: 8, hp: 2 }, carne: { name: 'Carne alienígena', raw: true, food: 12, hp: -4 },
   asado: { name: 'Asado', color: 0xa0582e, n: 2, st: 'cocina', faro: 1, cost: { carne: 2, madera: 1 }, food: 40, hp: 25, text: 'Quita el hambre y cura.' }, venda: { name: 'Botiquines', color: 0xf0f0f0, n: 3, st: 'mano', faro: 1, cost: { fibra: 9 }, food: 0, hp: 45, text: 'Curan en el momento.' },
   guiso: { name: 'Guiso de campaña', color: 0xc07038, n: 2, st: 'cocina', faro: 2, cost: { carne: 3, seta: 3, baya: 2 }, food: 65, hp: 30, buff: ['fuerza', 0.2, 300], text: '+20 % de daño durante 5 minutos.' }, pan: { name: 'Barrita de bayas', color: 0xe0b060, n: 2, st: 'cocina', faro: 2, cost: { trigo: 4, baya: 4 }, food: 60, hp: 20, buff: ['prisa', 0.15, 300], text: '+15 % de velocidad durante 5 minutos.' },
   empanada: { name: 'Ración de lujo', color: 0xe8c070, n: 2, st: 'cocina', faro: 4, cost: { trigo: 6, carne: 4, seta: 3 }, food: 90, hp: 50, buff: ['aguante', 0.3, 420], text: '+30 % de vida máxima durante 7 minutos.' }, elixir: { name: 'Inyección de plasma', color: 0xffa020, n: 1, st: 'alquimia', faro: 4, cost: { ambar: 14, resina: 6, baya: 6 }, food: 10, hp: 400, buff: ['fuerza', 0.4, 90], text: 'Cura del todo y sube el daño un 40 % durante 90 segundos.' },
@@ -226,6 +226,6 @@ export const COATS = [0xd8dde4, 0x3a78c0, 0x58a048, 0xd8a030, 0x9058b8, 0x38a8a0
 // A saved island as it comes from outside: the shape it must have, or null. What is missing is put by Sim.tidy.
 export const cleanSave = S => {
   if (!S || typeof S !== 'object' || Array.isArray(S) || !Number.isInteger(S.seed) || !Array.isArray(S.pieces) || !S.ps || typeof S.ps !== 'object' || !S.faro || !S.store) return null;
-  const fin = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d); S.name = cleanName(S.name) || 'La isla'; S.n = Math.round(fin(S.n, 0, 1e6, 0)); S.day = Math.round(fin(S.day, 1, 1e6, S.n + 1)); S.isle = Math.round(fin(S.isle, 1, 1e4, 1)); S.played = fin(S.played, 0, 1e10, 0); S.faro.l = Math.round(fin(S.faro.l, 1, 99, 1)); if (!DIFFS.some(d => d.id === S.diff)) S.diff = 'normal'; if (!['day', 'dusk', 'night'].includes(S.phase)) { S.phase = 'day'; S.t = 0; }
+  const fin = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d); S.name = cleanName(S.name) || 'La base'; S.n = Math.round(fin(S.n, 0, 1e6, 0)); S.day = Math.round(fin(S.day, 1, 1e6, S.n + 1)); S.isle = Math.round(fin(S.isle, 1, 1e4, 1)); S.played = fin(S.played, 0, 1e10, 0); S.faro.l = Math.round(fin(S.faro.l, 1, 99, 1)); if (!DIFFS.some(d => d.id === S.diff)) S.diff = 'normal'; if (!['day', 'dusk', 'night'].includes(S.phase)) { S.phase = 'day'; S.t = 0; }
   S.pieces = S.pieces.filter(p => p && Object.hasOwn(BUILDS, p.t) && Number.isInteger(p.id)).slice(0, 1600); for (const u in S.ps) if (!S.ps[u] || !Array.isArray(S.ps[u].arms)) delete S.ps[u]; return S;
 };
