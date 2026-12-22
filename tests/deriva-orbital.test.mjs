@@ -12,7 +12,7 @@ const cap = (S, s) => S.ents.find(e => e.k === 'capitana' && e.s === s);
 
 test('the rules never use anything browsers round differently', () => {
   const src = readFileSync(new URL('../control/deriva-orbital.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
-  for (const bad of src.match(/Math\.\w+/g)) assert.ok(['Math.sqrt', 'Math.floor', 'Math.min', 'Math.max', 'Math.abs', 'Math.imul', 'Math.round'].includes(bad), bad);
+  for (const bad of src.match(/Math\.\w+/g)) assert.ok(['Math.sqrt', 'Math.floor', 'Math.min', 'Math.max', 'Math.abs', 'Math.imul', 'Math.round', 'Math.ceil'].includes(bad), bad);
   assert.ok(!/\*\*|Date\.|performance|localeCompare/.test(src));
 });
 test('same seed and orders, same game; and a copy taken half way follows it exactly', () => {
