@@ -1,4 +1,4 @@
-// MAREA NEGRA with friends. The island lives in the page of whoever opened it (Host): it runs the rules for everybody and tells the others what
+// ÚLTIMA SEÑAL with friends. The island lives in the page of whoever opened it (Host): it runs the rules for everybody and tells the others what
 // happened, where the creatures are and what has changed. The others (Guest) keep a copy that only changes with what they are told, and send what
 // they want to do. Both look like Solo (link.js) to the rest of the game.
 import { Solo } from './link.js';
@@ -37,7 +37,7 @@ export class Host extends Solo {
   // Everything there is, for whoever arrives or got lost.
   whole(l, uid) { this.sim.sum(); l.send({ S: JSON.stringify(this.S, bare), d: this.sim.drops, r: this.roll(), me: uid }); }
   drop(uid) { const l = this.lines.get(uid); if (!l || l.gone) return; l.gone = true; this.coat.delete(uid); this.sim.leave(uid); this.hooks.roll?.(this.people()); }
-  kick(uid) { const l = this.lines.get(uid); l?.send({ end: 'Quien abrió la isla te ha sacado.' }); this.drop(uid); this.lines.delete(uid); setTimeout(() => l?.close(), 500); this.room.post({ a: 'kick', uid }).catch(() => {}); }
+  kick(uid) { const l = this.lines.get(uid); l?.send({ end: 'Quien abrió la partida te ha sacado.' }); this.drop(uid); this.lines.delete(uid); setTimeout(() => l?.close(), 500); this.room.post({ a: 'kick', uid }).catch(() => {}); }
   step(dt) { const ev = super.step(dt); if (ev.length) this.q.push(...ev); if ((this.beat += dt) >= BEAT) { this.beat %= BEAT; this.cast(); } return ev; }
   people() { const o = []; for (const u of this.sim.on) if (u !== this.uid) o.push(face(this.S.ps[u], this.coat.get(u) || 0)); return o; }
   // What has changed since the last time it was told. Pieces with their number; what is null is no longer there.
@@ -55,15 +55,15 @@ export class Host extends Solo {
     for (const [u, l] of live) { if (sail) this.whole(l, u); const e = q.filter(v => !OWN.has(v[0]) || v[1] === u), m = { t: [r2(S.t), Math.round(S.played), ...N] }; if (e.length) m.e = JSON.parse(JSON.stringify(e, bare)); if (roll) m.r = roll; if (!sail && Object.keys(w).length) m.w = JSON.parse(JSON.stringify(w, bare)); const slow = l.relay && !l.up, full = (l.ch?.bufferedAmount || 0) > 300000; if (!full && (!slow || this.n % 5 === 0)) { m.m = snap; m.o = pos; } if (slow) for (const x of l.out) { delete x.m; } l.send(m); }
   }
   night() { return [this.left, this.total]; }
-  close() { this.clock?.terminate(); for (const l of this.lines.values()) { l.send({ end: 'Quien abrió la isla se ha ido.' }); setTimeout(() => l.close(), 500); } this.room.post({ a: 'end' }).catch(() => {}); this.room.close(false); }
+  close() { this.clock?.terminate(); for (const l of this.lines.values()) { l.send({ end: 'Quien abrió la partida se ha ido.' }); setTimeout(() => l.close(), 500); } this.room.post({ a: 'end' }).catch(() => {}); this.room.close(false); }
 }
 
 export class Guest {
   // hooks: end(message), roll(people). ready: a promise that says the island has arrived.
   constructor(room, uid, hooks = {}) {
     this.room = room; this.uid = uid; this.hooks = hooks; this.q = []; this.roll = new Map(); this.byC = new Map(); this.drops = []; this.left = this.total = 0; this.heard = now(); this.last = 0; this.mvT = 0; this.span = BEAT; this.snapAt = 0; this.ready = new Promise((ok, no) => { this.ok = ok; this.no = no; }); this.ready.catch(() => {}); room.every = 1000; this.dial();
-    room.on.msg = (from, b) => { if (from !== room.room.host) return; if (b.rtc) { if (this.line.pc?.remoteDescription) this.dial(); this.line.letter(b.rtc); } if (b.m) { this.line.last = now(); if (!this.line.up) this.line.relay = true; for (const m of b.m) this.hear(m); } }; room.on.gone = m => this.end(m || 'La isla se ha cerrado.'); room.on.room = r => { if (r.state === 'done') this.end('Quien abrió la isla se ha ido.'); };
-    room.say(room.room.host, { hi: 1 }); this.line.send({ lost: 1 }); room.hand(); if (typeof setInterval === 'function') this.pulse = setInterval(() => { this.line.flush(); if (!this.S || now() - this.last > 1500) { this.last = now(); this.line.send({ b: 1 }); } if (now() - this.heard > 30000) this.end('Se ha perdido la conexión con la isla.'); }, 1000);
+    room.on.msg = (from, b) => { if (from !== room.room.host) return; if (b.rtc) { if (this.line.pc?.remoteDescription) this.dial(); this.line.letter(b.rtc); } if (b.m) { this.line.last = now(); if (!this.line.up) this.line.relay = true; for (const m of b.m) this.hear(m); } }; room.on.gone = m => this.end(m || 'La isla se ha cerrado.'); room.on.room = r => { if (r.state === 'done') this.end('Quien abrió la partida se ha ido.'); };
+    room.say(room.room.host, { hi: 1 }); this.line.send({ lost: 1 }); room.hand(); if (typeof setInterval === 'function') this.pulse = setInterval(() => { this.line.flush(); if (!this.S || now() - this.last > 1500) { this.last = now(); this.line.send({ b: 1 }); } if (now() - this.heard > 30000) this.end('Se ha perdido la conexión con la partida.'); }, 1000);
   }
   dial() { const out = this.line?.out || []; this.line?.close(); this.line = new Line(this.room, this.room.room.host, false, (u, m) => this.hear(m)); this.line.out = out; }
   get me() { return this.S.ps[this.uid]; } get host() { return false; } get dayLen() { return DAY * (this.S.relics.includes('reloj') ? 1.25 : 1); }
@@ -87,7 +87,7 @@ export class Guest {
     const p = this.me; if (c.k === 'mv') { p.x = c.v[0]; p.y = c.v[1]; p.z = c.v[2]; const t = now(); if (t - this.mvT < 90) return; this.mvT = t; if (this.line.relay && !this.line.up) this.line.out = this.line.out.filter(m => m.c?.k !== 'mv'); } else if (c.k === 'load') p.items[c.a] = Math.max(0, (p.items[c.a] || 0) - c.n); else if (c.k === 'w') p.w = c.i;
     this.last = now(); this.line.send({ c });
   }
-  step(dt) { this.line.flush(); if (this.line.up) this.room.every = 15000; else if (this.line.relay) this.room.every = 1000; this.S.t += dt; this.fresh = !!this.isNew; this.isNew = false; const q = this.q; this.q = []; return q; }
+  step(dt) { if (now() - this.last > 1500) { this.last = now(); this.line.send({ b: 1 }); } this.line.flush(); if (this.line.up) this.room.every = 15000; else if (this.line.relay) this.room.every = 1000; this.S.t += dt; this.fresh = !!this.isNew; this.isNew = false; const q = this.q; this.q = []; return q; }
   people() { const o = []; for (const [u, c] of this.roll) if (u !== this.uid && this.S.ps[u]) o.push(face(this.S.ps[u], c)); return o; }
   save() { return null; }
   close() { clearInterval(this.pulse); this.over = true; this.line.send({ bye: 1 }); setTimeout(() => this.line.close(), 500); this.room.close(true); }
