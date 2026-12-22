@@ -688,7 +688,7 @@ investigación, motores en las lunas, pantalla completa):
 - **Juego de las Puertas** (`PUERTAS`, el mismo fichero): un tema por fase. Suena solo dentro de una sala, con la página delante y tras tocar algo; el botón «♪ Música» la quita y se recuerda.
 - **Al componer**: cada compás empieza en una nota de su acorde, y hay una prueba que lo comprueba. Todo lo toca el navegador; no hay ficheros de audio.
 - **Bots parados** (fallo desde 20270105a): si veían algo caro en una luna, mandaban allí a todo el ejército sin tener cómo cruzar, la orden fallaba y la guerra se quedaba quieta para siempre (Gran Mundo,
-  desde el minuto 25). `target(true)` solo mira el mundo propio mientras haya un rival en él, y desde el minuto 25 van a la base más cercana. Hay prueba.
+  desde el minuto 25). Y con las bases en islas distintas (Pontos) llenaban el tope con tropas de tierra que no cruzan: ahora, a partir de 20, solo barcos y aviones. `target(true)` solo mira el mundo propio mientras haya un rival en él, y desde el minuto 25 van a la base más cercana. Hay prueba.
 
 ## El Pasillo (quitado)
 
