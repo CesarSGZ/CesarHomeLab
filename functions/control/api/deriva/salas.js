@@ -1,6 +1,6 @@
 import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, readJson, methodNotAllowed } from '../../../_lib/http.js';
-import { MAPS, MAX_SIDES } from '../../../../control/deriva-orbital.js';
+import { MAPS, MAX_SIDES, CLASSES, cleanSystem, cleanOpts, systemOf } from '../../../../control/deriva-orbital.js';
 
 // GUERRA ORBITAL: the rooms. The server only introduces the players: who is in, what they chose, and the letters they need to connect with each
 // other (WebRTC). The game itself travels from browser to browser; only when two cannot reach each other do their orders pass through here.
@@ -18,13 +18,15 @@ async function ensureSchema(db) {
 export const ROOM_STALE = 45000;
 const code = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ', r = crypto.getRandomValues(new Uint8Array(4)); return [...r].map(x => a[x % a.length]).join(''); };
 const int = (v, a, b, d) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d);
+// What each one chooses for themselves: the world they start on and who leads them.
+const mine = (s, sys) => ({ at: sys.bodies[s?.at]?.start ? s.at : null, cls: int(s?.cls, 0, CLASSES.length - 1, 0) });
 // What a host may choose. People only get in by joining: a setup sent by the host never adds or renames anybody.
 function cleanSetup(input, old) {
-  const map = MAPS[input?.map] ? input.map : old?.map || 'tantalo', max = MAPS[map].sides, before = new Map((old?.sides || []).filter(s => s.uid).map(s => [s.uid, s]));
-  const sides = (Array.isArray(input?.sides) ? input.sides : []).slice(0, MAX_SIDES).map((s, i) => { const who = typeof s?.uid === 'string' ? before.get(s.uid) : null; if (who) before.delete(s.uid); return { kind: who ? 'human' : s?.kind === 'bot' ? 'bot' : 'open', uid: who ? who.uid : null, name: who ? who.name : '', bot: int(s?.bot, 0, 3, 1), team: int(s?.team, 0, MAX_SIDES - 1, i), color: int(s?.color, 0, 5, i) }; });
+  const own = input?.map === 'propio' ? cleanSystem(input.sys) : null, map = own ? 'propio' : MAPS[input?.map] ? input.map : MAPS[old?.map] ? old.map : 'tantalo', sys = systemOf({ map, sys: own }), max = sys.sides, before = new Map((old?.sides || []).filter(s => s.uid).map(s => [s.uid, s]));
+  const sides = (Array.isArray(input?.sides) ? input.sides : []).slice(0, MAX_SIDES).map((s, i) => { const who = typeof s?.uid === 'string' ? before.get(s.uid) : null; if (who) before.delete(s.uid); return { kind: who ? 'human' : s?.kind === 'bot' ? 'bot' : 'open', uid: who ? who.uid : null, name: who ? who.name : '', bot: int(s?.bot, 0, 3, 1), team: int(s?.team, 0, MAX_SIDES - 1, i), color: int(s?.color, 0, MAX_SIDES - 1, i), ...mine(s, sys) }; });
   // Nobody who was in is thrown out by leaving them off the list: they take an open place, or a new one.
   for (const who of before.values()) { const free = sides.find(s => s.kind === 'open'); if (free) Object.assign(free, { kind: 'human', uid: who.uid, name: who.name }); else sides.push({ ...who }); }
-  return { map, seed: int(input?.seed, 1, 2 ** 30, old?.seed || 1 + Math.floor(Math.random() * 1e6)), wild: int(input?.wild, 0, 2, old?.wild ?? 1), sides: sides.slice(0, Math.max(max, sides.filter(s => s.kind === 'human').length)) };
+  return { map, ...(own ? { sys: own } : {}), opt: cleanOpts(input?.opt ?? old?.opt), seed: int(input?.seed, 1, 2 ** 30, old?.seed || 1 + Math.floor(Math.random() * 1e6)), wild: int(input?.wild, 0, 2, old?.wild ?? 1), sides: sides.slice(0, Math.max(max, sides.filter(s => s.kind === 'human').length)) };
 }
 
 export async function onRequest({ request, env, data }) {
@@ -38,7 +40,7 @@ export async function onRequest({ request, env, data }) {
     const q = new URL(request.url).searchParams, id = q.get('room');
     if (!id) {
       const rows = (await db.prepare("SELECT * FROM deriva_rooms WHERE seen_at > ? AND state != 'done' ORDER BY created_at DESC LIMIT 20").bind(now - ROOM_STALE).all()).results || [];
-      return json({ ok: true, me, rooms: rows.map(view).map(r => ({ id: r.id, state: r.state, map: r.setup.map, host: r.setup.sides.find(s => s.uid === r.host)?.name || '', people: r.setup.sides.filter(s => s.kind === 'human').map(s => s.name), bots: r.setup.sides.filter(s => s.kind === 'bot').length, open: r.setup.sides.filter(s => s.kind === 'open').length, mine: r.setup.sides.some(s => s.uid === me) })) });
+      return json({ ok: true, me, rooms: rows.map(view).map(r => ({ id: r.id, state: r.state, map: r.setup.map, name: systemOf(r.setup).name, host: r.setup.sides.find(s => s.uid === r.host)?.name || '', people: r.setup.sides.filter(s => s.kind === 'human').map(s => s.name), bots: r.setup.sides.filter(s => s.kind === 'bot').length, open: r.setup.sides.filter(s => s.kind === 'open').length, mine: r.setup.sides.some(s => s.uid === me) })) });
     }
     const r = await get(id); if (!r) return json({ ok: false, error: 'Esa sala ya no existe.' }, { status: 404 });
     if (!JSON.parse(r.setup).sides.some(s => s.uid === me)) return json({ ok: false, error: 'No estás en esa sala.' }, { status: 403 });
@@ -53,18 +55,19 @@ export async function onRequest({ request, env, data }) {
   if (input.a === 'create') {
     await db.prepare('DELETE FROM deriva_room_msgs WHERE created_at < ?').bind(now - 3600000).run(); await db.prepare('DELETE FROM deriva_rooms WHERE seen_at < ?').bind(now - 6 * 3600000).run();
     await db.prepare("UPDATE deriva_rooms SET state = 'done' WHERE host_id = ? AND state != 'done'").bind(me).run();
-    const setup = cleanSetup({ map: input.setup?.map, sides: [{ uid: me }, { kind: 'open' }] }, { sides: [{ uid: me, name: my }] });
+    const setup = cleanSetup({ map: input.setup?.map, sys: input.setup?.sys, opt: input.setup?.opt, wild: input.setup?.wild, sides: [{ uid: me }, { kind: 'open' }] }, { sides: [{ uid: me, name: my }] });
     for (let i = 0; i < 5; i++) { const id = code(); try { await db.prepare("INSERT INTO deriva_rooms (id, host_id, setup, state, created_at, seen_at) VALUES (?, ?, ?, 'open', ?, ?)").bind(id, me, JSON.stringify(setup), now, now).run(); return json({ ok: true, me, room: { id, host: me, state: 'open', rev: 1, setup, alive: true } }); } catch { /* taken: another code */ } }
     return json({ ok: false, error: 'No se pudo crear la sala.' }, { status: 500 });
   }
   if (input.a === 'join') {
-    let why = ''; const r = await change(input.room, v => { why = ''; if (v.setup.sides.some(s => s.uid === me)) return null; if (v.state !== 'open') { why = 'Esa partida ya ha empezado.'; return null; } const free = v.setup.sides.find(s => s.kind === 'open') || (v.setup.sides.length < MAPS[v.setup.map].sides ? (v.setup.sides.push({ kind: 'open', uid: null, name: '', bot: 1, team: v.setup.sides.length, color: v.setup.sides.length % 6 }), v.setup.sides[v.setup.sides.length - 1]) : null); if (!free) { why = 'La sala está llena.'; return null; } Object.assign(free, { kind: 'human', uid: me, name: my }); return { setup: v.setup }; });
+    let why = ''; const r = await change(input.room, v => { why = ''; if (v.setup.sides.some(s => s.uid === me)) return null; if (v.state !== 'open') { why = 'Esa partida ya ha empezado.'; return null; } const free = v.setup.sides.find(s => s.kind === 'open') || (v.setup.sides.length < systemOf(v.setup).sides ? (v.setup.sides.push({ kind: 'open', uid: null, name: '', bot: 1, team: v.setup.sides.length, color: [0, 1, 2, 3, 4, 5, 6, 7].find(c => !v.setup.sides.some(s => s.color === c)) ?? 0, at: null, cls: 0 }), v.setup.sides[v.setup.sides.length - 1]) : null); if (!free) { why = 'La sala está llena.'; return null; } Object.assign(free, { kind: 'human', uid: me, name: my }); return { setup: v.setup }; });
     if (!r) return json({ ok: false, error: 'Esa sala no existe.' }, { status: 404 }); if (why) return json({ ok: false, error: why }, { status: 409 });
     // Whoever comes back to a game that is on does not want the letters of before.
     const last = r.state === 'play' ? await db.prepare('SELECT MAX(id) AS n FROM deriva_room_msgs WHERE room = ? AND to_id = ?').bind(r.id, me).first() : null; return json({ ok: true, me, room: r, since: last?.n || 0 });
   }
   if (input.a === 'leave') { await change(input.room, v => (v.host === me ? { state: 'done' } : v.state === 'open' ? { setup: { ...v.setup, sides: v.setup.sides.map(s => (s.uid === me ? { ...s, kind: 'open', uid: null, name: '' } : s)) } } : null)); return json({ ok: true }); }
   const r = await get(input.room); if (!r) return json({ ok: false, error: 'Esa sala ya no existe.' }, { status: 404 }); const inside = JSON.parse(r.setup).sides; if (!inside.some(s => s.uid === me)) return json({ ok: false, error: 'No estás en esa sala.' }, { status: 403 });
+  if (input.a === 'me') { const out = await change(r.id, v => (v.state !== 'open' ? null : { setup: { ...v.setup, sides: v.setup.sides.map(s => (s.uid === me ? { ...s, team: int(input.side?.team, 0, MAX_SIDES - 1, s.team), color: int(input.side?.color, 0, MAX_SIDES - 1, s.color), ...mine(input.side, systemOf(v.setup)) } : s)) } })); return out ? json({ ok: true, me, room: out }) : json({ ok: false, error: 'Inténtalo otra vez.' }, { status: 409 }); }
   if (input.a === 'setup' || input.a === 'start' || input.a === 'end' || input.a === 'kick') {
     if (r.host_id !== me) return json({ ok: false, error: 'Solo quien creó la sala puede hacer eso.' }, { status: 403 });
     const out = await change(r.id, v => input.a === 'end' ? { state: 'done' } : v.state !== 'open' ? null : input.a === 'start' ? { state: 'play' } : input.a === 'kick' ? { setup: { ...v.setup, sides: v.setup.sides.map(s => (s.uid === input.uid && s.uid !== me ? { ...s, kind: 'open', uid: null, name: '' } : s)) } } : { setup: cleanSetup(input.setup, v.setup) });

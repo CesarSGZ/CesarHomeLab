@@ -20,7 +20,7 @@ test('two people play the same game through the server, orders and all', async t
   const run = async (secs, both = true) => { for (let i = 0; i < secs * 5; i++) { now += 200; a.turn(0.2); if (both) b.turn(0.2); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } };
   await run(10); assert.ok(b.S.t > 60, `the guest plays (${b.S.t})`); const cap = b.S.ents.find(e => e.s === 1 && e.k === 'capitana'); b.net.send({ k: 'mv', u: [cap.i], p: { b: cap.b, ...O.offset(cap, 6, 0, b.S.bodies[cap.b].R) } }); const x0 = cap.x; await run(8);
   assert.notEqual(O.byId(a.S, cap.i).x, x0, 'the order reaches the host and moves her there too'); const same = Object.keys(b.log).filter(k => a.log[k] !== undefined); assert.ok(same.length > 60); assert.ok(same.every(k => a.log[k] === b.log[k]), 'every tick is the same on both'); assert.equal(b.syncs, 0, 'nobody had to be put right');
-  b.S.sides[0].m += 77; await run(14); assert.equal(b.syncs, 1, 'who gets lost receives the whole game once'); assert.equal(a.log[b.S.t], O.check(b.S));
+  b.S.rng ^= 77; await run(14); assert.equal(b.syncs, 1, 'who gets lost receives the whole game once'); assert.equal(a.log[b.S.t], O.check(b.S));
   await run(25, false); assert.equal(a.left, 1); assert.equal(a.S.sides[1].bot, 1, 'a bot plays for who left'); W.box.b.length = 0;
   const c = new Player(W.game(), 1); c.room = W.room('b'); c.box = W.box.b; c.net = new Guest(c.room, c.hooks(), true); c.net.side = 1; for (let i = 0; i < 60; i++) { now += 200; a.turn(0.2); c.turn(0.2); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }
   assert.equal(a.S.sides[1].bot, null, 'back in command'); assert.ok(c.S.t > 200); assert.equal(a.log[c.S.t], O.check(c.S), 'and in the same game');

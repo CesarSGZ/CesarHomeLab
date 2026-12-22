@@ -637,10 +637,29 @@ Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, 
 - **Escalones** (`tier` 1, 2 y 3): la Capitana y los obreros hacen lo básico; la fábrica avanzada da constructores avanzados, y solo ellos levantan lo gordo; la forja hace titanes. En partidas
   entre bots: primera fábrica avanzada a los 4,5-5,5 min, fusión sobre los 7, primer titán hacia los 20.
 - **Mecánicas**: patrulla, posturas (libre, firme, sin disparar), formación en línea arrastrando, reciclar chatarra, descarga de la Capitana, muros, minas, transporte, titanes, señales al equipo y
-  construcción por zonas o en línea. Sin hacer a propósito: segunda vista en pantalla, repetición de la partida y elegir dónde se aterriza.
+  construcción por zonas o en línea. Lo que falta está al final de la sección.
 - **Dibujo**: cada pieza es una malla instanciada con sus partes móviles en el sombreador (`an`, `mot`: paso, amplitud, giro de torreta, obra). `Light` pone la luz (HDR, brillo, tono). Tres calidades, a mano en
   el menú (`deriva:orbital-q`) o bajando solas si van más de 32 ms por fotograma. En `sim()`, `S.ev` se vacía **antes** de aplicar las órdenes: si no, se pierden sus avisos.
 - **Música**: `sound.calm(true)` al entrar y `calm(false)` al salir. Las canciones de Oleadas no cambian.
+
+**Ampliación del 22-12-2026, 20270105a** (César: que sea completo como los grandes del género: planetas grandes, sistemas, crear el escenario, empezar en mundos distintos,
+investigación, motores en las lunas, pantalla completa):
+
+- **Sistemas** (`MAPS`, `cleanSystem`, `systemOf`): ocho hechos y el creador (`deriva/orbital-menu.js`): hasta `MAX_BODIES` cuerpos de radio 16 a 145, con mar, montañas, mineral, a quién orbitan,
+  motores que hacen falta y si se puede empezar ahí. El tope de tamaño total es `MAX_AREA`. Los sistemas guardados viven en el navegador (`deriva:orbital-sys`). Lo que llega de
+  otra persona pasa siempre por `cleanSystem`, también en el servidor.
+- **Aterrizaje** (`S.land`): con alguna persona en la partida y sin aterrizaje automático, cada uno elige zona (o cualquier suelo) antes de empezar; a los 120 s aterriza solo. Cada bando puede
+  tener su mundo (`at`), su Capitana (`cls`, `CLASSES`), equipo y color; el invitado cambia los suyos con la acción `me` de la sala. Hay una prueba de que nadie cae encima de otro en ningún mapa.
+- **Lunas**: cada cuerpo pide sus motores (`need`, según el tamaño). Con todos puestos se lanza contra un mundo o se lleva a la órbita de otro (`sm`, `o: 1`) con lo que tenga encima.
+  Si pierde un motor por el camino, se queda. Una roca de menos del 34 % del radio del mundo no lo rompe: deja un cráter (`scars`). El Perforador (`dr`) rompe el mundo en el que está, y el
+  arma de un mundo de cristal pide sus cinco resonadores.
+- **Investigación** (`TECH`, `TECH_COST`, laboratorio): once ramas de tres pasos para todo el bando. Se puede quitar en los ajustes (`OPTS`: aterrizaje, cómo se pierde, economía, investigación, tope de unidades, recompensa).
+- **Rutas en mundos enormes**: a más de 36 casillas se comparte un camino por bloques de 16; cerca, uno pequeño; y en campo abierto se va recto sin pedir camino. Las memorias (`T.fields`, `T.near`) tiran
+  **lo más viejo**, nunca todo: vaciarlas de golpe hacía recalcular 38 000 caminos. `around()` reparte las piezas en cubos para no mirar a todas en cada disparo. Con 2300 piezas en guerra: de 212 a unos 45 ms por paso (hay 100).
+- **Bots**: la Capitana no se aleja de casa y se retira herida; con mucho mineral hacen más silos, más titanes y mandan la luna; sueltan los misiles de tres en tres, porque uno lo para un paraguas.
+  Medido el 22-12 entre bots: Normal 9–1 a Fácil, Difícil 18–6 a Normal, Brutal 7–2 a Difícil.
+- **Pantalla completa**: botón y Mayús+F. Salir de ella no abre la pausa de Oleadas.
+- Sin hacer: segunda vista en pantalla, ejército compartido entre aliados y repetición de la partida.
 
 ## El Pasillo (quitado)
 
