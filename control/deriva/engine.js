@@ -461,7 +461,7 @@ class Game {
         navigator.keyboard?.unlock?.();
         // The browser left fullscreen on its own (Escape where it cannot be captured): keep the game filling the window,
         // close the menus like Escape should, and go back to real fullscreen with your next click or key.
-        if (!this.wantWindow && this.active) { this.stage.classList.add('is-max'); this.maxed = true; this.escape(); }
+        if (!this.wantWindow && this.active) { this.stage.classList.add('is-max'); this.maxed = true; if (!this.war) this.escape(); }
         else this.stage.classList.remove('is-max');
       }
       this.wantWindow = false;
