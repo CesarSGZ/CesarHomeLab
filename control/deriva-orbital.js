@@ -518,6 +518,8 @@ export function think(S, s) {
   const put = (e, k, p) => { if (!p) return false; order(S, s.i, { k: 'bd', u: [e.i], b: k, p: { b: e.b, x: p.x, y: p.y, z: p.z } }); return true; };
   const eRich = s.ei > s.eo * 1.15 + 40, mRich = s.m > 400, inc = s.mi, home = s.home || cap;
   const airFoe = S.ents.some(o => o.hp > 0 && enemies(S, s.i, o.s) && !isB(o.k) && UNITS[o.k].layer === 'air' && seen(S, s.team, o));
+  // Everybody else lives on another world: until there is a way across, a big army is only in the way.
+  const apart = foes.length > 0 && foes.every(o => o.home && o.home.b !== cap.b && !S.bodies[o.home.b].dead) && !S.ents.some(q => q.b === cap.b && q.hp > 0 && foes.some(o => o.i === q.s)), stuck = apart && !has('catapulta');
   // --- Builders
   const idle = mine.filter(e => UNITS[e.k]?.br && !e.tr && !e.q.length && !(e.bj && byId(S, e.bj)?.pg < 1));
   for (const e of idle) {
@@ -526,6 +528,7 @@ export function think(S, s) {
     if (e.k === 'capitana') { const near = S.ents.some(o => o.b === e.b && o.hp > 0 && enemies(S, s.i, o.s) && !isB(o.k) && chord(o, e) * body.R < 12); if (near && of('pulso').length < 3) try1('pulso', e, 2); }
     // Something big half built comes first: a crowd raises it, one alone would take all day.
     const big = mine.find(q => q.b === e.b && q.pg < 1 && BUILDS[q.k]?.cost >= 900 && mine.filter(m => m.bj === q.i || m.q[0]?.t === q.i).length < Math.min(8, 2 + BUILDS[q.k].cost / 900)); if (big && e.k !== 'capitana') { order(S, s.i, { k: 'as', u: [e.i], t: big.i }); continue; }
+    if (adv && apart && e.b === cap.b && going('catapulta') < 1) try1('catapulta', home, 6);
     if (adv && !k) { const old = local.find(q => q.k === 'extractor' && !(q.pg < 1) && !mine.some(m => m.q.some(o => o.k === 'extractor2' && chord(o, q) * S.bodies[e.b].R < 1))); if (!eRich && going('fusion') < 1 + Math.floor(inc / 160)) try1('fusion'); if (!k && old) { k = 'extractor2'; p = old; } }
     if (!k && going('generador') < 1) try1('generador'); if (!k && !of('taller').length && going('taller') < 1) try1('taller');
     if (!k && !eRich && s.ei < 2600 && going('generador') < 3 + inc / 7) try1('generador');
@@ -544,13 +547,13 @@ export function think(S, s) {
     if (k) put(e, k, p); else { const f = mine.find(q => q.b === e.b && q.pq?.length && !(q.pg < 1) && q.k !== 'taller') || mine.find(q => q.b === e.b && q.pq?.length && !(q.pg < 1)); if (f) order(S, s.i, { k: 'as', u: [e.i], t: f.i }); }
   }
   // --- Factories
-  const units = mine.filter(e => !isB(e.k)), workers = units.filter(e => UNITS[e.k].br && e.k !== 'capitana').length, wantW = Math.min(3 + Math.floor(inc / 22) + s.bot, 14);
+  const units = mine.filter(e => !isB(e.k)), workers = units.filter(e => UNITS[e.k].br && e.k !== 'capitana').length, wantW = Math.min(3 + Math.floor(inc / 22) + s.bot, 14), room = units.length < (stuck ? 60 : UNIT_CAP - 14);
   if (units.length < UNIT_CAP - 5) for (const f of mine) { if (!f.pq || f.pg < 1 || f.pq.length >= 2) continue; const r = rnd(S); let u = null;
     if (f.k === 'taller') { u = workers < wantW ? 'obrero' : RAMP[A.i++ % RAMP.length]; if (u === 'obrero' && workers >= wantW) u = 'soldado'; } else if (f.k === 'blindados') u = workers < wantW && r < 0.3 ? 'zapa' : airFoe && r < 0.35 ? 'erizo' : r < 0.8 ? 'rodador' : 'ascua';
     else if (f.k === 'forja') u = units.filter(e => UNITS[e.k].tier === 3).length < 2 ? (r < 0.4 ? 'titan' : r < 0.75 ? 'behemot' : 'tormenta') : null;
     else if (f.k === 'taller2') u = units.filter(e => e.k === 'mecanico').length < 2 + s.bot ? 'mecanico' : r < 0.55 ? 'bastion' : 'tirador'; else if (f.k === 'blindados2') u = units.filter(e => e.k === 'topadora').length < 1 + s.bot ? 'topadora' : r < 0.7 ? 'coloso' : 'trueno';
     else if (f.k === 'aerodromo') u = units.filter(e => e.k === 'halcon').length < (airFoe ? 9 : 3) ? 'halcon' : units.filter(e => e.k === 'moscardon').length < 6 + s.bot * 3 ? 'moscardon' : null; else if (f.k === 'aerodromo2') u = airFoe && r < 0.35 ? 'gavilan' : r < 0.6 ? 'condor' : 'albatros'; else if (f.k === 'cosmodromo') u = units.filter(e => e.k === 'avispa').length < 2 ? 'avispa' : units.filter(e => e.k === 'arquitecta').length < 1 && S.bodies.some(b => KINDS[b.kind].moon && !b.dead) ? 'arquitecta' : units.filter(e => e.k === 'sonda').length < 1 ? 'sonda' : units.filter(e => e.k === 'espejo').length < s.bot ? 'espejo' : null;
-    if (u && UNITS[u].at === f.k) order(S, s.i, { k: 'pr', f: f.i, t: u, n: 1 }); }
+    if (u && !room && !UNITS[u].br) continue; if (u && UNITS[u].at === f.k) order(S, s.i, { k: 'pr', f: f.i, t: u, n: 1 }); }
   // --- The orbital builder takes the first free moon.
   for (const e of units) if (e.k === 'arquitecta' && !e.tr && KINDS[S.bodies[e.b].kind].gas !== true) { const m = S.bodies.find(b => KINDS[b.kind].moon && !b.dead && !b.smash); if (m && e.b !== m.i && s.bot > 1 && !e.q.some(o => o.b === m.i)) { const t = terrain(m); order(S, s.i, { k: 'mv', u: [e.i], p: { b: m.i, ...t.at(t.land.indexOf(t.main)) } }); } }
   // --- Heavy weapons
@@ -559,7 +562,7 @@ export function think(S, s) {
   // --- The army: gathers at home, goes together, and comes back if somebody is hitting the base.
   const army = units.filter(e => UNITS[e.k].w && e.k !== 'capitana' && UNITS[e.k].layer !== 'orb' && UNITS[e.k].layer !== 'sub' && !e.tr && e.k !== 'halcon'), raid = S.ents.find(o => o.b === cap.b && o.hp > 0 && enemies(S, s.i, o.s) && !isB(o.k) && seen(S, s.team, o) && mine.some(m => isB(m.k) && m.b === o.b && chord(m, o) * body.R < 12)), free = army.filter(e => !e.q.length);
   if (raid) { const def = free.filter(e => e.b === raid.b); if (def.length) order(S, s.i, { k: 'am', u: def.map(e => e.i), p: { b: raid.b, x: raid.x, y: raid.y, z: raid.z } }); return; }
-  const size = L.army * (0.55 + Math.min(2, A.wave * 0.2)); if (free.length >= Math.min(size, UNIT_CAP * 0.6)) { const t = target(); if (!t) return; A.wave++; const wing = free.filter(e => UNITS[e.k].layer !== 'air' || t.b === e.b); order(S, s.i, { k: 'am', u: wing.map(e => e.i), p: { b: t.b, x: t.x, y: t.y, z: t.z } }); }
+  const size = L.army * (0.55 + Math.min(2, A.wave * 0.2)); if (free.length >= Math.min(size, UNIT_CAP * 0.6)) { const t = target(); if (!t || (t.b !== cap.b && stuck)) return; A.wave++; const wing = free.filter(e => UNITS[e.k].layer !== 'air' || t.b === e.b); order(S, s.i, { k: 'am', u: wing.map(e => e.i), p: { b: t.b, x: t.x, y: t.y, z: t.z } }); }
 }
 
 // ---------------- Keeping everybody together ----------------
