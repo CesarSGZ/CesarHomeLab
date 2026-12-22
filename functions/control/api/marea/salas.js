@@ -2,7 +2,7 @@ import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, readJson, methodNotAllowed } from '../../../_lib/http.js';
 import { cleanName, DIFFS } from '../../../../control/marea-model.js';
 
-// MAREA NEGRA: the islands that are open to friends. Like the rooms of Guerra Orbital: the server only says who is in and passes the letters they
+// ÚLTIMA SEÑAL: the islands that are open to friends. Like the rooms of Guerra Orbital: the server only says who is in and passes the letters they
 // need to reach each other; the game goes from browser to browser. People come and go while it is open.
 const schemas = new WeakMap();
 async function ensureSchema(db) {
@@ -18,7 +18,7 @@ async function ensureSchema(db) {
 export const ROOM_STALE = 45000, MAX_PEOPLE = 8;
 const code = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ', r = crypto.getRandomValues(new Uint8Array(4)); return [...r].map(x => a[x % a.length]).join(''); };
 const int = (v, a, b, d) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d);
-const about = (i, old = {}) => ({ name: cleanName(i?.name) || old.name || 'La isla', n: int(i?.n, 0, 1e6, old.n || 0), faro: int(i?.faro, 1, 99, old.faro || 1), diff: DIFFS.some(d => d.id === i?.diff) ? i.diff : old.diff || 'normal' });
+const about = (i, old = {}) => ({ name: cleanName(i?.name) || old.name || 'La base', n: int(i?.n, 0, 1e6, old.n || 0), faro: int(i?.faro, 1, 99, old.faro || 1), diff: DIFFS.some(d => d.id === i?.diff) ? i.diff : old.diff || 'normal' });
 
 export async function onRequest({ request, env, data }) {
   const session = data.session; if (!session) return json({ ok: false, error: 'Inicia sesión para jugar.' }, { status: 401 });
@@ -29,7 +29,7 @@ export async function onRequest({ request, env, data }) {
   if (request.method === 'GET') {
     const q = new URL(request.url).searchParams, id = q.get('room');
     if (!id) { const rows = (await db.prepare("SELECT * FROM marea_rooms WHERE seen_at > ? AND state != 'done' AND host_id != ? ORDER BY created_at DESC LIMIT 20").bind(now - ROOM_STALE, me).all()).results || []; return json({ ok: true, me, rooms: rows.map(view).map(r => ({ id: r.id, name: r.setup.name, n: r.setup.n, faro: r.setup.faro, diff: r.setup.diff, people: r.setup.people.map(p => p.name), full: r.setup.people.length >= MAX_PEOPLE })) }); }
-    const r = await get(id); if (!r) return bad('Esa isla ya no está abierta.', 404); if (!JSON.parse(r.setup).people.some(p => p.uid === me)) return bad('Ya no estás en esa isla.', 403);
+    const r = await get(id); if (!r) return bad('Esa base ya no está abierta.', 404); if (!JSON.parse(r.setup).people.some(p => p.uid === me)) return bad('Ya no estás en esa base.', 403);
     if (r.host_id === me && now - r.seen_at > 12000) await db.prepare('UPDATE marea_rooms SET seen_at = ? WHERE id = ?').bind(now, r.id).run();
     const msgs = (await db.prepare('SELECT id, from_id, body FROM marea_room_msgs WHERE room = ? AND to_id = ? AND id > ? ORDER BY id LIMIT 60').bind(r.id, me, Math.max(0, Number(q.get('since')) || 0)).all()).results || [];
     return json({ ok: true, me, room: view(r), msgs: msgs.map(m => ({ id: m.id, from: m.from_id, body: JSON.parse(m.body) })) });
@@ -42,18 +42,18 @@ export async function onRequest({ request, env, data }) {
     await db.prepare('DELETE FROM marea_room_msgs WHERE created_at < ?').bind(now - 3600000).run(); await db.prepare('DELETE FROM marea_rooms WHERE seen_at < ?').bind(now - 6 * 3600000).run(); await db.prepare("UPDATE marea_rooms SET state = 'done' WHERE host_id = ? AND state != 'done'").bind(me).run();
     const setup = { ...about(input.setup), people: [{ uid: me, name: my }], out: [] };
     for (let i = 0; i < 5; i++) { const id = code(); try { await db.prepare("INSERT INTO marea_rooms (id, host_id, setup, state, created_at, seen_at) VALUES (?, ?, ?, 'open', ?, ?)").bind(id, me, JSON.stringify(setup), now, now).run(); return json({ ok: true, me, room: { id, host: me, state: 'open', rev: 1, setup, alive: true } }); } catch { /* taken: another code */ } }
-    return bad('No se pudo abrir la isla.', 500);
+    return bad('No se pudo abrir la base.', 500);
   }
   if (input.a === 'join') {
-    let why = ''; const r = await change(input.room, v => { why = ''; if (v.state === 'done' || !v.alive) { why = 'Esa isla ya no está abierta.'; return null; } if (v.setup.out.includes(me)) { why = 'Quien abrió esa isla te ha sacado.'; return null; } if (v.setup.people.some(p => p.uid === me)) return null; if (v.setup.people.length >= MAX_PEOPLE) { why = 'La isla está llena.'; return null; } v.setup.people.push({ uid: me, name: my }); return { setup: v.setup }; });
-    if (!r) return bad('Esa isla no existe.', 404); if (why) return bad(why, 409); if (r.host === me) return bad('Esa isla es la tuya.', 409);
+    let why = ''; const r = await change(input.room, v => { why = ''; if (v.state === 'done' || !v.alive) { why = 'Esa base ya no está abierta.'; return null; } if (v.setup.out.includes(me)) { why = 'Quien abrió esa base te ha sacado.'; return null; } if (v.setup.people.some(p => p.uid === me)) return null; if (v.setup.people.length >= MAX_PEOPLE) { why = 'La base está llena.'; return null; } v.setup.people.push({ uid: me, name: my }); return { setup: v.setup }; });
+    if (!r) return bad('Esa base no existe.', 404); if (why) return bad(why, 409); if (r.host === me) return bad('Esa base es la tuya.', 409);
     // Whoever comes back does not want the letters of before.
     const last = await db.prepare('SELECT MAX(id) AS n FROM marea_room_msgs WHERE room = ? AND to_id = ?').bind(r.id, me).first(); return json({ ok: true, me, room: r, since: last?.n || 0 });
   }
   if (input.a === 'leave') { await change(input.room, v => (v.host === me ? { state: 'done' } : { setup: { ...v.setup, people: v.setup.people.filter(p => p.uid !== me) } })); return json({ ok: true }); }
-  const r = await get(input.room); if (!r) return bad('Esa isla ya no está abierta.', 404); const inside = JSON.parse(r.setup).people; if (!inside.some(p => p.uid === me)) return bad('Ya no estás en esa isla.', 403);
+  const r = await get(input.room); if (!r) return bad('Esa base ya no está abierta.', 404); const inside = JSON.parse(r.setup).people; if (!inside.some(p => p.uid === me)) return bad('Ya no estás en esa base.', 403);
   if (['about', 'end', 'kick'].includes(input.a)) {
-    if (r.host_id !== me) return bad('Solo quien abrió la isla puede hacer eso.', 403);
+    if (r.host_id !== me) return bad('Solo quien abrió la base puede hacer eso.', 403);
     const out = await change(r.id, v => (input.a === 'end' ? { state: 'done' } : input.a === 'kick' ? (input.uid === me ? null : { setup: { ...v.setup, people: v.setup.people.filter(p => p.uid !== input.uid), out: [...v.setup.out, String(input.uid).slice(0, 80)].slice(-20) } }) : { setup: { ...v.setup, ...about(input.setup, v.setup) } }));
     return out ? json({ ok: true, me, room: out }) : bad('Inténtalo otra vez.', 409);
   }

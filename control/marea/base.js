@@ -1,4 +1,4 @@
-// MAREA NEGRA: what is built. Where each piece fits, what holds it, what it stops, and the way the creatures find through it.
+// ÚLTIMA SEÑAL: what is built. Where each piece fits, what holds it, what it stops, and the way the creatures find through it.
 // Shell pieces live on a grid of 3 m: cell (i, j), storey y. Walls stand on the north (s = 0) or west (s = 1) edge of their cell; the rest are free (x, z, angle).
 import { BUILDS, GRID as G, STOREY, isShell, lightRadius, clamp } from '../marea-model.js';
 import { TOP } from './island.js';

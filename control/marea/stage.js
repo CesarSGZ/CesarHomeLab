@@ -1,4 +1,4 @@
-// MAREA NEGRA: the screen. One renderer, the island, and how good it is drawn: it lowers by itself when the computer cannot keep up.
+// ÚLTIMA SEÑAL: the screen. One renderer, the island, and how good it is drawn: it lowers by itself when the computer cannot keep up.
 import * as THREE from '../vendor/three.module.min.js';
 import { Light } from '../deriva/orbital-light.js';
 import { Land } from './land.js';

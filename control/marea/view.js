@@ -1,4 +1,4 @@
-// MAREA NEGRA: draws what lives and what is built. Creatures arrive as short lists many times a second (feed) and are moved smoothly between one and the next.
+// ÚLTIMA SEÑAL: draws what lives and what is built. Creatures arrive as short lists many times a second (feed) and are moved smoothly between one and the next.
 import * as THREE from '../vendor/three.module.min.js';
 import { COATS, BUILDS, MOBS, BEASTS, BOSSES, GUARDS, ELITES, MATS, AMMO, FOLK, isShell } from '../marea-model.js';
 import { Sim } from './sim.js';

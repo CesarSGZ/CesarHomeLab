@@ -56,7 +56,7 @@
     },
   };
   Object.assign(api, {
-    // Marea Negra: the islands one keeps, and the ones that are open to friends.
+    // Última Señal: the bases one keeps, and the ones that are open to friends.
     async get(url) { const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!response.ok) throw await failure(response); return response.json(); },
     async send(url, text) { const response = await fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: text }); if (!response.ok) throw await failure(response); return response.json(); },
     marea() { return api.get('/control/api/marea/islas'); },
@@ -67,7 +67,7 @@
 
   // ---- The games ----
   const GAMES = [
-    { id: 'marea', name: 'Marea Negra', img: 'modo-marea', kind: 'Supervivencia en primera persona', text: 'Un faro, una isla y lo que sale del mar cada noche. Tala, caza, levanta muros y torretas y aguanta una noche más. Solo o con amigos.', main: 'Jugar', fresh: true },
+    { id: 'marea', name: 'Última Señal', img: 'modo-marea', kind: 'Supervivencia en primera persona', text: 'Tu nave se ha estrellado en un planeta sin nombre. Explora, levanta tu base, llénala de torretas y aguanta cada noche a la colmena. Solo o con amigos.', main: 'Jugar', fresh: true },
     { id: 'deriva', name: 'DERIVA', img: 'modo-deriva', kind: 'Defensa de la estación, sin final', text: 'Un marine, la estación Lázaro y oleadas de Vítreos cada vez peores, con un jefe cada diez. Torretas, robots y mucho que mejorar.', main: 'Jugar' },
     { id: 'orbital', name: 'Guerra Orbital', img: 'modo-orbital', kind: 'Estrategia entre planetas', text: 'Mandas un bando entero: mineral, fábricas, ejércitos y titanes. Salta a otros mundos y lánzales una luna. Contra bots o con amigos.', main: 'Jugar', more: ['tutor', 'Tutorial'] },
   ];

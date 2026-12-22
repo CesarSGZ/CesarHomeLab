@@ -1,4 +1,4 @@
-// MAREA NEGRA: the game as a page sees it. Solo runs the rules right here; Host and Guest (net.js) give the same shape when there are more people.
+// ÚLTIMA SEÑAL: the game as a page sees it. Solo runs the rules right here; Host and Guest (net.js) give the same shape when there are more people.
 import { DAY } from '../marea-model.js';
 import { Sim, DT } from './sim.js';
 

@@ -1,4 +1,4 @@
-// MAREA NEGRA: sparks, smoke, tracers, lightning, explosions and the marks on the ground that say where not to stand.
+// ÚLTIMA SEÑAL: sparks, smoke, tracers, lightning, explosions and the marks on the ground that say where not to stand.
 import * as THREE from '../vendor/three.module.min.js';
 import { GL, NOISE } from './kit.js';
 
