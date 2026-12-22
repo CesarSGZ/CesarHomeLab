@@ -33,7 +33,7 @@ export class Kit {
 }
 
 // ---- The material that moves them ----
-export const GL = { uT: { value: 0 }, uWind: { value: 1 } };
+export const GL = { uT: { value: 0 }, uWind: { value: 1 }, uRim: { value: 0 } };
 export const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); } float vn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
  float fb(vec2 p){ return vn(p) * 0.5 + vn(p * 2.03 + 7.0) * 0.27 + vn(p * 4.1 + 3.0) * 0.15 + vn(p * 8.3) * 0.08; }`;
@@ -46,15 +46,15 @@ const MOVE = `attribute vec4 limb; attribute float swing; attribute vec4 iA; att
   p = m * q + limb.xyz + t; n = m * n; }`;
 const hook = (m, o = {}) => {
   m.onBeforeCompile = s => {
-    s.uniforms.uT = GL.uT; s.uniforms.uGhost = { value: null }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${MOVE}\nattribute vec4 tone; varying vec4 vTone; varying vec4 vB; varying vec3 vO;`)
+    s.uniforms.uT = GL.uT; s.uniforms.uRim = GL.uRim; s.uniforms.uGhost = { value: null }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${MOVE}\nattribute vec4 tone; varying vec4 vTone; varying vec4 vB; varying vec3 vO;`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal); vec3 bentP = position; bend(bentP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bentP; vTone = tone; vB = iB; vO = position;');
     if (o.depth) { s.vertexShader = s.vertexShader.replace('vec3 transformed = bentP;', 'vec3 dn = normal; vec3 transformed = position; bend(transformed, dn);'); return; }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTone; varying vec4 vB; varying vec3 vO; ${NOISE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTone; varying vec4 vB; varying vec3 vO; uniform float uRim; ${NOISE}`)
       .replace('#include <color_fragment>', 'float gr = vn3(vO * 7.0) * 0.6 + vn3(vO * 23.0) * 0.4; diffuseColor.rgb *= vTone.rgb * (0.82 + gr * 0.36); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.4 + vB.rgb * 0.6, step(0.001, vB.r + vB.g + vB.b) * 0.75);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vTone.rgb * vTone.a + vec3(1.0, 0.82, 0.7) * max(0.0, vB.a) * 1.3; float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0); totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22;');
-  }; m.customProgramCacheKey = () => `kit${o.depth ? 'd' : ''}`; return m;
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vTone.rgb * vTone.a + vec3(1.0, 0.82, 0.7) * max(0.0, vB.a) * 1.3; float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0); totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22;${o.rim ? ' totalEmissiveRadiance += (vec3(0.06, 0.5, 0.52) * (0.35 + vB.r) + vB.rgb) * pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 2.2) * uRim;' : ''}`);
+  }; m.customProgramCacheKey = () => `kit${o.depth ? 'd' : ''}${o.rim ? 'r' : ''}`; return m;
 };
-export const kitMat = (o = {}) => hook(new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.05, ...o }));
+export const kitMat = (o = {}, h = {}) => hook(new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.05, ...o }), h);
 const depthMat = hook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), { depth: true });
 // Many of the same: set(i, …) for each and done(n).
 export class Flock {

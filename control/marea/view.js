@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { BUILDS, MOBS, BEASTS, BOSSES, GUARDS, ELITES, MATS, AMMO, FOLK, isShell } from '../marea-model.js';
 import { Sim } from './sim.js';
 import { mid, top } from './base.js';
-import { Kit, Flock, solo, GL } from './kit.js';
+import { Kit, Flock, solo, GL, kitMat } from './kit.js';
 import { make, person } from './beasts.js';
 import { piece, held } from './props.js';
 
@@ -15,9 +15,9 @@ const wrap = d => { d %= 6.2832; return d > Math.PI ? d - 6.2832 : d < -Math.PI 
 const angOf = p => { const s = BUILDS[p.t].snap; return s === 'wall' ? (p.s ? Math.PI / 2 : 0) : s === 'stair' || s === 'roof' ? [0, -Math.PI / 2, Math.PI, Math.PI / 2][p.a & 3] : isShell(p.t) ? 0 : p.a || 0; };
 
 export class View {
-  constructor(scene, mat, fx, q) { this.scene = scene; this.mat = mat; this.fx = fx; this.q = q; this.group = new THREE.Group(); scene.add(this.group); this.mobs = new Map(); this.flocks = new Map(); this.stock = new Map(); this.dirty = true; this.shots = new Map(); this.drops = new Map(); this.arms = new Map(); this.kick = new Map(); this.aims = new Map(); this.hot = new Map(); this.corpses = []; this.spk = []; this.ghosts = new Map();
+  constructor(scene, mat, fx, q) { this.scene = scene; this.mat = mat; this.rim = kitMat({}, { rim: true }); this.fx = fx; this.q = q; this.group = new THREE.Group(); scene.add(this.group); this.mobs = new Map(); this.flocks = new Map(); this.stock = new Map(); this.dirty = true; this.shots = new Map(); this.drops = new Map(); this.arms = new Map(); this.kick = new Map(); this.aims = new Map(); this.hot = new Map(); this.corpses = []; this.spk = []; this.ghosts = new Map();
     const b = new Kit(); b.ball(0.5, [0, 0, 0], 0xffffff, { d: 1, v: 0, glow: 1.6 }); this.balls = new Flock(b.geo(), 120, mat, { shadow: false }); const a = new Kit(); a.cyl(0.02, 0.02, 0.9, [0, 0, 0], 0xd8c8a0, { rx: 1.571, n: 5 }); a.cone(0.05, 0.14, [0, 0, 0.5], 0xb8c4d0, { rx: 1.571, n: 5 }); a.box(0.12, 0.01, 0.14, [0, 0, -0.4], 0xf0e8d8); a.box(0.01, 0.12, 0.14, [0, 0, -0.4], 0xf0e8d8); this.darts = new Flock(a.geo(), 60, mat, { shadow: false }); const s = new Kit(); for (let i = 0; i < 5; i++) s.cone(0.32 - i * 0.03, 2.6 - (i % 2) * 0.9, [Math.sin(i * 1.26) * (i ? 0.7 : 0), 1, Math.cos(i * 1.26) * (i ? 0.7 : 0)], 0xffffff, { rx: Math.cos(i * 1.26) * (i ? 0.35 : 0), rz: -Math.sin(i * 1.26) * (i ? 0.35 : 0), n: 5 }); this.spines = new Flock(s.geo(), 40, mat); const d = new Kit(); d.wedge(0.24, 0.2, 0.24, 0.6, [0, 0, 0], 0xffffff, { v: 0.1, glow: 0.5 }); this.bits = new Flock(d.geo(), 100, mat); const k = new Kit(); k.ball([0.4, 0.45, 0.4], [0, 0.4, 0], 0xa88a5a); k.cone(0.14, 0.25, [0, 0.9, 0], 0x8a6a40, { rx: Math.PI }); k.ball(0.09, [0, 0.8, 0.12], 0xffb050, { glow: 3 }); this.sacks = new Flock(k.geo(), 12, mat); for (const f of [this.balls, this.darts, this.spines, this.bits, this.sacks]) this.group.add(f.mesh); fx.spikes = (x, y, z, col, big) => this.spk.push({ x, y, z, col, t: 0, s: big ? 1.7 : 1, a: Math.random() * 6 }); }
-  flock(k, geo, max) { let f = this.flocks.get(k); if (!f) { f = new Flock(geo(), max, this.mat); this.group.add(f.mesh); this.flocks.set(k, f); } return f; }
+  flock(k, geo, max) { let f = this.flocks.get(k); if (!f) { f = new Flock(geo(), max, k[0] === 'p' && !MOBS[k] ? this.mat : this.rim); this.group.add(f.mesh); this.flocks.set(k, f); } return f; }
 
   // ---- Creatures ---- l: what sim.snap() gives; span: seconds until the next one.
   feed(l, span) { const seen = new Set(); for (const r of l) { const [id, ti, x, y, z, a, hp, f, el] = r; seen.add(id); let m = this.mobs.get(id); if (!m) { const t = Sim.T[ti], d = spec(t, f); m = { id, t, d, x, y, z, a, ph: (id * 1.7) % 6, w: 0, act: 0, fl: 0, r: d.r * (el ? 1.25 : 1), h: d.h * (el ? 1.25 : 1), born: 0, seen: 0 }; this.mobs.set(id, m); } if (Math.hypot(x - m.x, z - m.z) > 14) { m.x = x; m.y = y; m.z = z; } m.x0 = m.x; m.y0 = m.y; m.z0 = m.z; m.a0 = m.a; m.x1 = x; m.y1 = y; m.z1 = z; m.a1 = a; m.k = 0; m.span = span; m.hp = hp; m.f = f; m.el = el; } for (const [id, m] of this.mobs) if (!seen.has(id)) { this.mobs.delete(id); } }
@@ -64,5 +64,5 @@ export class View {
   swing(uid) { const g = this.ghosts.get(uid); if (g) g.at = 1; }
   done() { for (const f of this.flocks.values()) f.done(); }
   reset() { this.mobs.clear(); this.corpses.length = 0; this.shots.clear(); this.drops.clear(); this.aims.clear(); this.dirty = true; for (const [k, f] of this.stock) { f.n = 0; f.done(); } }
-  dispose() { for (const f of [...this.flocks.values(), ...this.stock.values(), this.balls, this.darts, this.spines, this.bits, this.sacks]) f.dispose(); for (const w of this.arms.values()) w.m.geometry.dispose(); this.group.removeFromParent(); }
+  dispose() { for (const f of [...this.flocks.values(), ...this.stock.values(), this.balls, this.darts, this.spines, this.bits, this.sacks]) f.dispose(); for (const w of this.arms.values()) w.m.geometry.dispose(); this.rim.dispose(); this.group.removeFromParent(); }
 }
