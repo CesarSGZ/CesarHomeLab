@@ -18,7 +18,7 @@ const w = (dmg, cd, rng, hit = 'gn', spl = 0, fx = 'ray') => ({ dmg, cd, rng, hi
 // amph: also walks through the sea. plane: never stops in the air, it flies past and comes round. turn: how fast it turns (radians a second, about).
 // tier: 1 from the start, 2 needs an advanced factory, 3 the titans.
 export const UNITS = Object.freeze({
-  capitana: { name: 'Capitana', layer: 'land', amph: true, cost: 5000, hp: 13000, regen: 14, spd: 2.4, turn: 5, vis: 16, br: 24, builds: 'cmd', blast: [2600, 7], w: [w(90, 0.6, 9, 'gna', 0, 'plasma')], big: 1.7, text: 'Tu mando. Construye, pelea, repara y cruza el agua andando. Si cae, tu bando cae con ella. Su descarga (D) revienta lo que haga falta a cambio de energía.' },
+  capitana: { name: 'Capitana', layer: 'land', amph: true, cost: 5000, hp: 13000, regen: 14, spd: 2.4, turn: 5, vis: 16, br: 24, builds: 'cmd', blast: [2600, 7], w: [w(90, 0.6, 9, 'gna', 0, 'plasma')], big: 1.7, text: 'Tu mando. Construye, pelea, repara y cruza el agua andando. Si cae, tu bando cae con ella. Su descarga (B) revienta lo que haga falta a cambio de energía.' },
   // Robots: fast and cheap.
   obrero: { name: 'Obrero', layer: 'land', at: 'taller', cost: 140, hp: 140, spd: 3.4, vis: 9, br: 8, builds: 'base', text: 'Robot constructor.' },
   soldado: { name: 'Soldado', layer: 'land', at: 'taller', cost: 60, hp: 140, spd: 3.6, vis: 11, w: [w(12, 0.5, 6.5, 'gn', 0, 'ray')], text: 'Barato y rápido. En grupo, temible.' },
