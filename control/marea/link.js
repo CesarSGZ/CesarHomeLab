@@ -11,7 +11,7 @@ export class Solo {
   step(dt) { this.acc = Math.min(0.3, this.acc + dt); let n = 0; while (this.acc >= DT) { this.acc -= DT; this.sim.step(DT); n++; } if (n) this.snap = this.sim.snap(true); const ev = this.sim.ev; this.sim.ev = []; this.fresh = n > 0; return ev; }
   people() { return []; }
   // What is kept: nothing that only lives while it happens.
-  save() { const S = this.S; for (const p of Object.values(S.ps)) { delete p.b; delete p.warp; delete p.hitT; delete p.dodge; delete p.dashT; } const t = JSON.stringify(S, (k, v) => (k === 'cd' || k === 'tg' || k === 'ramp' || k === 'pop' || k === 'jam' || k === 'jamT' || k === 'shT' ? undefined : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)); this.sim.sum(); return t; }
+  save() { const S = this.S; for (const p of Object.values(S.ps)) { delete p.b; delete p.warp; delete p.hitT; delete p.dodge; delete p.dashT; delete p.inm; } const t = JSON.stringify(S, (k, v) => (k === 'cd' || k === 'tg' || k === 'ramp' || k === 'pop' || k === 'jam' || k === 'jamT' || k === 'shT' ? undefined : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)); this.sim.sum(); return t; }
   close() {}
 }
 export { DAY };

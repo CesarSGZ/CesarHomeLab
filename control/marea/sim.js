@@ -100,6 +100,13 @@ export class Sim {
     if (d.how !== 'mano') { const dmg = t.dmg * M.gearMul(p.tl) * (1 + (p.b.dig || 0)), hp = (this.nodeHp.get(i) ?? d.hp * n.s) - dmg; this.nodeHp.set(i, hp); this.say('chop', i, p.uid); if (hp > 0) { return; } this.nodeHp.delete(i); }
     const o = {}; for (const [k, v] of Object.entries(d.give)) o[k] = Math.max(1, Math.round(v * n.s * mul)); this.give(p, o); S.gone[i] = S.day + d.days; this.say('node', i, 1); add(S.st, 'dug', 1); this.xp(d.how === 'mano' ? 1 : 2 + d.tool * 2, p);
   }
+  // The owner's drawer (F9): only where the world runs, and only for whoever the server says.
+  god(uid, k, v) {
+    const S = this.S, p = S.ps[uid]; if (!p) return; switch (k) {
+      case 'mats': for (const m in M.MATS) S.store[m] = (S.store[m] || 0) + 500; for (const a in M.AMMO) p.items[a] = (p.items[a] || 0) + 500; for (const a of ['bomba', 'molotov', 'hielo', 'venda', 'elixir', 'guiso']) p.items[a] = (p.items[a] || 0) + 20; break; case 'arms': for (const id in WEAPONS) if (!p.arms.some(a => a.id === id)) this.arm(p, id, 1); p.tool = 5; p.armor = 6; break; case 'faro': S.faro.l++; S.faro.hp = M.faroHp(S.faro.l); this.say('faro', S.faro.l); break; case 'cores': S.cores = Object.keys(GUARDS); break; case 'lv': p.lv += 5; p.pts += 5; break; case 'inm': p.inm = !p.inm; break;
+      case 'dusk': if (S.phase === 'day') { S.phase = 'dusk'; S.t = 0; this.dusk(); } break; case 'win': if (S.phase === 'night') { this.mobs = this.mobs.filter(m => m.camp || m.guard); this.night.list = []; this.dawn(); } break; case 'n5': S.n += 5; S.day += 5; break; case 'kill': for (const m of [...this.mobs]) this.hurt(m, 1e12, { p }); break; case 'relics': S.relics = Object.keys(M.RELICS); break; case 'folk': S.folk = Object.keys(M.FOLK); break; case 'market': S.tradeDay = 0; S.trade = null; this.market(); break; case 'boss': if (BOSSES[v]) this.boss(v, p.x - Math.sin(p.yaw) * 22, p.z - Math.cos(p.yaw) * 22, false); break;
+    } this.sum(); this.news = true;
+  }
   // Doors, chests, people, altars, whoever is on the ground.
   use(p, c) {
     const S = this.S, no = t => this.say('no', p.uid, t); if (c.w === 'up') { const q = S.ps[c.id]; if (q?.dead && this.on.has(q.uid) && hyp(q.x - p.x, q.z - p.z) < 4) { q.dead = 0; q.hp = q.mhp * 0.5; this.say('back', q.uid, p.uid); } return; }
@@ -171,7 +178,7 @@ export class Sim {
   every(k, t) { const v = this.cd.get(k) || 0; if (this.time < v) return false; this.cd.set(k, this.time + t); return true; }
 
   // ---- What gets hurt ----
-  wound(p, dmg, from) {
+  wound(p, dmg, from) { if (p.inm) return;
     if (p.dead || p.god) return; const a = M.ARMOR[p.armor], def = Math.min(0.85, 1 - (1 - a.def) * (1 - Math.min(0.4, p.b.def || 0)) * 0.93 ** (p.al - 1)); dmg *= 1 - def; if (p.dodge > this.time) dmg *= 0.25; if (p.act & 2 && from) { const a = Math.atan2(-((from.x ?? p.x) - p.x), -((from.z ?? p.z) - p.z)) - p.yaw; if (Math.cos(a) > 0.35) { dmg *= 0.35; this.say('tink', 0); } } p.hp -= dmg; p.hitT = this.time; this.say('ow', p.uid, Math.round(dmg), from?.x ?? p.x, from?.z ?? p.z); if (p.hp > 0) return; if (p.b.second && p.secondN !== this.S.n) { p.secondN = this.S.n; p.hp = p.mhp / 3; this.say('second', p.uid); return; }
     p.hp = 0; p.dead = this.S.bonus.heal ? 8 : 13; add(this.S.st, 'falls', 1); this.say('fall', p.uid); if (!this.near(p) && this.bagN(p)) { const d = { id: this.id++, x: p.x, y: p.y, z: p.z, k: 'saco', n: 1, all: p.bag, sack: p.uid, at: this.time }; p.bag = {}; this.drops.push(d); this.say('drop', { ...d, all: 0 }); }
   }
