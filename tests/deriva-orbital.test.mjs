@@ -122,3 +122,12 @@ test('construir gasta energía según quién construye, y sin mineral la energí
   const f = O.add(S, 0, 'taller', c.b, O.offset(c, 5, 0, S.bodies[c.b].R)); f.pq = ['soldado', 'soldado']; s.m = 0; O.step(S); s.m = 0; O.step(S);
   assert.ok(s.eff < 1); assert.ok(Math.abs(s.eo - O.BUILDS.taller.br * O.drain('taller')) < 1e-6);
 });
+
+test('el ejército de un bot no se queda parado por algo que ve en otro mundo', () => {
+  const S = O.newGame({ map: 'granmundo', seed: 100, wild: 0, sides: [2, 2].map((bot, i) => ({ name: `B${i}`, bot, team: i })) }); O.step(S);
+  const cap = i => S.ents.find(e => e.k === 'capitana' && e.s === i), a = cap(0), R = S.bodies[a.b].R; assert.equal(a.b, cap(1).b, 'los dos en el mismo mundo');
+  for (let i = 0; i < 130; i++) O.add(S, 0, 'soldado', a.b, O.offset(a, (i % 12) - 6, Math.floor(i / 12) - 6, R));
+  const T = O.terrain(S.bodies[1]), p = T.at(T.land.indexOf(T.main)); O.add(S, 1, 'fusion', 1, p); O.add(S, 0, 'sonda', 1, O.offset(p, 1, 0, S.bodies[1].R)); O.step(S);
+  O.think(S, S.sides[0]); const going = S.ents.filter(e => e.s === 0 && e.k === 'soldado').flatMap(e => e.q.filter(o => o.o === 'am'));
+  assert.ok(going.length > 100, `salen (${going.length})`); assert.ok(going.every(o => o.b === a.b), 'y por su mundo');
+});

@@ -795,6 +795,15 @@ test('a soundtrack per era, every pattern well formed', async () => {
   }
 });
 
+test('the orchestra of the other games: every theme well formed and in tune', async () => {
+  const { ORBITAL, PUERTAS, MODES } = await import('../control/score.js'), O = await import('../control/deriva-orbital.js');
+  for (const [k, K] of Object.entries(O.KINDS)) if (!K.gas) assert.ok(ORBITAL[k], `a theme for ${k}`);
+  for (const [id, T] of Object.entries({ ...ORBITAL, ...PUERTAS })) {
+    assert.ok(T.name && MODES[T.mode] && T.prog.length === 8 && T.bpm > 50, id); for (const k of ['arp', 'push', 'drum', 'soft']) if (T[k]) assert.equal(T[k].length, T.len * 2, `${id}.${k}`);
+    for (const k of ['mel', 'alt']) { const bars = T[k].split('|'); assert.equal(bars.length, 8, id); bars.forEach((b, i) => { assert.ok(/^[0-9a-f.]+$/.test(b) && b.length === T.len, `${id}.${k} bar ${i + 1}`); assert.ok([0, 2, 4].includes(((parseInt(b[0], 16) - T.prog[i]) % 7 + 7) % 7), `${id}.${k} bar ${i + 1} starts on its chord`); }); }
+  }
+});
+
 test('something new all the way to 1000, and forever after', () => {
   // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
   for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
@@ -930,7 +939,7 @@ test('bestiary and logbook remember what you have read, one by one; everything s
 // node --check reads a file as a classic script and let through a line whose closing brace a «//» comment had swallowed (December
 // 2026: the game did not load, «Unexpected token '{'»). Load every module of the game as the browser does: as a module.
 test('every game module parses as an ES module (what the browser does)', async () => {
-  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/asalto.js', 'deriva-orbital.js', 'deriva/orbital.js', 'deriva/orbital-net.js', 'deriva/orbital-menu.js', 'deriva/orbital-hud.js', 'deriva/orbital-break.js', 'deriva/orbital-grass.js', 'deriva/orbital-tutor.js', 'deriva/orbital-god.js', 'deriva/orbital-models.js', 'deriva/orbital-world.js', 'deriva/orbital-light.js', 'deriva/orbital-fx.js', 'deriva/orbital-music.js', 'deriva/dones.js', 'deriva/lords.js', 'deriva/armeria.js', 'deriva/modulos.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
+  for (const f of ['deriva-model.js', 'deriva/engine.js', 'deriva/audio.js', 'score.js', 'deriva/setpieces.js', 'deriva/wow.js', 'deriva/space.js', 'deriva/models.js', 'deriva/music.js', 'deriva/glossary.js', 'deriva/bosses.js', 'deriva/grand.js', 'deriva/batch.js', 'deriva/fluidez.js', 'deriva/asalto.js', 'deriva-orbital.js', 'deriva/orbital.js', 'deriva/orbital-net.js', 'deriva/orbital-menu.js', 'deriva/orbital-hud.js', 'deriva/orbital-break.js', 'deriva/orbital-grass.js', 'deriva/orbital-tutor.js', 'deriva/orbital-god.js', 'deriva/orbital-models.js', 'deriva/orbital-world.js', 'deriva/orbital-light.js', 'deriva/orbital-fx.js', 'deriva/orbital-music.js', 'deriva/dones.js', 'deriva/lords.js', 'deriva/armeria.js', 'deriva/modulos.js', 'deriva/helmet.js', 'deriva/shell.js', 'deriva/navigation.js', 'deriva/tactical.js']) {
     try { await import(`../control/${f}?parse=${Date.now()}`); }
     catch (e) { assert.ok(!(e instanceof SyntaxError), `${f}: ${e.message}`); }
   }
