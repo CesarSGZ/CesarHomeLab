@@ -222,7 +222,7 @@ export const DAY = 420, DUSK = 30, BAG = 160, STORE = 500;
 export const cleanName = s => String(s || '').replace(/[<>&"]/g, '').slice(0, 24);
 export const has = (have, cost) => Object.entries(cost).every(([k, n]) => (have[k] || 0) >= n);
 // The coat of each person who plays together.
-export const COATS = [0xc85038, 0x3a78c0, 0x58a048, 0xd8a030, 0x9058b8, 0x38a8a0, 0xd06a98, 0x8a8f98];
+export const COATS = [0xd8dde4, 0x3a78c0, 0x58a048, 0xd8a030, 0x9058b8, 0x38a8a0, 0xd06a98, 0x8a8f98];
 // A saved island as it comes from outside: the shape it must have, or null. What is missing is put by Sim.tidy.
 export const cleanSave = S => {
   if (!S || typeof S !== 'object' || Array.isArray(S) || !Number.isInteger(S.seed) || !Array.isArray(S.pieces) || !S.ps || typeof S.ps !== 'object' || !S.faro || !S.store) return null;

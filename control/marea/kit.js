@@ -1,4 +1,4 @@
-// MAREA NEGRA: how things are made. A Kit glues simple solids into one coloured geometry; each part can hang from a limb, and the material moves the limbs
+// ÚLTIMA SEÑAL: how things are made. A Kit glues simple solids into one coloured geometry; each part can hang from a limb, and the material moves the limbs
 // on the graphics card, so a hundred creatures of a kind are one single draw.
 import * as THREE from '../vendor/three.module.min.js';
 
@@ -51,7 +51,7 @@ const hook = (m, o = {}) => {
     if (o.depth) { s.vertexShader = s.vertexShader.replace('vec3 transformed = bentP;', 'vec3 dn = normal; vec3 transformed = position; bend(transformed, dn);'); return; }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTone; varying vec4 vB; varying vec3 vO; uniform float uRim; ${NOISE}`)
       .replace('#include <color_fragment>', 'float gr = vn3(vO * 7.0) * 0.6 + vn3(vO * 23.0) * 0.4; diffuseColor.rgb *= vTone.rgb * (0.82 + gr * 0.36); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.4 + vB.rgb * 0.6, step(0.001, vB.r + vB.g + vB.b) * 0.75);')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vTone.rgb * vTone.a + vec3(1.0, 0.82, 0.7) * max(0.0, vB.a) * 1.3; float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0); totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22;${o.rim ? ' totalEmissiveRadiance += (vec3(0.06, 0.5, 0.52) * (0.35 + vB.r) + vB.rgb) * pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 2.2) * uRim;' : ''}`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vTone.rgb * vTone.a + vec3(1.0, 0.82, 0.7) * max(0.0, vB.a) * 1.3; float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0); totalEmissiveRadiance += diffuseColor.rgb * rim * 0.22;${o.rim ? ' totalEmissiveRadiance += (vec3(0.34, 0.42, 0.16) * (0.35 + vB.r) + vB.rgb) * pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 2.2) * uRim;' : ''}`);
   }; m.customProgramCacheKey = () => `kit${o.depth ? 'd' : ''}${o.rim ? 'r' : ''}`; return m;
 };
 export const kitMat = (o = {}, h = {}) => hook(new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.05, ...o }), h);
