@@ -55,7 +55,9 @@ como `faro` (la baliza), `isle` (el planeta) o `madera` (polímero). **No se cam
   da plasma, materia oscura y una reliquia a elegir. Si anochece antes, se cura y vuelve otro día con un nivel más, otro apodo (`NEM` en el modelo) y otra maña.
 - Nunca muere de un remate ni «agotado»: un remate le quita un 13 %. Mientras está (`S.nem.on`) no hay sucesos, partidas de caza ni emboscadas.
 - Bits de la foto de criaturas: 512 es él, 1024 acecha agachado, 2048 tumbado en la guarida. `sim.god(uid, 'nem', nivel)` lo trae.
-- Referencia (40 duelos con pistola en el nivel 1, esquivando 6 de cada 10 golpes): se gana casi siempre en unos 40 segundos; esquivando 3 de cada 10, 32 de 40.
+- Al huir deja a medias lo que estuviera haciendo (`m.quit`, que mira `can()`): un golpe programado antes no puede devolverlo a la pelea.
+- Referencia (40 duelos por caso, a pistola): en el nivel 1, esquivando 6 de cada 10 golpes, se ganan 39 en unos 40 segundos; esquivando 3 de cada 10, 27. En el
+  nivel 3 (día 12) la pistola se queda corta (14 de 40) y con rifle se ganan 36.
 
 ## El primer día
 
