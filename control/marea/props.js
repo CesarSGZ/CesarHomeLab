@@ -1,6 +1,8 @@
 // ÚLTIMA SEÑAL: what is built, what grows and what is held. Pieces have their origin at their foot; weapons point to −z (away from who holds them).
+import * as THREE from '../vendor/three.module.min.js';
 import { Kit, LIMB as L, FINE, matter } from './kit.js';
-import { TIERS } from '../marea-model.js';
+import { mid } from './base.js';
+import { TIERS, BUILDS, planParts } from '../marea-model.js';
 
 const WOOD = 0xb9c2cd, DARK = 0x3a424e, PALE = 0xe4e9ef, STONE = 0x908b9e, STONE2 = 0x6b677a, IRON = 0x8792a6, STEEL = 0xbcc6d8, BLACK = 0x23272f, COPPER = 0xd8834a, BRASS = 0xff9a3c, GLOW = 0xffc070, ICE = 0x90dcff, VIOLET = 0xb070ff, MOSS = 0x3fc8a0, CLOTH = 0xff6a2a, OBS = 0x33264a, CYAN = 0x60f0ff;
 matter([WOOD, PALE, 0xdfe4ea, 0xaeb7c2, 0xc8d0d8], 'plain', 0.42, 0.05); matter([BRASS, 0xff7a30, 0xe8a040], 'plain', 0.46, 0.05); matter([DARK, BLACK, 0x56606e, 0x2c323c], 'metal', 0.5, 0.7); matter([IRON, STEEL, 0x7f90a8, 0x586780, 0xb4c4dc, 0x6a7482, 0x6c7683], 'metal', 0.36, 0.88); matter([COPPER], 'metal', 0.34, 0.95); matter([STONE, STONE2, 0x9b96a8, 0x7d788b, 0x5d586b], 'concrete', 0.88); matter([0x3a2c58, 0x241a3a, 0x1c1430, OBS], 'glass', 0.18, 0.1); matter([ICE, VIOLET], 'glass', 0.14); matter([CLOTH], 'cloth', 0.95); matter([MOSS], 'leaf', 0.55, 0, 0.6);
@@ -74,6 +76,8 @@ const THING = {
   gramola: k => { k.wedge(0.95, 1.2, 0.55, 0.92, [0, 0.6, 0], DARK); k.both(q => { k.cyl(0.2, 0.2, 0.05, [0.22 * q, 0.45, 0.28], BLACK, { rx: 1.571, n: 12 }); k.ring(0.2, 0.025, [0.22 * q, 0.45, 0.3], CYAN, { glow: 1.8 }); }); k.box(0.7, 0.24, 0.04, [0, 0.95, 0.26], 0xff70e0, { glow: 1.6 }); k.box(1, 0.07, 0.6, [0, 1.22, 0], BRASS); k.rod([0.35, 1.2, 0], [0.5, 1.75, 0], 0.015, STEEL); },
   estatua: k => { k.box(1.2, 0.5, 1.2, [0, 0.25, 0], STONE2); k.wedge(0.72, 1.5, 0.55, 0.8, [0, 1.25, 0], STONE); k.box(0.5, 0.65, 0.25, [0, 1.55, -0.36], STONE2); k.ball(0.33, [0, 2.25, 0], STONE, { d: 2 }); k.ball([0.24, 0.17, 0.12], [0, 2.27, 0.24], BRASS, { glow: 0.5, d: 2 }); k.rod([0.35, 1.8, 0], [0.55, 2.7, 0.2], 0.1, STONE); k.ball(0.14, [0.56, 2.85, 0.2], CYAN, { glow: 2.6 }); },
 };
+// A plan drawn whole, from the corner of its cell.
+export const draft = (t, k = 0, r = 0) => { const was = FINE.edge; FINE.edge = 0; const L_ = planParts(t, 0, 0, r).map(q => { const [x, y, z] = mid(q), g = piece(q.t, k), wall = BUILDS[q.t].snap === 'wall' && q.s; if (wall) g.rotateY(Math.PI / 2); g.translate(x, BUILDS[q.t].snap === 'floor' ? y + 0.11 : y, z); return g; }), out = new THREE.BufferGeometry(); FINE.edge = was; for (const name in L_[0].attributes) { const A = L_.map(g => g.attributes[name].array), B = new A[0].constructor(A.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of A) { B.set(a, o); o += a.length; } const a = L_[0].attributes[name]; out.setAttribute(name, new THREE.BufferAttribute(B, a.itemSize, a.normalized)); } for (const g of L_) g.dispose(); return out; };
 export const piece = (t, k = 0) => { const q = new Kit(); if (SHELL[t]) SHELL[t](q, k); else THING[t](q); return q.geo(); };
 export const isShellLook = t => !!SHELL[t]; export const TONES = TIERS.length;
 
