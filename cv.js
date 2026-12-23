@@ -1,17 +1,17 @@
 // Behaviour of the public CV. The page is complete without it: this file adds
 // what depends on today's date, the job check, the film and the 3D career.
-import { PERSON, ROLES, AIRCRAFT, SKILLS, LEVELS, career, dates, phase, skillLevel, skillText, span, texts, monthOf } from './cv-data.js';
+import { PERSON, ROLES, AIRCRAFT, COMPANIES, GROUPS, SKILLS, LEVELS, about, career, dates, inCompany, phase, skillLevel, skillText, texts, monthOf } from './cv-data.js';
 
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const params = new URLSearchParams(location.search), asked = params.get('date');
 // ?date=2027-02-01 shows the page as it will look on another day.
 const today = asked && !Number.isNaN(Date.parse(asked)) ? new Date(`${asked.slice(0, 10)}T09:00:00Z`) : new Date();
 const still = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement;
-const VERSION = '20261223';
+const VERSION = '20261223b';
 
 // ---------- texts that move with the calendar ----------
 const c = career(today), moved = c.now?.id === 'avionics', T = texts(today);
-const years = n => span(n), set = (s, t) => $$(s).forEach(e => { e.textContent = t; });
+const cap = t => t[0].toUpperCase() + t.slice(1), set = (s, t) => $$(s).forEach(e => { e.textContent = t; });
 function live() {
   set('[data-text="headline"]', T.headline);
   const name = { avionics: 'Avionics Systems Engineer', programme: 'A330 MRTT programme office' }, city = r => r.place.split(',')[0];
@@ -20,7 +20,8 @@ function live() {
   const fact = (k, dt, dd) => { const e = $(`[data-fact="${k}"]`); if (!e) return; if (!dd) { e.remove(); return; } $('dt', e).textContent = dt; $('dd', e).textContent = dd; };
   if (c.now) fact('now', 'Now', `${c.now.title === 'Project Management Office' ? 'Project Management Office, A330 MRTT' : c.now.title}, ${c.now.place}`);
   fact('next', 'Next', c.next ? `${c.next.title}, ${c.next.place}. Starts in ${c.days} ${c.days === 1 ? 'day' : 'days'}` : '');
-  fact('total', 'Experience', `${years(c.total)}, of which ${years(c.airbus)} at Airbus`);
+  fact('total', 'Experience', `${cap(about(c.total))}, ${about(c.airbus, 'en', false)} of them at Airbus`);
+  for (const x of COMPANIES) set(`[data-company="${x.id}"]`, cap(inCompany(x.id, today)));
   for (const r of ROLES) {
     const d = dates(r, today); set(`[data-range="${r.id}"]`, d.range); set(`[data-length="${r.id}"]`, d.length);
     $$(`[data-role="${r.id}"]`).forEach(e => { e.dataset.phase = d.phase; });
@@ -31,7 +32,8 @@ function live() {
   const ld = $('script[type="application/ld+json"]'), data = JSON.parse(ld.textContent); data.mainEntity.jobTitle = T.jobTitle; ld.textContent = JSON.stringify(data);
   if (phase(ROLES[0], today) !== 'next') {
     $$('[data-pdf]').forEach(a => { a.href = `/assets/cv/cesar-solla-cv-2027.pdf?v=${VERSION}`; });
-    const p = $('#plan .lead'); if (p) p.textContent = 'To scale, like any programme I run. The line is today, and the bar of the current role fills up with it.';
+    set('.plan-lead', 'Solid bars are jobs and pale ones are degrees. The line is today, and the bar of the current job grows with it.');
+    for (const g of GROUPS) if (g.later) set(`[data-where="${g.id}"]`, `${g.later}.`);
   }
 }
 
@@ -64,13 +66,14 @@ function summary() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([card], { type: 'text/vcard' })); a.download = 'cesar-solla-gonzalez.vcf'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Contact card saved');
   });
 }
+const mail = () => $('[data-copy-mail]').addEventListener('click', () => copy(PERSON.email, 'Address copied'));
 function menu() {
   const b = $('.menu-toggle'), n = $('#menu'), top = $('[data-top]'), open = v => { b.setAttribute('aria-expanded', String(v)); top.classList.toggle('open', v); };
   b.addEventListener('click', () => open(b.getAttribute('aria-expanded') !== 'true')); n.addEventListener('click', e => { if (e.target.closest('a')) open(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && top.classList.contains('open')) { open(false); b.focus(); } });
   const on = () => top.classList.toggle('solid', scrollY > innerHeight * .72); addEventListener('scroll', on, { passive: true }); on();
 }
-const colour = () => { const m = $('meta[name="theme-color"]'); if (m) m.content = root.dataset.theme === 'night' ? '#121c31' : '#e9eef1'; };
+const colour = () => { const m = $('meta[name="theme-color"]'); if (m) m.content = root.dataset.theme === 'night' ? '#121c31' : '#f4f7f9'; };
 
 // ---------- the opening ----------
 function hero() {
@@ -145,4 +148,4 @@ function careerStage() {
   }, { rootMargin: '150% 0px' }).observe(box);
 }
 
-live(); plan(); summary(); menu(); colour(); addEventListener('csg:theme', colour); hero(); film(); lazyVideos(); jobCheck(); shortLists(); careerStage();
+live(); plan(); summary(); mail(); menu(); colour(); addEventListener('csg:theme', colour); hero(); film(); lazyVideos(); jobCheck(); shortLists(); careerStage();

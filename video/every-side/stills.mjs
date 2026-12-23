@@ -14,7 +14,7 @@ const frame = (film, t, w, q, out) => run('ffmpeg', ['-hide_banner', '-loglevel'
 const CHAPTERS = { avionics: [39.2, 3], programme: [30.6, 4], power: [22.4, 3], data: [16.4, 5], consulting: [13.4, 6], parts: [14, 5] };
 mkdirSync(path.join(root, 'assets/cv/stills'), { recursive: true });
 if (want('chapters')) for (const [k, [t, q]] of Object.entries(CHAPTERS)) frame('final/picture.mkv', t, 1280, q, `assets/cv/stills/${k}.jpg`);
-if (want('poster')) frame('film.mkv', 10.3, 1280, 3, 'assets/brief/mission-brief-poster.jpg');
+if (want('poster')) frame('final/picture.mkv', 50.4, 1280, 3, 'assets/brief/mission-brief-poster.jpg');
 
 if (want('share')) {
   const big = path.join(here, 'renders/share.png'); run('node', [path.join(here, 'render.mjs'), 'still', '--scene=share', '--t=0', '--w=2400', '--h=1260', '--n=96', `--out=${big}`]);

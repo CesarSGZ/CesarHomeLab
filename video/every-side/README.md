@@ -1,13 +1,13 @@
 # One aircraft. Seen from every side.
 
-The film of the public CV: 60 s, 1920×1080, 30 fps, 100 BPM. It opens from the hero of the page and is served from
+The film of the public CV: 60 s, 1920×1080, 30 fps, 100 BPM. It opens from the end of the page and is served from
 `assets/brief/`. Picture, letters, light, clouds and music are code: no stock footage, no 3D files, no samples.
 
 | Starts | Scene | What it says |
 |---|---|---|
 | 0.0 s | `open` | Most people see an aircraft. A Tornado tears out of a cloud, time stops, the skin turns to glass: I see every system inside it. |
 | 7.2 s | `title` | The name stands in the clouds and the jet flies through one letter. |
-| 12.0 s | `data` | Every part of the Eurodrone lands on a floor, in order, and becomes a chart. Procurement and supply chain. |
+| 12.0 s | `data` | Every part of the Eurodrone lands on a violet floor, the colour of data on the page, in order, and becomes a chart. Procurement and supply chain. |
 | 19.2 s | `power` | The powerplant opens, each module is checked, then ice and a bird strike. Eurodrone powerplant. |
 | 26.4 s | `programme` | A330 MRTT refuelling. From above, the four aircraft draw a plan with their trails. Programme office. |
 | 36.0 s | `avionics` | At night only the wiring shines, and an aircraft grows around it: Tornado, Eurodrone, Ravenstorm. Then they talk to each other. |
@@ -26,6 +26,8 @@ The titles say "From February 2027", so the film is right before and after that 
 - **Choreography** (`scenes.js`): one function per scene, `update(t)`. Nothing depends on a clock, so any frame can be rendered alone.
 - **Titles** (`captions.html`, `captions.js`) are HTML in B612, the typeface Airbus commissioned for cockpit screens.
 - **Music** (`audio/score.py`): synthesised with NumPy at 48 kHz, cut on the same bars as the picture.
+- **Three disciplines** (`disciplines.html`, `disciplines.mjs`): the picture of the page where one Eurodrone is seen through, whole
+  and part by part, over the blue, green and violet that systems, programmes and data have everywhere on the page.
 
 ## Commands
 
@@ -42,6 +44,7 @@ node build.mjs mix --tag=final                                                 r
 node build.mjs web                                                             AV1 and H.264 for the page, and a copy for sharing
 node stills.mjs                                                                chapter pictures, poster and link preview
 node loops.mjs                                                                 the four background loops of the hero
+node disciplines.mjs                                                           the picture of the three disciplines
 node skies.mjs --w=4096 --n=48 --q=80                                          the two skies of the live career
 ```
 
