@@ -17,7 +17,9 @@ export class Sim {
   constructor(S) {
     this.S = S; this.ev = []; this.mobs = []; this.beasts = []; this.shots = []; this.zones = []; this.helps = []; this.sites = []; this.mine = new Map(); this.pend = []; this.drops = []; this.folkCd = {}; this.id = 1; this.time = 0; this.rnd = Math.random; this.on = new Set(); this.nodeHp = new Map(); this.cd = new Map(); this.heat = new Map(); this.night = null; this.world(); this.tidy();
   }
-  world() { this.isle = new Island(this.S.seed); this.base = new Base(this.isle).load(this.S.pieces); this.S.pieces = this.base.list; this.base.flow(); }
+  world() { this.isle = new Island(this.S.seed); this.base = new Base(this.isle).load(this.S.pieces); this.S.pieces = this.base.list; this.base.flow(); this.clearing(); }
+  // The wood grew thicker in a later version: where something was already built, nothing new comes up.
+  clearing() { const N = this.isle.nodes, G = this.S.gone; if (!G) return; for (const q of this.S.pieces) { const [x, , z] = mid(q); for (const n of this.isle.near(x, z, 3.4)) if (n.i >= this.isle.first && !G[n.i] && hyp(n.x - x, n.z - z) < 2.9) G[n.i] = 9999; } return N.length; }
   // Whatever an older or odd save lacks.
   tidy() { const S = this.S, d = newWorld('', S.diff, S.seed); for (const k in d) if (S[k] === undefined) S[k] = d[k]; if (!M.DIFFS.some(q => q.id === S.diff)) S.diff = 'normal'; if (S.phase === 'night') { S.phase = 'dusk'; S.t = 0; } for (const p of S.pieces) S.nid = Math.max(S.nid, p.id + 1); S.hap = null; if (!S.errands.length) this.board(); this.sum(); }
   say(k, ...a) { this.ev.push([k, ...a]); }

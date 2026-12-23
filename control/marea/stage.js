@@ -1,6 +1,8 @@
 // ÚLTIMA SEÑAL: the screen. One renderer, the island, and how good it is drawn: it lowers by itself when the computer cannot keep up.
 import * as THREE from '../vendor/three.module.min.js';
 import { Lens } from './lens.js';
+import { bake } from './bake.js';
+import { GU } from './glsl.js';
 import { Land } from './land.js';
 import { Happen } from './happen.js';
 import { Prints } from './scenes.js';
@@ -20,7 +22,9 @@ export class Stage {
   keepQ() { try { localStorage.setItem(KEY, JSON.stringify({ auto: this.auto, q: this.q, res: this.res })); } catch {} }
   // q: 0–3, or 'auto' (which never picks 3 by itself).
   quality(q) { if (q === 'auto') { this.auto = true; this.res = 1; if (this.q > 2) { this.q = 2; this.world(this.isle, this.floor); } this.keepQ(); return; } this.auto = false; this.res = 1; this.q = q; this.keepQ(); this.world(this.isle, this.floor); }
-  world(isle, floor) { this.clear(); this.isle = isle; this.floor = floor; this.scene = new THREE.Scene(); this.scene.add(this.cam); FINE.k = [1, 1.3, 1.5, 1.9][this.q]; FINE.edge = this.q ? 0.03 : 0; LEAF.k = [0.45, 0.7, 1, 1.5][this.q]; if (!this.light) { this.light = new Lens(this.r, this.q); this.light.solid = shadeMat(); } else this.light.quality(this.q); this.land = new Land(this.scene, isle, this.q, this.touch); this.fx = new Fx(this.scene, isle, this.q); this.fx.floor = floor || ((x, z) => isle.h(x, z)); this.view = new View(this.scene, this.land.mat, this.fx, this.q); this.happen = new Happen(this.scene, isle, this.land.mat, this.fx); this.prints = new Prints(this.scene); this.view.floor = this.fx.floor; this.light.look = this.land.look; this.light.fresh = true; this.W = 0; this.size(); this.warm = 1.5; this.onWorld?.(); }
+  // The pictures of everything are painted once by the graphics card, and how long it takes says how strong it is.
+  paint() { const n = this.touch || !this.q ? 512 : 1024; if (this.tex && this.tex.n >= n) return; this.tex?.free(); const t = this.tex = bake(this.r, n); GU.uMat.value = t.mat; GU.uRel.value = t.rel; GU.uCut.value = t.cut; GU.uCur.value = t.cur; if (this.auto && !this.told) { this.told = 1; const s = t.score, q = this.touch ? 0 : s < 14 ? 3 : s < 60 ? 2 : s < 260 ? 1 : 0; this.q = Math.min(q, this.cap ?? 3); } }
+  world(isle, floor) { this.clear(); this.paint(); this.isle = isle; this.floor = floor; this.scene = new THREE.Scene(); this.scene.add(this.cam); FINE.k = [1, 1.3, 1.5, 1.9][this.q]; FINE.edge = this.q ? 0.03 : 0; LEAF.k = [0.45, 0.7, 1, 2.1][this.q]; if (!this.light) { this.light = new Lens(this.r, this.q); this.light.solid = shadeMat(); } else this.light.quality(this.q); this.land = new Land(this.scene, isle, this.q, this.touch); this.fx = new Fx(this.scene, isle, this.q); this.fx.floor = floor || ((x, z) => isle.h(x, z)); this.view = new View(this.scene, this.land.mat, this.fx, this.q); this.happen = new Happen(this.scene, isle, this.land.mat, this.fx); this.prints = new Prints(this.scene); this.view.floor = this.fx.floor; this.light.look = this.land.look; this.light.fresh = true; this.W = 0; this.size(); this.warm = 1.5; this.onWorld?.(); }
   clear() { if (!this.scene) return; this.view.dispose(); this.happen.dispose(); this.prints.dispose(); this.fx.dispose(); this.land.dispose(); this.scene.clear(); this.scene = null; }
   size() { const w = Math.max(2, this.box.clientWidth), h = Math.max(2, this.box.clientHeight), dpr = Math.min(devicePixelRatio || 1, this.touch ? [1, 1.35, 1.8, 2][this.q] : [1, 1.25, 1.5, 2][this.q]), W = Math.round(w * dpr), H = Math.round(h * dpr), k = [1, 0.85, 0.9, 1][this.q] * this.res; if (W === this.W && H === this.H && k === this.K) return; this.W = W; this.H = H; this.K = k; this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.light?.size(W, H, k); this.onSize?.(w, h); }
   // S: the state; dayLen: seconds of a day.
