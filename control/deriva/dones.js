@@ -32,7 +32,7 @@ const DO = {
   },
   curandera(g, e, c) {
     const l = g.enemies.filter(o => o !== e && inside(o) && !o.def.static && o.hp < o.maxHp * 0.9 && (o.healedN || 0) < 2 && hyp(o.pos, e.pos) < 6).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 5); if (!l.length) return false;
-    g.shout(e, 'Cura a los suyos', hex(c)); for (const o of l) { o.healedN = (o.healedN || 0) + 1; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (o.def.boss ? 0.01 : 0.15)); g.lightning([v3(e.pos.x, 0.9, e.pos.z), v3(o.pos.x, 0.7, o.pos.z)], c); g.burst(o.pos.x, 0.8, o.pos.z, c, 4, 1.4); }
+    g.shout(e, 'Cura a los suyos', hex(c)); for (const o of l) { o.healedN = (o.healedN || 0) + 1; g.cureFoe(o, o.def.boss ? 0.01 : 0.15, true); g.lightning([v3(e.pos.x, 0.9, e.pos.z), v3(o.pos.x, 0.7, o.pos.z)], c); g.burst(o.pos.x, 0.8, o.pos.z, c, 4, 1.4); }
   },
   saltadora(g, e, c) {
     const d = Math.hypot(e.pos.x, e.pos.z); if (d < 6) return false; const L = Math.min(6.5, d - 3), x = e.pos.x * (1 - L / d), z = e.pos.z * (1 - L / d); if (!g.walkable(Math.round(x), Math.round(z))) return false;
