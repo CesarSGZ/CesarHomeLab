@@ -15,7 +15,7 @@ import { Room } from '../lines.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), KEEP = 60000;
 const ago = t => { const m = Math.max(0, Date.now() - t) / 60000; return m < 2 ? 'ahora mismo' : m < 60 ? `hace ${Math.round(m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
-const NAMES = ['Kepler-9', 'Nueva Ceniza', 'Umbra Mayor', 'Faro de Vega', 'Tau Perdida', 'Sal de Orión', 'Mundo Yesca', 'Eco 7'];
+const NAMES = ['Kepler-9', 'Nueva Ceniza', 'Umbra Mayor', 'Puesto Vega', 'Tau Perdida', 'Sal de Orión', 'Mundo Yesca', 'Eco 7'];
 export function mount(root, o) { return new Marea(root, o); }
 
 export class Marea {
