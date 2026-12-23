@@ -1,6 +1,6 @@
 // ÚLTIMA SEÑAL: every thing that fits in a hand: materials, ammunition, food, suits, relics, and what flies. The panels photograph these models and the ground is littered with them.
 import { FINE } from './kit.js';
-import { lathe, cut, group, hose, hex, around, led, hazard, HUE, SKINS } from './machines.js';
+import { lathe, cut, group, hose, hex, around, led, HUE, SKINS } from './machines.js';
 
 const { P, M, S, D, R, G, C } = SKINS, { GR, OL, DK, MT, ST, BR, CU, HZ, RB, GS, RD, CE } = HUE, { sin, cos, PI, abs } = Math, UP = { up: 1 };
 const ROCK = { m: ['rock', 0.9] }, BONE = { m: ['shell', 0.55] }, SHELL = { m: ['shell', 0.36] }, MEAT = { m: ['flesh', 0.28] }, SKIN = { m: ['flesh', 0.6] }, GEM = { m: ['glass', 0.12] }, WOOD = { m: ['wood', 0.8] }, LEAF = { m: ['leaf', 0.5, 0, 0.5] };
@@ -26,7 +26,6 @@ const suit = (c, o = {}) => k => {
 const steak = (col, fat, grill) => k => { k.stone([0.42, 0.24, 0.34], [0.10, 0.27, 0], col, { seed: 5, cuts: 7, ...MEAT }); k.stone([0.30, 0.10, 0.30], [0.15, 0.44, 0.02], col, { seed: 8, cuts: 7, ...MEAT }); k.vine([[-0.22, 0.34, 0.24, 0.05], [0.10, 0.37, 0.33, 0.065], [0.40, 0.33, 0.20, 0.055], [0.51, 0.28, -0.04, 0.03]], fat, MEAT); k.vine([[0.05, 0.30, 0, 0.09], [-0.36, 0.38, 0, 0.055], [-0.60, 0.44, 0, 0.060], [-0.70, 0.47, 0, 0.085], [-0.76, 0.48, 0, 0.03]], 0xa89a7c, BONE); if (grill) for (let i = 0; i < 4; i++) k.box(0.035, 0.03, 0.42, [-0.06 + i * 0.13, 0.515 - abs(i - 1.5) * 0.022, 0.02], 0x140c08, { ry: 0.3, m: ['flesh', 0.7] }); };
 const round = (k, x, z, s = 1, o = {}) => group(k, [x, 0, z], o, () => { lathe(k, [[0, 0.070 * s], [0.030, 0.070 * s], [0.034, 0.056 * s], [0.054, 0.056 * s], [0.060, 0.070 * s], [0.46, 0.066 * s], [0.52, 0.042 * s], [0.60, 0.042 * s]], [0, 0, 0], BR, { ...UP, ...S }); lathe(k, [[0.60, 0.040 * s], [0.68, 0.038 * s], [0.76, 0.024 * s], [0.82, 0]], [0, 0, 0], CU, { ...UP, soft: 1, ...S }); });
 const can = (k, r, h, col, m = P) => { lathe(k, [[0, r * 0.9], [0.015, r], [0.05, r], [0.06, r * 0.96], [h - 0.06, r * 0.96], [h - 0.05, r], [h - 0.015, r], [h, r * 0.86]], [0, 0, 0], col, { ...UP, ...m }); };
-const pull = (k, y) => { lathe(k, [[y, 0.055], [y + 0.07, 0.050], [y + 0.075, 0.034], [y + 0.12, 0.034]], [0, 0, 0], MT, { ...UP, ...M }); cut(k, [[0.02, y + 0.12], [0.06, y + 0.12], [0.20, y - 0.02], [0.21, y - 0.24], [0.185, y - 0.24], [0.17, y - 0.04], [0.02, y + 0.09]], 0.045, [0, 0, 0], MT, M); k.ring(0.062, 0.010, [0, y + 0.09, -0.075], ST, { ry: 1.571, ...S }); };
 
 export const ITEM = {
   __proto__: null,

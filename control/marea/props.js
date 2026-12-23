@@ -6,7 +6,7 @@ import { MACHINE } from './machines.js';
 import { WORK } from './works.js';
 import { TIERS, BUILDS, planParts } from '../marea-model.js';
 
-const WOOD = 0x9a9f9c, DARK = 0x3a424e, PALE = 0x9d9f98, STONE = 0x908b9e, STONE2 = 0x6b677a, IRON = 0x8792a6, STEEL = 0xbcc6d8, BLACK = 0x23272f, COPPER = 0xd8834a, BRASS = 0xc07a3a, GLOW = 0xffc070, ICE = 0xe4f7ff, VIOLET = 0xffbb61, MOSS = 0xa7c8be, CLOTH = 0xb8562c, OBS = 0x33264a, CYAN = 0xd9fbff;
+const WOOD = 0x9a9f9c, DARK = 0x3a424e, PALE = 0x9d9f98, STONE = 0x908b9e, STONE2 = 0x6b677a, IRON = 0x8792a6, STEEL = 0xbcc6d8, BLACK = 0x23272f, COPPER = 0xd8834a, BRASS = 0xc07a3a, GLOW = 0xffc070, ICE = 0xe4f7ff, VIOLET = 0xffbb61, MOSS = 0xa7c8be, CLOTH = 0xb8562c, OBS = 0x33264a;
 matter([WOOD, PALE, 0x7f8178, 0x6c6f68], 'plain', 0.55, 0.05); matter([BRASS, 0xff7a30, 0xe8a040], 'plain', 0.46, 0.05); matter([DARK, BLACK, 0x393d3e, 0x44484a], 'metal', 0.5, 0.7); matter([IRON, STEEL], 'metal', 0.36, 0.88); matter([COPPER], 'metal', 0.34, 0.95); matter([STONE, STONE2, 0x77736a, 0x66625a, 0x3b3935], 'concrete', 0.9); matter([0x6c7174, 0x474c4f, 0x8f9598], 'metal', 0.46, 0.8); matter([OBS, 0x2b2a28, 0x1c1b1a, 0x161514], 'glass', 0.24, 0.1); matter([ICE, VIOLET], 'glass', 0.14); matter([CLOTH], 'cloth', 0.95); matter([MOSS], 'leaf', 0.55, 0, 0.6);
 // Each material builds in its own way: white modules, printed concrete, riveted plates, black glass.
 const SKIN = [[0x7f8178, 0x6c6f68, 0x393d3e], [0x77736a, 0x66625a, 0x3b3935], [0x6c7174, 0x474c4f, 0x8f9598], [0x2b2a28, 0x1c1b1a, 0xd88a3a]];
@@ -31,7 +31,6 @@ const SHELL = {
   pilar: (k, t) => { const [a, b] = SKIN[t]; k.box(0.32, 3, 0.32, [0, 1.5, 0], a); k.box(0.46, 0.2, 0.46, [0, 0.1, 0], b); k.box(0.46, 0.2, 0.46, [0, 2.9, 0], b); },
 };
 const base = (k, r = 0.75, c = STONE, h = 0.5) => { k.cyl(r * 0.88, r, h, [0, h / 2, 0], c, { n: 8 }); k.cyl(r * 0.6, r * 0.7, 0.18, [0, h + 0.09, 0], STONE2, { n: 8 }); };
-const head = (k, f, y = 0) => k.on(L.yaw, 0, y, 0, f), gun = (k, f, y = 0) => k.on(L.gun, 0, y, 0, f, 0.35);
 const THING = { ...MACHINE, ...WORK };
 // A plan drawn whole, from the corner of its cell.
 export const draft = (t, k = 0, r = 0) => { const was = FINE.edge; FINE.edge = 0; const L_ = planParts(t, 0, 0, r).map(q => { const [x, y, z] = mid(q), g = piece(q.t, k), wall = BUILDS[q.t].snap === 'wall' && q.s; if (wall) g.rotateY(Math.PI / 2); g.translate(x, BUILDS[q.t].snap === 'floor' ? y + 0.11 : y, z); return g; }), out = new THREE.BufferGeometry(); FINE.edge = was; for (const name in L_[0].attributes) { const A = L_.map(g => g.attributes[name].array), B = new A[0].constructor(A.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of A) { B.set(a, o); o += a.length; } const a = L_[0].attributes[name]; out.setAttribute(name, new THREE.BufferAttribute(B, a.itemSize, a.normalized)); } for (const g of L_) g.dispose(); return out; };

@@ -10,7 +10,7 @@ import { solo, kitMat, GL } from './kit.js';
 import { piece, draft } from './props.js';
 import { Arrive, Launch } from './scenes.js';
 import { Hands } from './hands.js';
-import { COATS, spec, blood, spill } from './view.js';
+import { COATS, blood, spill } from './view.js';
 import { Hud } from './hud.js';
 import { Suit } from './suit.js';
 

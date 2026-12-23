@@ -1,5 +1,5 @@
 // ÚLTIMA SEÑAL: the anatomy of the hive, one by one.
-import { raptor, dress, quills, plates, rocks, cracks, CHIT, HUSK, RAW, PALE, SICK, BONE, GUT, BILE, EMBER, DARK, HORN, SUIT, RAG, SHELL, MEAT, HIDE, SCALE, WET, ROCK, IRON, PAINT, CLOTH, ICE, coat, V, quad, maw, man, hand, skull, bug, fangs, throat, sail, wings, spines, ribs, scute, socket, sacs, hue, sm, mx, Body, FINE, ruido, rgb } from './zoo.js';
+import { raptor, dress, plates, CHIT, HUSK, PALE, SICK, BONE, DARK, HORN, SHELL, MEAT, HIDE, WET, IRON, PAINT, CLOTH, coat, V, quad, maw, man, hand, skull, bug, fangs, throat, sail, wings, spines, ribs, scute, socket, sacs, hue, sm, mx, Body, FINE, rgb } from './zoo.js';
 import { cut } from './machines.js';
 
 const { sin, cos, PI, max, min, abs } = Math;
