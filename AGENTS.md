@@ -95,6 +95,31 @@ Cuando César pida algo de Empleo («busca ofertas», «hazme la carta para…»
    cambiar de fase: `{"op":"app.put","app":{"id":"<id>","phase":"interview"}}` (fases en `PHASES`).
 6. Cuenta a César qué has cambiado. `node --test tests/empleo.test.mjs` cubre el modelo, el robot y la API.
 
+## CV: la página pública y el vídeo
+
+La página (`index.html`), el CV para imprimir (`cv.html`) y los dos PDF salen de un solo fichero: **`cv-data.js`**. Ahí están los
+puestos, estudios, idiomas, habilidades y los textos que cambian con la fecha. Nadie escribe «actualidad» a mano: el navegador
+decide, con la fecha de Berlín, qué puesto es el actual, cuánto dura cada uno, qué PDF se descarga y qué dice el resumen en inglés,
+alemán y español. El puesto de Avionics Systems Engineer (Manching) empieza solo el 1 de febrero de 2027.
+
+Cuando César pida un cambio del CV:
+
+1. Edita `cv-data.js` y ejecuta `node scripts/build-cv.mjs` (reescribe las zonas `<!-- cv:... -->` de los dos HTML, que no se
+   tocan a mano) y `node scripts/build-cv-pdf.mjs` (los dos PDF; usa Edge y Playwright).
+2. Míralo en otro día con `/?date=2027-02-01`, sin 3D con `/?no3d`, en día y noche, en móvil y en PC. Que nada se pise.
+3. Si cambias `cv.css`, `cv.js`, los vídeos o las imágenes, sube `VERSION` en `cv.js` y los `?v=` de `index.html`.
+4. `node --test tests/cv.test.mjs` avisa si los HTML o los PDF se han quedado viejos.
+
+- **Puesto nuevo:** añádelo arriba en `ROLES` con `start`, cierra el anterior con `end` y repasa `texts()` y `print()`.
+  La página enseña un capítulo 3D por puesto de Airbus; si el nuevo no tiene, hace falta otro momento en `assets/cv/stage-show.js`.
+- **Habilidades:** cada una dice dónde se usó y su nivel (`work`, `study`, `lab`, `next`). `match` son las palabras que busca el
+  comparador de ofertas (`assets/cv/jobcheck.js`) en inglés, alemán y español. Nunca se añade nada que César no pueda demostrar:
+  lo que falta sale como «Not covered» y esa honestidad es parte de la gracia.
+- **Nada privado:** ni sueldo, ni dirección, ni teléfono, ni contrato, ni nombres internos de Airbus. De los aviones, solo lo publicado.
+- **Vídeo:** 60 s, en `assets/brief/` (AV1 y H.264, menos de 25 MB cada uno). Cómo se hace, en `video/every-side/README.md`.
+- **Carrera en 3D:** WebGL2 sin librerías en `assets/cv/stage*.js`, movida con el scroll. Sin WebGL2 o con `?no3d` salen fotos; con «ahorro de datos» la portada no baja su vídeo.
+- `theme.css` y `theme.js` son compartidos con Mission Control; la página pública solo usa `theme.js`.
+
 ## DERIVA: el tower defense de Mission Control
 
 Sección `/control/#deriva` (`control/deriva.js`, `control/deriva/`, `control/deriva-model.js`, `tools/deriva-sim/`). El modo de siempre son las Oleadas (el infinito).
