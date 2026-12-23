@@ -83,6 +83,9 @@ Cuando César pida un cambio del CV:
   lo que falta sale como «Not covered» y esa honestidad es parte de la gracia.
 - **Nada privado:** ni sueldo, ni dirección, ni teléfono, ni contrato, ni nombres internos de Airbus. De los aviones, solo lo publicado.
 - **Vídeo:** 60 s, en `assets/brief/` (AV1 y H.264, menos de 25 MB cada uno). Cómo se hace, en `video/every-side/README.md`.
+  Las tomas y el máster están en `Claude\Videos\cv-every-side`: así se cambia una escena sin repetir todo el render.
+- **Vídeos en iPhone:** Safari solo reproduce si el servidor manda trozos y Cloudflare no lo hace solo; lo resuelve `functions/assets/[[path]].js` para
+  todos los `/assets/*.mp4`. Nada que mantener a mano: el tamaño de cada vídeo lo apunta `scripts/build-pages-dist.mjs`.
 - **Carrera en 3D:** WebGL2 sin librerías en `assets/cv/stage*.js`, movida con el scroll. Sin WebGL2 o con `?no3d` salen fotos; con «ahorro de datos» la portada no baja su vídeo.
 - `theme.css` y `theme.js` son compartidos con Mission Control; la página pública solo usa `theme.js`.
 
