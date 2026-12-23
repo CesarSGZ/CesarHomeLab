@@ -87,7 +87,7 @@ test('the three disciplines keep their colour in jobs, studies, skills and plan'
 });
 
 test('email and login stay within reach', () => {
-  const top = page.split('</header>')[0]; assert.match(top, /<a class="nav-login" href="\/control\/" rel="nofollow">Login<\/a>/);
+  const top = page.split('</header>')[0]; assert.match(top, /<a class="nav-login" href="\/control\/" rel="nofollow">Login<\/a>/); assert.match(top, /<a class="nav-cv" [^>]*data-pdf[^>]*>Download CV<\/a>/, 'the phone menu also has the CV');
   const hero = page.slice(page.indexOf('data-hero '), page.indexOf('id="summary"')); assert.match(hero, new RegExp(`href="mailto:${PERSON.email}">Email me`)); assert.match(page.split('id="contact"')[1], new RegExp(`href="mailto:${PERSON.email}">Email me`));
 });
 

@@ -36,21 +36,22 @@ export async function mount(box, { roles, still, lost, at, clock, cam }) {
     const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const portrait = w < 1000 && w / h < 1.15 || w < 760;
     if (!show || view.portrait !== portrait) show = createShow({ models, gpu, sky: SKY, portrait, still: still.matches });
     // The picture goes in the free space: right of the cards, under the page menu and over the chapter menu.
-    const left = portrait ? 0 : cards[0] ? cards[0].getBoundingClientRect().right - box.getBoundingClientRect().left + 16 : w * .40, right = w - (portrait ? 0 : Math.max(16, w * .025)), top = portrait ? 90 : 76, low = h - (portrait ? 78 : 84);
-    W = w; H = h; view = { portrait, aspect: w / h, sx: (left + right) / w - 1, sy: 1 - (top + low) / h, share: [(right - left) / w * (portrait ? .94 : 1), (low - top) / h] };
+    // On a phone the cards take the whole width and pass over the picture, also with the phone on its side.
+    const over = portrait || !!cards[0] && cards[0].offsetWidth > w * .6, left = over ? 0 : cards[0] ? cards[0].getBoundingClientRect().right - box.getBoundingClientRect().left + 16 : w * .40, right = w - (portrait ? 0 : Math.max(16, w * .025)), top = portrait ? 90 : 76, low = h - (portrait ? 78 : 84);
+    W = w; H = h; view = { portrait, over, aspect: w / h, sx: (left + right) / w - 1, sy: 1 - (top + low) / h, share: [(right - left) / w * (portrait ? .94 : 1), (low - top) / h] };
     const k = Math.min(devicePixelRatio || 1, LEVELS[level]); R.resize(Math.round(w * k), Math.round(h * k)); busy = 1;
   }
 
   // Each card rests on a finished picture; the change happens between two cards.
   function story() {
-    if (at) return at(); let u = 0; const [a, b] = view.portrait ? [.44, .99] : [.52, .60];
-    for (let i = 0; i < cards.length - 1; i++) { const p = cards[i].getBoundingClientRect().bottom, q = cards[i + 1].getBoundingClientRect().top, x = clamp((a * H - p) / (q - p + (a - b) * H)); u += x * x * (3 - 2 * x); }
+    if (at) return at(); let u = 0; const [a, b] = view.over ? [.44, .99] : [.52, .60];
+    for (let i = 0; i < cards.length - 1; i++) { const p = cards[i].getBoundingClientRect().bottom, q = cards[i + 1].getBoundingClientRect().top, x = clamp((a * H - p) / Math.max(q - p + (a - b) * H, H * .2)); u += x * x * (3 - 2 * x); }
     return u;
   }
 
   const tags = new Map();
   function labels(list) {
-    const seen = new Set(), o = box.getBoundingClientRect(), over = view.portrait ? cards.map(c => c.getBoundingClientRect()).filter(r => r.bottom > o.top && r.top < o.bottom) : [];
+    const seen = new Set(), o = box.getBoundingClientRect(), over = view.over ? cards.map(c => c.getBoundingClientRect()).filter(r => r.bottom > o.top && r.top < o.bottom) : [];
     for (const l of list) {
       const [x, y, , w] = M4.point(F.vp, l.p); if (w < 0) continue; const X = (x * .5 + .5) * W, Y = (.5 - y * .5) * H; seen.add(l.id); let t = tags.get(l.id);
       if (!t) { const e = document.createElement('span'); if (l.b) { const b = document.createElement('b'); b.textContent = l.b; e.append(b); } if (l.s) e.append(l.s); if (l.chart) e.className = `chart ${l.chart}`; else e.className = l.mid ? 'mid' : ''; layer.append(e); t = { e, w: e.offsetWidth, on: 1 }; tags.set(l.id, t); }
