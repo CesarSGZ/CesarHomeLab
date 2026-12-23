@@ -597,6 +597,10 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 
 Todo lo pidió César de una vez; lo que no se ve en el código:
 
+- **Oleadas sin fin** (23-12-2026, `cureFoe`, `MEND`; `wearOut`, `WEAR`). César: «los monstruos no bajan la vida y se curan tanto que se vuelve una oleada infinita». Cada cantor curaba un 4 %/s
+  a todos los de alrededor, también a otros cantores, y sumaba sin límite. Ahora **toda** cura de un Vítreo pasa por `cureFoe`: 2,5 %/s como mucho entre todas las fuentes y medio
+  «tubo» de vida en total por criatura (jefes 0,4 %/s y un cuarto). Además, 110 s después de salir el último, los que quedan ya no se curan, les entra cada vez más daño, se
+  desmoronan solos y muerden más el reactor. Medido con su partida en la 366: publicado, 2 de 3 veces seguía sin acabar a los 500-600 s. Una cura nueva **tiene que usar `cureFoe`**.
 - **Reactor asediado** (`updateCoreSiege`, `corePulseFire`, `healCore`; `CORE_HEAL_CAP`, `coreCrowdK`, `corePulse`). Medido en su oleada 366: diez mecánicos curaban
   el reactor más deprisa de lo que lo hería una veintena, y nada cerca podía matarlos. Mientras le pegan cura como mucho un 0,6 %/s entre todos, la multitud muerde más y el
   núcleo descarga sobre ellos. Todos los autónomos van a por quien le pega (`coreIn`, `nearestOf`); los que te siguen se quedan contigo.
