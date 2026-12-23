@@ -30,7 +30,7 @@
       const rows = NODES.filter(n => n.kind === 'agente' || n.kind === 'tarea');
       byId('galaxy-auto').innerHTML = `<table><thead><tr><th>Qué</th><th>Dónde</th><th>Cuándo</th><th>Última vez</th></tr></thead><tbody>${rows.map(n => `<tr>
         <td><button type="button" data-gx="${n.id}">${E(n.name)}</button><small>${E(n.what)}</small></td><td>${E(zone(n.zone).name.replace(/^En /, ''))}</td><td>${E(when(n))}</td>
-        <td>${n.workflow ? runBadge(n) : n.id === 'servercesar' ? '<span class="gx-run unknown">Míralo en Infraestructura</span>' : '<span class="gx-run unknown">—</span>'}</td></tr>`).join('')}</tbody></table>`;
+        <td>${n.workflow ? runBadge(n) : n.id === 'servercesar' ? '<span class="gx-run unknown">Míralo en Servers</span>' : '<span class="gx-run unknown">—</span>'}</td></tr>`).join('')}</tbody></table>`;
     }
 
     // ---------- The map ----------
@@ -83,6 +83,7 @@
       byId('galaxy-commit').textContent = data.sha.slice(0, 7) + ' ↗'; byId('galaxy-commit').href = 'https://github.com/' + REPOSITORY + '/commit/' + data.sha;
       byId('galaxy-activity-list').innerHTML = data.commits.slice(0, 6).map(c => `<article><a href="https://github.com/${REPOSITORY}/commit/${c.sha}" target="_blank" rel="noreferrer">${E(c.message)}</a><small>${date(c.date)} · ${c.sha.slice(0, 7)}</small></article>`).join('');
       paintAuto(); paintMap(); paintInspector();
+      window.HomeBoard?.set('github', { commits: data.commits, runs: NODES.filter(n => n.workflow).map(n => { const r = data.workflows?.[n.workflow]; return { name: n.name, state: !r ? '' : r.status !== 'completed' ? 'run' : r.conclusion === 'success' ? 'ok' : 'bad' }; }) });
     }
     async function load(force = false) {
       if (busy || (!force && (document.hidden || !view.classList.contains('active')))) return;

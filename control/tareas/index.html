@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Tareas</title>
   <script src="/theme.js?v=20261007night"></script>
-  <meta name="theme-color" content="#15191c">
+  <meta name="theme-color" content="#121a2a">
   <meta name="robots" content="noindex,nofollow">
   <link rel="manifest" href="/control/tareas/manifest.webmanifest">
   <link rel="icon" href="/assets/tareas-192.png">
@@ -14,20 +14,20 @@
   <meta name="apple-mobile-web-app-title" content="Tareas">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/control/todo.css?v=20261124c">
+  <link href="https://fonts.googleapis.com/css2?family=B612:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/control/mission-tokens.css?v=20270115a">
+  <link rel="stylesheet" href="/control/todo.css?v=20270115a">
   <style>
-    /* The same night and grid as Mission Control. */
-    html{background:#15191c}
-    body{margin:0;min-height:100dvh;color:#eef3f6;background:radial-gradient(ellipse at 92% 0,#303a4140,transparent 45%),#15191c}
-    html[data-theme=day],html[data-theme=day] body{background:#f2f6f8;color:#13232d}
+    /* The same colours and type as Mission Control. */
+    html{background:var(--mc-bg)}
+    body{margin:0;min-height:100dvh;color:var(--mc-ink);background:var(--mc-bg);font-family:var(--mc-font)}
     #todo-app{padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
-    #todo-app>p{margin:40vh 0 0;text-align:center;font:12px 'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#52d9ff}
+    #todo-app>p{margin:40vh 0 0;text-align:center;font:15px var(--mc-font);color:var(--mc-muted)}
   </style>
 </head>
 <body>
-  <div id="todo-app"><p>Tareas · cargando</p></div>
-  <script src="/control/todo.js?v=20261124d"></script>
+  <div id="todo-app"><p>Cargando las tareas…</p></div>
+  <script src="/control/todo.js?v=20270115a"></script>
   <script>
     (async () => {
       try {

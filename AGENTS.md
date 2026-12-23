@@ -15,6 +15,15 @@ Todo lo que Claude genere o use como entrada vive bajo la carpeta `Claude` del E
 descargas, vídeos, documentos y pruebas van en `Claude\Datos`, `Claude\Videos`, `Claude\Documentos` o `Claude\Temporal`,
 nunca en carpetas sueltas de `C:\`, del perfil, de `Documents`, de `.cache` o de `Downloads`. Regla completa: `~\.claude\CLAUDE.md`.
 
+## Estética de Mission Control
+
+Todas las secciones comparten letra (B612), colores y tarjetas. Los colores viven solo en `control/mission-tokens.css` (`--mc-*`, de día y de noche);
+el menú, Home y las piezas comunes, en `control/mission.css`, que se carga la última. Cada grupo tiene su color en `--sec`: azul el día a día,
+violeta los laboratorios, verde los sistemas y naranja los juegos. Una sección nueva usa esas variables, nunca colores propios, y nada por debajo de 12 px.
+
+Home (`control/home.js`) no pide datos: cada sección llama a `HomeBoard.set(nombre, datos)` al pintarse y su tarjeta los dibuja.
+La app `/control/tareas/` comparte `todo.css` y los tokens: si cambian, sube su `?v=` en `control/tareas/index.html` y en `sw.js`.
+
 ## Thermal Lab: la presentación se mantiene sola
 
 La página del Thermal Lab (`/control/#thermal`) y su presentación para todo el mundo (botón «Ver la presentación»,
