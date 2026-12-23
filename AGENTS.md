@@ -74,6 +74,12 @@ Cada cambio del juego se documenta allí, no aquí. Lo que nunca se salta:
 - Al publicar, sube `VERSION` en `control/deriva.js` y el `?v=` en `control/index.html`.
 - Nada de comentarios `//` a mitad de una línea de código.
 
+## Última Señal: la supervivencia de Click Noiz
+
+Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Última Señal, DERIVA y Guerra Orbital (`GAMES` en `control/deriva.js`).
+Última Señal vive en `control/marea/`, `control/marea-model.js` y `functions/control/api/marea/`. **Antes de tocarlo, lee `docs/ultima-senal.md`.**
+Valen las mismas reglas que en DERIVA: el progreso se migra y `marea_saves` es de solo lectura. Usa la misma `VERSION`.
+
 ## Cuentas: invitados que solo juegan
 
 Las cuentas que no son la de César (perfil `standard`) solo ven DERIVA: ni Home ni ningún otro dato o API. César las gestiona en
