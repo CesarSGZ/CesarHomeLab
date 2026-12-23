@@ -148,4 +148,6 @@ function careerStage() {
   }, { rootMargin: '150% 0px' }).observe(box);
 }
 
-live(); plan(); summary(); mail(); menu(); colour(); addEventListener('csg:theme', colour); hero(); film(); lazyVideos(); jobCheck(); shortLists(); careerStage();
+// A part that fails does not take the others with it. If this file never gets here, the head of index.html goes back to the still pictures.
+for (const start of [live, plan, summary, mail, menu, colour, hero, film, lazyVideos, jobCheck, shortLists, careerStage]) { try { start(); } catch (err) { console.error(err); } }
+addEventListener('csg:theme', colour); root.dataset.ready = '';
