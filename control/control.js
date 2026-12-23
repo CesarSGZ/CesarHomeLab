@@ -36,7 +36,7 @@ function showView(id,push=true){
   const next=document.getElementById(requested)||document.getElementById(fallback);
   views.forEach(view=>view.classList.toggle('active',view===next));
   navItems.forEach(item=>item.classList.toggle('active',item.dataset.view===next.id));
-  document.getElementById('view-code').textContent=`${next.dataset.title.toUpperCase()} · ${next.dataset.code}`;
+  document.getElementById('view-code').textContent=next.dataset.title;
   window.dispatchEvent(new CustomEvent('homelab:view',{detail:next.id}));
   if(push)history.replaceState(null,'',`#${next.id}`);
   const menuWasOpen=sidebar.classList.contains('open');
@@ -50,12 +50,8 @@ document.querySelectorAll('[data-open]').forEach(button=>button.addEventListener
 menu.addEventListener('click',()=>setMenuOpen(!sidebar.classList.contains('open')));
 
 const clock=document.getElementById('system-time');
-function tick(){clock.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())+' CET'}
-tick();setInterval(tick,1000);
-
-const canvas=document.getElementById('control-grid'),ctx=canvas.getContext('2d');
-function drawGrid(){const d=devicePixelRatio||1;canvas.width=innerWidth*d;canvas.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);ctx.strokeStyle='rgba(82,217,255,.12)';ctx.lineWidth=.5;for(let x=0;x<innerWidth;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,innerHeight);ctx.stroke()}for(let y=0;y<innerHeight;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(innerWidth,y);ctx.stroke()}}
-addEventListener('resize',drawGrid);drawGrid();
+function tick(){clock.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}
+tick();setInterval(tick,5000);
 
 let csrfToken='';
 
@@ -90,8 +86,8 @@ function applyAccess(data){
     element.hidden=!hasCapability(element.dataset.requires);
   });
 
-  document.getElementById('session-name').textContent=`${username}.`;
-  document.getElementById('session-role').textContent=data.user.role.toUpperCase();
+  document.querySelectorAll('.nav-group').forEach(group=>{group.hidden=!group.querySelector('.nav-item:not([hidden])')});
+  document.getElementById('session-name').textContent=username;
   document.getElementById('session-avatar').textContent=username
     .split(/[^a-z0-9]+/i)
     .filter(Boolean)
@@ -99,16 +95,6 @@ function applyAccess(data){
     .join('')
     .slice(0,2)
     .toUpperCase()||'US';
-
-  const overviewIntro=document.getElementById('overview-intro');
-  const accessSummary=document.getElementById('access-summary');
-  if(owner){
-    overviewIntro.textContent='One private entry point for services, experiments and operational tools running across Cesar HomeLab.';
-    accessSummary.textContent=`OWNER ACCESS · ${allowedViews.size-1} MODULES`;
-  }else{
-    overviewIntro.textContent='A simple, focused home. Shared tools will appear here when they are assigned to your account.';
-    accessSummary.textContent='STANDARD ACCESS';
-  }
 
   document.body.classList.remove('access-pending');
 }
@@ -443,6 +429,7 @@ function renderThermalLab(data){
   renderCfdChecklist(data.geometry?.open_questions||[]);
   renderCfdViewerButtons(data.story?.cfd_campaign?.streams||[]);
   window.ThermalDeck?.render(data);
+  window.HomeBoard?.set('thermal',data);
 }
 
 async function loadThermalLab(){

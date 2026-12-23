@@ -13,7 +13,7 @@ async function panel(overrides = {}) {
     if (!elements.has(selector)) elements.set(selector, {
       hidden: false, disabled: false, dataset: {}, textContent: '',
       classList: {toggle() {}, contains() { return true; }},
-      addEventListener() {}, querySelector: element, querySelectorAll: () => [],
+      style: {setProperty() {}}, addEventListener() {}, querySelector: element, querySelectorAll: () => [],
     });
     return elements.get(selector);
   }
@@ -50,7 +50,7 @@ test('wake remains visible and usable while a cached heartbeat still says online
 test('accepted shutdown stops saying shutting down before the five-minute report expiry', async () => {
   const p = await panel({lastPower: {action: 'shutdown', status: 'succeeded',
     at: now - 150e3, completedAt: now - 90e3}});
-  assert.equal(p.get('[data-sc-state]').textContent, 'APAGADO SIN CONFIRMAR');
+  assert.equal(p.get('[data-sc-state]').textContent, 'Apagado sin confirmar');
   assert.equal(p.get('#sc-wake').disabled, false);
   // owner's choice: reboot/shutdown stay available, only the cooldown disables them
   assert.equal(p.get('#sc-shutdown').disabled, false);
@@ -59,7 +59,7 @@ test('accepted shutdown stops saying shutting down before the five-minute report
 test('new boot clears the shutdown phase and shows the PC online again', async () => {
   const p = await panel({lastPower: {action: 'shutdown', status: 'succeeded', at: now - 150e3},
     agent: {fresh: true, receivedAt: now, bootTime: now - 30e3}});
-  assert.equal(p.get('[data-sc-state]').textContent, 'ENCENDIDO');
+  assert.equal(p.get('[data-sc-state]').textContent, 'Encendido');
   assert.match(p.get('#sc-feedback').textContent, /volvió a encender/);
 });
 

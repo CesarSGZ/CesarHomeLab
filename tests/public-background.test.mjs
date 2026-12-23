@@ -17,5 +17,5 @@ test('Mission Control keeps the shared theme and its 3D library',async()=>{
   const control=await readFile(file('control/index.html'),'utf8');
   assert.match(control,/\/theme\.css\?v=/);
   assert.match(control,/\/theme\.js\?v=/);
-  for(const path of ['theme.css','theme.js','control/refinement.css','assets/vendor/three.module.min.js','assets/vendor/three.core.min.js'])assert.ok(existsSync(file(path)),path);
+  for(const path of ['theme.css','theme.js','control/mission-tokens.css','assets/vendor/three.module.min.js','assets/vendor/three.core.min.js'])assert.ok(existsSync(file(path)),path);
 });

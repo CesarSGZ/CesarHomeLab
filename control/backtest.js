@@ -22,15 +22,25 @@ async function load() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     data = j.result; paper = j.paper || null; loaded = true;
+    rememberForHome();
     render();
   } catch {
     app.innerHTML = '<div class="bt-empty"><strong>No se pudieron cargar los resultados.</strong><p>Vuelve a intentarlo en un momento.</p></div>';
   } finally { loading = false; }
 }
 
+// Home draws this small copy of the first strategy's curve, so it never has to download the whole result.
+function rememberForHome() {
+  const s = data?.strategies?.[0]; if (!s?.curve) return;
+  const n = s.curve.dates.length, step = Math.max(1, Math.ceil(n / 80)), few = a => a.filter((_, i) => i % step === 0 || i === n - 1);
+  const copy = {name: s.name, title: s.verdict.title, level: s.verdict.level, s: few(s.curve.strategy), b: few(s.curve.sp500)};
+  try { localStorage.setItem('backtest.home', JSON.stringify(copy)); } catch { /* memory only */ }
+  window.HomeBoard?.set('backtest', copy);
+}
+
 function render() {
   if (!data || data.schema !== 2) {
-    app.innerHTML = `<header class="bt-hero"><p class="eyebrow"><span></span> BACKTEST LAB</p><h2>¿Ganamos al <em>S&amp;P 500</em>?</h2></header>
+    app.innerHTML = `<header class="bt-hero"><h2>¿Ganamos al <em>S&amp;P 500</em>?</h2></header>
       <div class="bt-empty"><strong>Calculando la primera versión…</strong><p>En cuanto termine el primer backtest aparecerán aquí los resultados.</p></div>`;
     return;
   }
@@ -41,7 +51,6 @@ function render() {
   const u = data.universe;
   app.innerHTML = `
     <header class="bt-hero">
-      <p class="eyebrow"><span></span> BACKTEST LAB</p>
       <h2>¿Ganamos al <em>S&amp;P 500</em>?</h2>
       <p class="bt-sub">${nf(0).format(u.stocks)} acciones · ${u.markets} bolsas · todo en euros, con costes reales · datos hasta ${fecha(data.dataUntil)}</p>
     </header>
@@ -222,8 +231,7 @@ function pestanaPaper() {
 
 function cabecera() {
   const u = data.universe;
-  return `<header class="bt-hero"><p class="eyebrow"><span></span> BACKTEST LAB</p>
-      <h2>¿Ganamos al <em>S&amp;P 500</em>?</h2>
+  return `<header class="bt-hero"><h2>¿Ganamos al <em>S&amp;P 500</em>?</h2>
       <p class="bt-sub">${nf(0).format(u.stocks)} acciones · ${u.markets} bolsas · todo en euros, con costes reales · datos hasta ${fecha(data.dataUntil)}</p></header>
     <nav class="bt-switch" role="tablist" aria-label="Estrategia">${data.strategies.map(x => `
       <button type="button" role="tab" aria-selected="${x.id === sid}" data-s="${esc(x.id)}">
