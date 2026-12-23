@@ -1,5 +1,6 @@
 // ÚLTIMA SEÑAL: draws what lives and what is built. Creatures arrive as short lists many times a second (feed) and are moved smoothly between one and the next.
 import * as THREE from '../vendor/three.module.min.js';
+import { MUZ } from './machines.js';
 import { bike } from './props.js';
 import { COATS, BUILDS, MOBS, BEASTS, BOSSES, GUARDS, ELITES, MATS, AMMO, isShell } from '../marea-model.js';
 import { Sim } from './sim.js';
@@ -56,13 +57,15 @@ export class View {
     const hot = this.hot.size; for (const [id, t] of this.hot) { if (t <= 0) this.hot.delete(id); else this.hot.set(id, t - dt * 5); }
     this.dt = dt; if (this.grow) { this.grow = 0; this.dirty = true; }
     if (this.dirty || hot) { for (const p of list) if (!View.MOVES.has(p.t)) this.stand(p); this.dirty = false; for (const [k, f] of this.stock) if (!View.MOVES.has(k.split(':')[0])) f.done(); }
-    for (const p of list) { const b = BUILDS[p.t]; if (!b.gun) continue; const A = this.aims.get(p.id) || { a: 0, w: 0, k: 0 }; const m = A.id && this.mobs.get(A.id); if (m) A.w = Math.atan2(m.x - p.x, m.z - p.z) - p.a; A.a += wrap(A.w - A.a) * Math.min(1, dt * 10); A.k = Math.max(0, A.k - dt * 6); this.aims.set(p.id, A); const jam = p.jamT > GL.uT.value; this.keep(p.t).put(place(p.x, p.h, p.z, p.a, this.grown(p, dt)), jam ? 0 : p.id, 0, A.k, A.a, jam ? 0.4 : 0, jam ? 0.1 : 0, jam ? 0.6 : 0, this.hot.get(p.id) || 0); if (jam && Math.random() < 0.2) this.fx.spark(p.x, p.h + 1.2, p.z, 2, 0xffbb61, 3); } for (const [k, f] of this.stock) if (View.MOVES.has(k)) f.done(); if (hot) this.dirty = true;
+    for (const p of list) { const b = BUILDS[p.t]; if (!b.gun) continue; const A = this.aims.get(p.id) || this.idle(p.id), T = GL.uT.value, jam = p.jamT > T, m = A.id && this.mobs.get(A.id); if (m && !m.gone) { const d = Math.hypot(m.x - p.x, m.z - p.z); A.w = Math.atan2(m.x - p.x, m.z - p.z) - p.a; A.q = p.t === 'mortero' ? 0.18 - d * 0.011 : Math.max(-0.45, Math.min(1, Math.atan2(m.y + m.h * 0.5 - p.h - MUZ[p.t][0], Math.max(1.5, d)))); A.t = T; } else if (T - A.t > 2.5) { A.id = 0; A.w = Math.sin(T * 0.29 + p.id * 2.1) * 0.75; A.q = Math.sin(T * 0.21 + p.id) * 0.06; } if (jam) A.q = -0.26; const on = A.id ? 10 : 1.3; A.a += wrap(A.w - A.a) * Math.min(1, dt * on); A.p += (A.q - A.p) * Math.min(1, dt * on * 0.8); A.k = Math.max(0, A.k - dt * 6); A.v = Math.max(0, A.v - dt * 22); A.s = (A.s + A.v * dt) % 6.2832; this.keep(p.t).put(place(p.x, p.h, p.z, p.a, this.grown(p, dt)), A.s, A.p, A.k, A.a, jam ? 0.4 : 0, jam ? 0.1 : 0, jam ? 0.6 : 0, this.hot.get(p.id) || 0); if (jam && Math.random() < 0.2) this.fx.spark(p.x, p.h + 1.2, p.z, 2, 0xffbb61, 3); } for (const [k, f] of this.stock) if (View.MOVES.has(k)) f.done(); if (hot) this.dirty = true;
     for (const id of this.aims.keys()) if (!this.ids?.has(id)) this.aims.delete(id);
   }
   grown(p, dt) { if (p.pop === undefined) return 1 + 0.018 * Math.min(12, (p.l || 1) - 1); p.pop += dt * 4; const k = p.pop, s = k >= 1 ? 1 : 1 - (1 - k) ** 2 * 0.55 + Math.sin(k * 3.14) * 0.12; if (k >= 1) delete p.pop; return s; }
   keep(t, k = 0) { const s = isShell(t), id = s ? `${t}:${k}` : t; let f = this.stock.get(id); if (!f) { f = new Flock(piece(t, k), 64, this.mat, { low: light(() => piece(t, k)), d: [13, 20, 30, 60][this.q] }); this.group.add(f.mesh); this.stock.set(id, f); } return f; }
   stand(p) { const [x, y, z] = mid(p), b = BUILDS[p.t], f = this.keep(p.t, p.k || 0), yy = b.snap === 'floor' ? top(p.y) : y; let s = isShell(p.t) ? 1 : 1 + 0.018 * Math.min(12, (p.l || 1) - 1); if (p.pop !== undefined) { const k = this.grown(p, this.dt || 0.016); s = isShell(p.t) ? [1, k, 1] : s * k; this.grow = 1; } f.put(place(x, yy, z, angOf(p), s), p.id, 0, 0, 0, p.cold ? 0.05 : 0, p.cold ? 0.05 : 0, p.cold ? 0.07 : 0, this.hot.get(p.id) || 0); }
-  shoot(id, target) { const A = this.aims.get(id) || { a: 0, w: 0, k: 0 }; A.id = target; A.k = 1; this.aims.set(id, A); }
+  shoot(id, target) { const A = this.aims.get(id) || this.idle(id); A.id = target; A.k = 1; A.v = 34; }
+  // How a turret is: turned (a, wants w), raised (p, wants q), kick, and how its barrels go round.
+  idle(id) { const A = { a: 0, w: 0, p: 0, q: 0, k: 0, s: 0, v: 0, t: -9, id: 0 }; this.aims.set(id, A); return A; }
 
   // ---- Things in the air and on the ground ----
   fly(dt) {

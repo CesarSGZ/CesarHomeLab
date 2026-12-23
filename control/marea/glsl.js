@@ -13,7 +13,7 @@ export const GU = {
   uFog: v4(0.004, 0.03, 0, 1), uScan: v4(0, 0, 0, 0),
   uCasM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] }, uCasT: v4(0.01, 0.04, 0.2, 3), uSha: num(null),
   uPL: { value: Array.from({ length: PL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uPC: { value: Array.from({ length: PL }, () => new THREE.Vector3()) }, uPN: num(0),
-  uNoi: num(null), uGrd: num(null), uRim: num(0), uDep: num(null), uCol: num(null), uRes: v4(1, 1, 1, 1), uNF: v4(0.05, 1500, 0, 0),
+  uNoi: num(null), uGrd: num(null), uRim: num(0), uDep: num(null), uCol: num(null), uVol: num(null), uVon: num(0), uRes: v4(1, 1, 1, 1), uNF: v4(0.05, 1500, 0, 0),
   // The pictures that the graphics card has painted: what covers things (colour and height; slope, roughness and shade) and what is cut out (leaves).
   uCan: num(null), uBox: v4(0, 0, 1, 0), uMat: num(null), uRel: num(null), uCut: num(null), uCur: num(null),
   // The bones of everything that lives: a row for each creature, three dots for each bone (herd.js).
@@ -116,5 +116,7 @@ export const SKIN = `uniform highp sampler2DArray uMat, uRel; vec4 gA; vec3 gS; 
 `;
 // What is transparent needs to know how far behind it things are.
 export const BEHIND = `uniform sampler2D uDep, uCol; uniform vec4 uRes, uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); } float back(){ return lin(texture2D(uDep, gl_FragCoord.xy * uRes.zw).r); }`;
+// The same air as the solid world: up to 150 m the lit one, further away the plain one.
+export const THICK = `uniform sampler2D uVol; uniform float uVon; vec3 thick(vec3 c, vec3 P){ vec3 v = P - uEye; float L = length(v), T = exp(-haze(P) * (uVon > 0.5 ? max(0.0, 1.0 - 150.0 / L) : 1.0)); vec4 a = uVon > 0.5 ? textureLod(uVol, gl_FragCoord.xy * uRes.zw, 0.0) : vec4(0.0, 0.0, 0.0, 1.0); return (c * T + air(v / L) * (1.0 - T)) * a.a + a.rgb; }`;
 export const pick = (...k) => Object.fromEntries(k.map(n => [n, GU[n]]));
-export const U_AIR = () => pick('uEye', 'uSunD', 'uSunC', 'uTop', 'uLow', 'uGlow', 'uGnd', 'uFog', 'uNight', 'uT', 'uNoi'), U_LIT = () => ({ ...U_AIR(), ...pick('uGrd', 'uPL', 'uPC', 'uPN', 'uWet', 'uScan', 'uSha', 'uCasM', 'uCasT', 'uFr', 'uCan', 'uBox') }), U_BACK = () => pick('uDep', 'uCol', 'uRes', 'uNF'), U_SKIN = () => pick('uMat', 'uRel', 'uCut', 'uCur');
+export const U_AIR = () => pick('uEye', 'uSunD', 'uSunC', 'uTop', 'uLow', 'uGlow', 'uGnd', 'uFog', 'uNight', 'uT', 'uNoi'), U_LIT = () => ({ ...U_AIR(), ...pick('uGrd', 'uPL', 'uPC', 'uPN', 'uWet', 'uScan', 'uSha', 'uCasM', 'uCasT', 'uFr', 'uCan', 'uBox') }), U_BACK = () => pick('uDep', 'uCol', 'uRes', 'uNF', 'uVol', 'uVon'), U_SKIN = () => pick('uMat', 'uRel', 'uCut', 'uCur');
