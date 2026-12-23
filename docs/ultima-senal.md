@@ -85,7 +85,8 @@ que lanzan por los aires; con Espacio en el aire se planea.
 - **Criaturas.** `B.f` pone carne, `B.dig` la quita, `B.close` da una malla más fina a una zona (caras, manos) y `B.near`/`B.hit` dicen dónde está la piel, para
   apoyar correas y placas. `crisp` corta los colores en la costura (ropa) y `paint` pinta petos, capas y bandas. De lejos, `coarse` junta los puntos que caen en
   la misma celda (`FOLD`, por calidad): sin eso, sombras y manadas cuestan el triple.
-- **Efectos.** `fx.stain` mancha el suelo (sangre, hollín), `fx.arc` son rayos con ramas, `waveM` la onda de choque. Lo roto cae a trozos (`BITS`, `rubble`).
+- **Efectos.** Lo que va «por el suelo» (manchas, la onda y el límite de la baliza) se calcula punto a punto sobre lo que se ve, nunca con una malla puesta encima:
+  una malla corta el terreno en placas. `fx.stain` mancha el suelo (sangre, hollín), `fx.arc` son rayos con ramas, `waveM` la onda de choque. Lo roto cae a trozos (`BITS`, `rubble`).
   Un jefe entra con su cartel (`enter`) y su manera de llegar (`arrive`); no ataca hasta pasados 2,6 segundos.
 - La niebla de lejos (`THICK`) es la misma en árboles, suelo y criaturas: si se cambia en uno, se cambia en todos.
 - El brillo se ajusta solo en **todas** las calidades (`iris` en `lens.js`). Sin él, en Bajo el día parece de noche.
