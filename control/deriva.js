@@ -1,7 +1,7 @@
-// DERIVA loader: the game (Three.js, ~1 MB with the engine) is only downloaded the first time the section opens.
+// Click Noiz: the door to the games. Choosing costs nothing: each game (Three.js, ~1 MB with its engine) is only downloaded when it is picked.
 (() => {
-  const VERSION = '20270108a';
-  let game = null, loading = null, csrf = '', user = null, ready = false;
+  const VERSION = '20270109a';
+  let game = null, marea = null, at = '', loading = null, csrf = '', user = null, ready = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {
     let body = {};
@@ -55,19 +55,46 @@
       return response.json();
     },
   };
-  function open() {
-    if (!ready) return;
-    if (game) { game.setActive(true); return; }
-    if (loading) return;
-    loading = import(`./deriva/engine.js?v=${VERSION}`)
-      .then(module => { game = module.mount(root(), { api, user }); })
-      .catch(error => {
-        loading = null;
-        root().innerHTML = `<p class="eyebrow"><span></span> CLICK NOIZ</p><h2>No se pudo cargar el juego.</h2><p>${String(error.message || error).replace(/[<>&]/g, '')}</p>`;
-      });
+  Object.assign(api, {
+    // Última Señal: the bases one keeps, and the ones that are open to friends.
+    async get(url) { const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }); if (!response.ok) throw await failure(response); return response.json(); },
+    async send(url, text) { const response = await fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf }, body: text }); if (!response.ok) throw await failure(response); return response.json(); },
+    marea() { return api.get('/control/api/marea/islas'); },
+    island(slot) { return api.get(`/control/api/marea/islas?slot=${slot}`); },
+    keep(text) { return api.send('/control/api/marea/islas', text); },
+    isles(query, body) { return body ? api.send('/control/api/marea/salas', JSON.stringify(body)) : api.get(`/control/api/marea/salas${query || ''}`); },
+  });
+
+  // ---- The games ----
+  const GAMES = [
+    { id: 'marea', name: 'Última Señal', img: 'modo-marea', kind: 'Supervivencia en primera persona', text: 'Tu nave se ha estrellado en un planeta sin nombre. Explora, levanta tu base, llénala de torretas y aguanta cada noche a la colmena. Solo o con amigos.', main: 'Jugar', fresh: true },
+    { id: 'deriva', name: 'DERIVA', img: 'modo-deriva', kind: 'Defensa de la estación, sin final', text: 'Un marine, la estación Lázaro y oleadas de Vítreos cada vez peores, con un jefe cada diez. Torretas, robots y mucho que mejorar.', main: 'Jugar' },
+    { id: 'orbital', name: 'Guerra Orbital', img: 'modo-orbital', kind: 'Estrategia entre planetas', text: 'Mandas un bando entero: mineral, fábricas, ejércitos y titanes. Salta a otros mundos y lánzales una luna. Contra bots o con amigos.', main: 'Jugar', more: ['tutor', 'Tutorial'] },
+  ];
+  const seen = () => { try { return JSON.parse(localStorage.getItem('clicknoiz:visto')) || {}; } catch { return {}; } }, safe = t => String(t ?? '').replace(/[<>&"]/g, '');
+  let door = null, rooms = {};
+  const box = id => { let e = rooms[id]; if (!e) { e = rooms[id] = document.createElement('div'); e.className = 'cn-room'; root().append(e); } return e; };
+  function choose() {
+    if (at === 'marea' && marea) { marea.dispose(); marea = null; rooms.marea.remove(); delete rooms.marea; } if (at === 'deriva') game?.setActive(false); at = '';
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); if (!door) { root().innerHTML = ''; rooms = {}; door = document.createElement('div'); door.className = 'cn'; root().append(door); door.addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) play(b.dataset.game, b.dataset.how); }); }
+    const s = seen(), last = s.last; door.innerHTML = `<header><h1>Click Noiz</h1><p>¿A qué jugamos?</p></header><div class="cn-games">${GAMES.map(g => `<article class="cn-game ${g.id}"><button type="button" class="cn-pic" data-game="${g.id}" tabindex="-1" aria-hidden="true"><img src="/control/deriva/img/${g.img}.webp?v=${VERSION}" alt="" width="768" height="432"></button><div><h2>${g.name}</h2><p class="kind">${g.kind}</p><p>${g.text}</p><p class="mark">${s[g.id] ? safe(s[g.id]) : g.fresh ? 'Nuevo' : ''}</p><div class="go"><button type="button" class="cn-play" data-game="${g.id}">${last === g.id ? 'Seguir jugando' : g.main}</button>${g.more ? `<button type="button" class="cn-more" data-game="${g.id}" data-how="${g.more[0]}">${g.more[1]}</button>` : ''}</div></div></article>`).join('')}</div>`; show('');
   }
-  window.addEventListener('homelab:view', event => { if (event.detail === 'deriva') open(); else game?.setActive(false); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) game?.setActive(false); else if (document.getElementById('deriva')?.classList.contains('active')) game?.setActive(true); });
+  function show(id) { door.hidden = id !== ''; for (const k in rooms) rooms[k].hidden = k !== id; }
+  const wait = (e, name) => { let c = e.querySelector('.cn-wait'); if (!c) { c = document.createElement('div'); c.className = 'cn-wait'; e.append(c); } c.innerHTML = `<b>${name}</b><i></i><span>Cargando…</span>`; return c; };
+  const broken = (id, c, error) => { console.error(error); c.innerHTML = `<b>No se ha podido cargar</b><span>${safe(error.message || error)}</span><button type="button" class="cn-play">Volver a los juegos</button>`; c.querySelector('button').onclick = () => { if (!game || id !== 'deriva') { rooms[id]?.remove(); delete rooms[id]; } choose(); }; };
+  const style = href => new Promise(ok => { if (document.querySelector(`link[href="${href}"]`)) { ok(); return; } const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.append(l); });
+  // how: for Guerra Orbital, 'tutor' goes straight to its tutorial.
+  function play(which, how) {
+    if (loading) return; const s = seen(); s.last = which; try { localStorage.setItem('clicknoiz:visto', JSON.stringify(s)); } catch {}
+    const id = which === 'marea' ? 'marea' : 'deriva', e = box(id), name = GAMES.find(g => g.id === which).name; at = id; show(id);
+    if (id === 'marea') { const c = wait(e, name); loading = style(`/control/marea.css?v=${VERSION}`).then(() => import(`./marea/menu.js?v=${VERSION}`)).then(m => { c.remove(); marea = m.mount(e, { api, user, home: choose }); }).catch(x => broken(id, c, x)).finally(() => { loading = null; }); return; }
+    const start = which === 'orbital' ? (how === 'tutor' ? 'tutor' : 'war') : 'station'; if (game) { game.setActive(true); game.play(start); return; }
+    const c = wait(e, name), inside = document.createElement('div'); e.prepend(inside); loading = import(`./deriva/engine.js?v=${VERSION}`).then(m => new Promise(ok => { game = m.mount(inside, { api, user, home: choose, start, ready: ok }); })).then(() => { c.remove(); }).catch(x => { game = null; broken(id, c, x); }).finally(() => { loading = null; });
+  }
+  const now = () => (at === 'marea' ? marea : at === 'deriva' ? game : null);
+  function open() { if (!ready) return; if (!door) choose(); else now()?.setActive(true); }
+  window.addEventListener('homelab:view', event => { if (event.detail === 'deriva') open(); else now()?.setActive(false); });
+  document.addEventListener('visibilitychange', () => { if (at !== 'deriva') return; if (document.hidden) game?.setActive(false); else if (document.getElementById('deriva')?.classList.contains('active')) game?.setActive(true); });
   window.DerivaGame = {
     initialise(token, sessionUser) {
       csrf = token; user = sessionUser; ready = true;
