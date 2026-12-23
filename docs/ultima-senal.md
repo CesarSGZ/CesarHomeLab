@@ -87,6 +87,8 @@ que lanzan por los aires; con Espacio en el aire se planea.
   muñeca no se dobla más de unos 20°, que la mano se ve y que las dos manos caen sobre el mango (posiciones de `R` y `L` en `swap()`): un mango paralelo al antebrazo
   es lo que hacía que el brazo pareciera lanzarse hacia delante.
 - **Armas.** Pintura oscura y mate (`SHELL`, `HOT`), textura fina (`FINE.tex` 4,6) y visores de cristal oscuro con su punto. Nada de cuadrados de luz ni metal claro: al sol parecen juguetes.
+  Rifle, subfusil y ballesta llevan una mira abierta (`reflex`), y pistola y escopeta, alza y punto. Al apuntar se mira a través de ellas: `SIGHT` (`hands.js`) dice a qué altura
+  está cada una y tiene que coincidir con el punto dibujado; entonces la interfaz esconde su cruz (`hands.eye`). El francotirador usa la mira de la interfaz.
 - **Criaturas.** `B.f` pone carne, `B.dig` la quita, `B.close` da una malla más fina a una zona (caras, manos) y `B.near`/`B.hit` dicen dónde está la piel, para
   apoyar correas y placas. `crisp` corta los colores en la costura (ropa) y `paint` pinta petos, capas y bandas. De lejos, `coarse` junta los puntos que caen en
   la misma celda (`FOLD`, por calidad): sin eso, sombras y manadas cuestan el triple.
