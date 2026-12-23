@@ -64,7 +64,9 @@ def slippage(efectivo, importe):
 
 
 def tabla_semana(fecha, ind, columnas, extra=None):
-    t = pd.DataFrame({k: ind[k].loc[fecha] for k in columnas})
+    # las medias (sma50, sma200) están en divisa local: "px" se da en la misma escala para poder compararlos.
+    # La valoración de la cartera no pasa por aquí: usa ind["px"], en EUR.
+    t = pd.DataFrame({k: ind["px_local" if k == "px" and "px_local" in ind else k].loc[fecha] for k in columnas})
     if extra is not None:
         t = t.join(extra, how="left")
     return t
