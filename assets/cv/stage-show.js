@@ -10,7 +10,7 @@ const PAINT = {
   ravenstorm: { uPaint: [.052, .055, .060], uPaintTop: [.03, .03, .032], uPaintRough: .33, uDecal: 2 }, tanker: { uPaint: [.50, .52, .54], uPaintTop: [.1, .1, .1], uPaintRough: .3, uDecal: 1, uDetail: .7 }, hose: { uPaint: [.27, .295, .315], uPaintRough: .36, uDetail: 0 }
 };
 const LENGTH = { tornado: 16, eurodrone: 15.9, ravenstorm: 13 };
-const COLOUR = { navy: [.008, .036, .098], orange: [.80, .125, .008], pale: [.70, .72, .73] };
+const COLOUR = { navy: [.008, .036, .098], violet: [.165, .115, .42], pale: [.70, .72, .73], slate: [.050, .080, .150] };
 const PRIMER = { sky: [.40, .50, .10], studio: [.235, .315, .055] };
 
 // Light of the two skies and of the studio, already exposed. The sky numbers come from the film engine.
@@ -169,7 +169,7 @@ export function createShow({ models, gpu, sky, portrait, still }) {
     const uView = M4.view(eye, r, up, d), NF = [max(.08, far * .02), 500], uProj = M4.persp(fov * D, view.aspect, ...NF, view.sx, view.sy);
 
     // light
-    const paint = spread(seg(u, 2.2, 2.58)), late = u > 3.05, R = late ? spread(seg(u, 3.12, 3.6)) : paint, [f0, f1] = late ? [COLOUR.orange, COLOUR.pale] : [COLOUR.navy, COLOUR.orange], floorC = lerp(f0, f1, ss(1, 14, R)), data = ss(2.1, 2.6, u);
+    const paint = spread(seg(u, 2.2, 2.58)), late = u > 3.05, R = late ? spread(seg(u, 3.12, 3.6)) : paint, [f0, f1] = view.floor ? [view.floor, view.floor] : late ? [COLOUR.violet, view.night ? COLOUR.slate : COLOUR.pale] : [COLOUR.navy, COLOUR.violet], floorC = lerp(f0, f1, ss(1, 14, R)), data = ss(2.1, 2.6, u);
     const amb = lerp(.40, .36, data), spec = lerp(.75, .60, data), key = lerp(3.3, 2.3, data) * studio, sh = new Float32Array(27);
     for (let i = 0; i < 9; i++) for (let c = 0; c < 3; c++) sh[i * 3 + c] = lerp(lerp(SH[0][i][c], SH[1][i][c], gold), (ROOM[i][c] + BOUNCE[i] * floorC[c]) * amb, studio);
     const lamp = heading(lerp(-112, -128, data), lerp(44, 40, data)), sun = V.norm(lerp(GOLD.d, lamp, studio)), glow = gold * (1 - studio), night = 1 - gold, dawn = .30 * night * (1 - studio), uSunCol = [1, .985, .96].map((v, i) => v * key + GOLD.c[i] * (glow + dawn * [1, .66, .4][i]));
