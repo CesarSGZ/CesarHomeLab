@@ -261,6 +261,82 @@ def saldos_por_divisa(valores):
             if v.tag.removeprefix("$LEDGER-") == "CashBalance" and v.currency not in ("", "BASE") and v.value not in ("", None)}
 
 
+def cambio_eur(divisas):
+    """Euros por unidad de cada divisa, para los saldos de divisas en las que hoy no se opera."""
+    pares = sorted(set(divisas) - {"EUR"})
+    if not pares:
+        return {}
+    x = descargar(sorted({f"EUR{d}=X" for d in pares} | {"EURUSD=X", "EURGBP=X"}), period="10d")["Close"].ffill()
+    return {d: 1 / float(x[f"EUR{d}=X"].dropna().iloc[-1]) for d in pares if x[f"EUR{d}=X"].notna().any()}
+
+
+CAMBIO_MINIMO_EUR = 5_000       # por debajo no merece la pena la comisión
+CAMBIO_MAXIMO = 0.90            # tope por lunes, como fracción del valor de la cuenta
+
+
+def cambios_divisa(saldos, flujos, fx, valor_cuenta):
+    """Cambios de EUR para que el efectivo en otras divisas quede a cero tras las órdenes de hoy (el backtest supone que
+    cada compra se paga cambiando euros; sin esto IBKR presta la divisa y la cuenta no gana ni pierde con el cambio).
+      saldos  efectivo actual por divisa · flujos  ventas menos compras de hoy, por divisa · fx  EUR por unidad
+    Devuelve [(divisa, euros)]: positivo = vender esos euros y comprar la divisa; negativo = volver a euros."""
+    tope = CAMBIO_MAXIMO * valor_cuenta
+    quedan = {}
+    for d in sorted((set(saldos) | set(flujos)) - {"EUR"}):
+        cambio = fx.get(d)
+        if not (cambio and math.isfinite(cambio)):
+            continue
+        eur = -(saldos.get(d, 0.0) + flujos.get(d, 0.0)) * cambio
+        if abs(eur) >= CAMBIO_MINIMO_EUR:
+            quedan[d] = eur
+    # primero lo que vuelve a euros; después las compras de divisa, sin pasar del tope ni de los euros que hay
+    out, usado = [], 0.0
+    euros = max(0.0, saldos.get("EUR", 0.0) + min(0.0, flujos.get("EUR", 0.0)))
+    for d, eur in sorted(quedan.items(), key=lambda x: x[1]):
+        eur = max(eur, usado - tope) if eur < 0 else min(eur, tope - usado, euros)
+        if abs(eur) < CAMBIO_MINIMO_EUR:
+            continue
+        usado += abs(eur)
+        if eur > 0:
+            euros -= eur
+        out.append((d, int(eur)))
+    return out
+
+
+def cambiar_divisa(ib, saldos, flujos, fx, valor_cuenta, base, ejecutar):
+    """Deja a cero el efectivo en otras divisas. Las órdenes de Bolsa pueden tardar en ejecutarse: cuentan con su
+    importe previsto (flujos). Devuelve los cambios que no se completaron."""
+    from ib_async import Forex, MarketOrder
+    fallos = []
+    log("Efectivo antes de las órdenes: " + (", ".join(f"{k} {v:,.0f}" for k, v in sorted(saldos.items())) or "sin datos"))
+    log("Ventas menos compras de hoy: " + (", ".join(f"{k} {v:,.0f}" for k, v in sorted(flujos.items())) or "nada"))
+    cambios_fx = []
+    if not saldos:
+        log("AVISO: IBKR no ha dado los saldos por divisa; no se cambia nada")
+    elif base == "EUR":
+        cambios_fx = cambios_divisa(saldos, flujos, {**fx, **cambio_eur(set(saldos) | set(flujos))}, valor_cuenta)
+    log(f"{len(cambios_fx)} cambios de divisa ({'SE ENVÍAN' if ejecutar else 'SIMULACIÓN, no se envía nada'}):")
+    enviados_fx = []
+    for divisa, eur in cambios_fx:
+        lado, n = ("SELL", eur) if eur > 0 else ("BUY", -eur)
+        log(f"  {'EUR -> ' + divisa if eur > 0 else divisa + ' -> EUR'}  {n:,} EUR")
+        q = [x for x in ib.qualifyContracts(Forex(f"EUR{divisa}")) if x is not None]
+        if not q:
+            fallos.append(f"CAMBIO EUR{divisa}")
+            log(f"  EUR{divisa}: no encuentro el par en IBKR")
+            continue
+        if ejecutar:
+            enviados_fx.append((divisa, ib.placeOrder(q[0], MarketOrder(lado, n, tif="DAY"))))
+    if enviados_fx:
+        ib.sleep(15)
+    for divisa, t in enviados_fx:
+        estado_fx = t.orderStatus.status
+        log(f"  EUR{divisa}: {estado_fx}, {t.orderStatus.filled:,.0f} EUR a {t.orderStatus.avgFillPrice:.5f}")
+        if estado_fx != "Filled":
+            fallos.append(f"CAMBIO EUR{divisa} ({estado_fx})")
+            log("  " + next((e.message for e in reversed(t.log) if e.message), "sin motivo"))
+    return fallos
+
+
 def foto(puerto, enviar=True, salida=None):
     """Foto de la cuenta paper para la web: valor, posiciones, operaciones recientes y S&P 500 del día.
     Se manda a GitHub (workflow ibkr-paper-foto.yml), que la guarda en la base de datos de la web."""
@@ -279,6 +355,8 @@ def foto(puerto, enviar=True, salida=None):
     posiciones = []
     for it in ib.portfolio(cuenta):
         c = it.contract
+        if c.secType == "CASH":                              # los cambios de divisa no son posiciones
+            continue
         coste = it.averageCost * it.position
         posiciones.append({"simbolo": c.symbol, "divisa": c.currency, "bolsa": c.primaryExchange or c.exchange,
                            "acciones": round(it.position, 4), "precioMedio": round(it.averageCost, 4),
@@ -288,6 +366,8 @@ def foto(puerto, enviar=True, salida=None):
     # IBKR trocea cada orden en muchas ejecuciones: se agrupan por valor, sentido y día (precio medio ponderado)
     grupos = {}
     for f in ib.reqExecutions(ExecutionFilter()):
+        if f.contract.secType == "CASH":
+            continue
         e = f.execution
         clave = (e.time.date().isoformat(), f.contract.symbol, e.side)
         g = grupos.setdefault(clave, {"fecha": e.time.date().isoformat(), "simbolo": f.contract.symbol,
@@ -306,11 +386,13 @@ def foto(puerto, enviar=True, salida=None):
             log(f"Aviso: no pude deducir la estrategia de algunas posiciones ({e})")
     primeras = {}
     for f in ib.fills():
-        if f.execution.side == "BOT":
+        if f.execution.side == "BOT" and f.contract.secType != "CASH":
             d = f.execution.time.date().isoformat()
             primeras[f.contract.symbol] = min(primeras.get(f.contract.symbol, d), d)
     realizadas_nuevas = []
     for f in ib.fills():
+        if f.contract.secType == "CASH":
+            continue
         cr = f.commissionReport
         pnl = getattr(cr, "realizedPNL", 0.0) if cr else 0.0
         if pnl and abs(pnl) < 1e100 and f.execution.execId not in libro["realizado"]:
@@ -450,6 +532,7 @@ def main():
     liquidez = float(resumen["NetLiquidation"].value)
     efectivo = float(resumen["TotalCashValue"].value)
     base = resumen["NetLiquidation"].currency
+    saldos_iniciales = saldos_por_divisa(ib.accountValues(cuenta))
     log(f"Cuenta paper {cuenta}: valor {liquidez:,.0f} {base}, liquidez {efectivo:,.0f}")
     if base != "EUR":
         log(f"Aviso: la divisa base de la cuenta es {base}; los importes se tratan como si fueran EUR.")
@@ -473,7 +556,8 @@ def main():
     precio, fx = precios_eur(list(contratos))
 
     # posiciones actuales en EUR, por estrategia
-    cartera_ib = {it.contract.conId: it for it in ib.portfolio(cuenta) if it.position}
+    cartera_ib = {it.contract.conId: it for it in ib.portfolio(cuenta)
+                  if it.position and it.contract.secType != "CASH"}
     objetivo_ids = {c.conId for c in contratos.values()}
     ventas, mantenidas = [], {k: {} for k in pesos}
     valores_antes = {k: 0.0 for k in pesos}
@@ -532,6 +616,7 @@ def main():
         c.exchange = c.primaryExchange if c.primaryExchange in DIRECTAS else "SMART"
         return c
 
+    importe_local = {it.contract.conId: it.marketValue for it, _, _ in ventas}   # en la divisa del valor
     ordenes = [("VENDER", para_vender(it.contract), abs(it.position), "ya no está en la cartera objetivo") for it, _, _ in ventas]
     for tk, o in importes.items():
         c = contratos[tk]
@@ -554,14 +639,17 @@ def main():
         if acciones <= 0:
             log(f"  {tk}: el importe no llega a un lote de {lote}, se omite")
             continue
+        importe_local[c.conId] = -acciones * px
         motivo = "nueva" if o["nueva"] else "completa su parte"
         ordenes.append(("COMPRAR", c, acciones, f"{motivo} en {', '.join(o['estrategias'])} "
                                                f"(~{gastado:,.0f} EUR a {px:,.2f} {c.currency})"))
 
     log(f"{len(ordenes)} órdenes ({'SE ENVÍAN' if args.ejecutar else 'SIMULACIÓN, no se envía nada'}):")
     filas, rechazadas, enviadas = [], [], []
+    flujos = {}                                                     # ventas menos compras de hoy, por divisa
     for accion, c, n, porque in ordenes:
         log(f"  {accion:8s} {n:>8,} {c.symbol:<8s} {c.currency}  · {porque}")
+        flujos[c.currency] = flujos.get(c.currency, 0.0) + importe_local[c.conId]
         fila = {"fecha": datetime.now().isoformat(timespec="seconds"), "cuenta": cuenta, "accion": accion,
                 "simbolo": c.symbol, "bolsa": getattr(c, "primaryExchange", c.exchange), "divisa": c.currency,
                 "acciones": n, "motivo": porque, "enviada": args.ejecutar, "estado": ""}
@@ -575,17 +663,19 @@ def main():
             t = ib.placeOrder(c, MarketOrder("SELL" if accion == "VENDER" else "BUY", n, tif="DAY"))
             ib.sleep(1)
             fila["estado"] = t.orderStatus.status
-            enviadas.append((accion, c.symbol, t, fila))
+            enviadas.append((accion, c, t, fila))
         filas.append(fila)
     # IBKR puede tardar más de un segundo en rechazar una orden: se mira el estado final de todas
     if enviadas:
         ib.sleep(10)
-    for accion, simbolo, t, fila in enviadas:
+    for accion, c, t, fila in enviadas:
+        simbolo = c.symbol
         fila["estado"] = t.orderStatus.status
         if t.orderStatus.status in ("ValidationError", "Cancelled", "ApiCancelled", "Inactive"):
             rechazadas.append(f"{accion} {simbolo}")
             motivo = next((e.message for e in reversed(t.log) if e.message), "sin motivo")
             log(f"  RECHAZADA {accion} {simbolo}: {motivo}")
+            flujos[c.currency] -= importe_local[c.conId]            # no mueve dinero: no cuenta para el cambio de divisa
     log("Cajas tras las órdenes: " + ", ".join(f"{k} {x:,.0f}" for k, x in estado["cajas"].items()))
     if args.ejecutar:
         libro["pesos"] = pesos
@@ -601,10 +691,16 @@ def main():
         reg = DIR / "registro_ordenes.csv"
         pd.DataFrame(filas).to_csv(reg, mode="a", header=not reg.exists(), index=False)
         log(f"Registro: {reg}")
+    # al final y aislado: si falla, la libreta con las órdenes de Bolsa ya está guardada
+    try:
+        rechazadas += cambiar_divisa(ib, saldos_iniciales, flujos, fx, liquidez, base, args.ejecutar)
+    except Exception as e:  # noqa: BLE001
+        rechazadas.append("CAMBIO DE DIVISA")
+        log(f"El cambio de divisa falló: {type(e).__name__}: {e}")
     ib.disconnect()
     if rechazadas:
         # que el fallo se vea en GitHub (correo de ejecución fallida) en vez de pasar como un lunes normal
-        raise SystemExit(f"IBKR rechazó {len(rechazadas)} órdenes: {', '.join(rechazadas[:10])}")
+        raise SystemExit(f"IBKR rechazó o no completó {len(rechazadas)} órdenes: {', '.join(rechazadas[:10])}")
 
 
 if __name__ == "__main__":
