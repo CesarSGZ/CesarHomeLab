@@ -10,6 +10,7 @@ Margen (5-95 %): 2.000 modelos posibles. En cada uno se sortea lo que no se sabe
 procesador, cómo mejora con el aire, cuánto manda la placa en la memoria y el error del CFD en el CAMBIO de aire y
 de caudal), se recalibra con la S04 y se vuelve a predecir. Regla de acierto, fijada antes de medir: el cambio medido cae
 dentro del margen ampliado en 0,5 °C (lo que varía repetir una prueba).
+En S08, S09 y S10 con todo cargado, el margen cubre además no saber las vueltas del ventilador de arriba (widen_top_rpm).
 """
 import argparse
 import json
@@ -48,7 +49,7 @@ def fit(base, meas):
 
 def blind(base, meas):
     p, duct = fit(base, meas)
-    cases, groups = {}, {'S05': [], 'S06': [], 'S07': [], 'sin_canal': []}
+    cases, groups, part = {}, {'S05': [], 'S06': [], 'S07': [], 'sin_canal': []}, {}
     for s in ('S04', 'S05', 'S06', 'S07'):
         for x in PH:
             k = f'{s}_{x}'
@@ -57,13 +58,15 @@ def blind(base, meas):
                         'P_GPU': round(meas[k]['P_GPU'], 1), 'P_CPU': round(meas[k]['P_CPU'], 1)}
             if s != 'S04':
                 groups[s] += [q['err'] for q in r]
+                for q in r:
+                    part.setdefault(q['id'], []).append(q['err'])
             if s in ('S06', 'S07'):          # lo mismo sin las dos constantes del canal: para enseñarlo, no para usarlo
                 groups['sin_canal'] += [q['err'] for q in M.rows(M.predict(p, base[k], meas[k]), meas[k])[0]]
     allb = groups['S05'] + groups['S06'] + groups['S07']
     rms = lambda v: round(float(np.sqrt(np.mean(np.square(v)))), 2)
     return {'params': p, 'duct': duct, 'cases': cases, 'blind_rms_C': rms(allb), 'blind_max_C': round(max(map(abs, allb)), 1),
             'blind_n': len(allb), 'blind_within_2C': round(float(np.mean(np.abs(allb) <= 2)), 3),
-            'rms_by_session': {k: rms(v) for k, v in groups.items()}}
+            'rms_by_session': {k: rms(v) for k, v in groups.items()}, 'rms_by_part': {k: rms(v) for k, v in part.items()}}
 
 
 def predict_one(p, duct, cx, m, ref_rpm=None):
@@ -129,6 +132,24 @@ def with_margin(base, meas, targets, n=2000, seed=7):
     return out
 
 
+def widen_top_rpm(pred, meas, n):
+    """Devuelve el error a ciegas con el ventilador de arriba a tope. El ventilador de arriba gira a unas 1.400 rpm según la señal, pero no está medido. Se repite el cálculo entero
+    (calibración incluida) con él a tope y el margen pasa a cubrir los dos. El valor central no se toca."""
+    base, tests, extra = load_all(old=True)
+    c10 = R.folder('S07', 'comb', 'S10-top2200')
+    cases = {'S08_comb': tests['S08', 'comb'], 'S09_comb': tests['S09', 'comb'], 'bottom-slow': extra['bottom-slow'],
+             'S10_comb': compare.load(c10) if (c10 / 'results.json').exists() else None}
+    b = blind(base, meas)
+    print(f"arriba a 2.200 rpm: a ciegas rms={b['blind_rms_C']}")
+    alt = with_margin(base, meas, {k: (base['S07_comb'], c, meas['S07_comb']) for k, c in cases.items() if c}, n)
+    for k, v in alt.items():
+        for q, r in v.items():
+            t = pred[k][q]
+            t.update(top_max_mid=r['mid'], lo=min(t['lo'], r['lo']), hi=max(t['hi'], r['hi']))
+        print(f'{k:14} margen con las dos', '  '.join(f"{q} {r['mid']:+g} [{r['lo']:+g}, {r['hi']:+g}]" for q, r in pred[k].items()))
+    return b['blind_rms_C']
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--json')
@@ -141,12 +162,14 @@ def main():
         raise SystemExit(f'faltan casos base: {missing}')
     meas = {k: R.phase_steady(k[:3], R.FULL.get(k[4:], k[4:])) for k in base}
     b = blind(base, meas)
-    print(f"a ciegas: n={b['blind_n']} rms={b['blind_rms_C']} máx={b['blind_max_C']} ±2 °C: {b['blind_within_2C']:.0%}  por sesión {b['rms_by_session']}")
+    print(f"a ciegas: n={b['blind_n']} rms={b['blind_rms_C']} máx={b['blind_max_C']} ±2 °C: {b['blind_within_2C']:.0%}  por sesión {b['rms_by_session']}  por pieza {b['rms_by_part']}")
     tg = {f'{t}_{x}': (base[f'S07_{x}'], c, meas[f'S07_{x}']) for (t, x), c in tests.items() if c}
     tg.update({k: (base['S07_comb'], c, meas['S07_comb']) for k, c in extra.items() if c})
     pred = with_margin(base, meas, tg, a.n)
     for k, v in pred.items():
         print(f'{k:14}', '  '.join(f"{q} {r['mid']:+g} [{r['lo']:+g}, {r['hi']:+g}]" for q, r in v.items()))
+    if not a.old:
+        b['blind_rms_top_max_C'] = widen_top_rpm(pred, meas, a.n)
     base_abs = {}
     p, duct = fit(base, meas)
     for x in PH:
