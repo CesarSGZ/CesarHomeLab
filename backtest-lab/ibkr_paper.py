@@ -275,6 +275,10 @@ def foto(puerto, enviar=True, salida=None):
     res = {v.tag: v for v in ib.accountSummary(cuenta)}
     num = lambda tag: round(float(res[tag].value), 2) if tag in res and res[tag].value not in ("", None) else None
     saldos = saldos_por_divisa(ib.accountValues(cuenta) + ib.accountSummary(cuenta))   # el desglose llega en el resumen ($LEDGER:ALL)
+    for nombre, vs in (("valores", ib.accountValues()), ("resumen", ib.accountSummary())):
+        ef = [v for v in vs if "Cash" in v.tag or "Ledger" in v.tag or "Exchange" in v.tag]
+        log(f"DIAG {nombre}: {len(vs)} filas; cuentas {sorted({('propia' if v.account == cuenta else v.account) for v in vs})}; "
+            f"divisas {sorted({v.currency for v in vs})}; efectivo {sorted({(v.tag, v.currency, 'propia' if v.account == cuenta else v.account) for v in ef})}")
     posiciones = []
     for it in ib.portfolio(cuenta):
         c = it.contract
