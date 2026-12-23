@@ -10,7 +10,7 @@ export const GU = {
   uT: num(0), uFr: num(0), uWind: v4(0.8, 0.6, 1, 0), uEye: v3(),
   uSunD: v3(0, 1, 0), uSunC: v3(3, 3, 3), uTop: v3(0.2, 0.3, 0.8), uLow: v3(0.9, 0.7, 0.7), uGlow: v3(1, 0.7, 0.5), uGnd: v3(0.2, 0.2, 0.2), uNight: num(0), uWet: v4(0, 0, 0, 0),
   // Fog: how thick, how fast it thins with height, from what height, how much the sun lights it.
-  uFog: v4(0.004, 0.03, 0, 1),
+  uFog: v4(0.004, 0.03, 0, 1), uScan: v4(0, 0, 0, 0),
   uCasM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] }, uCasT: v4(0.01, 0.04, 0.2, 3), uSha: num(null),
   uPL: { value: Array.from({ length: PL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uPC: { value: Array.from({ length: PL }, () => new THREE.Vector3()) }, uPN: num(0),
   uNoi: num(null), uGrd: num(null), uRim: num(0), uDep: num(null), uCol: num(null), uRes: v4(1, 1, 1, 1), uNF: v4(0.05, 1500, 0, 0),
@@ -69,13 +69,14 @@ export const LIGHT = `${AIR}
  uniform vec4 uPL[${PL}]; uniform vec3 uPC[${PL}]; uniform int uPN; uniform vec4 uWet; ${SHADOW}
  vec3 amb(vec3 n){ float s = max(dot(n, normalize(vec3(uSunD.x, 0.25, uSunD.z))), 0.0); vec3 c = mix(mix(uLow, uTop, 0.45 + 0.4 * n.y), uGlow, s * 0.32); return mix(uGnd, c, smoothstep(-0.75, 0.55, n.y)); }
  vec3 env(vec3 v, float r){ float n = texture2D(uNoi, v.xz * 0.31 + 0.17).r - 0.5, k = 0.03 + r * 0.5; vec3 s = air(normalize(vec3(v.x, max(v.y, 0.02), v.z))) * (1.0 + n * 1.4 * (1.0 - r)); return mix(uGnd * (1.0 + n * 0.8), s, smoothstep(-k, k, v.y + n * 0.24 * (1.0 - r))); }
+ uniform vec4 uScan; vec3 scan(vec3 P){ if (uScan.w <= 0.0) return vec3(0.0); float d = length(P.xz - uScan.xy) - uScan.z, k = d < 0.0 ? exp(d * 0.13) * 0.32 + exp(d * 1.5) * 1.7 : exp(-d * 8.0) * 2.0; return vec3(0.1, 0.8, 1.0) * k * uScan.w * (0.7 + 0.3 * sin(P.y * 24.0)); }
  vec4 lit(vec3 P, vec3 al, vec3 n, vec3 gn, vec3 em, float ro, float me, float ao, float tr){
   vec3 V = normalize(uEye - P); float nv = max(dot(n, V), 0.001); ro = clamp(ro, 0.06, 1.0); vec3 f0 = mix(vec3(0.04), al, me), dc = al * (1.0 - me); float a = ro * ro, a2 = a * a, k = a * 0.5; vec3 d = vec3(0.0), s = vec3(0.0);
   float nl = dot(n, uSunD), wl = tr > 0.0 ? (nl + tr * 0.55) / (1.0 + tr * 0.55) : nl;
   if (wl > 0.0 || tr > 0.0) { float sh = shade(P, dot(gn, uSunD) < 0.0 && tr > 0.0 ? -gn : gn) * veil(P); if (sh > 0.0) { vec3 H = normalize(V + uSunD); float nh = max(dot(n, H), 0.0), lh = max(dot(uSunD, H), 0.0), q = nh * nh * (a2 - 1.0) + 1.0, l0 = max(nl, 0.0); d += uSunC * sh * max(wl, 0.0); s += uSunC * sh * l0 * min(a2 / (q * q) * 0.25 / ((l0 * (1.0 - k) + k) * (nv * (1.0 - k) + k)), 60.0) * (f0 + (1.0 - f0) * pow(1.0 - lh, 5.0)); if (tr > 0.0) d += uSunC * sh * tr * (pow(max(dot(-V, uSunD), 0.0), 5.0) * 1.6 + max(-nl, 0.0) * 0.5); } }
   vec3 dl = vec3(0.0); for (int i = 0; i < PL_N; i++) { if (i >= uPN) break; vec3 l = uPL[i].xyz - P; float q = dot(l, l), f = max(0.0, 1.0 - q / (uPL[i].w * uPL[i].w)); if (f <= 0.0) continue; l *= inversesqrt(q); float c = dot(n, l), w = max(0.0, tr > 0.0 ? c * 0.6 + 0.4 : c * 0.85 + 0.15); f = f * f / (q + 0.7); d += uPC[i] * f * w; if (c > 0.0) { vec3 H = normalize(V + l); float nh = max(dot(n, H), 0.0), z = nh * nh * (a2 - 1.0) + 1.0; s += uPC[i] * f * c * min(a2 / (z * z) * 0.25 / ((c * (1.0 - k) + k) * (nv * (1.0 - k) + k)), 30.0) * (f0 + (1.0 - f0) * 0.06); } }
   vec3 R = reflect(-V, n); vec4 c = ro * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float t = min(c.x * c.x, exp2(-9.28 * nv)) * c.x + c.y; vec2 ab = vec2(-1.04, 1.04) * t + c.zw; vec3 A = amb(n) * ao, E = env(R, ro) * (f0 * ab.x + ab.y) * mix(ao * ao, 1.0, nv * 0.3) * smoothstep(-0.6, 0.1, dot(R, gn));
-  vec3 dir = dc * d + s, am = dc * A + E; vec3 o = dir + am + em; float L = dot(o, vec3(0.3, 0.59, 0.11)); return vec4(o, clamp(dot(am, vec3(0.3, 0.59, 0.11)) / max(L, 1e-4), 0.0, 1.0)); }`;
+  vec3 dir = dc * d + s, am = dc * A + E; vec3 o = dir + am + em + scan(P); float L = dot(o, vec3(0.3, 0.59, 0.11)); return vec4(o, clamp(dot(am, vec3(0.3, 0.59, 0.11)) / max(L, 1e-4), 0.0, 1.0)); }`;
 // Bumps without tangents: from how the height changes along the thing to how it changes along the screen.
 export const BUMP = `vec3 bump(vec3 N, vec3 P, vec3 O, vec3 g){ vec3 px = dFdx(P), py = dFdy(P); float hx = dot(g, dFdx(O)), hy = dot(g, dFdy(O)); vec3 a = cross(py, N), b = cross(N, px); float d = dot(px, a); vec3 q = sign(d) * (hx * a + hy * b); return normalize(abs(d) * N - q + N * 1e-9); }`;
 // The same picture seen from three sides, so that it does not stretch on any face.
@@ -84,4 +85,4 @@ export const TRI = `uniform sampler2D uGrd; vec3 sides(vec3 n){ vec3 w = abs(n);
 // What is transparent needs to know how far behind it things are.
 export const BEHIND = `uniform sampler2D uDep, uCol; uniform vec4 uRes, uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); } float back(){ return lin(texture2D(uDep, gl_FragCoord.xy * uRes.zw).r); }`;
 export const pick = (...k) => Object.fromEntries(k.map(n => [n, GU[n]]));
-export const U_AIR = () => pick('uEye', 'uSunD', 'uSunC', 'uTop', 'uLow', 'uGlow', 'uGnd', 'uFog', 'uNight', 'uT', 'uNoi'), U_LIT = () => ({ ...U_AIR(), ...pick('uGrd', 'uPL', 'uPC', 'uPN', 'uWet', 'uSha', 'uCasM', 'uCasT', 'uFr') }), U_BACK = () => pick('uDep', 'uCol', 'uRes', 'uNF');
+export const U_AIR = () => pick('uEye', 'uSunD', 'uSunC', 'uTop', 'uLow', 'uGlow', 'uGnd', 'uFog', 'uNight', 'uT', 'uNoi'), U_LIT = () => ({ ...U_AIR(), ...pick('uGrd', 'uPL', 'uPC', 'uPN', 'uWet', 'uScan', 'uSha', 'uCasM', 'uCasT', 'uFr') }), U_BACK = () => pick('uDep', 'uCol', 'uRes', 'uNF');
