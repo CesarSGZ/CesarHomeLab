@@ -32,8 +32,8 @@
   <link rel="stylesheet" href="backtest.css?v=20261012n">
   <link rel="stylesheet" href="/theme.css?v=20261124where">
   <link rel="stylesheet" href="flight-control.css?v=20261014agent">
-  <link rel="stylesheet" href="thermal.css?v=20261122final">
-  <link rel="stylesheet" href="thermal-deck.css?v=20261117d">
+  <link rel="stylesheet" href="thermal.css?v=20261223lab">
+  <link rel="stylesheet" href="thermal-deck.css?v=20261223lab">
   <link rel="stylesheet" href="rounded.css?v=20261124fit">
 </head>
 <body class="access-pending" data-workspace>
@@ -142,9 +142,9 @@
           <div class="thermal-summary-body">
             <div class="thermal-mark"><i></i><i></i><i></i><b>TL</b></div>
             <div>
-              <p>GPU MODEL VALIDATED · NEXT: A/B TEST</p>
-              <strong>How hot does a 10-litre PC get?</strong>
-              <small>Measure → model → rank airflow changes before building them.</small>
+              <p>MEASURED AND SIMULATED · NEXT: LIVE TEST</p>
+              <strong>Two printed ducts cool a ten-litre PC</strong>
+              <small>The simulated air, how well it predicts, and what is still untested.</small>
             </div>
             <button class="module-action" data-open="thermal">Open laboratory →</button>
           </div>
@@ -239,242 +239,107 @@
       <p class="github-feedback" id="github-feedback" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="view thermal-view" id="thermal" data-title="Thermal Lab" data-code="04">
-      <header class="tl-hero">
-        <p class="eyebrow"><span></span> Thermal Lab · Fractal Terra</p>
-        <h2>How hot does a 10-litre PC get, <em>and what would actually cool it?</em></h2>
-        <p class="tl-lead">I load the CPU and GPU in controlled tests, turn the measurements into a small physical model, and use that model to rank airflow changes before building any of them. It is the same loop used for engine-bay thermal integration, at desk scale.</p>
-        <ul class="tl-chips" aria-label="Lab status">
-          <li><b id="tl-test-count">7</b> load tests</li>
-          <li><b id="tl-model-count">4</b> models built</li>
-          <li><b id="tl-valid-count">1</b> validated</li>
-          <li id="tl-config">CFG-000 baseline · 26.5 °C room</li>
-        </ul>
+    <section class="view thermal-view" id="thermal" data-title="Thermal Lab" data-code="04" lang="es">
+      <header class="lab-hero">
+        <div>
+          <h2 data-es="Dos canales impresos enfrían un PC de diez litros" data-en="Two printed ducts cool a ten-litre PC">Dos canales impresos enfrían un PC de diez litros</h2>
+          <p data-es="Medí el PC cargado al máximo, simulé el aire que pasa por dentro e imprimí dos canales para que la gráfica y el procesador respiren aire de la habitación. Aquí está lo que cambió, cuánto acierta la simulación y lo que falta por probar." data-en="I measured the PC under full load, simulated the air inside it and printed two ducts so the GPU and CPU breathe room air. Here is what changed, how well the simulation predicts it, and what is still untested.">Medí el PC cargado al máximo, simulé el aire que pasa por dentro e imprimí dos canales para que la gráfica y el procesador respiren aire de la habitación. Aquí está lo que cambió, cuánto acierta la simulación y lo que falta por probar.</p>
+        </div>
+        <div class="lab-hero-side">
+          <div class="lab-seg" role="group" aria-label="Idioma / Language"><button type="button" data-lab-lang="es" aria-pressed="true">Español</button><button type="button" data-lab-lang="en" aria-pressed="false">English</button></div>
+          <button type="button" class="lab-primary" data-open-deck="0" disabled data-es="Ver la presentación" data-en="Open the presentation">Ver la presentación</button>
+        </div>
       </header>
 
-      <ol class="tl-steps" id="tl-steps" aria-label="Project progress">
-        <li class="done"><i aria-hidden="true">✓</i><strong>Measure</strong><p>Load tests logging temperature, power and fan speed.</p></li>
-        <li class="done"><i aria-hidden="true">✓</i><strong>Model</strong><p>Fit a heat model, then test it on data it never saw.</p></li>
-        <li class="done"><i aria-hidden="true">✓</i><strong>Rank ideas</strong><p>Predict how much each airflow change could help.</p></li>
-        <li class="next"><i aria-hidden="true">4</i><strong>Prove it</strong><p>Build the best idea and A/B test it on the real PC.</p></li>
-        <li><i aria-hidden="true">5</i><strong>CFD</strong><p>Simulate the airflow once the inputs are trustworthy.</p></li>
-      </ol>
-
-      <aside class="tl-deck-launch" lang="es" aria-labelledby="tl-deck-title">
-        <span class="tl-deck-thumb" aria-hidden="true">▶</span>
-        <div>
-          <small>Presentación · para todo el mundo</small>
-          <strong id="tl-deck-title">El Thermal Lab explicado en 5 minutos</strong>
-          <p id="tl-deck-updated">Qué hemos hecho, qué hemos aprendido y para qué sirve.</p>
-          <p>Siguiente paso: <b id="tl-deck-next">—</b></p>
-        </div>
-        <button type="button" data-open-deck="0" disabled>Ver la presentación</button>
-      </aside>
-
-      <section class="tl-block" aria-labelledby="tl-machine-title">
-        <header class="tl-block-head"><span>01</span><div><h3 id="tl-machine-title">The machine and what was measured</h3><p>Compact case, two big heat sources, seven fans. Every test starts at idle, applies a fixed load, then lets the PC cool down.</p></div></header>
-        <div class="tl-machine">
-          <article class="thermal-panel thermal-geometry-panel">
-            <div class="thermal-view-controls" aria-label="3D camera views">
-              <button type="button" class="active" data-thermal-camera="iso" aria-pressed="true">Isometric</button>
-              <button type="button" data-thermal-camera="gpu" aria-pressed="false">GPU side</button>
-              <button type="button" data-thermal-camera="board" aria-pressed="false">Board side</button>
-              <button type="button" data-thermal-camera="top" aria-pressed="false">Top</button>
-              <button type="button" data-thermal-explode aria-pressed="false">Exploded view</button>
-            </div>
-            <div class="thermal-view-controls thermal-view-layers" aria-label="What the model shows">
-              <button type="button" class="active" data-thermal-colour="role" aria-pressed="true">Colour: function</button>
-              <button type="button" data-thermal-colour="certainty" aria-pressed="false">Colour: certainty</button>
-              <button type="button" class="active" data-thermal-panels aria-pressed="true">Panels</button>
-              <button type="button" data-thermal-opaque aria-pressed="false">Solid panels</button>
-              <button type="button" class="active" data-thermal-cables aria-pressed="true">Cables</button>
-              <button type="button" class="active" data-thermal-flow aria-pressed="true">Airflow</button>
-            </div>
-            <div class="thermal-view-controls thermal-view-cfd" aria-label="Simulated air (CFD)">
-              <span class="thermal-cfd-label">CFD air</span>
-              <button type="button" data-thermal-cfd="s07" aria-pressed="false">Both ducts (S07)</button>
-              <button type="button" data-thermal-cfd="s04" aria-pressed="false">No ducts (S04)</button>
-              <button type="button" class="active" data-thermal-cfd="off" aria-pressed="true">Off</button>
-            </div>
-            <div class="thermal-3d-shell" id="thermal-3d-shell">
-              <canvas id="thermal-3d-canvas" aria-label="Interactive 3D model of the Fractal Terra layout"></canvas>
-              <div class="thermal-3d-badge">343 × 153 × 198 MM · 10.4 L</div>
-              <div class="thermal-3d-legend" id="thermal-3d-legend" aria-label="What each part does"></div>
-              <div class="thermal-cfd-key" id="thermal-cfd-key" hidden><span>CFD · <b>Both ducts (S07)</b> · air temperature</span><i></i><small><em>19 °C</em><em>28</em><em>37 °C</em></small></div>
-              <div class="thermal-flow-key" aria-label="Airflow legend"><span><i></i>AIR IN</span><span><i></i>AIR OUT</span></div>
-              <div class="thermal-component-readout" id="thermal-component-readout" aria-live="polite">
-                <small>SELECT A COMPONENT</small><strong>Drag to orbit · wheel to zoom</strong>
-              </div>
-              <p class="thermal-3d-fallback" id="thermal-3d-fallback" hidden>WebGL is unavailable. The numbers alongside still describe the machine.</p>
-            </div>
-            <p class="tl-note">Air enters through both slotted sides (GPU, CPU and PSU fans, the first two through the printed ducts) and through the bottom fan, and leaves through the top fan and the free slots. Arrows show direction only. Click any part to see where its position comes from; switch the colour to <b>certainty</b> to see what still has to be measured before the CFD.</p>
-          </article>
-          <div class="tl-side">
-            <dl class="tl-specs">
-              <div><dt>Case</dt><dd>Fractal Terra Jade · spine position 3<small>343 × 153 × 198 mm · 10.4 L</small></dd></div>
-              <div><dt>CPU</dt><dd>Ryzen 7 9800X3D · Thermalright AXP90-X47 Full Copper<small>47 mm top-flow · Noctua NF-A9x14 fan · printed PLA duct to the panel (13 Nov)</small></dd></div>
-              <div><dt>GPU</dt><dd>ZOTAC RTX 5070 Ti SOLID SFF OC<small>304 × 116 × 42 mm · 3 × 90 mm fans · 300 W · printed PLA duct (14 Nov)</small></dd></div>
-              <div><dt>Board</dt><dd>Gigabyte B850I AORUS PRO<small>Vengeance DDR5 2 × 16 GB · WD_BLACK SN850X 2 TB</small></dd></div>
-              <div><dt>PSU</dt><dd>Corsair SF850 (2024) SFX Platinum<small>125 × 100 × 63.5 mm · 92 mm fan</small></dd></div>
-              <div><dt>Case fans</dt><dd>Noctua NF-A12x15 bottom · NF-A9x14 top<small>bottom intake (grille on its inner side) · top exhaust</small></dd></div>
-              <div><dt>Room</dt><dd id="tl-ambient">26.5 °C, held fixed</dd></div>
-            </dl>
-            <div class="tl-loads" id="tl-loads" aria-label="Measured load tests"><p class="tl-loading">Loading measurements…</p></div>
+      <section class="lab-stage" aria-labelledby="lab-air-title">
+        <h3 class="lab-sr" id="lab-air-title" data-es="El aire dentro de la caja" data-en="The air inside the case">El aire dentro de la caja</h3>
+        <div class="lab-stage-bar">
+          <div class="lab-seg big thermal-view-controls thermal-view-cfd" role="group" aria-label="Montaje / Build">
+            <button type="button" data-thermal-cfd="s04" data-lab-build="s04" aria-pressed="false" data-es="Sin canales" data-en="No ducts">Sin canales</button>
+            <button type="button" data-thermal-cfd="s07" data-lab-build="s07" aria-pressed="true" data-es="Con los dos canales" data-en="With both ducts">Con los dos canales</button>
           </div>
-        </div>
-      </section>
-
-      <section class="tl-block" aria-labelledby="tl-model-title">
-        <header class="tl-block-head"><span>02</span><div><h3 id="tl-model-title">How the heat is modelled</h3><p>Not a black box and not a full simulation: a small thermal circuit with four physical numbers.</p></div></header>
-        <div class="tl-model">
-          <div class="tl-model-main">
-            <figure class="tl-circuit">
-              <svg viewBox="0 0 640 236" role="img" aria-labelledby="tl-circuit-title">
-                <title id="tl-circuit-title">Two-node thermal network: power heats the chip, heat flows through the cooler to the room air.</title>
-                <defs><marker id="tl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="tl-c-hot-fill"/></marker></defs>
-                <line x1="16" y1="86" x2="94" y2="86" class="tl-c-hot" marker-end="url(#tl-arrow)"/>
-                <text x="16" y="66" class="tl-c-label">Heat in</text>
-                <text x="16" y="114" class="tl-c-sub">power (W)</text>
-                <path d="M180 86H200l6-12 12 24 12-24 12 24 12-24 12 24 12-24 6 12H300" class="tl-c-wire"/>
-                <text x="242" y="56" text-anchor="middle" class="tl-c-label">R₁</text>
-                <text x="242" y="126" text-anchor="middle" class="tl-c-sub">chip → cooler</text>
-                <path d="M380 86H400l6-12 12 24 12-24 12 24 12-24 12 24 12-24 6 12H560" class="tl-c-wire tl-c-fan"/>
-                <text x="442" y="56" text-anchor="middle" class="tl-c-label">R₂</text>
-                <text x="442" y="126" text-anchor="middle" class="tl-c-sub tl-c-cool">fan speed sets it</text>
-                <path d="M560 86V200" class="tl-c-wire"/>
-                <path d="M140 126V156M124 156H156M124 164H156M140 164V200" class="tl-c-wire"/>
-                <path d="M340 126V156M324 156H356M324 164H356M340 164V200" class="tl-c-wire"/>
-                <text x="166" y="165" class="tl-c-sub">C₁ stores heat</text>
-                <text x="366" y="165" class="tl-c-sub">C₂ stores heat</text>
-                <path d="M100 200H612" class="tl-c-room"/>
-                <text x="612" y="228" text-anchor="end" class="tl-c-label tl-c-cool">Room air · 26.5 °C</text>
-                <circle cx="140" cy="86" r="40" class="tl-c-node tl-c-node-hot"/>
-                <text x="140" y="91" text-anchor="middle" class="tl-c-node-text">Chip</text>
-                <circle cx="340" cy="86" r="40" class="tl-c-node"/>
-                <text x="340" y="84" text-anchor="middle" class="tl-c-node-text">Cooler</text>
-                <text x="340" y="103" text-anchor="middle" class="tl-c-sub">+ air</text>
-              </svg>
-            </figure>
-            <p><b>Read it like water tanks.</b> Power pours heat into the chip and it drains through the cooler to the room. The tanks (C) set how fast temperatures rise and fall; the pipes (R) set where they settle. Faster fans widen the last pipe.</p>
-            <ol class="tl-method">
-              <li><b>1 · Fit</b>the four numbers to one test.</li>
-              <li><b>2 · Predict</b>a different test without re-fitting.</li>
-              <li><b>3 · Trust</b>it only if the prediction lands close.</li>
-            </ol>
+          <div class="lab-seg thermal-view-controls" role="group" aria-label="Vista / View">
+            <button type="button" class="active" data-thermal-camera="iso" aria-pressed="true" data-es="En ángulo" data-en="Angled">En ángulo</button>
+            <button type="button" data-thermal-camera="gpu" aria-pressed="false" data-es="Lado gráfica" data-en="GPU side">Lado gráfica</button>
+            <button type="button" data-thermal-camera="board" aria-pressed="false" data-es="Lado procesador" data-en="CPU side">Lado procesador</button>
+            <button type="button" data-thermal-camera="top" aria-pressed="false" data-es="Arriba" data-en="Top">Arriba</button>
           </div>
-          <figure class="tl-plot">
-            <figcaption><strong>The proof: a test the GPU model never saw</strong><span><i class="tl-k-measured"></i>Measured</span><span><i class="tl-k-model"></i>Prediction</span></figcaption>
-            <div class="tl-plot-crop"><img src="/control/assets/thermal/gpu_physical_two_node_validation.png" alt="GPU validation run: measured temperature (solid) and model prediction (dashed) overlap closely through heat-up and cool-down." loading="lazy"></div>
-            <p>Load on at 15 s, off at 60 s. The prediction follows the heat-up and the cool-down; it is about 3 °C off on average. <a href="/control/assets/thermal/gpu_physical_two_node_validation.png" target="_blank" rel="noopener">Full plot ↗</a></p>
-          </figure>
-        </div>
-      </section>
-
-      <section class="tl-block" aria-labelledby="tl-score-title">
-        <header class="tl-block-head"><span>03</span><div><h3 id="tl-score-title">Which models can be trusted</h3><p>Each model was judged on a test it had never seen. <b>Shape match</b>: how much of the curve it reproduces (100% is perfect). <b>Typical error</b>: average gap in °C.</p></div></header>
-        <div class="tl-scores" id="tl-scores"><p class="tl-loading">Loading models…</p></div>
-      </section>
-
-      <section class="tl-block" aria-labelledby="tl-rank-title">
-        <header class="tl-block-head"><span>04</span><div><h3 id="tl-rank-title">What the model predicted, and what was measured</h3><p>The two printed ducts are measured (green diamonds). The bars are the August model’s predictions from the 4 Aug baseline; section 07 re-checks every remaining idea against the measurements.</p></div></header>
-        <div class="tl-rank" id="tl-rank"><p class="tl-loading">Loading predictions…</p></div>
-        <p class="tl-note">Lower is better. The dashed line is the 4 Aug model baseline and the <b style="color:var(--tl-ok)">green line is what the ducts achieved (−3.1 °C, measured)</b>. A green diamond is a measured change; a bar is the expected change after the tests. An idea is "not worth it" when its bar stays far from the green line. Tap a row for the details.</p>
-      </section>
-
-      <section class="tl-block" aria-labelledby="tl-cfd-title">
-        <header class="tl-block-head"><span>05</span><div><h3 id="tl-cfd-title">What the CFD will start from</h3><p>Every part is now identified. These are the boundary conditions a flow simulation needs: what blows air, what heats it and how much room it has.</p></div></header>
-        <div class="tl-cfd">
-          <article class="tl-cfd-card tl-cfd-fans">
-            <h4>Fans <small>free-air maximum flow, manufacturer data</small></h4>
-            <div id="tl-fans"><p class="tl-loading">Loading fans…</p></div>
-          </article>
-          <article class="tl-cfd-card">
-            <h4>Heat to remove <small>full load</small></h4>
-            <div id="tl-heat"><p class="tl-loading">Loading heat sources…</p></div>
-            <h4 class="tl-cfd-sub">Gaps that matter</h4>
-            <ul class="tl-gaps" id="tl-gaps"></ul>
-          </article>
-          <article class="tl-cfd-card tl-cfd-wide">
-            <h4>How much air does it take? <small>energy balance, no CFD needed</small></h4>
-            <div class="tl-balance">
-              <figure id="tl-balance-chart"><p class="tl-loading">Loading balance…</p></figure>
-              <p id="tl-balance-text"></p>
+          <details class="lab-more"><summary data-es="Más opciones" data-en="More options">Más opciones</summary>
+            <div class="thermal-view-controls">
+              <button type="button" data-thermal-explode aria-pressed="false" data-es="Separar las piezas" data-en="Pull parts apart">Separar las piezas</button>
+              <button type="button" class="active" data-thermal-panels aria-pressed="true" data-es="Paneles" data-en="Panels">Paneles</button>
+              <button type="button" data-thermal-opaque aria-pressed="false" data-es="Paneles opacos" data-en="Solid panels">Paneles opacos</button>
+              <button type="button" data-thermal-cables aria-pressed="false" data-es="Cables" data-en="Cables">Cables</button>
+              <button type="button" class="active" data-thermal-colour="role" aria-pressed="true" data-es="Color por función" data-en="Colour by function">Color por función</button>
+              <button type="button" data-thermal-colour="certainty" aria-pressed="false" data-es="Color por certeza" data-en="Colour by certainty">Color por certeza</button>
+              <button type="button" data-thermal-cfd="off" aria-pressed="false" data-es="Quitar el aire simulado" data-en="Hide simulated air">Quitar el aire simulado</button>
             </div>
-          </article>
+          </details>
         </div>
-        <p class="tl-note" id="tl-cfd-note"></p>
-        <div class="tl-checklist">
-          <h4>Still estimated in the CFD · <b id="tl-cfd-checklist-count">–</b></h4>
-          <ol id="tl-cfd-checklist"></ol>
-          <p class="tl-note">Inputs that no datasheet gives; each one is checked by the S04 to S07 validation below.</p>
+        <div class="thermal-3d-shell" id="thermal-3d-shell">
+          <canvas id="thermal-3d-canvas" aria-label="Modelo 3D de la Fractal Terra con el aire simulado"></canvas>
+          <div class="thermal-3d-legend" id="thermal-3d-legend"></div>
+          <div class="thermal-cfd-key" id="thermal-cfd-key" hidden><span data-es="Aire simulado" data-en="Simulated air">Aire simulado</span><i></i><small><em>19 °C</em><em>28</em><em>37 °C</em></small></div>
+          <div class="thermal-component-readout" id="thermal-component-readout" aria-live="polite"><strong data-es="Arrastra para girar, toca una pieza para saber qué es" data-en="Drag to turn it, tap a part to see what it is">Arrastra para girar, toca una pieza para saber qué es</strong></div>
+          <p class="thermal-3d-fallback" id="thermal-3d-fallback" hidden data-es="Este navegador no puede mostrar el modelo 3D. Las cifras de debajo dicen lo mismo." data-en="This browser cannot show the 3D model. The figures below say the same.">Este navegador no puede mostrar el modelo 3D. Las cifras de debajo dicen lo mismo.</p>
         </div>
+        <dl class="lab-readout" id="lab-readout" aria-live="polite"><p class="tl-loading">Cargando las medidas…</p></dl>
       </section>
 
-      <section class="tl-block" aria-labelledby="tl-ab-title">
-        <header class="tl-block-head"><span>06</span><div><h3 id="tl-ab-title">Printed ducts: before and after</h3><p>71-minute sessions, changing one thing at a time. Ducts are only ever added, never removed.</p></div></header>
-        <div id="tl-ab"><p class="tl-loading">Loading results…</p></div>
-        <h4 class="tl-subhead">What each test taught us</h4>
-        <div id="tl-ab-lessons"></div>
+      <section class="lab-block" aria-labelledby="lab-result-title">
+        <header><h3 id="lab-result-title" data-es="Lo que cambió, medido" data-en="What changed, measured">Lo que cambió, medido</h3>
+          <p data-es="Cuatro montajes con la gráfica y el procesador al máximo. Los grados solos engañan: la gráfica acelera su ventilador para quedarse hacia 78 °C y el procesador sube de vatios hasta rozar su tope. Por eso en el procesador se mira cuánto calor saca su disipador por cada grado." data-en="Four builds with the GPU and CPU flat out. Degrees alone mislead: the GPU speeds up its fan to stay near 78 °C, and the CPU draws more watts until it nears its limit. So for the CPU, what counts is how much heat its cooler removes per degree.">Cuatro montajes con la gráfica y el procesador al máximo.</p></header>
+        <div id="lab-builds"></div>
+        <p class="lab-note" data-es="Quitar los paneles ayuda menos que los canales: lo que importa no es abrir más la caja, sino que cada ventilador coja aire de fuera y no el caliente de dentro." data-en="Taking the panels off helps less than the ducts: what matters is not opening the case further, but each fan drawing outside air instead of the hot air inside."></p>
       </section>
 
-      <section class="tl-block" aria-labelledby="tl-more-title">
-        <header class="tl-block-head"><span>07</span><div><h3 id="tl-more-title">What else could be changed</h3><p>Every idea re-checked against what the A/B tests actually measured, not only against the August model.</p></div></header>
-        <div id="tl-ideas-next"><p class="tl-loading">Loading…</p></div>
+      <section class="lab-block" aria-labelledby="lab-trust-title">
+        <header><h3 id="lab-trust-title" data-es="¿Acierta la simulación?" data-en="Does the simulation get it right?">¿Acierta la simulación?</h3>
+          <p data-es="La ajusté con un solo montaje, sin canales, y le pedí las temperaturas de los otros tres. Cada punto es una pieza en una prueba: cuanto más cerca de la diagonal, mejor." data-en="I tuned it on a single build, without ducts, and asked it for the temperatures of the other three. Each dot is one part in one test: the closer to the diagonal, the better.">La ajusté con un solo montaje.</p></header>
+        <div class="lab-two"><figure><div id="lab-scatter"></div><figcaption id="lab-scatter-key"></figcaption></figure><ul class="lab-points" id="lab-trust"></ul></div>
+        <h4 data-es="La misma prueba, minuto a minuto" data-en="The same test, minute by minute">La misma prueba, minuto a minuto</h4>
+        <div class="lab-seg" id="lab-trace-tabs" role="group" aria-label="Prueba / Test"></div>
+        <figure><div id="lab-trace"></div><figcaption id="lab-trace-key"></figcaption></figure>
+        <p class="lab-note" id="lab-trace-note"></p>
       </section>
 
-      <section class="tl-block" aria-labelledby="tl-cfdplan-title">
-        <header class="tl-block-head"><span>08</span><div><h3 id="tl-cfdplan-title">The CFD: where it stands</h3><p>OpenFOAM on the 3D model of the case: the simulated air, animated in the 3D viewer, how it compares with the measurements, what is being tuned and what is still missing.</p></div></header>
-        <div id="tl-cfd-status"></div>
-        <h4 class="tl-subhead">The plan, step by step</h4>
-        <div id="tl-cfd-plan"><p class="tl-loading">Loading…</p></div>
+      <section class="lab-block" aria-labelledby="lab-whatif-title">
+        <header><h3 id="lab-whatif-title" data-es="Qué lo enfriaría más" data-en="What would cool it further">Qué lo enfriaría más</h3>
+          <p data-es="Cambios simulados sobre el montaje de hoy, a los mismos vatios. El punto es lo esperado y la barra, el margen. Dentro de la zona gris no se notaría al medirlo. Abre cada uno para ver el porqué." data-en="Changes simulated on today's build, at the same watts. The dot is the expected value and the bar its margin. Inside the grey zone you could not tell it apart when measuring. Open each one to see why.">Cambios simulados sobre el montaje de hoy.</p></header>
+        <div class="lab-seg" id="lab-whatif-tabs" role="group" aria-label="Pieza / Part"></div>
+        <div id="lab-whatif"></div>
+        <p class="lab-note" id="lab-whatif-reco"></p>
       </section>
 
-      <section class="tl-block" aria-labelledby="tl-final-title" id="tl-final-block" hidden>
-        <header class="tl-block-head"><span>09</span><div><h3 id="tl-final-title">The final model</h3><p>The air CFD gives the air each part breathes; a small dynamic heat network gives how fast each part heats up and cools down. Both are judged only on tests they never saw.</p></div></header>
-        <div id="tl-final-model"></div>
+      <section class="lab-block" aria-labelledby="lab-next-title">
+        <header><h3 id="lab-next-title" data-es="Lo que falta: comprobarlo" data-en="What is missing: proving it">Lo que falta: comprobarlo</h3>
+          <p><span data-es="Predecir algo ya medido es fácil de maquillar. Estas pruebas están sin hacer y la predicción ya está escrita: si lo medido cae fuera de la barra clara, el modelo ha fallado." data-en="Predicting something already measured is easy to dress up. These tests have not been run and the prediction is already written: if the measurement lands outside the pale bar, the model was wrong."></span> <span id="lab-sealed"></span></p></header>
+        <div id="lab-tests"></div>
+        <h4 data-es="Cómo se mide cada cambio" data-en="How each change is measured">Cómo se mide cada cambio</h4>
+        <div id="lab-protocol"></div>
+        <p class="lab-note" data-es="En una sola sesión se alterna el PC normal con el PC cambiado. Cada tramo con cambio se compara con los normales de antes y después, así no engañan ni la habitación ni el calor acumulado." data-en="One session alternates the PC as it is with the PC changed. Each changed block is compared with the unchanged ones before and after it, so neither the room nor built-up heat can mislead."></p>
       </section>
 
-      <section class="tl-block" aria-labelledby="tl-whatif-title" id="tl-whatif-block" hidden>
-        <header class="tl-block-head"><span>10</span><div><h3 id="tl-whatif-title">What if…?</h3><p>Every change simulated on the current build (both ducts), with the GPU fan reacting as it really does: cooler air means a cooler card and a slower, quieter fan.</p></div></header>
-        <div id="tl-whatif" class="tl-whatif-box"></div>
+      <section class="lab-block lab-notebook" aria-labelledby="lab-notebook-title">
+        <header><h3 id="lab-notebook-title" data-es="Cuaderno técnico" data-en="Technical notebook">Cuaderno técnico</h3>
+          <p data-es="Todo el detalle, para quien quiera comprobarlo." data-en="All the detail, for anyone who wants to check it.">Todo el detalle, para quien quiera comprobarlo.</p></header>
+        <details><summary data-es="El PC" data-en="The PC">El PC</summary>
+          <dl class="lab-specs">
+            <div><dt data-es="Caja" data-en="Case">Caja</dt><dd>Fractal Terra, 343 × 153 × 198 mm, 10.4 L</dd></div>
+            <div><dt data-es="Procesador" data-en="CPU">Procesador</dt><dd>Ryzen 7 9800X3D, Thermalright AXP90-X47 Full Copper, Noctua NF-A9x14</dd></div>
+            <div><dt data-es="Gráfica" data-en="GPU">Gráfica</dt><dd>ZOTAC RTX 5070 Ti SOLID SFF OC, 300 W</dd></div>
+            <div><dt data-es="Placa y memoria" data-en="Board and RAM">Placa y memoria</dt><dd>Gigabyte B850I AORUS PRO, Corsair Vengeance DDR5 2 × 16 GB, WD_BLACK SN850X 2 TB</dd></div>
+            <div><dt data-es="Fuente" data-en="PSU">Fuente</dt><dd>Corsair SF850 (2024) SFX</dd></div>
+            <div><dt data-es="Ventilador de abajo" data-en="Bottom fan">Ventilador de abajo</dt><dd>Noctua NF-A12x15, <span data-es="mete aire" data-en="intake">mete aire</span></dd></div>
+            <div><dt data-es="Ventilador de arriba" data-en="Top fan">Ventilador de arriba</dt><dd>Noctua NF-A9x14, <span data-es="saca aire" data-en="exhaust">saca aire</span></dd></div>
+            <div><dt data-es="Canales" data-en="Ducts">Canales</dt><dd data-es="Dos piezas de PLA diseñadas e impresas en casa, del panel a los ventiladores" data-en="Two PLA parts designed and printed at home, from the panel to the fans">Dos piezas de PLA</dd></div>
+          </dl></details>
+        <details><summary data-es="Cada predicción frente a su medida" data-en="Every prediction against its measurement">Cada predicción frente a su medida</summary><div id="lab-errors"></div></details>
+        <details><summary data-es="Lo que se supone y lo que no se sabe" data-en="Assumptions and unknowns">Lo que se supone y lo que no se sabe</summary><div id="lab-assume"></div></details>
+        <details><summary data-es="Todas las ideas revisadas" data-en="Every idea reviewed">Todas las ideas revisadas</summary><div id="lab-ideas"></div></details>
+        <details><summary data-es="Modelos aceptados y descartados" data-en="Models accepted and rejected">Modelos aceptados y descartados</summary><div id="lab-models"></div></details>
+        <details><summary data-es="Diario del proyecto" data-en="Project diary (in Spanish)">Diario del proyecto</summary><div id="lab-diary"></div></details>
       </section>
-
-      <section class="tl-block" aria-labelledby="tl-next-title">
-        <header class="tl-block-head"><span>11</span><div><h3 id="tl-next-title">Next steps</h3><p>From a validated GPU model to a proven hardware change, then CFD.</p></div></header>
-        <div class="tl-next">
-          <ol class="tl-roadmap" id="tl-roadmap">
-            <li class="done"><b>✓</b><div><strong>Close the unknowns</strong><p>Done 31 Oct: every part identified and the key gaps derived. Still estimated: cable bundle, top-fan position, panel open area, PSU exhaust direction.</p></div></li>
-            <li><b>2</b><div><strong>Repeat the baseline 3×</strong><p>Same idle, load and cool-down each time, to learn the normal run-to-run scatter.</p></div></li>
-            <li><b>3</b><div><strong>A/B test the best idea</strong><p>Baseline → modification → baseline, three runs each. Add one air-temperature sensor inside the case.</p></div></li>
-            <li><b>4</b><div><strong>Check the prediction</strong><p>Did the measured change land inside the predicted range? Re-fit without the test data and decide.</p></div></li>
-          </ol>
-          <aside class="tl-gate" aria-labelledby="tl-gate-title">
-            <h4 id="tl-gate-title">Ready for CFD when…</h4>
-            <ul id="tl-gate-list">
-              <li class="done">Parts, fan specs and key gaps documented</li>
-              <li class="done">The CFD predicts S07 within 1 °C</li>
-              <li>Repeat it with the 17 Nov measurements and the outside air</li>
-              <li>Predict blind two tests it never saw (S05, S06)</li>
-            </ul>
-            <p>The two small heat models (one equation each) stalled at ±3 °C on the GPU and ±4.5 °C on the CPU, so they no longer gate anything: the CFD already lands within 1 °C. What is left is a blind check.</p>
-          </aside>
-        </div>
-      </section>
-
-      <section class="tl-block" aria-labelledby="tl-why-title">
-        <header class="tl-block-head"><span>10</span><div><h3 id="tl-why-title">What it is good for</h3></div></header>
-        <div class="tl-why">
-          <article><small>FOR THIS PC</small><strong>Change only what works.</strong><p>Know roughly how many degrees each modification is worth before cutting, printing or buying anything.</p></article>
-          <article><small>AS A METHOD</small><strong>Engine-bay thinking.</strong><p>Controlled configuration, measured boundary conditions, fast reduced-order models and CFD only where it adds value, as in engine–nacelle integration.</p></article>
-          <article><small>AS EVIDENCE</small><strong>A “no” is a result.</strong><p>Rejected models show exactly which measurement is missing, instead of producing confident but unsupported predictions.</p></article>
-        </div>
-      </section>
-
-      <details class="tl-notebook">
-        <summary><span>Lab notebook</span><small>Every test, what it was for and what it showed</small></summary>
-        <div class="tl-table-wrap"><table id="tl-ledger"><thead><tr><th>#</th><th>Test</th><th>Profile</th><th>Used for</th><th>Result</th></tr></thead><tbody></tbody></table></div>
-        <p class="tl-note">Raw sensor logs stay the authoritative source. One fan channel (System 2) was rejected as implausible; no external temperature probes were used.</p>
-      </details>
 
       <dialog class="tl-deck" id="tl-deck" lang="es" aria-label="Thermal Lab: presentación"></dialog>
     </section>
@@ -518,10 +383,11 @@
   <script src="training.js?v=20261207dur"></script>
   <script type="module" src="backtest.js?v=20261114a"></script>
   <script src="github-galaxy.js?v=20261125empleo"></script>
-  <script src="thermal-deck.js?v=20261122final"></script>
-  <script src="control.js?v=20261201cuentas"></script>
+  <script src="thermal-lab.js?v=20261223lab"></script>
+  <script src="thermal-deck.js?v=20261223lab"></script>
+  <script src="control.js?v=20261223lab"></script>
   <script src="servercesar.js?v=20261020wake" defer></script>
   <script src="flight-control.js?v=20261201cuentas" defer></script>
-  <script src="thermal-viewer.bundle.js?v=20261121cfd"></script>
+  <script src="thermal-viewer.bundle.js?v=20261223lab"></script>
 </body>
 </html>

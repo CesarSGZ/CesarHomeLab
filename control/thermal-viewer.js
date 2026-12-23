@@ -11,23 +11,28 @@ const fallback = document.getElementById('thermal-3d-fallback');
 const readout = document.getElementById('thermal-component-readout');
 const legendBox = document.getElementById('thermal-3d-legend');
 
+// La página cambia de idioma con `lang` en #thermal y avisa con el evento `thermal-lang`
+const page = document.getElementById('thermal');
+const isEs = () => page?.lang === 'es';
+const L = (o) => (isEs() ? o.label_es : o.label);
+
 const S = 0.01;
 let CASE = { x: 343, y: 153, z: 198 };
 
 // Colour by what each part does…
 const ROLE = {
-  heat: { color: 0xff8f66, label: 'Heat source' },
-  fan: { color: 0x52d9ff, label: 'Fan' },
-  duct: { color: 0x2ec4a6, label: 'Printed duct' },
-  structure: { color: 0x9fb2bb, label: 'Structure' },
-  porous: { color: 0x8a969c, label: 'Cables / grille' },
+  heat: { color: 0xff8f66, label: 'Heat source', label_es: 'Da calor' },
+  fan: { color: 0x52d9ff, label: 'Fan', label_es: 'Ventilador' },
+  duct: { color: 0x2ec4a6, label: 'Printed duct', label_es: 'Canal impreso' },
+  structure: { color: 0x9fb2bb, label: 'Structure', label_es: 'Estructura' },
+  porous: { color: 0x8a969c, label: 'Cables / grille', label_es: 'Cables y rejillas' },
 };
 // …or by how sure we are of where it is.
 const CERTAINTY = {
-  measured: { color: 0xc9ff3d, label: 'Measured / official' },
-  official: { color: 0xc9ff3d, label: 'Measured / official' },
-  photo: { color: 0x52d9ff, label: 'From photos' },
-  assumed: { color: 0xa98be0, label: 'Assumed' },
+  measured: { color: 0xc9ff3d, label: 'Measured / official', label_es: 'Medido u oficial' },
+  official: { color: 0xc9ff3d, label: 'Measured / official', label_es: 'Medido u oficial' },
+  photo: { color: 0x52d9ff, label: 'From photos', label_es: 'Sacado de fotos' },
+  assumed: { color: 0xa98be0, label: 'Assumed', label_es: 'Supuesto' },
 };
 const HEAT_TINT = { GPU: 0xff8f66, CPU_COOLER: 0xff6f4f, RAM: 0xf2c14e, PSU: 0xffb36b };
 const AIR_IN = 0x52d9ff;
@@ -228,7 +233,7 @@ async function initViewer() {
       ? [CERTAINTY.measured, CERTAINTY.photo, CERTAINTY.assumed]
       : [ROLE.heat, ROLE.fan, ROLE.duct, ROLE.structure, ROLE.porous];
     legendBox.setAttribute('aria-label', mode === 'certainty' ? 'How sure each position is' : 'What each part does');
-    legendBox.innerHTML = entries.map(({ label, color }) => `<span><i style="background:#${color.toString(16).padStart(6, '0')}"></i>${label}</span>`).join('');
+    legendBox.innerHTML = entries.map((e) => `<span><i style="background:#${e.color.toString(16).padStart(6, '0')}"></i>${L(e)}</span>`).join('');
   }
   const toggle = (selector, onClick) => document.querySelectorAll(selector).forEach((button) => button.addEventListener('click', () => onClick(button)));
   const setPressed = (button, on) => { button.setAttribute('aria-pressed', String(on)); button.classList.toggle('active', on); };
@@ -306,7 +311,9 @@ async function initViewer() {
   });
 
   function setCamera(position) {
-    camera.position.fromArray(position);
+    // En pantallas estrechas la caja no cabe a la distancia normal
+    const aspect = shell.clientWidth / Math.max(shell.clientHeight, 1);
+    camera.position.fromArray(position).multiplyScalar(Math.min(1.5, Math.max(1, 1.3 / aspect)));
     controls.target.set(0, 0, 0);
     controls.update();
     render();
@@ -322,6 +329,10 @@ async function initViewer() {
   function render() { renderer.render(scene, camera); }
 
   renderLegend();
+  document.addEventListener('thermal-lang', renderLegend);
+  const cablesOn = document.querySelector('[data-thermal-cables]')?.getAttribute('aria-pressed') !== 'false';
+  cableGroup.visible = cablesOn;
+  porousCables.forEach((g) => { g.visible = cablesOn; });
   new ResizeObserver(resize).observe(shell);
   setCamera(presets.iso);
   resize();
@@ -824,14 +835,22 @@ function arrow(origin, direction, length, color) {
 }
 
 // ---------- Readout ----------
-const CERT_TEXT = { measured: 'Measured', official: 'Official spec', photo: 'From photos', assumed: 'Assumed · to measure' };
-const ROLE_TEXT = { heat: 'Heat source', fan: 'Fan', duct: 'Printed duct', structure: 'Structure', porous: 'Porous · cables / grille' };
+const NAME_ES = {
+  GPU: 'Gráfica, ZOTAC RTX 5070 Ti', GPU_FAN_1: 'Ventilador 1 de la gráfica', GPU_FAN_2: 'Ventilador 2 de la gráfica', GPU_FAN_3: 'Ventilador 3 de la gráfica',
+  GPU_DUCT: 'Canal impreso de la gráfica', CPU_DUCT: 'Canal impreso del procesador', SPINE: 'Columna central', RISER: 'Cable que une la placa y la gráfica',
+  MOTHERBOARD: 'Placa base, Gigabyte B850I AORUS PRO', RAM: 'Memoria, Corsair Vengeance DDR5', CPU_COOLER: 'Disipador del procesador, Thermalright AXP90-X47',
+  CPU_FAN: 'Ventilador del procesador, Noctua NF-A9x14', PSU: 'Fuente, Corsair SF850', PSU_FAN: 'Ventilador de la fuente',
+  BOTTOM_FAN: 'Ventilador de abajo, mete aire', BOTTOM_GRILLE: 'Rejilla del ventilador de abajo', TOP_FAN: 'Ventilador de arriba, saca aire',
+  FRONT_FRAME: 'Marco delantero', PSU_BRACKET: 'Soporte de la fuente', SLOT_BRACKET: 'Soporte trasero de la gráfica',
+  CABLES_GPU: 'Cables de la gráfica', CABLES_MAIN: 'Cables entre la fuente y la placa', CABLES_BOTTOM: 'Cables del suelo',
+};
 function showPart(part) {
-  const size = part.box?.size?.map((v) => (Number.isInteger(v) ? v : v.toFixed(1))).join(' × ');
-  const heat = part.heat_W ? ` · ~${part.heat_W} W` : '';
-  readout.innerHTML = `<small>${esc(ROLE_TEXT[part.role] || '')} · ${esc(CERT_TEXT[part.certainty] || '')}</small>`
-    + `<strong>${esc(part.label)}</strong>`
-    + `<span>${size ? `${size} mm${heat} · ` : ''}${esc(part.basis || '')}</span>`;
+  const es = isEs();
+  const size = part.box?.size?.map((v) => Number(v).toLocaleString(es ? 'es-ES' : 'en-GB', { maximumFractionDigits: 1 })).join(' × ');
+  const facts = [size && `${size} mm`, part.heat_W && `~${part.heat_W} W`].filter(Boolean).join(', ');
+  const sure = CERTAINTY[part.certainty];
+  readout.innerHTML = `<strong>${esc((es && NAME_ES[part.id]) || part.label)}</strong><span>${esc(facts)}</span>`
+    + `<span>${esc(es ? `Posición: ${sure ? sure.label_es.toLowerCase() : '—'}` : part.basis || '')}</span>`;
 }
 function esc(value) {
   return String(value).replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c]);

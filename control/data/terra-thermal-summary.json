@@ -1,6 +1,6 @@
 {
   "schema_version": "1.4.0",
-  "generated_at": "2026-11-22T00:00:00+00:00",
+  "generated_at": "2026-12-23T00:00:00+00:00",
   "project": {
     "id": "terra-powerplant-lab",
     "title": "Terra Powerplant Lab",
@@ -2556,17 +2556,17 @@
       "authority": "Trusted to rank layout and fan changes on this build; absolute GPU temperatures within about ±3 °C.",
       "score_rows": [
         {
-          "label_en": "S07 · both ducts (blind)",
+          "label_en": "S07 (blind)",
           "rmse_C": 1.19,
           "fit_pct": null
         },
         {
-          "label_en": "S06 · CPU duct (blind)",
+          "label_en": "S06 (blind)",
           "rmse_C": 1.48,
           "fit_pct": null
         },
         {
-          "label_en": "S05 · panels off (blind)",
+          "label_en": "S05 (blind)",
           "rmse_C": 1.69,
           "fit_pct": null
         }
@@ -2919,13 +2919,13 @@
     }
   },
   "story": {
-    "updated": "2026-11-22",
+    "updated": "2026-12-23",
     "limits": {
       "cpu_C": 95,
       "cpu_basis": "temperatura máxima que AMD fija para el Ryzen 7 9800X3D"
     },
     "update_rule": "Cada cambio del Thermal Lab añade una línea a timeline, revisa next_steps, cfd_gate y conclusions y sube updated y generated_at. La página y la presentación se pintan solas desde aquí.",
-    "question_es": "¿Cuánto se calienta un PC del tamaño de una caja de zapatos, y qué lo enfriaría de verdad?",
+    "question_es": "¿Cuánto se calienta un PC de diez litros y qué lo enfría de verdad?",
     "one_liner_es": "Medir el calor de un PC muy pequeño, entender por qué se calienta y comprobar qué cambios lo enfrían antes de comprar o fabricar nada.",
     "phases": [
       {
@@ -2992,12 +2992,12 @@
         "id": "use",
         "status": "next",
         "title": {
-          "es": "Usarlo",
-          "en": "Use it"
+          "es": "Predecir y medir",
+          "en": "Predict, then measure"
         },
         "detail": {
-          "es": "Probar en el ordenador los cambios antes de construirlos, empezando por el punto flojo: la gráfica sin canal.",
-          "en": "Try changes on the computer before building them, starting with the weak spot: the GPU without its duct."
+          "es": "Las predicciones de tres cambios están escritas; falta medirlos.",
+          "en": "The predictions for three changes are written; measuring them is still to do."
         }
       }
     ],
@@ -3199,6 +3199,12 @@
         "kind": "page",
         "title": "Modelo final y ¿y si…? de ventiladores",
         "detail": "Las 12 fases de las cuatro pruebas simuladas y un modelo dinámico encima. Calibrado solo con la S04, predice a ciegas S05, S06 y S07 con 1,5 °C de error típico. Con él, escenarios de ventiladores: darles la vuelta no gana nada; el de arriba puede ir más lento gratis y un segundo ventilador en el canal del procesador lo baja 2,6 °C."
+      },
+      {
+        "date": "2026-12-23",
+        "kind": "page",
+        "title": "Un supuesto corregido y predicciones escritas antes de medir",
+        "detail": "El ventilador de arriba se simulaba a 2.200 rpm y gira a unas 1.400: se repiten todas las simulaciones y se retira el consejo de bajarlo. Se publican tres predicciones con su margen y la regla para darlas por buenas. Página y presentación rehechas."
       }
     ],
     "next_steps": [
@@ -3311,15 +3317,27 @@
         }
       },
       {
-        "status": "next",
-        "date": "2026-11-23",
+        "status": "done",
+        "date": "2026-12-23",
         "title": {
-          "es": "Probar en real el de arriba a 1.500 rpm",
-          "en": "Test the top fan at 1,500 rpm for real"
+          "es": "Corregir el ventilador de arriba y repetir las simulaciones",
+          "en": "Correct the top fan and rerun the simulations"
         },
         "detail": {
-          "es": "Una prueba como la S07 con solo ese cambio. El modelo dice que nada sube más de 0,2 °C: si se cumple, se queda así y el PC suena menos.",
-          "en": "A test like S07 with only that change. The model says nothing rises more than 0.2 °C: if it holds, it stays that way and the PC is quieter."
+          "es": "Se había supuesto a 2.200 rpm. Recibe la misma señal que el de abajo, así que gira a unas 1.400. El paso «bajarlo a 1.500 rpm» se retira: ya iba más lento.",
+          "en": "It had been assumed at 2,200 rpm. It gets the same signal as the bottom fan, so it spins at about 1,400. The step “slow it to 1,500 rpm” is withdrawn: it was already slower."
+        }
+      },
+      {
+        "status": "next",
+        "date": "2026-12-23",
+        "title": {
+          "es": "Medir el ventilador del procesador al máximo y el de arriba parado",
+          "en": "Measure the CPU fan flat out and the top fan stopped"
+        },
+        "detail": {
+          "es": "Dos sesiones de 95 minutos que alternan normal y cambio. La predicción y la regla para darla por buena ya están publicadas.",
+          "en": "Two 95-minute sessions alternating as-is and changed. The prediction and the pass rule are already published."
         }
       }
     ],
@@ -3398,7 +3416,7 @@
       {
         "tone": "info",
         "title": "Pocos grados, pero reales",
-        "detail": "Con los dos canales, los chips respiran de fuera y los ventiladores de la caja solo cuidan placa y memoria: darles la vuelta no gana nada. Lo que queda: el de arriba más lento (gratis, menos ruido) y, para el procesador, un segundo ventilador en su canal (−2,6 °C).",
+        "detail": "Con los dos canales, los chips respiran de fuera y los ventiladores de la caja solo cuidan placa y memoria: darles la vuelta no gana nada. Lo que queda por probar: el del procesador al máximo (gratis, algo más de ruido), el de arriba parado (un ruido menos) y, si hiciera falta más, un segundo ventilador en el canal del procesador.",
         "metric": "best_saving"
       },
       {
@@ -3496,8 +3514,8 @@
           "cpu_alone_WpC": 1.47,
           "cpu_combined_WpC": 1.422,
           "lesson_tone": "info",
-          "lesson_es": "La prueba se repite: tres sesiones seguidas dan las mismas temperaturas estables con menos de 0,2 °C de diferencia, así que medio grado ya se ve. Llevaban la espuma de Noctua, que se quitó después.",
-          "lesson_en": "The test repeats: three back-to-back sessions give the same steady temperatures within 0.2 °C, so half a degree is visible. They had the Noctua foam spacer, removed afterwards."
+          "lesson_es": "La prueba se repite. Entre tres sesiones seguidas, la gráfica varió 0,05 °C (su ventilador la lleva siempre a la misma temperatura) y el disipador del procesador, a igual potencia, unos 0,6 °C con las dos cargas. Por eso una predicción se da por buena con 0,5 °C de tolerancia.",
+          "lesson_en": "The test repeats. Across three back-to-back sessions the GPU varied by 0.05 °C (its fan always brings it to the same temperature) and the CPU cooler, at equal power, by about 0.6 °C with both loads. That is why a prediction passes with a 0.5 °C tolerance."
         },
         {
           "id": "S04",
@@ -3580,53 +3598,33 @@
       "best": "S07"
     },
     "ideas_next": {
-      "updated": "2026-11-22",
+      "updated": "2026-12-23",
       "note_es": "Revisado con las pruebas S04–S07. Decisión del 15 nov: no se harán más ajustes; los dos canales se quedan y esta lista queda como referencia. Techo medido: quitar los paneles (S05) es lo máximo que puede dar cualquier cambio que solo abra más rejilla. 22 nov: el CFD con el modelo final los ha simulado todos sobre el montaje de hoy (sección «¿Y si…?»); las cifras de abajo son esas.",
       "note_en": "Re-checked against tests S04–S07. Decision on 15 Nov: no more tweaks; both ducts stay and this list is kept for reference. Measured ceiling: taking the panels off (S05) is the most any change that only opens more grille can give. 22 Nov: the CFD with the final model has simulated all of them on today's build (the \"What if…?\" section); the figures below are those.",
       "items": [
         {
           "id": "Top fan",
           "verdict": "try",
-          "title_es": "Ventilador de arriba más lento",
-          "title_en": "Slower top fan",
-          "expect_es": "Gratis: mismo calor y menos ruido.",
-          "expect_en": "Free: same heat, less noise.",
-          "why_es": "Con los dos canales, la gráfica y el procesador respiran de fuera y el de arriba apenas les toca. El CFD (22 nov) lo baja de 2.200 a 1.500 rpm y ninguna pieza sube más de 0,2 °C; ese ventilador suena unos 8 dB menos. Incluso parado nada sube más de 0,3 °C, y con un segundo ventilador en el canal del procesador las ganancias se suman (−2,5 °C en el procesador).",
-          "why_en": "With both ducts the GPU and CPU breathe outside air and the top fan barely touches them. The CFD (22 Nov) slows it from 2,200 to 1,500 rpm and no part rises more than 0.2 °C; that fan is about 8 dB quieter. Even stopped nothing rises more than 0.3 °C, and with a second fan in the CPU duct the gains add up (−2.5 °C on the CPU).",
-          "effort_es": "BIOS · 5 min · recomendado",
-          "effort_en": "BIOS · 5 min · recommended",
-          "effect": {
-            "gpu": [
-              0,
-              0.1
-            ],
-            "basis_es": "CFD + modelo final, arriba a 1.500 rpm.",
-            "basis_en": "CFD + final model, top fan at 1,500 rpm."
-          }
+          "title_es": "Ventilador de arriba parado",
+          "title_en": "Top fan stopped",
+          "expect_es": "Gratis: el modelo no ve cambios de medio grado y se quita un ruido.",
+          "expect_en": "Free: the model sees no change of half a degree, and one noise goes away.",
+          "why_es": "Antes se proponía bajarlo de 2.200 a 1.500 rpm. Era un error: ya gira a unas 1.400, porque recibe la misma señal que el de abajo. Lo que queda por saber es si hace falta.",
+          "why_en": "The earlier advice was to slow it from 2,200 to 1,500 rpm. That was a mistake: it already spins at about 1,400, because it gets the same signal as the bottom fan. What is left to know is whether it is needed at all.",
+          "effort_es": "Una sesión de 95 min",
+          "effort_en": "One 95-minute session"
         },
         {
           "id": "CPU fan curve",
           "verdict": "try",
-          "title_es": "Curva del ventilador de la CPU más alegre",
-          "title_en": "Faster CPU fan curve",
+          "title_es": "Ventilador del procesador al máximo",
+          "title_en": "CPU fan flat out",
           "expect_es": "Gratis y reversible: −1,8 °C en el procesador a cambio de algo de ruido.",
           "expect_en": "Free and reversible: −1.8 °C on the CPU for a bit more noise.",
           "why_es": "El NF-A9x14 del disipador va a unas 1.900-1.950 rpm con carga en los montajes con canal y su máximo es 2.200. El CFD (22 nov) lo da a tope: procesador −1,8 °C, y la placa también, porque ese aire de fuera acaba sobre ella. Unos 3 dB más.",
           "why_en": "The cooler's NF-A9x14 runs at about 1,900-1,950 rpm under load in the ducted builds and tops out at 2,200. The CFD (22 Nov) runs it flat out: CPU −1.8 °C, and the board too, because that outside air ends up over it. About 3 dB louder.",
           "effort_es": "BIOS · 10 min · probar con ruido · no previsto",
-          "effort_en": "BIOS · 10 min · check the noise · not planned",
-          "effect": {
-            "gpu": [
-              0,
-              0
-            ],
-            "cpu": [
-              3.5,
-              4.6
-            ],
-            "basis_es": "CFD + modelo final: base del chip −1,8 °C a igual potencia (91,6 W).",
-            "basis_en": "CFD + final model: chip base −1.8 °C at the same power (91.6 W)."
-          }
+          "effort_en": "BIOS · 10 min · check the noise · not planned"
         },
         {
           "id": "CPU undervolt",
@@ -3695,26 +3693,14 @@
         {
           "id": "CFG-050",
           "verdict": "try",
-          "title_es": "Segundo ventilador en el canal de la CPU (push-pull)",
-          "title_en": "Second fan in the CPU duct (push-pull)",
-          "expect_es": "El que más enfría el procesador: −2,6 °C sin subir vueltas, si cabe en el canal.",
-          "expect_en": "The best for the CPU: −2.6 °C without more speed, if it fits in the duct.",
+          "title_es": "Segundo ventilador en el procesador",
+          "title_en": "Second CPU fan",
+          "expect_es": "El que más enfriaría el procesador: entre −1,5 y −2,5 °C, si cabe en el canal. Los −2,6 °C que se publicaron eran el caso ideal.",
+          "expect_en": "The one that would cool the CPU most: −1.5 to −2.5 °C, if it fits in the duct. The −2.6 °C published earlier was the ideal case.",
           "why_es": "Dos NF-A9x14 en serie dan el doble de presión: el CFD (22 nov) le da al disipador un 22 % más de aire que con uno. Gana más que poner el actual a tope y sin su ruido.",
           "why_en": "Two NF-A9x14 in series give twice the pressure: the CFD (22 Nov) gives the cooler 22 % more air than with one. It beats running the current fan flat out, without its noise.",
           "effort_es": "Imprimir soporte + ventilador",
-          "effort_en": "Print a mount + buy a fan",
-          "effect": {
-            "gpu": [
-              0,
-              0
-            ],
-            "cpu": [
-              5.1,
-              6.8
-            ],
-            "basis_es": "CFD + modelo final: base del chip −2,6 °C a igual potencia.",
-            "basis_en": "CFD + final model: chip base −2.6 °C at the same power."
-          }
+          "effort_en": "Print a mount + buy a fan"
         },
         {
           "id": "CFG-040",
@@ -15587,439 +15573,307 @@
     },
     "whatif": {
       "cell_mm": 2.5,
-      "groups": [
-        {
-          "id": "dir",
-          "es": "Sentido",
-          "en": "Direction"
-        },
-        {
-          "id": "speed",
-          "es": "Velocidad",
-          "en": "Speed"
-        },
-        {
-          "id": "cpu",
-          "es": "Procesador",
-          "en": "CPU"
-        },
-        {
-          "id": "gpu",
-          "es": "Gráfica",
-          "en": "GPU"
-        }
-      ],
+      "recommendation_es": "Con los dos canales, la gráfica y el procesador ya respiran aire de fuera, así que los ventiladores de la caja solo cuidan la placa y la memoria. Darles la vuelta no compensa: lo que gana una pieza lo pierde otra. Lo que merece la pena probar: el del procesador al máximo, que es gratis, y el de arriba parado, que quitaría un ruido. El de abajo se queda como está, porque es el que enfría la memoria.",
+      "recommendation_en": "With both ducts, the GPU and CPU already breathe outside air, so the case fans only look after the board and RAM. Reversing them does not pay: what one part gains another loses. Worth testing: the CPU fan flat out, which is free, and the top fan stopped, which would remove one noise. The bottom fan stays as it is, because it is the one that cools the RAM.",
       "rows": [
         {
-          "id": "s07",
-          "es": "Como está",
-          "en": "As built",
-          "group": "base",
-          "gpu_rpm": 1919,
-          "gpu": 74.68,
-          "cpu": 59.41,
-          "vrm": 63.02,
-          "chipset": 63.33,
-          "board": 52.14,
-          "ram": 52.91,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 49.5,
-          "d_gpu": 0.0,
-          "d_cpu": 0.0,
-          "d_vrm": 0.0,
-          "d_chipset": 0.0,
-          "d_board": 0.0,
-          "d_ram": 0.0,
-          "d_gpu_rpm": 0
+          "id": "S08_comb",
+          "free": true,
+          "es": "Ventilador del procesador al máximo",
+          "en": "CPU fan flat out",
+          "note_es": "De unas 1.950 a 2.200 rpm, su tope. Más aire en el disipador y también sobre la placa, a cambio de unos 3 dB más de ese ventilador. A plena carga se nota en vatios, no en grados.",
+          "note_en": "From about 1,950 to 2,200 rpm, its limit. More air through the cooler and over the board, for about 3 dB more from that fan. At full load it shows up as watts, not degrees.",
+          "values": {
+            "CPU": {
+              "mid": -1.8,
+              "lo": -2.6,
+              "hi": -1.1
+            },
+            "GPU": {
+              "mid": 0.1,
+              "lo": -0.0,
+              "hi": 0.1
+            },
+            "RAM": {
+              "mid": -1.8,
+              "lo": -2.4,
+              "hi": -1.1
+            },
+            "BOARD": {
+              "mid": -1.8,
+              "lo": -2.5,
+              "hi": -1.1
+            }
+          }
         },
         {
-          "id": "top-in",
-          "es": "Arriba metiendo aire",
-          "en": "Top fan as intake",
-          "group": "dir",
-          "gpu_rpm": 1971,
-          "gpu": 76.02,
-          "cpu": 59.56,
-          "vrm": 62.1,
-          "chipset": 62.41,
-          "board": 51.22,
-          "ram": 50.61,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 18.8,
-          "d_gpu": 1.34,
-          "d_cpu": 0.15,
-          "d_vrm": -0.92,
-          "d_chipset": -0.92,
-          "d_board": -0.92,
-          "d_ram": -2.3,
-          "d_gpu_rpm": 52,
-          "note_es": "Entra aire frío por arriba y la memoria baja 2,3 °C, pero ese aire empuja contra lo que expulsa la gráfica: su ventilador mueve un 6 % menos y ella sube 1,3 °C. El aire que cruza la caja cae de 50 a 19 m³/h.",
-          "note_en": "Cold air comes in at the top and the RAM drops 2.3 °C, but it pushes against the GPU exhaust: its fan moves 6 % less air and the GPU rises 1.3 °C. Air through the case falls from 50 to 19 m³/h.",
-          "verdict": "no",
-          "score": 0.09
+          "id": "S09_comb",
+          "free": true,
+          "es": "Ventilador de arriba parado",
+          "en": "Top fan stopped",
+          "note_es": "El aire caliente sale igual por la rejilla de arriba, empujado por el de abajo y por la gráfica.",
+          "note_en": "The hot air still leaves through the top grille, pushed by the bottom fan and the GPU.",
+          "values": {
+            "CPU": {
+              "mid": 0.1,
+              "lo": -0.1,
+              "hi": 0.3
+            },
+            "GPU": {
+              "mid": 0.2,
+              "lo": 0.1,
+              "hi": 0.3
+            },
+            "RAM": {
+              "mid": 0.2,
+              "lo": -0.0,
+              "hi": 0.6
+            },
+            "BOARD": {
+              "mid": 0.0,
+              "lo": -0.3,
+              "hi": 0.3
+            }
+          }
+        },
+        {
+          "id": "S10_comb",
+          "free": true,
+          "es": "Ventilador de arriba metiendo aire",
+          "en": "Top fan blowing in",
+          "note_es": "Entra aire frío sobre la memoria, pero empuja contra lo que expulsa la gráfica.",
+          "note_en": "Cool air reaches the RAM, but it pushes against what the GPU blows out.",
+          "values": {
+            "CPU": {
+              "mid": 0.1,
+              "lo": -0.0,
+              "hi": 0.3
+            },
+            "GPU": {
+              "mid": 1.3,
+              "lo": 0.9,
+              "hi": 1.6
+            },
+            "RAM": {
+              "mid": -2.3,
+              "lo": -3.6,
+              "hi": -1.4
+            },
+            "BOARD": {
+              "mid": -0.9,
+              "lo": -1.4,
+              "hi": -0.5
+            }
+          }
         },
         {
           "id": "bottom-out",
-          "es": "Abajo sacando aire",
-          "en": "Bottom fan as exhaust",
-          "group": "dir",
-          "gpu_rpm": 1902,
-          "gpu": 74.23,
-          "cpu": 59.43,
-          "vrm": 63.96,
-          "chipset": 64.27,
-          "board": 53.08,
-          "ram": 54.42,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 74.3,
-          "d_gpu": -0.45,
-          "d_cpu": 0.02,
-          "d_vrm": 0.94,
-          "d_chipset": 0.94,
-          "d_board": 0.94,
-          "d_ram": 1.51,
-          "d_gpu_rpm": -17,
-          "note_es": "La gráfica gana medio grado, pero la placa (+0,9) y la memoria (+1,5) pierden: el de abajo es el que les trae aire fresco.",
-          "note_en": "The GPU gains half a degree, but the board (+0.9) and RAM (+1.5) lose: the bottom fan is the one feeding them fresh air.",
-          "verdict": "no",
-          "score": 0.33
+          "free": true,
+          "es": "Ventilador de abajo sacando aire",
+          "en": "Bottom fan blowing out",
+          "note_es": "El de abajo es el que trae aire fresco a la placa y la memoria: al revés, lo pierden.",
+          "note_en": "The bottom fan is what brings fresh air to the board and RAM: reversed, they lose it.",
+          "values": {
+            "CPU": {
+              "mid": 0.0,
+              "lo": -0.1,
+              "hi": 0.2
+            },
+            "GPU": {
+              "mid": -0.5,
+              "lo": -0.6,
+              "hi": -0.3
+            },
+            "RAM": {
+              "mid": 1.5,
+              "lo": 0.9,
+              "hi": 2.2
+            },
+            "BOARD": {
+              "mid": 0.9,
+              "lo": 0.5,
+              "hi": 1.4
+            }
+          }
         },
         {
           "id": "both-flipped",
-          "es": "Los dos al revés",
-          "en": "Both reversed",
-          "group": "dir",
-          "gpu_rpm": 1941,
-          "gpu": 75.25,
-          "cpu": 59.5,
-          "vrm": 62.44,
-          "chipset": 62.75,
-          "board": 51.56,
-          "ram": 51.55,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 41.1,
-          "d_gpu": 0.57,
-          "d_cpu": 0.09,
-          "d_vrm": -0.58,
-          "d_chipset": -0.58,
-          "d_board": -0.58,
-          "d_ram": -1.36,
-          "d_gpu_rpm": 22,
-          "note_es": "Los dos efectos se compensan: nada cambia más de 1 °C.",
-          "note_en": "The two effects cancel out: nothing moves by more than 1 °C.",
-          "verdict": "meh",
-          "score": -0.1
-        },
-        {
-          "id": "bottom-max",
-          "es": "Abajo a tope (1850 rpm)",
-          "en": "Bottom fan at full speed (1850 rpm)",
-          "group": "speed",
-          "gpu_rpm": 1934,
-          "gpu": 75.07,
-          "cpu": 59.48,
-          "vrm": 62.68,
-          "chipset": 62.99,
-          "board": 51.8,
-          "ram": 52.71,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 52.4,
-          "d_gpu": 0.39,
-          "d_cpu": 0.07,
-          "d_vrm": -0.34,
-          "d_chipset": -0.34,
-          "d_board": -0.34,
-          "d_ram": -0.2,
-          "d_gpu_rpm": 15,
-          "note_es": "Más vueltas abajo no dan nada: la gráfica respira por su canal y la placa solo baja 0,3 °C.",
-          "note_en": "More speed at the bottom gives nothing: the GPU breathes through its duct and the board only drops 0.3 °C.",
-          "verdict": "meh",
-          "score": 0.13
+          "free": true,
+          "es": "Los dos ventiladores de la caja al revés",
+          "en": "Both case fans reversed",
+          "note_es": "Los dos efectos anteriores a la vez.",
+          "note_en": "Both effects above at once.",
+          "values": {
+            "CPU": {
+              "mid": 0.1,
+              "lo": -0.1,
+              "hi": 0.3
+            },
+            "GPU": {
+              "mid": 0.6,
+              "lo": 0.4,
+              "hi": 0.7
+            },
+            "RAM": {
+              "mid": -1.4,
+              "lo": -2.1,
+              "hi": -0.8
+            },
+            "BOARD": {
+              "mid": -0.6,
+              "lo": -0.9,
+              "hi": -0.2
+            }
+          }
         },
         {
           "id": "bottom-slow",
-          "es": "Abajo lento (800 rpm)",
-          "en": "Bottom fan slow (800 rpm)",
-          "group": "speed",
-          "gpu_rpm": 1915,
-          "gpu": 74.56,
-          "cpu": 59.46,
-          "vrm": 63.34,
-          "chipset": 63.65,
-          "board": 52.46,
-          "ram": 53.73,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 50.4,
-          "d_gpu": -0.12,
-          "d_cpu": 0.05,
-          "d_vrm": 0.32,
-          "d_chipset": 0.32,
-          "d_board": 0.32,
-          "d_ram": 0.82,
-          "d_gpu_rpm": -4,
-          "note_es": "A 800 rpm ese ventilador suena unos 9 dB menos, pero la memoria sube 0,8 °C.",
-          "note_en": "At 800 rpm that fan is about 9 dB quieter, but the RAM rises 0.8 °C.",
-          "quieter": true,
-          "verdict": "meh",
-          "score": 0.23
-        },
-        {
-          "id": "top-slow",
-          "es": "Arriba más lento (1500 rpm)",
-          "en": "Top fan slower (1500 rpm)",
-          "group": "speed",
-          "gpu_rpm": 1924,
-          "gpu": 74.8,
-          "cpu": 59.49,
-          "vrm": 63.02,
-          "chipset": 63.33,
-          "board": 52.14,
-          "ram": 53.12,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 44.5,
-          "d_gpu": 0.12,
-          "d_cpu": 0.08,
-          "d_vrm": 0.0,
-          "d_chipset": 0.0,
-          "d_board": 0.0,
-          "d_ram": 0.21,
-          "d_gpu_rpm": 5,
-          "note_es": "De 2.200 a 1.500 rpm: ninguna pieza sube más de 0,2 °C y ese ventilador suena unos 8 dB menos.",
-          "note_en": "From 2,200 to 1,500 rpm: no part rises more than 0.2 °C and that fan is about 8 dB quieter.",
-          "quieter": true,
-          "verdict": "quiet",
-          "score": 0.15
-        },
-        {
-          "id": "bottom-off",
-          "es": "Sin ventilador abajo (parado)",
-          "en": "Bottom fan stopped",
-          "group": "speed",
-          "gpu_rpm": 1909,
-          "gpu": 74.41,
-          "cpu": 59.46,
-          "vrm": 63.92,
-          "chipset": 64.24,
-          "board": 53.05,
-          "ram": 54.42,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 58.7,
-          "d_gpu": -0.27,
-          "d_cpu": 0.05,
-          "d_vrm": 0.9,
-          "d_chipset": 0.91,
-          "d_board": 0.91,
-          "d_ram": 1.51,
-          "d_gpu_rpm": -10,
-          "note_es": "Sin él, placa +0,9 °C y memoria +1,5 °C: es el único que les trae aire de fuera.",
-          "note_en": "Without it, board +0.9 °C and RAM +1.5 °C: it is the only fan bringing them outside air.",
-          "verdict": "no",
-          "score": 0.45
-        },
-        {
-          "id": "bottom-out-max",
-          "es": "Abajo sacando aire y a tope",
-          "en": "Bottom fan exhausting at full speed",
-          "group": "dir",
-          "gpu_rpm": 1894,
-          "gpu": 74.02,
-          "cpu": 59.42,
-          "vrm": 63.84,
-          "chipset": 64.15,
-          "board": 52.96,
-          "ram": 54.3,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 83.9,
-          "d_gpu": -0.66,
-          "d_cpu": 0.01,
-          "d_vrm": 0.82,
-          "d_chipset": 0.82,
-          "d_board": 0.82,
-          "d_ram": 1.39,
-          "d_gpu_rpm": -25,
-          "note_es": "Cruza mucho más aire (84 m³/h), pero ya ha pasado por la placa antes de llegar a la memoria: +1,4 °C.",
-          "note_en": "Much more air crosses the case (84 m³/h), but it has already passed the board before reaching the RAM: +1.4 °C.",
-          "verdict": "no",
-          "score": 0.14
-        },
-        {
-          "id": "cpu-fan-max",
-          "es": "Ventilador del procesador al 100 %",
-          "en": "CPU fan at 100%",
-          "group": "cpu",
-          "gpu_rpm": 1921,
-          "gpu": 74.73,
-          "cpu": 57.59,
-          "vrm": 61.22,
-          "chipset": 61.53,
-          "board": 50.35,
-          "ram": 51.14,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 50.3,
-          "d_gpu": 0.05,
-          "d_cpu": -1.82,
-          "d_vrm": -1.8,
-          "d_chipset": -1.8,
-          "d_board": -1.79,
-          "d_ram": -1.77,
-          "d_gpu_rpm": 2,
-          "note_es": "Su ventilador de ~1.900 a 2.200 rpm (su máximo): 15 % más de aire, procesador −1,8 °C y la placa también, porque ese aire de fuera acaba sobre ella. Unos 3 dB más de ruido. Si el disipador mejora con el aire más o menos de lo supuesto, la ganancia queda entre −1,2 y −2,2 °C.",
-          "note_en": "Its fan from ~1,900 to 2,200 rpm (its maximum): 15 % more air, CPU −1.8 °C and the board too, because that outside air ends up over it. About 3 dB louder. If the cooler improves with airflow more or less than assumed, the gain stays between −1.2 and −2.2 °C.",
-          "verdict": "yes",
-          "score": -1.31
-        },
-        {
-          "id": "cpu-push-pull",
-          "es": "Segundo ventilador en el canal del procesador",
-          "en": "Second fan in the CPU duct",
-          "group": "cpu",
-          "gpu_rpm": 1922,
-          "gpu": 74.74,
-          "cpu": 56.85,
-          "vrm": 60.47,
-          "chipset": 60.78,
-          "board": 49.59,
-          "ram": 50.33,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 50.8,
-          "d_gpu": 0.06,
-          "d_cpu": -2.56,
-          "d_vrm": -2.55,
-          "d_chipset": -2.55,
-          "d_board": -2.55,
-          "d_ram": -2.58,
-          "d_gpu_rpm": 3,
-          "note_es": "Otro NF-A9x14 tirando del disipador, a las mismas vueltas: el doble de presión, 22 % más de aire y −2,6 °C. Lo mejor para el procesador, si cabe en el canal. Con otras leyes razonables del disipador, entre −1,8 y −3,0 °C: sigue mereciendo la pena.",
-          "note_en": "Another NF-A9x14 pulling through the cooler at the same speed: twice the pressure, 22 % more air and −2.6 °C. The best option for the CPU, if it fits in the duct. With other reasonable cooler laws, between −1.8 and −3.0 °C: still worth it.",
-          "verdict": "yes",
-          "score": -1.88
-        },
-        {
-          "id": "gpu-280w",
-          "es": "Gráfica limitada a 280 W",
-          "en": "GPU capped at 280 W",
-          "group": "gpu",
-          "gpu_rpm": 1839,
-          "gpu": 72.6,
-          "cpu": 59.17,
-          "vrm": 62.76,
-          "chipset": 63.07,
-          "board": 51.88,
-          "ram": 52.64,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 49.4,
-          "d_gpu": -2.08,
-          "d_cpu": -0.24,
-          "d_vrm": -0.26,
-          "d_chipset": -0.26,
-          "d_board": -0.26,
-          "d_ram": -0.27,
-          "d_gpu_rpm": -80,
-          "note_es": "20 W menos (−7 %): la gráfica baja 2,1 °C y su ventilador 80 rpm. El rendimiento que se pierde no está medido aquí.",
-          "note_en": "20 W less (−7 %): the GPU drops 2.1 °C and its fan 80 rpm. The performance cost is not measured here.",
-          "verdict": "yes",
-          "score": -1.51
-        },
-        {
-          "id": "top-off",
-          "es": "Sin ventilador arriba (parado)",
-          "en": "Top fan stopped",
-          "group": "speed",
-          "gpu_rpm": 1928,
-          "gpu": 74.92,
-          "cpu": 59.5,
-          "vrm": 63.02,
-          "chipset": 63.33,
-          "board": 52.14,
-          "ram": 53.16,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 37.4,
-          "d_gpu": 0.24,
-          "d_cpu": 0.09,
-          "d_vrm": 0.0,
-          "d_chipset": 0.0,
-          "d_board": 0.0,
-          "d_ram": 0.25,
-          "d_gpu_rpm": 9,
-          "note_es": "Ni siquiera parado hace falta: ninguna pieza sube más de 0,3 °C y el paso de aire baja de 50 a 37 m³/h. El aire caliente sale igual por la rejilla de arriba, empujado por el de abajo y por lo que expulsa la gráfica: por ella siguen saliendo 28 m³/h.",
-          "note_en": "Not even needed when stopped: no part rises more than 0.3 °C and the through-flow drops from 50 to 37 m³/h. The hot air still leaves through the top grille, pushed by the bottom fan and the GPU exhaust: 28 m³/h still leave through it.",
-          "quieter": true,
-          "verdict": "quiet",
-          "score": 0.23
-        },
-        {
-          "id": "quiet",
-          "es": "Silencioso: arriba 1200 y abajo 900 rpm",
-          "en": "Quiet: top 1200, bottom 900 rpm",
-          "group": "speed",
-          "gpu_rpm": 1920,
-          "gpu": 74.7,
-          "cpu": 59.49,
-          "vrm": 63.24,
-          "chipset": 63.55,
-          "board": 52.36,
-          "ram": 53.71,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 42.8,
-          "d_gpu": 0.02,
-          "d_cpu": 0.08,
-          "d_vrm": 0.22,
-          "d_chipset": 0.22,
-          "d_board": 0.22,
-          "d_ram": 0.8,
-          "d_gpu_rpm": 1,
-          "note_es": "Arriba a 1.200 (unos 13 dB menos) y abajo a 900 (unos 6 dB menos): procesador y gráfica igual, pero la memoria sube 0,8 °C. Es el de abajo el que la enfría: mejor bajar solo el de arriba.",
-          "note_en": "Top at 1,200 (about 13 dB quieter) and bottom at 900 (about 6 dB quieter): CPU and GPU unchanged, but the RAM rises 0.8 °C. The bottom fan is what cools it: better to slow only the top one.",
-          "quieter": true,
-          "verdict": "meh",
-          "score": 0.29
-        },
-        {
-          "id": "best",
-          "es": "Segundo ventilador en el procesador y arriba a 1500",
-          "en": "Second CPU fan and top at 1500",
-          "group": "cpu",
-          "gpu_rpm": 1925,
-          "gpu": 74.82,
-          "cpu": 56.86,
-          "vrm": 60.38,
-          "chipset": 60.69,
-          "board": 49.5,
-          "ram": 50.42,
-          "gpu_inlet_C": 19.0,
-          "cpu_inlet_C": 19.0,
-          "through_m3h": 46.0,
-          "d_gpu": 0.14,
-          "d_cpu": -2.55,
-          "d_vrm": -2.64,
-          "d_chipset": -2.64,
-          "d_board": -2.64,
-          "d_ram": -2.49,
-          "d_gpu_rpm": 6,
-          "note_es": "Las dos cosas juntas se suman sin estorbarse: procesador −2,5 °C, placa −2,6 °C y el de arriba unos 8 dB más bajo. Es la combinación que se recomienda.",
-          "note_en": "Both changes together add up without getting in each other's way: CPU −2.5 °C, board −2.6 °C and the top fan about 8 dB quieter. This is the recommended combination.",
-          "verdict": "yes",
-          "score": -1.82
+          "free": true,
+          "es": "Ventilador de abajo a 800 rpm",
+          "en": "Bottom fan at 800 rpm",
+          "note_es": "Menos ruido abajo, a costa de menos aire fresco para la memoria.",
+          "note_en": "Less noise at the bottom, at the cost of less fresh air for the RAM.",
+          "values": {
+            "CPU": {
+              "mid": 0.1,
+              "lo": -0.1,
+              "hi": 0.2
+            },
+            "GPU": {
+              "mid": -0.1,
+              "lo": -0.2,
+              "hi": -0.0
+            },
+            "RAM": {
+              "mid": 0.8,
+              "lo": 0.4,
+              "hi": 1.3
+            },
+            "BOARD": {
+              "mid": 0.3,
+              "lo": 0.0,
+              "hi": 0.6
+            }
+          }
         }
-      ],
-      "recommendation_es": "Con los dos canales, la gráfica y el procesador ya respiran aire de fuera (19 °C a su entrada en todos los escenarios), así que los ventiladores de la caja solo cuidan la placa y la memoria. Dar la vuelta a alguno no compensa: lo que gana una pieza lo pierde otra. Lo que sí merece la pena: 1) bajar el de arriba a unos 1.500 rpm: mismo calor y menos ruido (el CFD dice que incluso parado nada sube más de 0,3 °C, pero conviene probarlo en real antes de ir tan lejos); 2) dejar el de abajo como está, metiendo aire: es el que enfría memoria y placa, y bajarlo ya la calienta; 3) si se quiere enfriar el procesador, un segundo NF-A9x14 en su canal (−2,6 °C) o el suyo al máximo (−1,8 °C, más ruido). Lo primero y lo tercero juntos se suman: −2,5 °C en el procesador y menos ruido.",
-      "recommendation_en": "With both ducts, the GPU and CPU already breathe outside air (19 °C at their inlet in every scenario), so the case fans only look after the board and RAM. Reversing any of them does not pay: what one part gains another loses. What is worth it: 1) slow the top fan to about 1,500 rpm: same heat, less noise (the CFD says that even stopped nothing rises more than 0.3 °C, but test it for real before going that far); 2) leave the bottom fan as it is, as intake: it cools the RAM and board, and slowing it already warms them; 3) to cool the CPU, a second NF-A9x14 in its duct (−2.6 °C) or its own fan at full speed (−1.8 °C, louder). The first and third together add up: −2.5 °C on the CPU and less noise.",
-      "note_es": "Todo sobre el montaje de hoy (S07, los dos canales), con la gráfica a 300 W y el procesador a 91,6 W. Cada tarjeta es un CFD completo; las temperaturas salen del modelo calibrado con la S04 y el ventilador de la gráfica busca solo su punto, como hace de verdad. Cuentan las diferencias: el error típico del modelo es 1,5 °C, pero al comparar dos montajes casi iguales casi todo se cancela. Repetido con malla más fina, las diferencias cambian como mucho 0,3 °C. Los dB son la ley de los ventiladores (≈ 50 · log de la relación de vueltas), sin medir.",
-      "note_en": "Everything is on today's build (S07, both ducts), with the GPU at 300 W and the CPU at 91.6 W. Each card is a full CFD run; temperatures come from the model calibrated on S04, and the GPU fan finds its own speed, as it really does. What matters is the difference: the model's typical error is 1.5 °C, but comparing two almost identical builds cancels most of it. Repeated on a finer mesh, the differences change by 0.3 °C at most. The dB figures come from the fan laws (≈ 50 · log of the speed ratio), not measured."
+      ]
+    },
+    "prediction": {
+      "written": "2026-12-23",
+      "tolerance_C": 0.5,
+      "blind_rms_C": 1.47,
+      "blind_n": 51,
+      "blind_within_2C": 0.784,
+      "blind_max_C": 3.2,
+      "rms_by_session": {
+        "S05": 1.69,
+        "S06": 1.48,
+        "S07": 1.19,
+        "sin_canal": 2.8
+      },
+      "air": {
+        "S04": {
+          "gpu_in": 27.3,
+          "cpu_in": 28.8
+        },
+        "S07": {
+          "gpu_in": 19.0,
+          "cpu_in": 19.0
+        }
+      },
+      "tests": [
+        {
+          "id": "S08",
+          "es": "Ventilador del procesador al máximo",
+          "en": "CPU fan flat out",
+          "why_es": "De unas 1.950 a 2.200 rpm. Es el único cambio gratis que debería enfriar el procesador.",
+          "why_en": "From about 1,950 to 2,200 rpm. It is the only free change that should cool the CPU.",
+          "see_es": "A plena carga el termómetro casi no se moverá: el procesador gasta la mejora en subir unos 2 W. La bajada se calcula a igual potencia.",
+          "see_en": "At full load the reading will barely move: the CPU spends the gain on about 2 W more. The drop is worked out at equal power.",
+          "status": "pending",
+          "parts": [
+            {
+              "id": "CPU",
+              "mid": -1.8,
+              "lo": -2.6,
+              "hi": -1.1
+            },
+            {
+              "id": "BOARD",
+              "mid": -1.8,
+              "lo": -2.5,
+              "hi": -1.1
+            },
+            {
+              "id": "GPU",
+              "mid": 0.1,
+              "lo": -0.0,
+              "hi": 0.1
+            }
+          ]
+        },
+        {
+          "id": "S09",
+          "es": "Ventilador de arriba parado",
+          "en": "Top fan stopped",
+          "why_es": "Con los canales puestos quizá sobra. Si es así, un ruido menos.",
+          "why_en": "With the ducts fitted it may be unnecessary. If so, one noise less.",
+          "see_es": "Si nada sube medio grado, se puede dejar parado.",
+          "see_en": "If nothing rises by half a degree, it can stay off.",
+          "status": "pending",
+          "parts": [
+            {
+              "id": "CPU",
+              "mid": 0.1,
+              "lo": -0.1,
+              "hi": 0.3
+            },
+            {
+              "id": "GPU",
+              "mid": 0.2,
+              "lo": 0.1,
+              "hi": 0.3
+            },
+            {
+              "id": "RAM",
+              "mid": 0.2,
+              "lo": -0.0,
+              "hi": 0.6
+            }
+          ]
+        },
+        {
+          "id": "S10",
+          "optional": true,
+          "es": "Ventilador de arriba metiendo aire",
+          "en": "Top fan blowing in",
+          "why_es": "Es la prueba más exigente: el modelo dice que unas piezas suben y otras bajan. Hay que darle la vuelta a mano.",
+          "why_en": "The hardest test for the model: it says some parts go up and others down. The fan has to be turned round by hand.",
+          "see_es": "Acertar aquí no enfría el PC, pero dice si el modelo entiende el aire.",
+          "see_en": "Getting this right does not cool the PC, but it shows whether the model understands the air.",
+          "status": "pending",
+          "parts": [
+            {
+              "id": "GPU",
+              "mid": 1.3,
+              "lo": 0.9,
+              "hi": 1.6
+            },
+            {
+              "id": "RAM",
+              "mid": -2.3,
+              "lo": -3.6,
+              "hi": -1.4
+            },
+            {
+              "id": "BOARD",
+              "mid": -0.9,
+              "lo": -1.4,
+              "hi": -0.5
+            }
+          ]
+        }
+      ]
     }
   }
 }
