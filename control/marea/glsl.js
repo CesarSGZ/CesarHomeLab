@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 
 export const PL = 12;
 // What the shaders have to know of the quality: how many dots for each shadow, how many lamps.
-export const DEF = { SH_N: 5, SH_PX: '0.00048828', PL_N: 9, HI: 1 };
+export const DEF = { SH_N: 5, SH_PX: '0.00048828', PL_N: 9, HI: 1, TRI3: 1 };
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), num = v => ({ value: v });
 export const GU = {
   uT: num(0), uFr: num(0), uWind: v4(0.8, 0.6, 1, 0), uEye: v3(),
@@ -79,9 +79,20 @@ export const LIGHT = `${AIR}
   vec3 dir = dc * d + s, am = dc * A + E; vec3 o = dir + am + em + scan(P); float L = dot(o, vec3(0.3, 0.59, 0.11)); return vec4(o, clamp(dot(am, vec3(0.3, 0.59, 0.11)) / max(L, 1e-4), 0.0, 1.0)); }`;
 // Bumps without tangents: from how the height changes along the thing to how it changes along the screen.
 export const BUMP = `vec3 bump(vec3 N, vec3 P, vec3 O, vec3 g){ vec3 px = dFdx(P), py = dFdy(P); float hx = dot(g, dFdx(O)), hy = dot(g, dFdy(O)); vec3 a = cross(py, N), b = cross(N, px); float d = dot(px, a); vec3 q = sign(d) * (hx * a + hy * b); return normalize(abs(d) * N - q + N * 1e-9); }`;
-// The same picture seen from three sides, so that it does not stretch on any face.
-export const TRI = `uniform sampler2D uGrd; vec3 sides(vec3 n){ vec3 w = abs(n); w *= w; w *= w; return w / (w.x + w.y + w.z + 1e-6); } vec4 tri(vec3 p, vec3 w){ return texture2D(uNoi, p.zy) * w.x + texture2D(uNoi, p.xz) * w.y + texture2D(uNoi, p.xy) * w.z; }
- vec3 slo(vec3 p, vec3 w){ vec2 a = texture2D(uGrd, p.zy).xy - 0.5, b = texture2D(uGrd, p.xz).xy - 0.5, c = texture2D(uGrd, p.xy).xy - 0.5; return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z; } vec3 pores(vec3 p, vec3 w){ vec2 a = texture2D(uGrd, p.zy).zw - 0.5, b = texture2D(uGrd, p.xz).zw - 0.5, c = texture2D(uGrd, p.xy).zw - 0.5; return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z; }`;
+// The same picture seen from three sides, so that it does not stretch on any face; in low and medium, only from the side that faces most.
+export const TRI = `
+ #ifndef TRI3
+ #define TRI3 1
+ #endif
+ uniform sampler2D uGrd; vec3 sides(vec3 n){ vec3 w = abs(n); w *= w; w *= w; return w / (w.x + w.y + w.z + 1e-6); }
+ #if TRI3 == 1
+ vec4 tri(vec3 p, vec3 w){ return texture2D(uNoi, p.zy) * w.x + texture2D(uNoi, p.xz) * w.y + texture2D(uNoi, p.xy) * w.z; }
+ vec3 slo(vec3 p, vec3 w){ vec2 a = texture2D(uGrd, p.zy).xy - 0.5, b = texture2D(uGrd, p.xz).xy - 0.5, c = texture2D(uGrd, p.xy).xy - 0.5; return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z; } vec3 pores(vec3 p, vec3 w){ vec2 a = texture2D(uGrd, p.zy).zw - 0.5, b = texture2D(uGrd, p.xz).zw - 0.5, c = texture2D(uGrd, p.xy).zw - 0.5; return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z; }
+ #else
+ vec2 face(vec3 p, vec3 w){ return w.y > 0.5 ? p.xz : w.x > w.z ? p.zy : p.xy; } vec3 turnt(vec2 a, vec3 w){ return w.y > 0.5 ? vec3(a.x, 0.0, a.y) : w.x > w.z ? vec3(0.0, a.y, a.x) : vec3(a.x, a.y, 0.0); }
+ vec4 tri(vec3 p, vec3 w){ return texture2D(uNoi, face(p, w)); } vec3 slo(vec3 p, vec3 w){ return turnt(texture2D(uGrd, face(p, w)).xy - 0.5, w); } vec3 pores(vec3 p, vec3 w){ return turnt(texture2D(uGrd, face(p, w)).zw - 0.5, w); }
+ #endif
+`;
 // What is transparent needs to know how far behind it things are.
 export const BEHIND = `uniform sampler2D uDep, uCol; uniform vec4 uRes, uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); } float back(){ return lin(texture2D(uDep, gl_FragCoord.xy * uRes.zw).r); }`;
 export const pick = (...k) => Object.fromEntries(k.map(n => [n, GU[n]]));
