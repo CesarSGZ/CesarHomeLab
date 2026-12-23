@@ -1,5 +1,5 @@
 // ÚLTIMA SEÑAL: the anatomy of the animals of the planet and of what was built there.
-import { raptor, dress, quills, plates, rocks, cracks, CHIT, HUSK, RAW, PALE, SICK, BONE, GUT, BILE, EMBER, DARK, HORN, SUIT, RAG, SHELL, MEAT, HIDE, SCALE, WET, ROCK, IRON, PAINT, CLOTH, ICE, coat, V, quad, maw, man, hand, skull, bug, fangs, throat, sail, wings, spines, sacs, hue, sm, mx, Body, FINE, ruido, rgb } from './zoo.js';
+import { raptor, dress, quills, rocks, cracks, BONE, DARK, HORN, SHELL, HIDE, SCALE, WET, ROCK, coat, V, quad, maw, man, hand, fangs, sail, spines, hue, Body, FINE } from './zoo.js';
 
 const { sin, cos, PI, max, min, abs } = Math;
 export const FAUNA = {

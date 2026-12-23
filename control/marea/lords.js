@@ -1,5 +1,5 @@
 // ÚLTIMA SEÑAL: the anatomy of the great ones: bosses of the night, guardians of the altars, and people.
-import { raptor, dress, quills, plates, rocks, cracks, CHIT, HUSK, RAW, PALE, SICK, BONE, GUT, BILE, EMBER, DARK, HORN, SUIT, RAG, SHELL, MEAT, HIDE, SCALE, WET, ROCK, IRON, PAINT, CLOTH, ICE, coat, V, quad, maw, man, hand, skull, bug, fangs, throat, sail, wings, spines, sacs, hue, sm, mx, Body, FINE, ruido, rgb } from './zoo.js';
+import { dress, quills, rocks, cracks, BONE, GUT, DARK, HORN, SHELL, HIDE, WET, IRON, PAINT, CLOTH, ICE, coat, V, quad, maw, man, hand, skull, bug, fangs, throat, sail, spines, sacs, hue, sm, mx, Body, FINE, ruido, rgb } from './zoo.js';
 import { COATS, FOLK } from '../marea-model.js';
 
 const { sin, cos, PI, max, min, abs } = Math;
