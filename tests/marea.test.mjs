@@ -89,3 +89,7 @@ test('a boss loses its footing after enough blows and is hurt more while it is d
 test('the bright spot of a plant gives more in fewer blows', () => {
   const blows = sweet => { const { s, p } = alone(), n = s.isle.nodes.find(n => n.t === 'arbol'); p.x = n.x + 1.5; p.z = n.z; p.y = s.isle.h(p.x, p.z); let i = 0; while (!s.S.gone[n.i] && i < 200) { s.time += 1; s.apply('a', { k: 'node', i: n.i, c: sweet ? 1 : 0 }); i++; } return i; }; const a = blows(false), b = blows(true); assert.ok(b < a && a < 200, `${b} / ${a}`);
 });
+test('a whole plan goes up piece by piece, turned any way, paid once, and only if it can be paid', () => {
+  for (const t of Object.keys(M.PLANS)) for (let r = 0; r < 4; r++) { const { s, S, p } = alone(); S.faro.l = 4; S.phase = 'day'; s.hapNew = () => {}; p.x = 14; p.z = 14; S.store.madera = 0; p.bag = {}; s.apply('a', { k: 'plan', t, i: 4, j: 4, r, m: 0 }); run(s, 1); assert.equal(S.pieces.length, 0); const cost = M.buildCost(t, 0).madera; S.store.madera = cost; s.apply('a', { k: 'plan', t, i: 4, j: 4, r, m: 0 }); for (let i = 0; i < 400 && s.sites.length; i++) s.raise(DT); assert.equal(S.pieces.length, M.PLANS[t].parts.length, `${t} ${r}`); assert.ok(S.store.madera >= 0 && S.store.madera < cost * 0.1 + 1); s.ev = []; s.apply('a', { k: 'plan', t, i: 4, j: 4, r, m: 0 }); assert.equal(told(s, 'no').at(-1)[2], 'Ya está hecho.'); }
+  const { s, S } = alone(); s.apply('a', { k: 'plan', t: 'constructor', i: 4, j: 4, r: 0, m: 0 }); s.apply('a', { k: 'build', t: 'refugio', i: 4, j: 4, y: 0 }); assert.equal(S.pieces.length, 0);
+});

@@ -7,7 +7,7 @@ import { spec } from './view.js';
 import { SET } from './play.js';
 import { QUAL } from './stage.js';
 
-const { BUILDS, WEAPONS, MATS, AMMO, THROWS, FOODS, ARMOR, TOOLS, RUNES, clamp } = M, hyp = Math.hypot, V = new THREE.Vector3();
+const { BOOK: BUILDS, WEAPONS, MATS, AMMO, THROWS, FOODS, ARMOR, TOOLS, RUNES, clamp } = M, hyp = Math.hypot, V = new THREE.Vector3();
 const esc = s => String(s ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
 export const nameOf = id => (WEAPONS[id] || MATS[id] || AMMO[id] || THROWS[id] || FOODS[id] || BUILDS[id])?.name || id;
 export const num = n => (n >= 1e6 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0)}k` : String(Math.round(n))).replace('.', ',');

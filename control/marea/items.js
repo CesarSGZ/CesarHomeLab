@@ -1,9 +1,9 @@
 // ÚLTIMA SEÑAL: a little model of every thing there is, and the picture of it that the panels use. The pictures are taken from the models themselves, once.
 import * as THREE from '../vendor/three.module.min.js';
-import { BUILDS, WEAPONS, TOOLS, MATS, AMMO, THROWS, FOODS, ARMOR, RELICS, isShell } from '../marea-model.js';
+import { BUILDS, WEAPONS, TOOLS, MATS, AMMO, THROWS, FOODS, ARMOR, RELICS, isShell, PLANS } from '../marea-model.js';
 import { GU, ready } from './glsl.js';
 import { Kit, kitMat, solo } from './kit.js';
-import { piece, farNode } from './props.js';
+import { piece, draft, farNode } from './props.js';
 import { held } from './guns.js';
 
 const W = 0xb9c2cd, D = 0x3a424e, I = 0x9aa6b2, S = 0xc8d4e0, B = 0x2c3038, G = 0xe0b050, BONE = 0xe4d4e0;
@@ -21,7 +21,7 @@ export const ITEM = {
 };
 const GIFT = { fuerza: 'garrote', casco: 'corazon', muralla: 'pared1', polvorin: 'canon', viento: 'pluma', bolsillos: 'cuero', olfato: 'ambar', calma: 'arco', costra: 'armor3', chispa: 'celula', cosecha: 'trigo', dedos: 'bala' };
 ITEM.pluma = k => { k.rod([-0.3, 0, 0], [0.25, 0.95, 0], 0.025, 0xf0f0f0); for (let i = 0; i < 7; i++) k.both(q => k.box(0.26 - i * 0.025, 0.09, 0.02, [-0.2 + i * 0.065 + q * 0.1, 0.25 + i * 0.1, 0], i % 2 ? 0x90c8f0 : 0xe8f4ff, { rz: q * 0.6 + 0.3 })); };
-const geo = id => { if (ITEM[id]) { const k = new Kit(); ITEM[id](k); return [k.geo(), 0]; } if (id.startsWith('tool')) return [held('tool', +id.slice(4)), 1]; if (WEAPONS[id] || THROWS[id]) return [held(id), 1]; const s = id.match(/^(.*?)(\d)$/); if (s && BUILDS[s[1]] && isShell(s[1])) return [piece(s[1], +s[2]), 2]; if (BUILDS[id]) return [piece(id), 2]; const n = farNode(id); return n ? [n, 2] : null; };
+const geo = id => { if (ITEM[id]) { const k = new Kit(); ITEM[id](k); return [k.geo(), 0]; } if (id.startsWith('tool')) return [held('tool', +id.slice(4)), 1]; if (WEAPONS[id] || THROWS[id]) return [held(id), 1]; const s = id.match(/^(.*?)(\d)$/); if (s && PLANS[s[1]]) { const g = draft(s[1], +s[2], 0); g.computeBoundingBox(); const b = g.boundingBox, k = 3 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k); g.boundingBox = null; return [g, 2]; } if (s && BUILDS[s[1]] && isShell(s[1])) return [piece(s[1], +s[2]), 2]; if (BUILDS[id]) return [piece(id), 2]; const n = farNode(id); return n ? [n, 2] : null; };
 export const IDS = () => [...Object.keys(MATS), ...Object.keys(AMMO), ...Object.keys(THROWS), ...Object.keys(FOODS).filter(f => !MATS[f]), ...ARMOR.map((_, i) => `armor${i}`), ...Object.keys(RELICS), 'pluma', ...TOOLS.map((_, i) => `tool${i}`), ...Object.keys(WEAPONS), ...Object.keys(BUILDS).flatMap(b => (isShell(b) ? [0, 1, 2, 3].map(t => b + t) : [b]))];
 const made = new Map(); let busy = null;
 // While the picture is taken the light is that of a studio; then the world gets its own back.
