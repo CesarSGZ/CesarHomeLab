@@ -9,9 +9,9 @@ const W4 = WIDE * 4, M4 = new THREE.Matrix4(), BACK = new Map(); // what has bee
 let men = null, asked = new Map();
 // Workers: as many as the computer can spare. If there cannot be any, it is grown here when it is needed.
 const crew = () => { if (men) return men; men = []; const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); for (let i = 0; i < n; i++) { try { const w = new Worker(new URL('./zoo-worker.js', import.meta.url), { type: 'module' }), m = { w, busy: 0 }; w.onmessage = e => { const { t, o, bad } = e.data; if (e.data.up) { m.up = 1; next(); return; } m.busy = 0; if (bad) console.error('criatura', t, bad); land(t, o || null); next(); }; w.onerror = () => { m.dead = 1; const t = m.t; m.busy = 0; if (t && asked.has(t)) asked.get(t).on = 0; next(); }; men.push(m); } catch { break; } } return men; };
-const land = (t, o) => { const a = asked.get(t); asked.delete(t); if (o) { o.rig.quirk = QUIRK[o.name || t.split(':')[0]]; plan(o.rig); BACK.set(t, o); } a?.f.forEach(f => f(o)); };
+const land = (t, o) => { const a = asked.get(t); asked.delete(t); if (o) { if (o.rig) { o.rig.quirk = QUIRK[o.name || t.split(':')[0]]; plan(o.rig); } BACK.set(t, o); } a?.f.forEach(f => f(o)); };
 const next = () => { const L = crew().filter(m => !m.dead), left = [...asked].filter(([, a]) => !a.on).sort((a, b) => b[1].w - a[1].w); if (!L.length) { if (left.length) here(left[0][0], left[0][1].q); return; } for (const [t, a] of left) { const m = L.find(m => m.up && !m.busy); if (!m) return; a.on = 1; m.busy = 1; m.t = t; m.w.postMessage({ t, q: a.q }); } };
-const here = async (t, q) => { const { raise } = await import('./species.js'); land(t, raise(t, q)); setTimeout(next, 0); };
+const here = async (t, q) => { land(t, t.startsWith('brazo:') ? { q, lod: [(await import('./arm.js')).limb(t)] } : (await import('./species.js')).raise(t, q)); setTimeout(next, 0); };
 // Asks for a creature to be grown. w: how urgent it is. Gives it back when it is ready.
 export const grow = (t, q = 2, w = 0) => new Promise(f => { const o = BACK.get(t); if (o && o.q >= q) { f(o); return; } const a = asked.get(t); if (a) { a.f.push(f); a.w = Math.max(a.w, w); } else asked.set(t, { q, w, f: [f], on: 0 }); next(); });
 export const grown = t => BACK.get(t);
