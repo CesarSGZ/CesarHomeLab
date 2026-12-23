@@ -255,9 +255,10 @@ def asignar_desde_cartera(libro, cartera):
 
 
 def saldos_por_divisa(valores):
-    """Efectivo de la cuenta en cada divisa (negativo = deuda con IBKR), sin la fila BASE, que es el total."""
+    """Efectivo de la cuenta en cada divisa (negativo = deuda con IBKR), sin la fila BASE, que es el total.
+    IBKR manda la etiqueta como CashBalance o como $LEDGER-CashBalance."""
     return {v.currency: round(float(v.value), 2) for v in valores
-            if v.tag in ("CashBalance", "TotalCashBalance") and v.currency not in ("", "BASE") and v.value not in ("", None)}
+            if v.tag.removeprefix("$LEDGER-") == "CashBalance" and v.currency not in ("", "BASE") and v.value not in ("", None)}
 
 
 def foto(puerto, enviar=True, salida=None):
@@ -274,7 +275,7 @@ def foto(puerto, enviar=True, salida=None):
     cuenta = cuentas[0]
     res = {v.tag: v for v in ib.accountSummary(cuenta)}
     num = lambda tag: round(float(res[tag].value), 2) if tag in res and res[tag].value not in ("", None) else None
-    saldos = saldos_por_divisa(ib.accountValues(cuenta) + ib.accountSummary(cuenta))   # el desglose llega en el resumen ($LEDGER:ALL)
+    saldos = saldos_por_divisa(ib.accountValues(cuenta))
     posiciones = []
     for it in ib.portfolio(cuenta):
         c = it.contract
