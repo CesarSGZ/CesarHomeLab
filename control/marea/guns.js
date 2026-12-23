@@ -3,7 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Kit, LIMB as L, FINE } from './kit.js';
 import { WEAPONS } from '../marea-model.js';
 
-const SHELL = 0xe9edf3, ASH = 0x9aa6b6, COAL = 0x262b34, SLATE = 0x4a5464, STEEL = 0xc2ccdc, HOT = 0xff7a30, GOLD = 0xe8a040, COPPER = 0xd8834a, CYAN = 0x60f0ff, ICE = 0x90dcff, VIOLET = 0xb070ff, HOLE = 0x0a0c10, SUEDE = 0x2f3641;
+// Painted metal that has seen use, not white plastic.
+const SHELL = 0x6e746c, ASH = 0x9aa6b6, COAL = 0x262b34, SLATE = 0x4a5464, STEEL = 0xc2ccdc, HOT = 0xa85a2e, GOLD = 0xe8a040, COPPER = 0xd8834a, CYAN = 0x60f0ff, ICE = 0x90dcff, VIOLET = 0xb070ff, HOLE = 0x0a0c10, SUEDE = 0x2f3641;
 const LAC = { m: ['plain', 0.24, 0.1] }, RUB = { m: ['cloth', 0.88] }, MET = { m: ['metal', 0.3, 0.9] }, DRK = { m: ['metal', 0.44, 0.78] };
 // A flat outline with rounded edges. t: how thick it is; o.x, o.y, o.z: where; o.b: how round.
 const plate = (k, pts, t, col, o = {}) => { const b = Math.min(o.b ?? 0.006, t * 0.35), g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), { depth: t - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, steps: 1 }); g.translate(0, 0, b - t / 2); g.rotateY(Math.PI / 2); return k.put(g, [o.x || 0, o.y || 0, o.z || 0], col, o); };
