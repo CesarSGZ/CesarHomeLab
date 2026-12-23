@@ -1128,3 +1128,9 @@ test('gifted Vítreos: every wave from 12 brings a few more, on top of the wave 
   for (const n of [5, 12, 40, 100, 187, 366, 600]) { const w = M.waveSchedule(n, s), g = w.filter(e => e.gift); assert.equal(g.length, M.giftCount(n), `wave ${n}`); if (!g.length) continue; for (const e of g) assert.ok(M.GIFTS[e.gift].from <= n && e.extra && !M.ENEMIES[e.type].boss);
     const own = M.waveLife(w, n), add = g.reduce((t, e) => t + M.ENEMIES[e.type].hp * M.hpScale(n) * e.hk, 0); assert.ok(add < own * 0.45, `${n}: ${add / own}`); }
 });
+
+test('no wave can go on for ever: cures share one purse and those left crumble', async () => {
+  const M = await import('../control/deriva-model.js'), fs = await import('node:fs'); assert.ok(M.MEND.rate <= 0.03 && M.MEND.life <= 1 && M.MEND.bossRate < M.MEND.rate);
+  let left = 1, t = 0; while (left > 0 && t < 400) { t += 0.5; left -= M.wearShare(t) * 0.5; } assert.ok(t > 40 && t < 90, `${t}`); assert.equal(M.wearK(-5), 1); assert.ok(M.wearK(60) > 8);
+  for (const f of ['engine', 'dones', 'gear']) assert.doesNotMatch(fs.readFileSync(new URL(`../control/deriva/${f}.js`, import.meta.url), 'utf8'), /[eo]\.hp = Math\.min\([eo]\.maxHp, [eo]\.hp \+ [eo]\.maxHp \* (?:0\.0[234]|M\.MONO_HEAL|this\.bloodK)/);
+});
