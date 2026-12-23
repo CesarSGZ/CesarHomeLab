@@ -3889,12 +3889,24 @@ class Game {
     for (const b of this.beacons || []) if (!b.dead && !(b.build > 0) && !(b.off > 0) && dist2d(b.x - x, b.z - z) < 6) return true; // the radar of a tactical beacon
     return false;
   }
+  // Nobody else is coming and it drags on: those left fall apart (M.WEAR).
+  wearOut(dt) {
+    if (this.phase !== 'wave' || this.spawnIdx < this.schedule.length) { this.outT = null; this.wearT = 0; return; } this.outT ??= this.waveT; const was = this.wearT || 0, t = this.wearT = Math.max(0, this.waveT - this.outT - M.WEAR.after); if (!t || !this.enemies.length) return;
+    if (!was) { this.note('Los que quedan se desgastan'); this.whisper('VERA: Sin más refuerzos, el cristal se les agrieta. Ya no se curan y les entra todo.'); }
+    if ((this.wearCd = (this.wearCd || 0) - dt) > 0) return; this.wearCd = 0.5; for (const e of [...this.enemies]) if (!e.def.boss && !e.def.spRole && e.hp > 0) { this.hitEnemy(e, e.maxHp * M.wearShare(t) * 0.5 / M.wearK(t) / (1 - Math.min(0.8, e.armor || 0)), 'wear'); if (Math.random() < 0.3) this.burst(e.pos.x, 0.8, e.pos.z, 0x9ff6ff, 3, 1.6); }
+  }
   // Jammers (def.jammer): no repairs within 6 tiles of a live one.
+  // The only way a Vítreo gets life back (M.MEND). once: a single big cure, which skips the pace but not the total.
+  cureFoe(e, share, once = false) {
+    if (!(e.hp > 0) || e.hp >= e.maxHp || this.wearT > 0) return 0; const B = !!e.def.boss, rate = B ? M.MEND.bossRate : M.MEND.rate, now = this.waveT || 0; e.mendB = Math.min(rate * 2, (e.mendB ?? rate) + Math.max(0, now - (e.mendAt ?? now)) * rate); e.mendAt = now;
+    const f = Math.min(share, once ? 1 : e.mendB, (B ? M.MEND.bossLife : M.MEND.life) - (e.mended || 0)); if (!(f > 0)) return 0; if (!once) e.mendB -= f; e.mended = (e.mended || 0) + f; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * f); return f;
+  }
   jammed(x, z) { if (this.jamAll) return true; for (const j of this.jammers || []) if (dist2d(j.pos.x - x, j.pos.z - z) < 6) return j; return null; }
   updateEnemies(dt) {
+    this.wearOut(dt);
     this.jammers = this.enemies.filter(e => e.def.jammer && e.hp > 0); this.auras = this.enemies.filter(e => e.def.shieldaura && e.hp > 0); for (const a of this.auras) if (Math.random() < dt * 1.2) { this.shout(a, 'Protege a los suyos', '#9fe8ff'); this.ringFx(a.pos.x, 0.4, a.pos.z, 0x9fe8ff, 3, 0.5); }
-    if (this.bloodK) for (const e of this.enemies) if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * this.bloodK * dt);
-    if (this.corrupt) for (const e of this.enemies) if (e.hp < e.maxHp && this.corrupt.some(c => dist2d(c.x - e.pos.x, c.z - e.pos.z) < 2.5)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt); for (const j of this.jammers) if (Math.random() < dt * 1.5) this.ringFx(j.pos.x, 0.3, j.pos.z, 0xb07aff, 6, 0.5);
+    if (this.bloodK) for (const e of this.enemies) this.cureFoe(e, this.bloodK * dt);
+    if (this.corrupt) for (const e of this.enemies) if (e.hp < e.maxHp && this.corrupt.some(c => dist2d(c.x - e.pos.x, c.z - e.pos.z) < 2.5)) this.cureFoe(e, 0.03 * dt); for (const j of this.jammers) if (Math.random() < dt * 1.5) this.ringFx(j.pos.x, 0.3, j.pos.z, 0xb07aff, 6, 0.5);
     const list = this.enemies, p = this.player, optics = M.opticsK(this.save.research); this.cryptNow = this.mission ? 1 : M.cryptK(this.save);
     const frozen = this.godFlag('freeze');
     for (const e of list) {
@@ -3911,7 +3923,7 @@ class Game {
       const fz = this.frenzy && dist2d(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1;
       let speed = (this.gravK || 1) * this.cryptNow * fz * def.speed * e.speedK * (def.solo ? e.speedNow ?? 1 : e.slow > 0 && !def.noslow && e.mut !== 'unstoppable' ? 0.5 : 1) * (e.sung > 0 ? 1.3 : 1), goal = null; e.attacking = false; e.drilling = false; e.sung = Math.max(0, (e.sung || 0) - dt);
       if (e.blinkT > 0) e.blinkT -= dt;
-      if (e.mut === 'regen' && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.02 * dt);
+      if (e.mut === 'regen') this.cureFoe(e, 0.02 * dt);
       if (e.mut === 'phasing') { e.phaseT = ((e.phaseT ?? e.seed * 4) + dt) % 4; if (!def.stalker && !e.offscreen) e.mesh.visible = e.phaseT >= 1.2 || Math.floor(e.phaseT * 16) % 2 === 0; }
       if (def.stalker) {
         let seen = this.godFlag('reveal') || e.hitT > 0 || (!p.dead && dist2d(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.6) || this.robots.some(r => dist2d(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < 2.2) || this.seenByLight(e.pos.x, e.pos.z);
@@ -4031,12 +4043,12 @@ class Game {
     if (e.def.bloat) { this.explode(e); return; }
     const dmg = (this.frenzy && dist2d(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1) * e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.mechhunter && ((t.kind === 'robot' && t.ref.type === 'mechanic') || (t.kind === 'structure' && t.ref.type === 'medbay')) ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
     if (t.kind === 'player') this.hurtPlayer(dmg, e);
-    else if (t.kind === 'core') { e.coreT = this.waveT; this.coreBlame = e.type; this.hurtCore(dmg * M.coreCrowdK(this.coreFoes.length), e.pos); }
+    else if (t.kind === 'core') { e.coreT = this.waveT; this.coreBlame = e.type; this.hurtCore(dmg * M.coreCrowdK(this.coreFoes.length) * M.wearBite(this.wearT), e.pos); }
     else if (t.kind === 'structure') { const w = t.ref.type === 'wall' && !t.ref.dead ? t.ref : null; if (this.damageStructure(t.ref, dmg)) this.feed(e); if (w) this.wallStrikeBack(w, e); }
     else if (t.kind === 'machine') { if (this.damageMachine(t.ref, dmg)) this.feed(e); }
     else if (t.kind === 'robot') { if (this.damageRobot(t.ref, dmg)) this.feed(e); }
     else if (t.kind === 'ally') this.damageAlly(t.ref, dmg);
-    if (e.mut === 'vampire') e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04);
+    if (e.mut === 'vampire') this.cureFoe(e, 0.04);
   }
   note(text, tone = '') { if (this.bb && this.phase === 'wave' && this.bb.events.length < 60) this.bb.events.push({ t: this.waveT, text, tone }); }
   // (A milestone boss is not compressed: its blows are already a share, strikeHeart.)
@@ -4122,7 +4134,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     }
     if (def.singer && (e.t5 = (e.t5 || 0) + dt) >= 1) {
       e.t5 = 0; const r = def.boss ? 30 : 5; if (Math.random() < 0.3) this.shout(e, 'Cura a los suyos', '#6dff9c');
-      for (const o of this.enemies) if (o !== e && !o.def.boss && dist2d(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < r) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.04); o.sung = 1.5; }
+      for (const o of this.enemies) if (o !== e && !o.def.boss && dist2d(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < r) { this.cureFoe(o, 0.04); o.sung = 1.5; }
       if (Math.random() < 0.5) this.ringFx(e.pos.x, 1.2, e.pos.z, 0xd070ff, Math.min(r, 6), 0.6);
     }
     if (def.freezer && (e.t6 = (e.t6 || 0) + dt) >= 5) {
@@ -4506,6 +4518,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     // Phasing Vítreos are out of reach while they flicker (except for the god one-shot).
     if (e.mut === 'phasing' && e.phaseT < 1.2 && source !== 'god') { if (Math.random() < 0.05) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR.phasing, 2, 1.5); return; }
     if (this.godFlag('oneshot') && source !== 'self' && source !== 'god') dmg = e.hp * 10 / (1 - Math.min(0.8, e.armor));
+    if (this.wearT > 0) dmg *= M.wearK(this.wearT - (e.def.boss ? M.WEAR.boss : 0));
     if (e.def.human || e.def.frigate) dmg *= 1 + 0.25 * (this.save.research.antiabordaje || 0);
     if (this.bb) { const k = source === 'turret' ? 'turret' : source === 'robot' ? 'robot' : source === 'ally' ? 'ally' : ['player', 'grenade', 'orbital', 'nova'].includes(source) ? 'player' : null; if (k) this.bb.dmg[k] += Math.min(dmg, e.hp); }
     dmg *= this.pw.hit(e, source, this.by) * (e.def.freak ? FR.hitK(e) : 1);

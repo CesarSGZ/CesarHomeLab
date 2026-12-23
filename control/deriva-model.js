@@ -1523,6 +1523,15 @@ export const CORE_FEEL = 0.002, CORE_FEEL_EXP = 0.36;
 // While somebody is at it: it heals at most CORE_HEAL_CAP a second from everything together, a crowd bites harder (coreCrowdK, up to ×3 with
 // 27 of them) and it discharges on whoever is at it (corePulse: a share of their life, more often the more there are, a little more with
 // reactor levels). Everybody in the station goes for them first (engine: coreIn, and the pickers of robots, marines and mercenaries).
+// Every cure a Vítreo gets (singers, regeneration, corruption, blood moon, monoliths, healers, bites) comes out of the same purse, because each
+// singer healed 4 % of a life a second to everybody around, other singers too: ten together were 40 % a second and the wave never ended
+// (César, 23-12-2026: «se curan tanto que se vuelve una oleada infinita»). rate: share of its life a second; life: share in its whole life.
+export const MEND = Object.freeze({ rate: 0.025, life: 0.5, bossRate: 0.004, bossLife: 0.25 });
+// The end of a wave: measured on his 372, five tough Vítreos and four turrets left went on for ten minutes without either side winning. `after`
+// seconds since the last one came in (an ordinary wave is over by then) those left stop healing, everything bites them deeper each second,
+// they crumble by themselves and they bite the reactor harder. Bosses crumble much later and only by being hit.
+export const WEAR = Object.freeze({ after: 110, boss: 170 });
+export const wearK = t => (t > 0 ? 1 + (t / 12) ** 1.5 : 1), wearShare = t => Math.max(0, t) * 0.0004, wearBite = t => 1 + Math.min(2, Math.max(0, t) / 35);
 export const CORE_HEAL_CAP = 0.006, SIEGE_SECS = 1.5;
 export const coreCrowdK = n => 1 + Math.min(2, 0.08 * Math.max(0, n - 2));
 export const corePulse = (lvl, n) => ({ every: Math.max(1.4, 3.6 - 0.12 * n), share: 0.06 + 0.04 * (1 - Math.pow(0.96, Math.max(0, (lvl || 1) - 1))), radius: 6.5 });
