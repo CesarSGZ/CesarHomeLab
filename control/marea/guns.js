@@ -51,11 +51,11 @@ export const GUN = {
   mano: k => k.wedge(0.07, 0.05, 0.1, 0.9, [0, -0.02, 0], SUEDE), bomba: k => { turn(k, [[-0.08, 0], [-0.08, 0.04], [-0.06, 0.066], [0.05, 0.07], [0.072, 0.05], [0.08, 0]], SLATE, { up: 1, ...DRK }); k.ring(0.07, 0.008, [0, 0, 0], HOT, { rx: 1.571, n: 18, ...LAC }); for (let i = 0; i < 6; i++) k.box(0.02, 0.05, 0.008, [Math.sin(i * 1.047) * 0.07, 0, Math.cos(i * 1.047) * 0.07], SHELL, { ry: i * 1.047, ...LAC }); k.cyl(0.024, 0.024, 0.03, [0, 0.09, 0], GOLD, { n: 14, ...MET }); k.ball(0.017, [0, 0.12, 0], 0xffb040, { glow: 5 }); },
   molotov: k => { turn(k, [[-0.08, 0], [-0.08, 0.044], [-0.06, 0.05], [0.04, 0.048], [0.08, 0.02], [0.13, 0.018], [0.13, 0]], 0xff8a3a, { up: 1, m: ['glass', 0.1, 0.1], glow: 0.7 }); k.ring(0.05, 0.007, [0, -0.02, 0], COAL, { rx: 1.571, n: 16 }); k.cyl(0.02, 0.02, 0.02, [0, 0.135, 0], COAL, { n: 12 }); k.cone(0.026, 0.09, [0, 0.19, 0], 0xff9030, { glow: 5 }); }, hielo: k => { k.ball(0.052, [0, 0, 0], ICE, { glow: 2.4, d: 2 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 1 - (i + 0.5) / 4.5, r = Math.sqrt(1 - y * y); k.cone(0.017, 0.075, [Math.sin(a) * r * 0.066, y * 0.066, Math.cos(a) * r * 0.066], ICE, { rx: Math.cos(a) * r * 1.5, rz: -Math.sin(a) * r * 1.5, n: 6, glow: 1.2 }); } k.ring(0.062, 0.008, [0, 0, 0], SHELL, { rx: 1.571, n: 18, ...LAC }); },
 };
-export const held = (t, tier) => { const k = new Kit(), was = FINE.k, e = FINE.edge; FINE.k = 2.2; FINE.edge = 0.008; GUN[t](k, tier); FINE.k = was; FINE.edge = e; return k.geo(); };
+export const held = (t, tier) => { const k = new Kit(), was = FINE.k, e = FINE.edge; FINE.k = 2.2; FINE.edge = 0.008; FINE.tex = 2.6; GUN[t](k, tier); FINE.k = was; FINE.edge = e; FINE.tex = 0; return k.geo(); };
 
 // The suit's arm. how: 'grip' a pistol grip, 'pole' a shaft, 'under' from below; s: 1 the right one, −1 the left one.
 export const glove = (c, how = 'pole', s = 1) => {
-  const k = new Kit(), was = FINE.k, e = FINE.edge; FINE.k = 2.2; FINE.edge = 0.008; const V = (P, col, o) => k.vine(P.map(p => [p[0] * s, p[1], p[2], p[3]]), col, { n: 12, ...o }), F = { m: ['cloth', 0.82] };
+  const k = new Kit(), was = FINE.k, e = FINE.edge; FINE.k = 2.2; FINE.edge = 0.008; FINE.tex = 2.6; const V = (P, col, o) => k.vine(P.map(p => [p[0] * s, p[1], p[2], p[3]]), col, { n: 12, ...o }), F = { m: ['cloth', 0.82] };
   k.vine([[0, 0.002, 0.028, 0.036], [0, 0, 0.06, 0.039], [0, -0.004, 0.085, 0.047], [0, -0.01, 0.12, 0.043], [0, -0.016, 0.16, 0.051], [0, -0.022, 0.2, 0.048], [0, -0.03, 0.26, 0.057], [0, -0.036, 0.3, 0.053], [0, -0.05, 0.44, 0.066], [0, -0.075, 0.66, 0.074]], 0x3b4452, { n: 18, ...F });
   turn(k, [[-0.33, 0.056], [-0.33, 0.069], [-0.31, 0.074], [-0.15, 0.062], [-0.125, 0.055], [-0.125, 0.044]], c, { y: 0.002, rx: 0.12, arc: [-1.35, 2.7], n: 18, ...LAC }); turn(k, [[-0.3, 0.07], [-0.3, 0.0755], [-0.27, 0.0745], [-0.27, 0.068]], HOT, { y: 0.002, rx: 0.12, arc: [-1.3, 2.6], n: 18, ...LAC }); turn(k, [[-0.085, 0.03], [-0.085, 0.05], [-0.078, 0.053], [-0.062, 0.05], [-0.058, 0.03]], HOT, { rx: 0.05, n: 22, ...LAC });
   k.box(0.05, 0.016, 0.07, [0, 0.052, 0.185], COAL, { rx: 0.17, b: 0.006, ...DRK }); k.box(0.038, 0.004, 0.044, [0, 0.0605, 0.178], CYAN, { rx: 0.17, glow: 1.5 }); k.box(0.01, 0.005, 0.008, [-0.012, 0.056, 0.212], HOT, { rx: 0.17, glow: 1.2 }); k.box(0.01, 0.005, 0.008, [0.008, 0.056, 0.212], SHELL, { rx: 0.17 });
@@ -65,6 +65,6 @@ export const glove = (c, how = 'pole', s = 1) => {
     if (g) { V([[0.022, 0.034, -0.008, 0.0128], [0.03, 0.05, -0.05, 0.0126], [0.02, 0.066, -0.092, 0.0116], [-0.004, 0.072, -0.118, 0.0098]], SUEDE, F); k.ball([0.009, 0.0125, 0.02], [0.037 * s, 0.043, -0.03], c, { d: 2, ...LAC }); }
     V(g ? [[0.004, 0.036, 0.006, 0.018], [-0.026, 0.048, -0.008, 0.0165], [-0.047, 0.052, -0.04, 0.0145], [-0.047, 0.05, -0.074, 0.011]] : [[0.002, 0.034, 0.004, 0.018], [-0.024, 0.046, -0.014, 0.016], [-0.043, 0.044, -0.046, 0.014], [-0.034, 0.036, -0.078, 0.011]], SUEDE, F); k.ball([0.014, 0.036, 0.028], [0.034 * s, 0.002, 0.004], c, { d: 2, ...LAC });
   }
-  FINE.k = was; FINE.edge = e; return k.geo();
+  FINE.k = was; FINE.edge = e; FINE.tex = 0; return k.geo();
 };
 if (Object.keys(WEAPONS).some(w => !GUN[w])) throw new Error('Falta dibujar un arma.');
