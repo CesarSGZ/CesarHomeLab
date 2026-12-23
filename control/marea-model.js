@@ -60,6 +60,13 @@ export const AMMO = Object.freeze({
   flecha: { name: 'Flechas', color: 0xd8c8a0, n: 20, st: 'mano', faro: 1, cost: { madera: 5, piedra: 3 } }, bala: { name: 'Balas', color: 0xe0a860, n: 40, st: 'forja', faro: 2, cost: { cobre: 3, polvora: 4 } }, cartucho: { name: 'Cartuchos', color: 0xd04a3a, n: 16, st: 'forja', faro: 2, cost: { cobre: 3, polvora: 5 } },
   combustible: { name: 'Combustible', color: 0xe07a30, n: 90, st: 'alquimia', faro: 3, cost: { resina: 5, carbon: 4 } }, granada: { name: 'Proyectiles', color: 0x6a8a4a, n: 6, st: 'taller', faro: 4, cost: { hierro: 4, polvora: 10 } }, celula: { name: 'Células', color: 0x70e0ff, n: 24, st: 'taller', faro: 5, cost: { cobre: 5, escarcha: 2, ambar: 2 } },
 });
+// What the suit does when it is charged: one of them is chosen.
+export const SUIT = {
+  onda: { name: 'Onda de choque', faro: 1, color: 0x7fe8ff, text: 'Empuja, hiere y aturde a todo lo que tengas alrededor.' },
+  dron: { name: 'Dron de combate', faro: 2, color: 0xffc46a, text: 'Te sigue 22 segundos y dispara a lo que se acerque.' },
+  campo: { name: 'Campo lento', faro: 3, color: 0xb48aff, text: 'Una burbuja que frena a los enemigos, para sus disparos y te cura.' },
+  rayo: { name: 'Rayo orbital', faro: 4, color: 0xff7a5a, text: 'Cae del cielo donde apuntes y persigue a lo que haya cerca.' },
+};
 export const THROWS = Object.freeze({
   bomba: { name: 'Granada casera', color: 0x444a52, n: 3, st: 'banco', faro: 1, cost: { madera: 4, polvora: 6, fibra: 3 }, dmg: 140, blast: 4, text: 'Mecha corta.' }, molotov: { name: 'Granada incendiaria', color: 0xff7a30, n: 3, st: 'alquimia', faro: 3, cost: { resina: 6, fibra: 4 }, dmg: 40, blast: 3.6, burn: 8, text: 'Deja el suelo ardiendo.' },
   hielo: { name: 'Granada criogénica', color: 0xa8e0ff, n: 3, st: 'alquimia', faro: 5, cost: { escarcha: 5, polvora: 6 }, dmg: 90, blast: 5.5, cold: 4, text: 'Congela a todo el grupo.' },
@@ -112,10 +119,21 @@ export const BUILDS = Object.freeze({
   cama: B('Litera', 'hogar', 'free', 140, { madera: 14, fibra: 16 }, 1, { bed: true, cozy: 2, r: 1, h: 0.8 }, 'Vuelves aquí si caes. Un superviviente necesita una.'), antorcha: B('Bengala', 'hogar', 'free', 60, { madera: 4, fibra: 3 }, 1, { light: 10, r: 0.25, h: 2, cozy: 0.3 }, 'Las sombras no se esconden en la luz.'), farol: B('Lámpara', 'hogar', 'free', 90, { cobre: 6, madera: 6 }, 2, { light: 14, r: 0.3, h: 2.6, cozy: 0.5 }, 'Más luz y dura más.'), foco: B('Foco', 'hogar', 'free', 140, { hierro: 10, cobre: 12, engranaje: 3 }, 3, { en: 1, light: 24, r: 0.5, h: 3 }, 'Alumbra media costa.'),
   mesa: B('Mesa y bancos', 'hogar', 'free', 140, { madera: 20 }, 1, { cozy: 2, r: 1.2, h: 0.9 }, 'Hogar.'), alfombra: B('Alfombra', 'hogar', 'floorfree', 60, { fibra: 24, cuero: 4 }, 1, { cozy: 1.5, r: 1.2, h: 0.05, flat: true }, 'Hogar.'), estante: B('Estantería', 'hogar', 'free', 120, { madera: 24, cobre: 2 }, 2, { cozy: 2, h: 2.2 }, 'Hogar.'), maceta: B('Maceta', 'hogar', 'free', 60, { piedra: 8, fibra: 8 }, 1, { cozy: 1, r: 0.4, h: 1.2 }, 'Hogar.'), bandera: B('Bandera', 'hogar', 'free', 80, { madera: 8, fibra: 14 }, 1, { cozy: 1, r: 0.2, h: 3.4 }, 'Que se vea quién vive aquí.'), trofeo: B('Cabeza de jefe', 'hogar', 'free', 200, { perla: 1, madera: 20 }, 2, { cozy: 6, r: 0.6, h: 2 }, 'Mucho hogar. Y presumir.'), gramola: B('Equipo de música', 'hogar', 'free', 160, { cobre: 20, engranaje: 6, madera: 16 }, 3, { cozy: 5, h: 1.6 }, 'Música en casa.'), estatua: B('Estatua', 'hogar', 'free', 500, { piedra: 120, ambar: 40 }, 3, { cozy: 8, r: 0.8, h: 3 }, 'A los que no llegaron.'),
 });
-export const CATS = Object.freeze({ base: 'Estructura', torre: 'Torretas', trampa: 'Trampas', energia: 'Energía', taller: 'Talleres', campo: 'Producción', hogar: 'Hogar' });
+export const CATS = Object.freeze({ base: 'Estructura', torre: 'Torretas', trampa: 'Trampas', energia: 'Energía', taller: 'Talleres', campo: 'Producción', hogar: 'Hogar', plano: 'Planos' });
 export const GRID = 3, STOREY = 3;
-export const isShell = t => BUILDS[t].cat === 'base';
-export function buildCost(t, tier = 0) { const b = BUILDS[t]; if (!isShell(t)) return b.cost; return { [TIERS[tier].mat]: Math.max(1, Math.round(b.cost._ * TCOST[tier])) }; }
+// Whole plans, that build themselves piece by piece. Each part: [piece, i, j, storey, side or turn], from the cell one looks at and away (−j).
+const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat();
+export const PLANS = Object.freeze({ __proto__: null,
+  refugio: { name: 'Refugio', text: 'Dos por dos, con puerta, ventanas y techo.', faro: 1, cat: 'plano', snap: 'plan', parts: [...row(2, i => row(2, j => [['cimiento', i, -j, 0]])), ['puerta', 0, 1, 0, 0], ['pared', 1, 1, 0, 0], ['pared', 0, -1, 0, 0], ['ventana', 1, -1, 0, 0], ['ventana', 0, 0, 0, 1], ['pared', 0, -1, 0, 1], ['pared', 2, 0, 0, 1], ['ventana', 2, -1, 0, 1], ...row(2, i => row(2, j => [['suelo', i, -j, 1]]))] },
+  muralla: { name: 'Muralla', text: 'Tres tramos con pasarela y parapeto para disparar desde arriba.', faro: 1, cat: 'plano', snap: 'plan', parts: [...row(3, i => [['cimiento', i - 1, 0, 0]]), ...row(3, i => [['pared', i - 1, 0, 0, 0]]), ...row(3, i => [['suelo', i - 1, 0, 1]]), ...row(3, i => [['parapeto', i - 1, 0, 1, 0]])] },
+  torre: { name: 'Torre de vigía', text: 'Cuatro pilares y una plataforma alta. Se sube con el salto del traje.', faro: 1, cat: 'plano', snap: 'plan', parts: [['cimiento', 0, 0, 0], ['pilar', 0, 0, 0], ['pilar', 1, 0, 0], ['pilar', 0, 1, 0], ['pilar', 1, 1, 0], ['suelo', 0, 0, 1], ['parapeto', 0, 0, 1, 0], ['parapeto', 0, 0, 1, 1], ['parapeto', 1, 0, 1, 1]] },
+  casa: { name: 'Casa grande', text: 'Tres por tres, dos puertas y techo que se pisa.', faro: 2, cat: 'plano', snap: 'plan', parts: [...row(3, i => row(3, j => [['cimiento', i - 1, -j, 0]])), ['ventana', -1, 1, 0, 0], ['puerta', 0, 1, 0, 0], ['ventana', 1, 1, 0, 0], ['ventana', -1, -2, 0, 0], ['puerta', 0, -2, 0, 0], ['ventana', 1, -2, 0, 0], ...row(3, j => [[j === 1 ? 'ventana' : 'pared', -1, -j, 0, 1], [j === 1 ? 'ventana' : 'pared', 2, -j, 0, 1]]), ...row(3, i => row(3, j => [['suelo', i - 1, -j, 1]]))] },
+});
+export const BOOK = Object.freeze({ ...BUILDS, ...PLANS });
+// The parts of a plan at the cell (i, j), turned r quarters: cells, the edges between them and the corners turn each in their own way.
+export const planParts = (t, i, j, r) => PLANS[t].parts.map(([k, x, z, y, s]) => { const b = BUILDS[k].snap; for (let n = 0; n < (r & 3); n++) { if (b === 'wall') { if (s) { [x, z] = [-z, x]; s = 0; } else { [x, z] = [-z + 1, x]; s = 1; } } else if (b === 'pillar') [x, z] = [-z + 1, x]; else [x, z] = [-z, x]; } const q = { t: k, i: i + x, j: j + z, y }; if (b === 'wall') q.s = s; return q; });
+export const isShell = t => !!PLANS[t] || BUILDS[t].cat === 'base';
+export function buildCost(t, tier = 0) { if (PLANS[t]) return { [TIERS[tier].mat]: PLANS[t].parts.reduce((n, q) => n + buildCost(q[0], tier)[TIERS[tier].mat], 0) }; const b = BUILDS[t]; if (!isShell(t)) return b.cost; return { [TIERS[tier].mat]: Math.max(1, Math.round(b.cost._ * TCOST[tier])) }; }
 export const maxHp = (p, S) => Math.round(BUILDS[p.t].hp * (isShell(p.t) ? TIERS[p.k || 0].hp : 1 + 0.35 * ((p.l || 1) - 1)) * (1 + (S?.bonus?.solid || 0)));
 // Turrets, traps and machines go up a level for ever: each one asks for more amber (42 %) and gives 28 % more.
 export const levelCost = (t, l) => { const b = BUILDS[t], k = 0.3 + 0.05 * l, o = {}; for (const [m, n] of Object.entries(b.cost)) o[m] = Math.ceil(n * k); o.ambar = Math.ceil(9 * 1.43 ** (l - 1)); if (l >= 10) o.perla = Math.floor((l - 7) / 3); return o; };
