@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="/theme.js?v=20261007night"></script>
-  <meta name="theme-color" content="#071015">
+  <meta name="theme-color" content="#121a2a">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="manifest" href="/control/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/mission-control-180.png">
@@ -13,47 +13,37 @@
 <meta name="apple-mobile-web-app-title" content="HomeLab">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <title>Sign in · Cesar HomeLab</title>
+  <title>Entrar en Cesar HomeLab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Mono:wght@300;400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="login.css?v=20261111remember">
-  <link rel="stylesheet" href="refinement.css?v=20260907a">
+  <link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="mission-tokens.css?v=20270115a">
   <link rel="stylesheet" href="/theme.css?v=20261124where">
-  <link rel="stylesheet" href="flight-login.css?v=20261007a">
+  <link rel="stylesheet" href="flight-login.css?v=20270115a">
 </head>
 <body class="login-page" data-workspace>
   <button class="theme-toggle login-theme" type="button" data-theme-toggle aria-label="Switch to night mode"></button>
-  <div class="grid" aria-hidden="true"></div>
-  <div class="glow" aria-hidden="true"></div>
-  <div class="fd-radar" aria-hidden="true"><i></i><i></i><i></i></div>
   <main>
-    <a class="brand" href="/" aria-label="Return to public portfolio"><span>CSG</span><i></i></a>
-    <section class="login-copy">
-      <p class="eyebrow"><i></i> PRIVATE SYSTEM / AUTHENTICATION</p>
-      <h1>Your command<br><em>centre awaits</em><span>.</span></h1>
-      <p>Personal systems, infrastructure and projects in one private operating layer.</p>
-      <div class="security-signal"><i></i><span>ENCRYPTED SESSION</span><b>01 / 01</b></div>
-    </section>
+    <a class="brand" href="/" aria-label="Volver a la web pública"><span>CSG</span>Cesar HomeLab</a>
     <section class="auth-panel">
-      <div class="panel-index">AUTH / 01</div>
       <form id="login-form">
-        <header><p>CESAR HOMELAB · IDENTITY CHECK</p><h2>Sign in.</h2><span>Use your private HomeLab credentials.</span></header>
-        <label><span>USERNAME</span><input name="username" autocomplete="username" maxlength="48" required autofocus></label>
-        <label><span>PASSWORD</span><input name="password" type="password" autocomplete="current-password" maxlength="128" required></label><label class="remember"><input name="remember" type="checkbox" checked><span>KEEP ME SIGNED IN ON THIS DEVICE</span></label>
-        <button type="submit"><span>Enter Cesar HomeLab</span><b>→</b></button>
+        <header><h1>Entrar</h1><p>Con tu usuario de Mission Control.</p></header>
+        <label><span>Usuario</span><input name="username" autocomplete="username" maxlength="48" required autofocus></label>
+        <label><span>Contraseña</span><input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <label class="remember"><input name="remember" type="checkbox" checked><span>Mantener la sesión en este dispositivo</span></label>
+        <button type="submit">Entrar</button>
         <p class="feedback" id="login-feedback" role="status" aria-live="polite"></p>
       </form>
       <form id="change-form" hidden>
-        <header><p>FIRST ACCESS</p><h2>Secure your account.</h2><span>Replace the temporary password before entering the panel.</span></header>
-        <label><span>NEW PASSWORD</span><input name="password" type="password" autocomplete="new-password" minlength="14" maxlength="128" required></label>
-        <label><span>CONFIRM PASSWORD</span><input name="confirmation" type="password" autocomplete="new-password" minlength="14" maxlength="128" required></label>
-        <p class="requirements">14+ characters · must not contain your username</p>
-        <button type="submit"><span>Save & enter</span><b>→</b></button>
+        <header><h2>Pon tu contraseña</h2><p>Cambia la temporal por una tuya antes de entrar.</p></header>
+        <label><span>Contraseña nueva</span><input name="password" type="password" autocomplete="new-password" minlength="14" maxlength="128" required></label>
+        <label><span>Repítela</span><input name="confirmation" type="password" autocomplete="new-password" minlength="14" maxlength="128" required></label>
+        <p class="requirements">14 caracteres o más, sin tu nombre de usuario.</p>
+        <button type="submit">Guardar y entrar</button>
         <p class="feedback" id="change-feedback" role="status" aria-live="polite"></p>
       </form>
     </section>
   </main>
-  <script src="login.js?v=20261123tareas"></script>
+  <script src="login.js?v=20270115a"></script>
 </body>
 </html>

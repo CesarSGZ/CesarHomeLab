@@ -228,7 +228,7 @@
       const imgs=c.views.map((v,vn)=>cases.map((k,cn)=>`<figure class="c${cn} v${vn}"><img src="${esc(v.src[cn])}" alt="${esc(L(v))} · ${esc(L(k))}" loading="lazy"><figcaption>${esc(es?v.note_es[cn]:v.note_en[cn])}</figcaption></figure>`).join('')).join('');
       const rules=cases.map((k,cn)=>c.views.map((v,vn)=>`.tl-cfdcompare .c${cn}:checked~.v${vn}:checked~.stage .c${cn}.v${vn}`).join(',')).join(',');
       const tabRules=[...cases.map((k,n)=>`.tl-cfdcompare .c${n}:checked~.tabs label.c${n}`),...c.views.map((v,n)=>`.tl-cfdcompare .v${n}:checked~.tabs label.v${n}`)].join(',');
-      compare=`<div class="tl-cfdcompare"><style>${rules}{display:block}${tabRules}{background:var(--tl-cool);color:#06222c;border-color:var(--tl-cool)}</style>
+      compare=`<div class="tl-cfdcompare"><style>${rules}{display:block}${tabRules}{background:var(--tl-cool);color:var(--mc-1);border-color:var(--tl-cool)}</style>
         ${radios}
         <div class="tabs"><span class="grp">${caseTabs}</span><span class="grp">${viewTabs}</span></div>
         <div class="stage">${imgs}</div>
@@ -356,7 +356,7 @@
       const radios=d.sessions.map((s,i)=>`<input type="radio" name="${id}" id="${id}-${i}" class="s${i}"${i===d.sessions.length-1?' checked':''}>`).join('');
       const tabs=d.sessions.map((s,i)=>`<label for="${id}-${i}" class="s${i}">${esc(L(s))}<small>${s.role==='fit'?(es?'ajuste':'fit'):(es?'a ciegas':'blind')}</small></label>`).join('');
       const stages=d.sessions.map((s,i)=>`<figure class="s${i}">${traceSvg(s.trace,es)}<figcaption><span class="k gpu">${es?'Gráfica':'GPU'}: ${n(s.gpu_rmse)} °C</span><span class="k cpu">${es?'Procesador':'CPU'}: ${n(s.cpu_rmse)} °C</span><span class="k leg"><i class="m"></i>${es?'medido':'measured'} <i class="p"></i>${es?'modelo':'model'}</span></figcaption></figure>`).join('');
-      const rules=d.sessions.map((s,i)=>`.tl-dyn .s${i}:checked~.stage figure.s${i}{display:block}.tl-dyn .s${i}:checked~.tabs label.s${i}{background:var(--tl-cool);color:#06222c;border-color:var(--tl-cool)}`).join('');
+      const rules=d.sessions.map((s,i)=>`.tl-dyn .s${i}:checked~.stage figure.s${i}{display:block}.tl-dyn .s${i}:checked~.tabs label.s${i}{background:var(--tl-cool);color:var(--mc-1);border-color:var(--tl-cool)}`).join('');
       html+=`<h4 class="tl-subhead">${es?'El modelo dinámico, segundo a segundo (71 min por prueba)':'The dynamic model, second by second (71 min per test)'}</h4>
         <div class="tl-dyn"><style>${rules}</style>${radios}<div class="tabs">${tabs}</div><div class="stage">${stages}</div></div>
         ${(es?d.note_es:d.note_en)?`<p class="tl-note">${esc(es?d.note_es:d.note_en)}</p>`:''}`;
@@ -395,7 +395,7 @@
         <small>${es?'Aire que cruza la caja':'Air through the case'} ${n(r.through_m3h,0)} m³/h${base?` (${sg(r.through_m3h-base.through_m3h,0)})`:''}</small>
       </article>`;
     };
-    const rules=groups.map(([g],i)=>i?`.tl-whatif .f${i}:checked~.grid .tl-wi:not(.g-${g}):not(.base){display:none}`:'').join('')+groups.map(([g],i)=>`.tl-whatif .f${i}:checked~.tabs label.f${i}`).join(',')+'{background:var(--tl-cool);color:#06222c;border-color:var(--tl-cool)}';
+    const rules=groups.map(([g],i)=>i?`.tl-whatif .f${i}:checked~.grid .tl-wi:not(.g-${g}):not(.base){display:none}`:'').join('')+groups.map(([g],i)=>`.tl-whatif .f${i}:checked~.tabs label.f${i}`).join(',')+'{background:var(--tl-cool);color:var(--mc-1);border-color:var(--tl-cool)}';
     const order={yes:0,quiet:1,meh:2,no:3};
     const rows=[...x.rows].sort((a,b)=>(a.id==='s07'?-1:b.id==='s07'?1:((order[a.verdict]??3)-(order[b.verdict]??3))||((a.score??0)-(b.score??0))));
     return `${(es?x.recommendation_es:x.recommendation_en)?`<div class="tl-wi-reco"><strong>${es?'Recomendación':'Recommendation'}</strong><p>${esc(es?x.recommendation_es:x.recommendation_en)}</p></div>`:''}

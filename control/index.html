@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,164 +16,143 @@
   <title>Cesar HomeLab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Mono:wght@300;400;500&family=Manrope:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400..700&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="control.css?v=20261031thermal">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Mono:wght@300;400;500&family=Manrope:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400..700&family=B612:ital,wght@0,400;0,700;1,400&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="mission-tokens.css?v=20270115a">
+  <link rel="stylesheet" href="control.css?v=20270115a">
   <link rel="stylesheet" href="auth-overrides.css?v=20260728a">
-  <link rel="stylesheet" href="refinement.css?v=20260909chat">
-  <link rel="stylesheet" href="github-galaxy.css?v=20261110mapa">
-  <link rel="stylesheet" href="training.css?v=20261207dur">
-<link rel="stylesheet" href="finance.css?v=20261112hora">
-<link rel="stylesheet" href="todo.css?v=20261124c">
-<link rel="stylesheet" href="mudanza.css?v=20261127a">
-<link rel="stylesheet" href="empleo.css?v=20261125c">
+  <link rel="stylesheet" href="refinement.css?v=20270115a">
+  <link rel="stylesheet" href="github-galaxy.css?v=20270115a">
+  <link rel="stylesheet" href="training.css?v=20270115a">
+<link rel="stylesheet" href="finance.css?v=20270115a">
+<link rel="stylesheet" href="todo.css?v=20270115a">
+<link rel="stylesheet" href="mudanza.css?v=20270115a">
+<link rel="stylesheet" href="empleo.css?v=20270115a">
   <link rel="stylesheet" href="doors.css?v=20261031a">
-  <link rel="stylesheet" href="cuentas.css?v=20261201a">
+  <link rel="stylesheet" href="cuentas.css?v=20270115a">
   <link rel="stylesheet" href="deriva.css?v=20270110c">
-  <link rel="stylesheet" href="backtest.css?v=20261012n">
+  <link rel="stylesheet" href="backtest.css?v=20270115a">
   <link rel="stylesheet" href="/theme.css?v=20261124where">
-  <link rel="stylesheet" href="flight-control.css?v=20261014agent">
-  <link rel="stylesheet" href="thermal.css?v=20261122final">
-  <link rel="stylesheet" href="thermal-deck.css?v=20261117d">
+  <link rel="stylesheet" href="flight-control.css?v=20270115a">
+  <link rel="stylesheet" href="thermal.css?v=20270115a">
+  <link rel="stylesheet" href="thermal-deck.css?v=20270115a">
   <link rel="stylesheet" href="rounded.css?v=20261124fit">
+  <link rel="stylesheet" href="mission.css?v=20270115a">
 </head>
 <body class="access-pending" data-workspace>
-  <canvas id="control-grid" aria-hidden="true"></canvas>
-  <div class="noise" aria-hidden="true"></div>
+  <svg class="mc-sprite" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 6.5 5.5 8 8 5M4 12.5 5.5 14 8 11M4 18.5 5.5 20 8 17M11.5 6.5H20M11.5 12.5H20M11.5 18.5H20"/></symbol><symbol id="i-mudanza" viewBox="0 0 24 24"><path d="M3 16.5V7h10.5v9.5M13.5 10H18l3 3.5v3h-1.5M9.5 16.5h6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></symbol><symbol id="i-empleo" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></symbol><symbol id="i-finance" viewBox="0 0 24 24"><path d="M17.5 6.8A7 7 0 1 0 17.5 17.2M4 10.5h9M4 13.5h8"/></symbol><symbol id="i-training" viewBox="0 0 24 24"><path d="M7 7v10M4 9v6M17 7v10M20 9v6M7 12h10"/></symbol><symbol id="i-thermal" viewBox="0 0 24 24"><path d="M9.5 13.7V6a2.5 2.5 0 0 1 5 0v7.7a4.3 4.3 0 1 1-5 0zM12 9v8"/></symbol><symbol id="i-backtest" viewBox="0 0 24 24"><path d="M4 4v16h16M7.5 15l3.5-4.5 3 2.5 5-7"/></symbol><symbol id="i-infrastructure" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="6" rx="1.5"/><rect x="4" y="13.5" width="16" height="6" rx="1.5"/><path d="M7.5 7.5h.01M7.5 16.5h.01M11 7.5h5.5M11 16.5h5.5"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="M8 6.4 16 7.7M6.7 7.9 8.3 16M16.7 9.5 10.3 16.5"/></symbol><symbol id="i-cuentas" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.4 3-5 6-5s5.4 1.6 6 5M16 5.5a3.3 3.3 0 0 1 0 6.2M18 14.9c1.7.8 2.7 2.3 3 4.6"/></symbol><symbol id="i-deriva" viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.3 5.8l-.8 2.7a2 2 0 0 1-3.4.8L14.5 15h-5l-2.1 2.3a2 2 0 0 1-3.4-.8l-.8-2.7A4.5 4.5 0 0 1 7.5 8zM8.5 10.3v3M7 11.8h3M15.5 11.8h.01"/></symbol><symbol id="i-doors" viewBox="0 0 24 24"><path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M4 20h16M14.5 12.5h.01"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></symbol></svg>
 
-  <button class="nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
+  <button class="nav-backdrop" type="button" aria-label="Cerrar el menú" tabindex="-1" hidden></button>
   <aside class="sidebar" id="portal-navigation">
-    <button class="nav-close" type="button" aria-label="Close navigation"></button>
-    <a class="control-brand" href="/" aria-label="Return to public portfolio"><span>CSG</span><i></i></a>
-    <div class="system-label"><small>PRIVATE SYSTEM</small><strong>Cesar<br>HomeLab</strong></div>
-    <nav aria-label="Control panel sections">
-      <button class="nav-item active" data-view="overview"><span>01</span>Home</button>
-      <button class="nav-item" data-view="todo"><span>09</span>Tareas</button>
-      <button class="nav-item" data-view="mudanza"><span>10</span>Mudanza</button>
-      <button class="nav-item" data-view="empleo"><span>11</span>Empleo</button>
-      <button class="nav-item" data-view="infrastructure"><span>02</span><b id="infrastructure-nav-label">Servers</b></button>
-      <button class="nav-item" data-view="github"><span>03</span>GitHub Galaxy</button>
-      <button class="nav-item" data-view="thermal"><span>04</span>Thermal Lab</button>
-      <button class="nav-item" data-view="training"><span>05</span>Training</button>
-      <button class="nav-item" data-view="finance"><span>06</span>Gastos</button>
-      <button class="nav-item" data-view="doors"><span>07</span>Juego de las Puertas</button>
-      <button class="nav-item" data-view="deriva"><span>12</span>Click Noiz</button>
-      <button class="nav-item" data-view="cuentas"><span>13</span>Cuentas</button>
-      <button class="nav-item" data-view="backtest"><span>08</span>Backtest Lab</button>
+    <button class="nav-close" type="button" aria-label="Cerrar el menú"></button>
+    <a class="control-brand" href="/" aria-label="Volver a la web pública"><span>CSG</span><strong>Cesar HomeLab</strong></a>
+    <nav aria-label="Secciones">
+      <button class="nav-item active" data-view="overview"><span><svg class="mc-i" aria-hidden="true"><use href="#i-home"/></svg></span><b>Home</b></button>
+      <div class="nav-group" data-group="day"><p>Día a día</p>
+        <button class="nav-item" data-view="todo"><span><svg class="mc-i" aria-hidden="true"><use href="#i-todo"/></svg></span><b>Tareas</b></button>
+        <button class="nav-item" data-view="mudanza"><span><svg class="mc-i" aria-hidden="true"><use href="#i-mudanza"/></svg></span><b>Mudanza</b></button>
+        <button class="nav-item" data-view="empleo"><span><svg class="mc-i" aria-hidden="true"><use href="#i-empleo"/></svg></span><b>Empleo</b></button>
+        <button class="nav-item" data-view="finance"><span><svg class="mc-i" aria-hidden="true"><use href="#i-finance"/></svg></span><b>Gastos</b></button>
+        <button class="nav-item" data-view="training"><span><svg class="mc-i" aria-hidden="true"><use href="#i-training"/></svg></span><b>Training</b></button>
+      </div>
+      <div class="nav-group" data-group="labs"><p>Laboratorios</p>
+        <button class="nav-item" data-view="thermal"><span><svg class="mc-i" aria-hidden="true"><use href="#i-thermal"/></svg></span><b>Thermal Lab</b></button>
+        <button class="nav-item" data-view="backtest"><span><svg class="mc-i" aria-hidden="true"><use href="#i-backtest"/></svg></span><b>Backtest Lab</b></button>
+      </div>
+      <div class="nav-group" data-group="systems"><p>Sistemas</p>
+        <button class="nav-item" data-view="infrastructure"><span><svg class="mc-i" aria-hidden="true"><use href="#i-infrastructure"/></svg></span><b>Servers</b></button>
+        <button class="nav-item" data-view="github"><span><svg class="mc-i" aria-hidden="true"><use href="#i-github"/></svg></span><b>GitHub Galaxy</b></button>
+        <button class="nav-item" data-view="cuentas"><span><svg class="mc-i" aria-hidden="true"><use href="#i-cuentas"/></svg></span><b>Cuentas</b></button>
+      </div>
+      <div class="nav-group" data-group="play"><p>Jugar</p>
+        <button class="nav-item" data-view="deriva"><span><svg class="mc-i" aria-hidden="true"><use href="#i-deriva"/></svg></span><b>Click Noiz</b></button>
+        <button class="nav-item" data-view="doors"><span><svg class="mc-i" aria-hidden="true"><use href="#i-doors"/></svg></span><b>Juego de las Puertas</b></button>
+      </div>
     </nav>
-    <div class="sidebar-foot"><span><i></i> Secure session</span><button id="sign-out" type="button">Sign out ↗</button></div>
+    <div class="sidebar-foot"><button id="sign-out" type="button">Cerrar sesión</button></div>
   </aside>
 
   <main>
     <header class="topbar">
-      <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="portal-navigation" aria-expanded="false">MENU</button>
-      <div><small>CESAR HOMELAB / PRIVATE PORTAL</small><p id="view-code">HOME · 01</p></div>
-      <div class="session"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to night mode"></button><span id="session-role">SECURE</span><b id="session-avatar">CV</b></div>
+      <button class="menu-toggle" type="button" aria-label="Menú" aria-controls="portal-navigation" aria-expanded="false"><svg class="mc-i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <p id="view-code">Home</p>
+      <div class="session"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to night mode"></button><b id="session-avatar">CV</b></div>
     </header>
 
     <section class="view active" id="overview" data-title="Home" data-code="01">
-      <div class="view-heading">
-        <div><p class="eyebrow"><span></span> HomeLab control plane</p><h1>Good to see you,<br><em id="session-name">César.</em></h1></div>
-        <p id="overview-intro">One private entry point for the services, experiments and operational tools running across Cesar HomeLab.</p>
-      </div>
-      <div class="status-strip"><span><i></i> SYSTEM READY</span><span id="access-summary">PERSONAL VIEW</span><span id="system-time">--:--:-- CET</span></div>
-      <div class="dashboard-grid">
-        <article class="module module-wide doors-summary" data-requires-view="deriva" data-accent="cyan">
-          <header><span>CLICK NOIZ</span><small>JUEGOS / 12</small></header>
-          <div class="thermal-summary-body"><div class="doors-mini-mark" aria-hidden="true">✦</div><div><p>ÚLTIMA SEÑAL · DERIVA · GUERRA ORBITAL</p><strong>Elige a qué jugar.</strong><small>Sobrevive en un planeta desconocido, aguanta oleadas en una estación a la deriva o manda un ejército entre planetas. Solo o con amigos, y tu progreso se guarda en tu cuenta.</small></div><button class="module-action" data-open="deriva">Jugar →</button></div>
+      <header class="hb-head">
+        <div><h1><span id="hb-hello">Hola,</span> <span id="session-name">César</span></h1><p id="hb-date"></p></div>
+        <time id="system-time" aria-label="Hora de Madrid">--:--</time>
+      </header>
+      <article class="module module-wide standard-welcome" data-accent="cyan" data-standard-only>
+        <div class="welcome-state"><strong>Tu espacio está listo.</strong><p>Las herramientas compartidas contigo aparecerán en el menú.</p></div>
+      </article>
+      <div class="hb-grid">
+        <article class="hb w7" data-group="day" data-requires="todo:read">
+          <button class="hb-open" type="button" data-open="todo"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-todo"/></svg></span><strong>Tareas</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="todo"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide doors-summary" data-requires-view="doors" data-accent="violet">
-          <header><span>JUEGO DE LAS PUERTAS</span><small>PLAY TOGETHER / 07</small></header>
-          <div class="thermal-summary-body"><div class="doors-mini-mark" aria-hidden="true">◇</div><div><p>ROLES SECRETOS / DECISIONES COMPARTIDAS</p><strong>Un arma. Una puerta. Ninguna garantía.</strong><small>Crea una sala y juega con otros usuarios del HomeLab. De 3 a 12 jugadores.</small></div><button class="module-action" data-open="doors">Entrar al juego →</button></div>
+        <article class="hb w5" data-group="day" data-requires="mudanza:read">
+          <button class="hb-open" type="button" data-open="mudanza"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-mudanza"/></svg></span><strong>Mudanza</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="mudanza"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide" data-requires="backtest:read" data-accent="acid">
-          <header><span>BACKTEST LAB</span><small>EXPERIMENT / 08</small></header>
-          <div class="thermal-summary-body"><div class="thermal-mark" aria-hidden="true"><b>BT</b></div><div><p>MERCADO CONTINUO / ESTRATEGIAS SEMANALES</p><strong>¿Bate la estrategia al IBEX?</strong><small>Reglas en simple, resultados frente al índice con dividendos y botón para relanzar el cálculo.</small></div><button class="module-action" data-open="backtest">Abrir el laboratorio →</button></div>
+        <article class="hb w4" data-group="day" data-requires="finance:read">
+          <button class="hb-open" type="button" data-open="finance"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-finance"/></svg></span><strong>Gastos</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="finance"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide standard-welcome" data-accent="cyan" data-standard-only>
-          <header><span>WELCOME</span><small>HOME / 01</small></header>
-          <div class="welcome-state">
-            <strong>Your space is ready.</strong>
-            <p>This is your starting point. Shared tools and useful modules will appear here as the workspace grows.</p>
-            <span>AUTHORISED SESSION</span>
-          </div>
+        <article class="hb w4" data-group="day" data-requires="training:read">
+          <button class="hb-open" type="button" data-open="training"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-training"/></svg></span><strong>Training</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="training"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide github-summary" data-requires="github:read" data-accent="blue">
-          <header><span>GITHUB GALAXY</span><small>CODE / 02</small></header>
-          <div class="github-summary-body">
-            <div class="github-mark" aria-hidden="true"><i></i><i></i><b>GH</b></div>
-            <div><p><span></span> MAPA DE TODO</p><strong>Todo lo que tienes montado.</strong><small>Dónde vive cada pieza, qué se ejecuta solo y cuándo, y cómo se conectan.</small></div>
-            <button class="module-action" data-open="github">Ver el mapa →</button>
-          </div>
+        <article class="hb w4" data-group="day" data-requires="empleo:read">
+          <button class="hb-open" type="button" data-open="empleo"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-empleo"/></svg></span><strong>Empleo</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="empleo"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide training-summary" data-requires="todo:read" data-accent="acid">
-          <header><span>TAREAS</span><small>PERSONAL / 09</small></header>
-          <div class="thermal-summary-body">
-            <div class="thermal-mark" aria-hidden="true"><b>✓</b></div>
-            <div><p>MI DÍA / FECHAS</p><strong>Tus tareas, sin depender de To Do.</strong><small id="todo-summary">Mi día, fechas límite, la compra y tus listas de ideas.</small></div>
-            <button class="module-action" data-open="todo">Abrir tareas →</button>
-          </div>
+        <article class="hb w4" data-group="systems" data-requires="servercesar:read">
+          <button class="hb-open" type="button" data-open="infrastructure"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-infrastructure"/></svg></span><strong>ServerCesar</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="infrastructure"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide training-summary" data-requires="empleo:read" data-accent="blue">
-          <header><span>EMPLEO</span><small>MARÍA / 11</small></header>
-          <div class="thermal-summary-body">
-            <div class="thermal-mark" aria-hidden="true"><b>HR</b></div>
-            <div><p>OFERTAS / CANDIDATURAS</p><strong>Trabajo de RRHH para María cerca de Múnich.</strong><small id="empleo-summary">Ofertas nuevas varias veces al día, candidaturas y lo que funciona.</small></div>
-            <button class="module-action" data-open="empleo">Abrir empleo →</button>
-          </div>
+        <article class="hb w4" data-group="labs" data-requires="thermal:read">
+          <button class="hb-open" type="button" data-open="thermal"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-thermal"/></svg></span><strong>Thermal Lab</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="thermal"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide training-summary" data-requires="finance:read" data-accent="violet">
-          <header><span>GASTOS</span><small>PERSONAL / 06</small></header>
-          <div class="thermal-summary-body">
-            <div class="thermal-mark" aria-hidden="true"><b>€</b></div>
-            <div><p>GASTOS / INGRESOS</p><strong>Tu dinero, mes a mes.</strong><small>Apunta un gasto en dos toques, deja los fijos programados y mira en qué se va.</small></div>
-            <button class="module-action" data-open="finance">Abrir gastos →</button>
-          </div>
+        <article class="hb w4" data-group="labs" data-requires="backtest:read">
+          <button class="hb-open" type="button" data-open="backtest"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-backtest"/></svg></span><strong>Backtest Lab</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="backtest"><p class="hb-wait">Leyendo…</p></div>
         </article>
-        <article class="module module-wide training-summary" data-requires="training:read" data-accent="acid">
-          <header><span>TRAINING LAB</span><small>PERSONAL / 04</small></header>
-          <div class="thermal-summary-body">
-            <div class="thermal-mark" aria-hidden="true"><b>TR</b></div>
-            <div><p>LOG / PROGRESSION</p><strong>Your training, set by set.</strong><small>Log each session with RPE and follow your strength over the years.</small></div>
-            <button class="module-action" data-open="training">Open training →</button>
-          </div>
+        <article class="hb w7" data-group="play" data-requires-view="deriva">
+          <button class="hb-open" type="button" data-open="deriva"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-deriva"/></svg></span><strong>Click Noiz</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="deriva"><div class="hb-games"><i style="background-image:url('/control/deriva/img/modo-marea.webp')"></i><i style="background-image:url('/control/deriva/img/modo-deriva.webp')"></i><i style="background-image:url('/control/deriva/img/modo-orbital.webp')"></i></div><p class="hb-line"><span>Última Señal</span><span>DERIVA</span><span>Guerra Orbital</span></p></div>
         </article>
-        <article class="module module-wide thermal-summary" data-requires="thermal:read" data-accent="violet">
-          <header><span>THERMAL LAB</span><small>PROJECT / 03</small></header>
-          <div class="thermal-summary-body">
-            <div class="thermal-mark"><i></i><i></i><i></i><b>TL</b></div>
-            <div>
-              <p>GPU MODEL VALIDATED · NEXT: A/B TEST</p>
-              <strong>How hot does a 10-litre PC get?</strong>
-              <small>Measure → model → rank airflow changes before building them.</small>
-            </div>
-            <button class="module-action" data-open="thermal">Open laboratory →</button>
-          </div>
+        <article class="hb w5" data-group="systems" data-requires="github:read">
+          <button class="hb-open" type="button" data-open="github"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-github"/></svg></span><strong>GitHub Galaxy</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="github"><p class="hb-wait">Leyendo…</p></div>
+        </article>
+        <article class="hb w12" data-group="play" data-requires-view="doors">
+          <button class="hb-open" type="button" data-open="doors"><span class="hb-icon"><svg class="mc-i" aria-hidden="true"><use href="#i-doors"/></svg></span><strong>Juego de las Puertas</strong><svg class="mc-i hb-go" aria-hidden="true"><use href="#i-go"/></svg></button>
+          <div class="hb-body" data-hb="doors"><p class="hb-note">Roles secretos y decisiones compartidas, de 3 a 12 jugadores.</p></div>
         </article>
       </div>
     </section>
 
     <section class="view" id="infrastructure" data-title="Servers" data-code="02">
-      <div class="simple-heading"><p class="eyebrow"><span></span> <b id="infrastructure-eyebrow">HomeLab infrastructure</b></p><h2 id="infrastructure-title">Servers & services.</h2><p id="infrastructure-intro">Operational controls for the workloads hosted by ServerCesar.</p></div>
+      <div class="simple-heading"><h2 id="infrastructure-title">Servers</h2><p id="infrastructure-intro">Encender, reiniciar y vigilar el PC de casa.</p></div>
       <article class="server-card servercesar-card" id="servercesar" data-requires="servercesar:read" hidden>
         <header>
-          <div><small>NODE / PC-01 · CASA DE MIS PADRES</small><h3>ServerCesar</h3></div>
-          <span class="connection-pill" data-sc-pill>COMPROBANDO…</span>
+          <div><small>PC de casa de mis padres</small><h3>ServerCesar</h3></div>
+          <span class="connection-pill" data-sc-pill>Comprobando…</span>
         </header>
         <div class="server-readout">
-          <div><small>ESTADO</small><strong data-sc-state>—</strong></div>
-          <div><small>SEÑAL</small><strong data-sc-via>—</strong></div>
-          <div><small>ÚLTIMO PAQUETE DE ENCENDIDO</small><strong data-sc-last>NUNCA</strong></div>
-          <div><small>COMPROBADO</small><strong data-sc-checked>—</strong></div>
+          <div><small>Estado</small><strong data-sc-state>—</strong></div>
+          <div><small>Señal</small><strong data-sc-via>—</strong></div>
+          <div><small>Último paquete de encendido</small><strong data-sc-last>Nunca</strong></div>
+          <div><small>Comprobado</small><strong data-sc-checked>—</strong></div>
         </div>
+        <div class="sc-gauges" data-sc-gauges hidden><div class="sc-gauge" data-gauge="cpu"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-cpu>—</b><small>Procesador</small></div><div class="sc-gauge" data-gauge="ram"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-ram>—</b><small>Memoria</small></div><div class="sc-gauge" data-gauge="plug"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-plug>—</b><small>Consumo en el enchufe</small></div><div class="sc-gauge" data-gauge="disk"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-disk>—</b><small>Libre en el disco C:</small></div></div>
         <div class="sc-system" data-sc-system hidden>
-          <span><small>ENCENDIDO DESDE</small><b data-sc-boot>—</b></span>
-          <span><small>CPU</small><b data-sc-cpu>—</b></span>
-          <span><small>RAM</small><b data-sc-ram>—</b></span>
-          <span><small>DISCO C: LIBRE</small><b data-sc-disk>—</b></span>
-          <span><small>SESIÓN WINDOWS</small><b data-sc-session>—</b></span>
-          <span><small>ENTREGA DEL PAQUETE CON EL PC ENCENDIDO</small><b data-sc-wolpath>—</b></span>
-          <span><small>ÚLTIMA REACTIVACIÓN · CAUSA</small><b data-sc-resume>—</b></span>
-          <span><small>ENCHUFE INTELIGENTE · CONSUMO</small><b data-sc-plug>—</b></span>
+          <span><small>Encendido desde</small><b data-sc-boot>—</b></span>
+          <span><small>Sesión de Windows</small><b data-sc-session>—</b></span>
+          <span><small>Paquete con el PC encendido</small><b data-sc-wolpath>—</b></span>
+          <span><small>Última reactivación</small><b data-sc-resume>—</b></span>
         </div>
         <ul class="sc-apps" data-sc-apps aria-label="Aplicaciones de ServerCesar">
           <li data-app="claude"><i></i><div><strong>Claude</strong><small data-app-detail>—</small></div></li>
@@ -183,14 +162,14 @@
         </ul>
         <div class="server-actions">
           <div>
-            <small>ENCENDIDO REMOTO</small>
+            <small>Encendido remoto</small>
             <p>Envía el paquete Wake-on-LAN y, si el PC sigue apagado, el enchufe inteligente le corta la corriente 10 segundos para que arranque solo. El enchufe nunca corta la corriente si el PC está gastando más de 20 W. Tarda uno o dos minutos; el estado se actualiza solo.</p>
           </div>
           <button class="wake-button" id="sc-wake" type="button" disabled><span>⏻</span> Encender ServerCesar</button>
         </div>
         <div class="server-actions" id="sc-power-row" hidden>
           <div>
-            <small>REINICIO Y APAGADO REMOTOS</small>
+            <small>Reinicio y apagado remotos</small>
             <p>El agente recoge la orden en unos 2 minutos. «Apagar» cierra las aplicaciones y apaga Windows por completo. «Encender ServerCesar» sigue disponible aunque el último informe todavía indique que está encendido.</p>
           </div>
           <div class="sc-power-buttons">
@@ -220,7 +199,7 @@
     </section>
 
     <section class="view github-view" id="github" data-title="GitHub Galaxy" data-code="03" lang="es">
-      <div class="galaxy-heading"><div><p class="eyebrow"><span></span> GitHub Galaxy / Mapa de todo</p><h2>Todo lo que tienes montado.<br><em>En un mapa.</em></h2></div><p>Dónde vive cada pieza, qué se ejecuta solo y cuándo, y cómo hablan entre ellas. Toca cualquier cosa para ver el detalle.</p></div>
+      <div class="galaxy-heading"><div><h2>Todo lo que tienes montado</h2></div><p>Dónde vive cada pieza, qué se ejecuta solo y cuándo, y cómo hablan entre ellas. Toca cualquier cosa para ver el detalle.</p></div>
       <div class="galaxy-syncbar">
         <div><span class="galaxy-signal" id="galaxy-signal"></span><strong id="github-account-label">CesarHomeLab / main</strong><small id="github-sync-label">Esperando datos de GitHub</small></div>
         <button id="github-refresh" type="button"><span aria-hidden="true">↻</span> Actualizar desde GitHub</button>
@@ -229,7 +208,7 @@
       <p class="gx-sub">Los agentes y las tareas programadas, con su última ejecución en GitHub.</p>
       <div class="galaxy-auto" id="galaxy-auto"></div>
       <h3 class="gx-section">El mapa</h3>
-      <p class="gx-sub">Cada columna es un sitio donde se ejecutan cosas. Al elegir una pieza se resaltan las que hablan con ella.</p>
+      <p class="gx-sub">Cada grupo es un sitio donde se ejecutan cosas. Al elegir una pieza se resaltan las que hablan con ella.</p>
       <div class="galaxy-workspace"><div class="galaxy-lanes" id="galaxy-lanes"></div><aside class="galaxy-inspector" id="galaxy-inspector" aria-live="polite"></aside></div>
       <h3 class="gx-section">Cómo funciona, paso a paso</h3>
       <div id="galaxy-processes"></div>
@@ -507,21 +486,22 @@
       <div id="doors-app"><p class="eyebrow"><span></span> JUEGO DE LAS PUERTAS</p><h2>Abriendo el portal.</h2><p>Conectando con las salas compartidas…</p></div>
     </section>
   </main>
+  <script src="home.js?v=20270115a"></script>
   <script src="doors.js?v=20270110c"></script>
-  <script src="cuentas.js?v=20261201a"></script>
+  <script src="cuentas.js?v=20270115a"></script>
   <script src="deriva.js?v=20270110c"></script>
-  <script src="finance.js?v=20261112hora"></script>
-  <script src="todo.js?v=20261124d"></script>
-  <script src="mudanza.js?v=20261127a"></script>
-  <script src="empleo.js?v=20261128c"></script>
+  <script src="finance.js?v=20270115a"></script>
+  <script src="todo.js?v=20270115a"></script>
+  <script src="mudanza.js?v=20270115a"></script>
+  <script src="empleo.js?v=20270115a"></script>
   <script src="carlitos.js?v=20261121salud"></script>
-  <script src="training.js?v=20261207dur"></script>
-  <script type="module" src="backtest.js?v=20261114a"></script>
-  <script src="github-galaxy.js?v=20261125empleo"></script>
-  <script src="thermal-deck.js?v=20261122final"></script>
-  <script src="control.js?v=20261201cuentas"></script>
-  <script src="servercesar.js?v=20261020wake" defer></script>
-  <script src="flight-control.js?v=20261201cuentas" defer></script>
+  <script src="training.js?v=20270115a"></script>
+  <script type="module" src="backtest.js?v=20270115a"></script>
+  <script src="github-galaxy.js?v=20270115a"></script>
+  <script src="thermal-deck.js?v=20270115a"></script>
+  <script src="control.js?v=20270115a"></script>
+  <script src="servercesar.js?v=20270115a" defer></script>
+  <script src="flight-control.js?v=20270115a" defer></script>
   <script src="thermal-viewer.bundle.js?v=20261121cfd"></script>
 </body>
 </html>

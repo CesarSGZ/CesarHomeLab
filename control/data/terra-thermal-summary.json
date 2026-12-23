@@ -1,6 +1,6 @@
 {
   "schema_version": "1.4.0",
-  "generated_at": "2026-11-22T00:00:00+00:00",
+  "generated_at": "2026-12-23T00:00:00+00:00",
   "project": {
     "id": "terra-powerplant-lab",
     "title": "Terra Powerplant Lab",
@@ -2919,7 +2919,7 @@
     }
   },
   "story": {
-    "updated": "2026-11-22",
+    "updated": "2026-12-23",
     "limits": {
       "cpu_C": 95,
       "cpu_basis": "temperatura máxima que AMD fija para el Ryzen 7 9800X3D"
@@ -3199,6 +3199,12 @@
         "kind": "page",
         "title": "Modelo final y ¿y si…? de ventiladores",
         "detail": "Las 12 fases de las cuatro pruebas simuladas y un modelo dinámico encima. Calibrado solo con la S04, predice a ciegas S05, S06 y S07 con 1,5 °C de error típico. Con él, escenarios de ventiladores: darles la vuelta no gana nada; el de arriba puede ir más lento gratis y un segundo ventilador en el canal del procesador lo baja 2,6 °C."
+      },
+      {
+        "date": "2026-12-23",
+        "kind": "page",
+        "title": "La página estrena estética",
+        "detail": "Mission Control entero comparte letra, colores y tarjetas. En la portada sale ahora cuánto mejor se enfría el procesador en cada prueba. Las medidas y las conclusiones no cambian."
       }
     ],
     "next_steps": [
