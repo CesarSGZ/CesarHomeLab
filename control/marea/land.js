@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { BIOMES, NODES, lightRadius, logOf } from '../marea-model.js';
 import { HALF, FLAT, TOP } from './island.js';
 import { Flock, Kit, kitMat, wildMat, solo, light, GL, NOISE } from './kit.js';
-import { GU, DEF, AIR, LIGHT, BUMP, TRI, SKIN, BEHIND, U_AIR, U_LIT, U_BACK, U_SKIN, ready, pick } from './glsl.js';
+import { GU, DEF, AIR, LIGHT, BUMP, TRI, SKIN, BEHIND, THICK, U_AIR, U_LIT, U_BACK, U_SKIN, ready, pick } from './glsl.js';
 import { MAT } from './bake.js';
 import { node, farNode, nodeKinds, place, tower, WILD } from './props.js';
 
@@ -82,7 +82,7 @@ export class Land {
   sea() {
     const m = this.sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, defines: { ...DEF }, uniforms: { ...U_LIT(), ...U_BACK(), tH: { value: this.tH }, box: this.box, lvl: { value: 0 }, black: { value: 0 } },
       vertexShader: 'varying vec3 wp; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `${LIGHT} ${BEHIND} varying vec3 wp; uniform mat4 projectionMatrix; uniform float lvl, black; uniform sampler2D tH, uGrd; uniform vec4 box;
+      fragmentShader: `${LIGHT} ${BEHIND} ${THICK} varying vec3 wp; uniform mat4 projectionMatrix; uniform float lvl, black; uniform sampler2D tH, uGrd; uniform vec4 box;
         void main(){ vec2 p = wp.xz, u = (p - box.xy) * box.z + box.w, uq = min(u, 1.0 - u); float gd = mix(-12.0, texture2D(tH, clamp(u, 0.0, 1.0)).r, smoothstep(0.0, 0.09, min(uq.x, uq.y))), dep = max(0.0, lvl - gd), L = length(uEye - wp); vec3 V = (uEye - wp) / L; float t = uT, calm = smoothstep(0.1, 2.5, dep);
         vec2 g = (texture2D(uGrd, p * 0.013 + vec2(t * 0.006, t * 0.0035)).xy - 0.5) * 0.85 + (texture2D(uGrd, p.yx * 0.034 - vec2(t * 0.009, -t * 0.006)).yx - 0.5) * 0.7 + (texture2D(uGrd, p * 0.11 + vec2(-t * 0.02, t * 0.017)).xy - 0.5) * 0.42 + (texture2D(uGrd, p * 0.37 + vec2(t * 0.035, t * 0.03)).xy - 0.5) * 0.2; g *= (0.16 + 0.22 * calm) * (1.0 + uWind0 * 0.6); vec3 N = normalize(vec3(-g.x, 1.0, -g.y)); float nv = max(dot(N, V), 0.02), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
         float z0 = lin(gl_FragCoord.z), z1 = back(), K = L / z0; vec2 q0 = gl_FragCoord.xy * uRes.zw, of = (viewMatrix * vec4(N.x, 0.0, N.z, 0.0)).xy, q = q0 + of * 0.16 * min(1.0, (z1 - z0) * 0.35) / (1.0 + z0 * 0.05); float zr = lin(texture2D(uDep, q).r); if (zr < z0) { q = q0; zr = z1; } float path = max(0.0, zr - z0) * K + 45.0 * smoothstep(0.80, 0.99, length(u - 0.5) * 2.0); vec3 bg = texture2D(uCol, q).rgb;
@@ -94,7 +94,7 @@ export class Land {
         c = mix(c, rf, F); vec3 H = normalize(V + uSunD); float nh = max(0.0, dot(N, H)); c += uSunC * sh * (pow(nh, 700.0) * 9.0 + pow(nh, 90.0) * 0.28) * smoothstep(-0.02, 0.1, uSunD.y);
         for (int i = 0; i < PL_N; i++) { if (i >= uPN) break; vec3 l = uPL[i].xyz - wp; float qq = dot(l, l), f = max(0.0, 1.0 - qq / (uPL[i].w * uPL[i].w * 4.0)); c += uPC[i] * f * f * pow(max(0.0, dot(N, normalize(V + l * inversesqrt(qq)))), 160.0) * 0.6; }
         vec4 n1 = texture2D(uNoi, p * 0.09 + t * 0.008), n2 = texture2D(uNoi, p * 0.31 - t * 0.012); float w = sin(dep * 2.3 - t * 0.95 + n1.r * 7.0) * 0.5 + 0.5, fo = smoothstep(0.42, 0.0, dep) * 0.95 + smoothstep(2.7, 0.25, dep) * smoothstep(0.72, 1.0, w) * 0.8; fo *= smoothstep(0.30, 0.62, n2.b * 0.6 + n1.g * 0.5); fo += smoothstep(0.35, 0.0, path) * 0.35 * smoothstep(0.3, 0.6, n2.b); fo = clamp(fo, 0.0, 1.0); c = mix(c, mix(vec3(0.86, 0.90, 0.90), vec3(0.10, 0.22, 0.24), black) * (uSunC * 0.34 * sh + up * 0.9 + black * 0.06), fo);
-        float ve = smoothstep(0.05, 0.0, abs(texture2D(uNoi, p * 0.012 + vec2(t * 0.002, 0.0)).r - 0.5)) * black * (0.4 + n1.g); c += vec3(0.02, 0.62, 0.56) * ve * 0.30 * smoothstep(170.0, 20.0, L); gl_FragColor = vec4(mist(c, wp), smoothstep(0.0, 0.10, path)); }`.replace('uniform float lvl, black;', 'uniform float lvl, black; uniform vec4 uWind;').replace('uWind0', 'uWind.w') });
+        float ve = smoothstep(0.05, 0.0, abs(texture2D(uNoi, p * 0.012 + vec2(t * 0.002, 0.0)).r - 0.5)) * black * (0.4 + n1.g); c += vec3(0.02, 0.62, 0.56) * ve * 0.30 * smoothstep(170.0, 20.0, L); gl_FragColor = vec4(thick(c, wp), smoothstep(0.0, 0.10, path)); }`.replace('uniform float lvl, black;', 'uniform float lvl, black; uniform vec4 uWind;').replace('uWind0', 'uWind.w') });
     Object.assign(m.uniforms, pick('uWind')); const g = new THREE.CircleGeometry(2400, 96); g.rotateX(-Math.PI / 2); this.water = new THREE.Mesh(g, m); this.water.position.z = -170; this.water.renderOrder = 2; this.group.add(this.water);
   }
   sky() {
