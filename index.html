@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>if (location.hostname.endsWith('.github.io')) location.replace('https://cesar-solla.pages.dev/' + location.search + location.hash);</script>
   <script src="/theme.js?v=20261007night"></script>
   <title>César Solla González, aerospace systems engineer</title>
   <meta name="description" content="CV of César Solla González, aerospace systems engineer at Airbus Defence and Space: avionics, powerplant, programmes and data. See the career in 3D, check it against your job description or download the PDF.">
@@ -22,9 +23,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/cv.css?v=20261223">
+  <link rel="stylesheet" href="/cv.css?v=20261223b">
   <link rel="modulepreload" href="/cv-data.js">
-  <script>if(window.WebGL2RenderingContext&&!/[?&]no3d/.test(location.search))document.documentElement.classList.add('has-stage')</script>
+  <script>if(window.WebGL2RenderingContext&&!/[?&]no3d/.test(location.search)){document.documentElement.classList.add('has-stage');addEventListener('load',function(){var r=document.documentElement;if(!('ready'in r.dataset))r.classList.remove('has-stage')})}</script>
   <!-- cv:jsonld --><script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://cesar-solla.pages.dev/","mainEntity":{"@type":"Person","name":"César Solla González","url":"https://cesar-solla.pages.dev/","image":"https://cesar-solla.pages.dev/assets/cesar-hq.png","email":"mailto:cesarsollagonzalez@gmail.com","jobTitle":"Aerospace Systems Engineer","sameAs":["https://www.linkedin.com/in/cesarsgz/"],"worksFor":{"@type":"Organization","name":"Airbus Defence and Space"},"alumniOf":[{"@type":"CollegeOrUniversity","name":"Universidad Europea de Madrid"},{"@type":"CollegeOrUniversity","name":"Universidad Politécnica de Madrid"}],"hasCredential":[{"@type":"EducationalOccupationalCredential","name":"Project Management Professional (PMP)","credentialCategory":"certificate"},{"@type":"EducationalOccupationalCredential","name":"MSc in Aerospace Engineering","credentialCategory":"degree"},{"@type":"EducationalOccupationalCredential","name":"BSc in Aerospace Engineering","credentialCategory":"degree"},{"@type":"EducationalOccupationalCredential","name":"Salesforce Administrator","credentialCategory":"certificate"}],"knowsLanguage":["es","gl","en","fr","pt"],"knowsAbout":["Electrical and avionics interfaces","Interface management","Requirements engineering","Verification and validation","Means of compliance and test strategy","Aircraft system integration","Integration rigs and ground tests","Equipment qualification","CS-23 and DO-160","ARP4754A and ISO 15288","SRR, PDR and CDR reviews","Model-based systems engineering","Propulsion systems","Military aircraft programmes","Technical documentation","Product requirements","Project management office","Integrated planning","Risk management","Budget and cost control","Programme governance","Executive reporting","Stakeholder management","Supplier coordination","Bids and contracts","Product roadmaps and life cycle","Workload planning","Agile and waterfall","Leading across teams","SAP BW and HANA","Dashboards and KPIs","Business analysis","Automation and scripting","Salesforce"]}}</script><!-- /cv:jsonld -->
 </head>
 <body>
@@ -35,10 +36,12 @@
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" aria-label="Main">
       <a href="#career">Career</a>
-      <a href="#check">Check a job</a>
+      <a href="#check">Job match</a>
       <a href="#skills">Skills</a>
       <a href="#projects">Projects</a>
       <a href="#contact">Contact</a>
+      <a class="nav-cv" href="/assets/cv/cesar-solla-cv.pdf" data-pdf download="Cesar-Solla-Gonzalez-CV.pdf">Download CV</a>
+      <a class="nav-mail" href="mailto:cesarsollagonzalez@gmail.com">Email me</a>
       <a class="nav-login" href="/control/" rel="nofollow">Login</a>
     </nav>
     <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to day mode"></button>
@@ -56,15 +59,16 @@
         <p class="hero-line" data-text="headline">Aerospace systems engineer at Airbus Defence and Space. I have worked on the data, the engines and the programme. Next, the avionics.</p>
         <p class="hero-status" data-status>From February 2027: Avionics Systems Engineer for Tornado, Eurodrone and Ravenstorm in Manching, Germany.</p>
         <div class="actions">
-          <button class="button" type="button" data-film-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play the film, 1 minute</button>
-          <a class="button button-quiet" href="#summary">Read the 30-second version</a>
+          <a class="button" href="#summary">Read the 30-second version</a>
+          <a class="button button-quiet" href="mailto:cesarsollagonzalez@gmail.com">Email me</a>
         </div>
       </div>
       <button class="hero-pause" type="button" data-hero-pause aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="halt" d="M6 4.5h4v15H6zM14 4.5h4v15h-4z"/><path class="go" d="M7 4.5v15l12.5-7.5z"/></svg><span>Pause background</span></button>
     </section>
 
-    <section class="wrap summary" id="summary" aria-labelledby="summary-title">
-      <h2 id="summary-title">The 30-second version</h2>
+    <section class="summary" id="summary" aria-labelledby="summary-title">
+      <div class="wrap">
+      <h2 id="summary-title">The <span class="whole">30-second</span> version</h2>
       <div class="summary-grid">
         <div class="summary-text">
           <div class="tabs" role="group" aria-label="Language of the summary">
@@ -79,7 +83,10 @@
           <p class="note">The text and the durations are worked out from today's date, so you never copy an old version.</p>
         </div>
         <div class="summary-side">
-          <img class="portrait" src="/assets/cv/portrait.jpg" alt="Portrait of César Solla González" width="501" height="597" loading="lazy">
+          <div class="who">
+            <img class="portrait" src="/assets/cv/portrait.jpg" alt="Portrait of César Solla González" width="501" height="597" loading="lazy">
+            <p><strong>César Solla González</strong> Aerospace systems engineer<br>Airbus Defence and Space</p>
+          </div>
           <dl class="facts">
             <div data-fact="now"><dt>Now</dt><dd>Airbus Defence and Space</dd></div>
             <div data-fact="next"><dt>Next</dt><dd>Avionics Systems Engineer in Manching, from 1 February 2027</dd></div>
@@ -90,68 +97,101 @@
           </dl>
         </div>
       </div>
+      </div>
     </section>
 
-    <section class="wrap plan" id="plan" aria-labelledby="plan-title">
-      <h2 id="plan-title">Ten years in one plan</h2>
-      <p class="lead">To scale, like any programme I run. The striped bar has not started yet: it begins to fill by itself on 1 February 2027.</p>
+    <section class="band experience" id="experience" aria-labelledby="experience-title">
+      <div class="wrap">
+        <h2 id="experience-title">Experience and passion, across three disciplines</h2>
+        <p class="lead">One aircraft, seen by the engineer, by the programme office and by the data team. I have worked in the three, and each one keeps its colour on this page.</p>
+        <ul class="trio"><!-- cv:trio -->
+          <li data-d="systems">
+            <span class="trio-picture"><img src="/assets/cv/disciplines.webp" alt="The nose of a Eurodrone, see-through: antennas, computers and wiring" width="2400" height="800" loading="lazy" style="--i:0"></span>
+            <h3>Systems engineering</h3>
+            <p>Requirements, interfaces, verification, testing and qualification of aircraft systems, up to the evidence that closes each review.</p>
+            <p class="trio-where" data-where="systems">Eurodrone powerplant, and from February 2027 the avionics team in Manching.</p>
+            <a href="#skills-systems">17 skills, with evidence</a>
+          </li>
+          <li data-d="programme">
+            <span class="trio-picture"><img src="/assets/cv/disciplines.webp" alt="The middle of the same Eurodrone, complete and painted" width="2400" height="800" loading="lazy" style="--i:1"></span>
+            <h3>Programme management</h3>
+            <p>Planning, risks, budgets, suppliers and stakeholders across military aircraft programmes and strategic R&amp;D.</p>
+            <p class="trio-where" data-where="programme">A330 MRTT programme office, and R&amp;D projects at EY.</p>
+            <a href="#skills-programme">13 skills, with evidence</a>
+          </li>
+          <li data-d="data">
+            <span class="trio-picture"><img src="/assets/cv/disciplines.webp" alt="The tail of the same Eurodrone, part by part, each one tinted by a value" width="2400" height="800" loading="lazy" style="--i:2"></span>
+            <h3>Data and automation</h3>
+            <p>SAP BW and HANA, dashboards and Python, so that a decision starts from the numbers and not from an opinion.</p>
+            <p class="trio-where" data-where="data">Airbus procurement, Salesforce at Deloitte, and my own lab.</p>
+            <a href="#skills-data">12 skills, with evidence</a>
+          </li><!-- /cv:trio --></ul>
+      </div>
+      <div class="wrap plan" id="plan">
+      <h3 class="plan-title" id="plan-title">Ten years in one plan</h3>
+      <p class="plan-lead">Solid bars are jobs and pale ones are degrees. The striped bar starts on 1 February 2027, and from that day it fills up by itself.</p>
       <div class="gantt" style="--from:2017;--to:2028"><!-- cv:plan -->
       <ol class="gantt-rows">
-        <li class="gantt-row" data-side="avionics" data-open data-start="2027-02">
+        <li class="gantt-row" data-d="systems" data-kind="work" data-open data-start="2027-02">
           <a href="#role-avionics"><strong>Avionics Systems Engineer</strong> <span>Airbus, Tornado, Eurodrone and Ravenstorm</span></a>
           <span class="gantt-track"><span class="gantt-bar gantt-ahead" style="--a:2027.083;--b:var(--to)"><span class="sr">From February 2027</span></span><span class="gantt-bar gantt-done" style="--a:2027.083;--b:var(--now)"></span></span>
         </li>
-        <li class="gantt-row" data-side="programme">
+        <li class="gantt-row" data-d="programme" data-kind="work">
           <a href="#role-programme"><strong>Project Management Office</strong> <span>Airbus, A330 MRTT and strategic R&amp;D programmes</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2024.25;--b:2027.083"><span class="sr">April 2024 to January 2027</span></span></span>
         </li>
-        <li class="gantt-row" data-side="study">
+        <li class="gantt-row" data-d="systems" data-kind="study">
           <a href="#background"><strong>MSc, Aerospace</strong> <span>Universidad Europea de Madrid</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2023.667;--b:2025.667"><span class="sr">2023 to 2025</span></span></span>
         </li>
-        <li class="gantt-row" data-side="power">
+        <li class="gantt-row" data-d="systems" data-kind="work">
           <a href="#role-power"><strong>Eurodrone Powerplant Systems Engineer</strong> <span>Airbus, Verification, validation and testing</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2023.333;--b:2024.333"><span class="sr">May 2023 to April 2024</span></span></span>
         </li>
-        <li class="gantt-row" data-side="data">
+        <li class="gantt-row" data-d="data" data-kind="work">
           <a href="#role-data"><strong>BI, SAP BW and HANA Technical Expert</strong> <span>Airbus, Procurement and supply chain</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2022.75;--b:2023.417"><span class="sr">October 2022 to May 2023</span></span></span>
         </li>
-        <li class="gantt-row" data-side="consulting">
+        <li class="gantt-row" data-d="data" data-kind="work">
           <a href="#role-consulting"><strong>Salesforce Analyst</strong> <span>Deloitte, C1ST sales platform for Stellantis</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2022.333;--b:2022.833"><span class="sr">May 2022 to October 2022</span></span></span>
         </li>
-        <li class="gantt-row" data-side="consulting">
+        <li class="gantt-row" data-d="programme" data-kind="work">
           <a href="#role-consulting"><strong>Research and Development Consultant</strong> <span>EY, Defence, AI, manufacturing, energy and chemistry</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2021.833;--b:2022.333"><span class="sr">November 2021 to April 2022</span></span></span>
         </li>
-        <li class="gantt-row" data-side="study">
+        <li class="gantt-row" data-d="systems" data-kind="study">
           <a href="#background"><strong>BSc, Aerospace</strong> <span>Universidad Politécnica de Madrid</span></a>
           <span class="gantt-track"><span class="gantt-bar" style="--a:2017.667;--b:2021.667"><span class="sr">2017 to 2021</span></span></span>
         </li>
-        <li class="gantt-row gantt-certs" data-side="study">
+        <li class="gantt-row" data-kind="cert">
           <a href="#background"><strong>Certificates</strong> <span>PMP 2026, Salesforce Administrator 2022</span></a>
-          <span class="gantt-track"><i class="gantt-mark" style="--a:2026.5"></i><i class="gantt-mark" style="--a:2022.5"></i></span>
+          <span class="gantt-track"><i class="gantt-mark" data-d="programme" style="--a:2026.5"></i><i class="gantt-mark" data-d="data" style="--a:2022.5"></i></span>
         </li>
       </ol>
       <div class="gantt-scale" aria-hidden="true"><span style="--a:2017">2017</span><span style="--a:2018">2018</span><span style="--a:2019">2019</span><span style="--a:2020">2020</span><span style="--a:2021">2021</span><span style="--a:2022">2022</span><span style="--a:2023">2023</span><span style="--a:2024">2024</span><span style="--a:2025">2025</span><span style="--a:2026">2026</span><span style="--a:2027">2027</span></div>
       <div class="gantt-today" data-today hidden><b>Today</b></div><!-- /cv:plan --></div>
+      </div>
     </section>
 
     <section class="career" id="career" aria-labelledby="career-title">
       <div class="wrap career-head">
         <h2 id="career-title">Every job showed me another side of the aircraft</h2>
-        <p class="lead">Scroll back in time and it comes apart, until it is only parts on the floor. Drag to turn it.</p>
+        <p class="lead">Scroll to go back in time. With each job the aircraft opens a little more, and you can drag it to look around.</p>
+        <ul class="firms" aria-label="Time in each company"><!-- cv:companies -->
+          <li><span class="logo logo-airbus" role="img" aria-label="Airbus Defence and Space"></span> <span data-company="airbus">Since October 2022</span></li>
+          <li><span class="logo logo-deloitte" role="img" aria-label="Deloitte"></span> <span data-company="deloitte">6 months</span></li>
+          <li><span class="logo logo-ey" role="img" aria-label="EY"></span> <span data-company="ey">6 months</span></li><!-- /cv:companies --></ul>
       </div>
       <div class="career-body">
         <div class="stage-pin">
           <div class="stage" data-stage aria-hidden="true"><canvas></canvas><div class="stage-labels"></div></div>
         </div>
         <div class="roles"><!-- cv:career -->
-        <article class="role" id="role-avionics" data-side="avionics" data-role="avionics">
+        <article class="role" id="role-avionics" data-d="systems" data-role="avionics">
           <img class="still" src="/assets/cv/stills/avionics.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
-            <p class="role-when"><span data-range="avionics">From February 2027</span> <span data-length="avionics"></span></p>
+            <div class="role-top"><span class="logo logo-airbus" role="img" aria-label="Airbus Defence and Space"></span><p class="role-when"><span data-range="avionics">From February 2027</span> <span data-length="avionics"></span></p></div>
             <h3>Avionics Systems Engineer</h3>
             <p class="role-scope">Tornado, Eurodrone and Ravenstorm</p>
             <p class="role-place">Airbus Defence and Space, Manching, Germany</p>
@@ -165,10 +205,10 @@
             <p class="tags"><span>Avionics systems</span> <span>Interfaces</span> <span>Integration and test</span> <span>Requirements and V&amp;V</span></p>
           </div>
         </article>
-        <article class="role" id="role-programme" data-side="programme" data-role="programme">
+        <article class="role" id="role-programme" data-d="programme" data-role="programme">
           <img class="still" src="/assets/cv/stills/programme.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
-            <p class="role-when"><span data-range="programme">April 2024 to January 2027</span> <span data-length="programme">2 years 10 months</span></p>
+            <div class="role-top"><span class="logo logo-airbus" role="img" aria-label="Airbus Defence and Space"></span><p class="role-when"><span data-range="programme">April 2024 to January 2027</span> <span data-length="programme">3 years</span></p></div>
             <h3>Project Management Office</h3>
             <p class="role-scope">A330 MRTT and strategic R&amp;D programmes</p>
             <p class="role-place">Airbus Defence and Space, Getafe, Spain</p>
@@ -182,10 +222,10 @@
             <p class="tags"><span>MS Project</span> <span>BigPicture</span> <span>Risk and budget</span> <span>Business cases</span> <span>RFI, RFP and PTS</span></p>
           </div>
         </article>
-        <article class="role" id="role-power" data-side="power" data-role="power">
+        <article class="role" id="role-power" data-d="systems" data-role="power">
           <img class="still" src="/assets/cv/stills/power.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
-            <p class="role-when"><span data-range="power">May 2023 to April 2024</span> <span data-length="power">1 year</span></p>
+            <div class="role-top"><span class="logo logo-airbus" role="img" aria-label="Airbus Defence and Space"></span><p class="role-when"><span data-range="power">May 2023 to April 2024</span> <span data-length="power">1 year</span></p></div>
             <h3>Eurodrone Powerplant Systems Engineer</h3>
             <p class="role-scope">Verification, validation and testing</p>
             <p class="role-place">Airbus Defence and Space, Getafe, Spain</p>
@@ -199,10 +239,10 @@
             <p class="tags"><span>DOORS</span> <span>CAMEO</span> <span>V&amp;V</span> <span>Means of compliance</span> <span>ARP4754A</span></p>
           </div>
         </article>
-        <article class="role" id="role-data" data-side="data" data-role="data">
+        <article class="role" id="role-data" data-d="data" data-role="data">
           <img class="still" src="/assets/cv/stills/data.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
-            <p class="role-when"><span data-range="data">October 2022 to May 2023</span> <span data-length="data">8 months</span></p>
+            <div class="role-top"><span class="logo logo-airbus" role="img" aria-label="Airbus Defence and Space"></span><p class="role-when"><span data-range="data">October 2022 to May 2023</span> <span data-length="data">8 months</span></p></div>
             <h3>BI, SAP BW and HANA Technical Expert</h3>
             <p class="role-scope">Procurement and supply chain</p>
             <p class="role-place">Airbus Defence and Space, Getafe, Spain</p>
@@ -215,38 +255,40 @@
             <p class="tags"><span>SAP BW</span> <span>SAP HANA</span> <span>Analytics Cloud</span> <span>KPI design</span></p>
           </div>
         </article>
-        <article class="role" id="role-consulting" data-side="consulting" data-role="consulting">
+        <article class="role" id="role-consulting" data-role="consulting">
           <img class="still" src="/assets/cv/stills/consulting.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
             <h3>Before Airbus, a year in consulting</h3>
             <p class="role-line">Two firms, six months each. I learned to enter somebody else's business, ask the right questions and leave something that works.</p>
-            <section class="role-small">
-              <p class="role-when"><span data-range="deloitte">May 2022 to October 2022</span> <span data-length="deloitte">6 months</span></p>
+            <section class="role-small" data-d="data">
+              <div class="role-top"><span class="logo logo-deloitte" role="img" aria-label="Deloitte"></span><p class="role-when"><span data-range="deloitte">May 2022 to October 2022</span> <span data-length="deloitte">6 months</span></p></div>
               <h4>Salesforce Analyst, Deloitte</h4>
               <p class="role-place">C1ST sales platform for Stellantis, Madrid</p>
               <p>Certified administrator and functional developer for an international car maker: user needs, processes and platform configuration, in Scrum.</p>
+            <p class="tags"><span>Salesforce</span> <span>Scrum</span> <span>JIRA</span> <span>User requirements</span></p>
             </section>
-            <section class="role-small">
-              <p class="role-when"><span data-range="ey">November 2021 to April 2022</span> <span data-length="ey">6 months</span></p>
+            <section class="role-small" data-d="programme">
+              <div class="role-top"><span class="logo logo-ey" role="img" aria-label="EY"></span><p class="role-when"><span data-range="ey">November 2021 to April 2022</span> <span data-length="ey">6 months</span></p></div>
               <h4>Research and Development Consultant, EY</h4>
               <p class="role-place">Defence, AI, manufacturing, energy and chemistry, Madrid</p>
               <p>Technical assessment of innovation projects in five industries, written up so that others could check it.</p>
+            <p class="tags"><span>Technical assessment</span> <span>R&amp;D projects</span> <span>Client work</span></p>
             </section>
-            <p class="tags"><span>Salesforce</span> <span>Scrum</span> <span>JIRA</span> <span>User requirements</span> <span>Technical assessment</span> <span>R&amp;D projects</span> <span>Client work</span></p>
           </div>
         </article><!-- /cv:career --></div>
         <nav class="chapters" aria-label="Career chapters"><ol><!-- cv:chapters -->
-          <li><a href="#role-avionics" data-chapter="avionics"><b>2027</b> Avionics</a></li>
-          <li><a href="#role-programme" data-chapter="programme"><b>2024</b> Programme</a></li>
-          <li><a href="#role-power" data-chapter="power"><b>2023</b> Power</a></li>
-          <li><a href="#role-data" data-chapter="data"><b>2022</b> Data</a></li>
+          <li><a href="#role-avionics" data-chapter="avionics" data-d="systems"><b>2027</b> Avionics</a></li>
+          <li><a href="#role-programme" data-chapter="programme" data-d="programme"><b>2024</b> Programme</a></li>
+          <li><a href="#role-power" data-chapter="power" data-d="systems"><b>2023</b> Power</a></li>
+          <li><a href="#role-data" data-chapter="data" data-d="data"><b>2022</b> Data</a></li>
           <li><a href="#role-consulting" data-chapter="consulting"><b>2021</b> Consulting</a></li><!-- /cv:chapters --></ol></nav>
       </div>
     </section>
 
-    <section class="wrap check" id="check" aria-labelledby="check-title">
+    <section class="check" id="check" aria-labelledby="check-title">
+      <div class="wrap">
       <h2 id="check-title">Check me against your job</h2>
-      <p class="lead">Paste a job description in English, German or Spanish. You get a compliance matrix: what I cover, with the evidence, what I cover in part and what I do not.</p>
+      <p class="lead">Paste a job description in English, German or Spanish. You get a table that says what I cover, with the evidence, and what I do not.</p>
       <form class="check-form" data-check>
         <label for="job-text">Job description</label>
         <textarea id="job-text" name="job" rows="9" spellcheck="false" placeholder="Paste the whole text here, requirements included."></textarea>
@@ -258,9 +300,11 @@
       </form>
       <div class="check-result" data-check-result tabindex="-1" aria-live="polite" hidden></div>
       <noscript><p class="note">This tool needs JavaScript. The full list of skills is below.</p></noscript>
+      </div>
     </section>
 
-    <section class="wrap skills" id="skills" aria-labelledby="skills-title">
+    <section class="band skills" id="skills" aria-labelledby="skills-title">
+      <div class="wrap">
       <h2 id="skills-title">What I can do, and where I did it</h2>
       <p class="lead">Open any skill to see the evidence.</p>
       <ul class="levels" aria-label="How to read the marks">
@@ -270,7 +314,7 @@
         <li data-level="next" data-level-next><i></i>From February 2027, with the new role</li>
       </ul>
       <div class="skill-groups"><!-- cv:skills -->
-        <section class="skill-group" aria-labelledby="skills-systems">
+        <section class="skill-group" data-d="systems" aria-labelledby="skills-systems">
           <h3 id="skills-systems">Systems and avionics</h3>
           <ul>
             <li><details class="skill" data-skill="avionics" data-level="next"><summary>Avionics systems<span class="sr">, from february 2027</span></summary><p><span data-skill-text="avionics">My work from February 2027 on Tornado, Eurodrone and Ravenstorm.</span></p></details></li>
@@ -292,7 +336,7 @@
             <li><details class="skill" data-skill="productreq" data-level="work"><summary>Product requirements<span class="sr">, used at work</span></summary><p><span data-skill-text="productreq">Operational needs, product policy, engineering limits and supplier inputs in one set.</span> <em>Eurodrone, A330 MRTT</em></p></details></li>
           </ul>
         </section>
-        <section class="skill-group" aria-labelledby="skills-programme">
+        <section class="skill-group" data-d="programme" aria-labelledby="skills-programme">
           <h3 id="skills-programme">Programme and people</h3>
           <ul>
             <li><details class="skill" data-skill="pmo" data-level="work"><summary>Project management office<span class="sr">, used at work</span></summary><p><span data-skill-text="pmo">Planning, control, risks, reporting and follow-up for military aircraft programmes.</span> <em>A330 MRTT</em></p></details></li>
@@ -310,8 +354,8 @@
             <li><details class="skill" data-skill="crossteam" data-level="work"><summary>Leading across teams<span class="sr">, used at work</span></summary><p><span data-skill-text="crossteam">Getting disciplines that do not report to me to move in the same direction.</span> <em>Every role</em></p></details></li>
           </ul>
         </section>
-        <section class="skill-group" aria-labelledby="skills-digital">
-          <h3 id="skills-digital">Data, software and lab</h3>
+        <section class="skill-group" data-d="data" aria-labelledby="skills-data">
+          <h3 id="skills-data">Data, software and lab</h3>
           <ul>
             <li><details class="skill" data-skill="sap" data-level="work"><summary>SAP BW and HANA<span class="sr">, used at work</span></summary><p><span data-skill-text="sap">Transformations, ADSOs, DTPs, process chains and queries for procurement and supply chain.</span> <em>Airbus procurement</em></p></details></li>
             <li><details class="skill" data-skill="dashboards" data-level="work"><summary>Dashboards and KPIs<span class="sr">, used at work</span></summary><p><span data-skill-text="dashboards">SAP Analytics Cloud, Analysis for Office, Tableau and Qlik Sense for people who decide.</span> <em>Airbus procurement</em></p></details></li>
@@ -327,16 +371,16 @@
             <li><details class="skill" data-skill="ai" data-level="lab"><summary>Engineering with AI<span class="sr">, own projects</span></summary><p><span data-skill-text="ai">I direct AI agents to design, write and test software, this site included. I review it and answer for it.</span> <em>This site, Mission Control</em></p></details></li>
           </ul>
         </section><!-- /cv:skills --></div>
+      </div>
     </section>
 
     <section class="projects" id="projects" aria-labelledby="projects-title">
       <div class="wrap">
-        <h2 id="projects-title">What I build at home</h2>
-        <p class="lead">Same method as at work: measure, model, change one thing, test again and write it down.</p>
-      </div>
-      <article class="wrap project project-thermal">
+      <h2 id="projects-title">Off duty, still engineering</h2>
+      <p class="lead">What I build at home, with the same method as at work: measure, model, change one thing, test again and write it down.</p>
+      <article class="project project-thermal" data-d="systems">
         <video data-lazy-video muted loop playsinline preload="none" data-poster="/assets/projects/thermal-cfd-poster.jpg?v=20261121" data-src="/assets/projects/thermal-cfd.mp4?v=20261121" aria-label="Flow simulation of the PC: cool room air enters on both sides, warms up and leaves through the top."></video>
-        <div>
+        <div class="project-text">
           <h3>Thermal Lab: a small PC treated like an engine bay</h3>
           <p>My 10-litre PC ran hot. Instead of buying parts, I measured it, built a heat model, ranked the possible fixes and printed the best two. Seven test sessions of 71 minutes prove the result.</p>
           <dl class="figures">
@@ -347,7 +391,7 @@
           <p class="tags"><span>Python</span> <span>MATLAB</span> <span>HWiNFO telemetry</span> <span>RC thermal networks</span> <span>OpenFOAM</span> <span>ParaView</span> <span>OpenSCAD</span></p>
         </div>
       </article>
-      <article class="wrap project project-training">
+      <article class="project project-training" data-d="data">
         <figure>
           <svg viewBox="0 0 520 190" role="img" aria-labelledby="strength-title">
             <title id="strength-title">Estimated one-rep max from my training log, 2018 to 2026: bench press from 52 to 140 kg and squat from 58 to 168 kg.</title>
@@ -362,7 +406,7 @@
           </svg>
           <figcaption>Estimated one-rep max, from my own logbook</figcaption>
         </figure>
-        <div>
+        <div class="project-text">
           <h3>Training Lab: eight years of data about one person</h3>
           <p>I log every set I lift. I turned that habit into an app that plans the session, suggests the next weight and shows if I improve.</p>
           <dl class="figures">
@@ -373,9 +417,9 @@
           <p class="tags"><span>JavaScript PWA</span> <span>Google Sheets API</span> <span>Cloudflare Workers</span> <span>D1 database</span></p>
         </div>
       </article>
-      <article class="wrap project project-site">
-        <picture><img src="/assets/cv/stills/parts.jpg" alt="Every part of the 3D Eurodrone sorted by family on an orange floor" width="1280" height="720" loading="lazy"></picture>
-        <div>
+      <article class="project project-site" data-d="programme">
+        <picture><img src="/assets/cv/stills/parts.jpg" alt="Every part of the 3D Eurodrone sorted by family on a green floor" width="1280" height="720" loading="lazy"></picture>
+        <div class="project-text">
           <h3>This page and its film: no stock footage, no 3D files</h3>
           <p>The four aircraft you see are written as code: 2,484 parts that a program places one by one. The film, its light, its clouds and its music come out of the same kind of program. I directed AI agents to build it and checked the result.</p>
           <dl class="figures">
@@ -386,51 +430,62 @@
           <p class="tags"><span>WebGL2</span> <span>JavaScript</span> <span>Python</span> <span>GitHub Actions</span> <span>AI agents</span></p>
         </div>
       </article>
-      <p class="wrap note">Thermal Lab and Training Lab run every day in my private Mission Control. <a href="mailto:cesarsollagonzalez@gmail.com?subject=Mission%20Control%20demo">Ask me for a demo</a>.</p>
+      <p class="note">Thermal Lab and Training Lab run every day in my private Mission Control. <a href="mailto:cesarsollagonzalez@gmail.com?subject=Mission%20Control%20demo">Ask me for a demo</a>.</p>
+      </div>
     </section>
 
-    <section class="wrap background" id="background" aria-labelledby="background-title">
-      <h2 id="background-title">Studies, certificates and languages</h2>
-      <div class="background-grid">
+    <section class="band background" id="background" aria-labelledby="background-title">
+      <div class="wrap">
+        <h2 id="background-title">Built on engineering, certified to lead</h2>
         <ul class="studies"><!-- cv:studies -->
-          <li><img src="/assets/credentials/pmi.png" alt="" width="56" height="56" loading="lazy"><div><h4>Project Management Professional (PMP)</h4><p>Project Management Institute, 2026</p></div></li>
-          <li><img src="/assets/credentials/ue.png" alt="" width="56" height="56" loading="lazy"><div><h4>MSc in Aerospace Engineering</h4><p>Universidad Europea de Madrid, 2023 to 2025</p></div></li>
-          <li><img src="/assets/credentials/upm.svg" alt="" width="56" height="56" loading="lazy"><div><h4>BSc in Aerospace Engineering</h4><p>Universidad Politécnica de Madrid, 2017 to 2021</p></div></li>
-          <li><img src="/assets/credentials/salesforce.svg" alt="" width="56" height="56" loading="lazy"><div><h4>Salesforce Administrator</h4><p>Salesforce, 2022</p></div></li><!-- /cv:studies --></ul>
-        <ul class="languages" id="languages" aria-label="Languages"><!-- cv:languages -->
-          <li><img src="/assets/flags/es.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">Spanish</span> <strong>Native</strong></li>
-          <li><img src="/assets/flags/gl.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">Galician</span> <strong>Native</strong></li>
-          <li><img src="/assets/flags/gb.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">English</span> <strong>C1</strong> <span class="lang-note">Cambridge</span></li>
-          <li><img src="/assets/flags/fr.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">French</span> <strong>B1</strong></li>
-          <li><img src="/assets/flags/pt.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">Portuguese</span> <strong>A2</strong></li>
-          <li><img src="/assets/flags/de.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">German</span> <strong>Learning</strong> <span class="lang-note">for Manching</span></li><!-- /cv:languages --></ul>
+          <li data-d="programme"><img src="/assets/credentials/pmi.png" alt="" width="56" height="56" loading="lazy"><div><h4>Project Management Professional (PMP)</h4><p>Project Management Institute, 2026</p></div></li>
+          <li data-d="systems"><img src="/assets/credentials/ue.png" alt="" width="56" height="56" loading="lazy"><div><h4>MSc in Aerospace Engineering</h4><p>Universidad Europea de Madrid, 2023 to 2025</p></div></li>
+          <li data-d="systems"><img src="/assets/credentials/upm.svg" alt="" width="56" height="56" loading="lazy"><div><h4>BSc in Aerospace Engineering</h4><p>Universidad Politécnica de Madrid, 2017 to 2021</p></div></li>
+          <li data-d="data"><img src="/assets/credentials/salesforce.svg" alt="" width="56" height="56" loading="lazy"><div><h4>Salesforce Administrator</h4><p>Salesforce, 2022</p></div></li><!-- /cv:studies --></ul>
+        <h3 class="languages-title" id="languages-title">Passionate about languages, connecting with people</h3>
+        <ul class="languages" id="languages" aria-labelledby="languages-title"><!-- cv:languages -->
+          <li><img src="/assets/flags/es.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">Spanish</span> <strong>Native</strong><span class="lang-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></li>
+          <li><img src="/assets/flags/gl.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">Galician</span> <strong>Native</strong><span class="lang-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></li>
+          <li><img src="/assets/flags/gb.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">English</span> <strong>C1</strong> <span class="lang-note">Cambridge</span><span class="lang-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></li>
+          <li><img src="/assets/flags/fr.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">French</span> <strong>B1</strong><span class="lang-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></li>
+          <li><img src="/assets/flags/pt.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">Portuguese</span> <strong>A2</strong><span class="lang-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span></li>
+          <li><img src="/assets/flags/de.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">German</span> <strong>Learning</strong><span class="lang-steps" aria-hidden="true"><i class="soon"></i><i></i><i></i><i></i><i></i><i></i></span></li><!-- /cv:languages --></ul>
       </div>
     </section>
 
     <section class="contact" id="contact" aria-labelledby="contact-title">
-      <div class="wrap">
-        <h2 id="contact-title">Leadership can come from any position</h2>
-        <p class="lead">I am passionate about engineering and the technical world, but the best systems are still built by people who understand people. If that is how you work too, write to me.</p>
-        <div class="actions">
-          <a class="button" href="mailto:cesarsollagonzalez@gmail.com">Email me</a>
-          <a class="button button-quiet" href="https://www.linkedin.com/in/cesarsgz/" target="_blank" rel="noreferrer">LinkedIn</a>
-          <button class="button button-quiet" type="button" data-film-open>Play the film</button>
+      <div class="wrap contact-grid">
+        <div>
+          <h2 id="contact-title">Leadership can come from any position</h2>
+          <p class="lead">I am passionate about engineering and the technical world, but the best systems are still built by people who understand people. If that is how you work too, write to me.</p>
+          <div class="actions">
+            <a class="button" href="mailto:cesarsollagonzalez@gmail.com">Email me</a>
+            <a class="button button-quiet" href="https://www.linkedin.com/in/cesarsgz/" target="_blank" rel="noreferrer">LinkedIn</a>
+            <button class="button button-quiet" type="button" data-copy-mail>Copy my address</button>
+          </div>
+          <p class="contact-ai">And yes, obviously, I can use AI too. This page is the proof.</p>
         </div>
-        <p class="contact-ai">And yes, obviously, I can use AI too. This page is the proof.</p>
+        <div class="contact-film">
+          <button class="film-card" type="button" data-film-open>
+            <img src="/assets/brief/mission-brief-poster.jpg?v=6" alt="" width="1280" height="720" loading="lazy">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play the film</span>
+          </button>
+          <p>The whole story in one minute, with music.</p>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="wrap foot">
     <p>© <span data-year>2026</span> César Solla González. Personal page, not affiliated with or endorsed by Airbus or any other company named here. The aircraft are my own artistic models, made from public information. They are not engineering data.</p>
-    <p><a href="/cv">Printable CV</a> <a href="/privacy">Privacy</a></p>
+    <p><a href="/cv">Printable CV</a> <a href="/privacy">Privacy</a> <a href="/control/" rel="nofollow">Login</a></p>
   </footer>
 
   <dialog class="film" data-film aria-label="Film: my career in one minute">
-    <video controls playsinline preload="none" data-poster="/assets/brief/mission-brief-poster.jpg?v=5"></video>
+    <video controls playsinline preload="none" data-poster="/assets/brief/mission-brief-poster.jpg?v=6"></video>
     <button class="button" type="button" data-film-close>Close</button>
   </dialog>
   <p class="toast" role="status" aria-live="polite" data-toast></p>
-  <script type="module" src="/cv.js?v=20261223"></script>
+  <script type="module" src="/cv.js?v=20261223b"></script>
 </body>
 </html>

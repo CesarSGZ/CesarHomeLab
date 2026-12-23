@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { PERSON, ROLES, AIRCRAFT, SKILLS, GROUPS, LEVELS, LANGUAGES, career, dates, phase, months, span, texts, print, skillLevel, skillText } from '../cv-data.js';
+import { PERSON, ROLES, STUDIES, COMPANIES, AIRCRAFT, SKILLS, GROUPS, LEVELS, LANGUAGES, about, career, dates, inCompany, phase, months, span, texts, print, skillLevel, skillText } from '../cv-data.js';
 import { FILES, PDF_DATES, fill, pdfSource } from '../scripts/build-cv.mjs';
 import { check, verdict, pattern, quote, EXAMPLES } from '../assets/cv/jobcheck.js';
 import * as aircraft from '../assets/cv/aircraft.js';
@@ -17,7 +17,7 @@ test('the avionics role starts by itself on 1 February 2027, German time', () =>
   assert.equal(career(before).now.id, 'programme'); assert.equal(career(before).next.id, 'avionics'); assert.equal(career(before).days, 1);
   assert.equal(dates(role('avionics'), before).length, 'Starts in 1 day');
   assert.equal(career(after).now.id, 'avionics'); assert.equal(career(after).next, null);
-  assert.deepEqual([dates(role('programme'), after).range, dates(role('programme'), after).length], ['April 2024 to January 2027', '2 years 10 months']);
+  assert.deepEqual([dates(role('programme'), after).range, dates(role('programme'), after).length], ['April 2024 to January 2027', '3 years']);
   assert.equal(dates(role('avionics'), after).range, 'February 2027 to today');
   assert.equal(skillLevel(skill('avionics'), before), 'next'); assert.equal(skillLevel(skill('avionics'), after), 'work');
   assert.match(skillText(skill('avionics'), after), /since February 2027/);
@@ -26,17 +26,23 @@ test('the avionics role starts by itself on 1 February 2027, German time', () =>
 test('every text changes with the role, in the three languages', () => {
   const now = texts(day('2026-12-23')), then = texts(day('2027-02-01'));
   assert.equal(now.jobTitle, 'Aerospace Systems Engineer'); assert.equal(then.jobTitle, 'Avionics Systems Engineer');
-  assert.match(now.en, /5 years 2 months of experience, 4 years 3 months of it at Airbus/);
-  assert.match(now.de, /mit 5 Jahren und 2 Monaten Berufserfahrung/);
+  assert.match(now.en, /more than 5 years of experience, more than 4 of them at Airbus/);
+  assert.match(now.de, /mit über 5 Jahren Berufserfahrung, davon über 4 bei Airbus/); assert.match(now.es, /con más de 5 años de experiencia, más de 4 en Airbus/);
   for (const l of ['en', 'de', 'es']) { assert.notEqual(now[l], then[l]); assert.match(now[l], /2027/); for (const a of AIRCRAFT) assert.ok(then[l].includes(a.name), `${l} names ${a.name}`); }
   assert.match(print(day('2026-12-23')).title, /^Aerospace/); assert.match(print(day('2027-02-01')).title, /^Avionics/);
 });
 
-test('durations keep growing in the years to come', () => {
+test('durations are whole years, rounded, and keep growing in the years to come', () => {
+  assert.equal(dates(role('programme'), day('2026-12-23')).length, '3 years', '2 years and 9 months are 3 years');
+  assert.equal(dates(role('power'), day('2026-12-23')).length, '1 year'); assert.equal(dates(role('data'), day('2026-12-23')).length, '8 months');
+  for (const r of ROLES) assert.doesNotMatch(dates(r, day('2028-05-15')).length, /year.*month/, r.id);
   assert.equal(dates(role('avionics'), day('2027-02-01')).length, '1 month');
   assert.equal(dates(role('avionics'), day('2028-01-31')).length, '1 year');
-  assert.equal(dates(role('avionics'), day('2030-07-15')).length, '3 years 6 months');
-  assert.equal(span(months('2021-11', '2022-10')), '1 year'); assert.equal(span(14, 'es'), '1 año y 2 meses');
+  assert.equal(dates(role('avionics'), day('2030-07-15')).length, '4 years');
+  assert.equal(span(months('2021-11', '2022-10')), '1 year'); assert.equal(span(14, 'es'), '1 año'); assert.equal(span(33, 'de'), '3 Jahre');
+  // Whole careers say which side they round from, so nobody can call them wrong.
+  assert.deepEqual([60, 62, 67, 71].map(n => about(n)), ['5 years', 'more than 5 years', 'almost 6 years', 'almost 6 years']);
+  assert.deepEqual(COMPANIES.map(c => inCompany(c.id, day('2026-12-23'))), ['more than 4 years', '6 months', '6 months']);
 });
 
 test('roles follow one another without gaps', () => {
@@ -74,8 +80,19 @@ test('everything the page asks for exists and fits in Cloudflare Pages', () => {
   assert.ok(['wide', 'tall'].every(s => statSync(at(`assets/cv/hero-night-${s}.mp4`)).size < 3e6)); assert.match(page, /<video controls playsinline preload="none"/);
 });
 
-test('the film plays from the hero and again at the end, in two formats', () => {
-  assert.equal((page.match(/data-film-open/g) || []).length, 2); assert.match(page, /<dialog class="film" data-film aria-label="[^"]+"/);
+test('the three disciplines keep their colour in jobs, studies, skills and plan', () => {
+  const ids = GROUPS.map(g => g.id); assert.deepEqual(ids, ['systems', 'programme', 'data']); const css = read('cv.css');
+  for (const id of ids) { assert.match(css, new RegExp(`\\[data-d="${id}"\\] \\{ --d: var\\(--${id}\\)`)); assert.match(page, new RegExp(`<h3 id="skills-${id}"`)); assert.ok(page.includes(`href="#skills-${id}">${SKILLS.filter(s => s.group === id).length} skills`), id); }
+  for (const x of [...ROLES, ...STUDIES]) assert.ok(ids.includes(x.discipline), x.id || x.title);
+});
+
+test('email and login stay within reach', () => {
+  const top = page.split('</header>')[0]; assert.match(top, /<a class="nav-login" href="\/control\/" rel="nofollow">Login<\/a>/); assert.match(top, /<a class="nav-cv" [^>]*data-pdf[^>]*>Download CV<\/a>/, 'the phone menu also has the CV');
+  const hero = page.slice(page.indexOf('data-hero '), page.indexOf('id="summary"')); assert.match(hero, new RegExp(`href="mailto:${PERSON.email}">Email me`)); assert.match(page.split('id="contact"')[1], new RegExp(`href="mailto:${PERSON.email}">Email me`));
+});
+
+test('the film waits at the end of the page, in two formats', () => {
+  assert.equal((page.match(/data-film-open/g) || []).length, 1); assert.ok(page.indexOf('data-film-open') > page.indexOf('id="contact"')); assert.match(page, /<dialog class="film" data-film aria-label="[^"]+"/);
   const js = read('cv.js'); assert.match(js, /mission-brief-av1\.mp4', 'video\/mp4; codecs="av01/); assert.match(js, /mission-brief\.mp4', 'video\/mp4'/); assert.match(js, /addEventListener\('error'.*mission-brief\.mp4\?v=/, 'falls back when AV1 cannot be decoded');
   for (const f of ['mission-brief-av1.mp4', 'mission-brief.mp4']) {
     const b = readFileSync(at(`assets/brief/${f}`)), moov = b.indexOf('moov'), mdat = b.indexOf('mdat'); assert.ok(b.length > 5e6, f); assert.ok(moov > 0 && moov < mdat, `${f} starts to play before it is all downloaded`);
@@ -90,6 +107,8 @@ test('the page works without its script and says who it is to search engines', (
   assert.equal((page.match(/<h1\b/g) || []).length, 1); assert.match(page, /<html[^>]* lang="en"/);
   for (const m of page.matchAll(/<img\b[^>]*>/g)) assert.match(m[0], /\balt="/, m[0].slice(0, 80));
   for (const m of page.matchAll(/href="#([\w-]+)"/g)) assert.ok(page.includes(`id="${m[1]}"`), `#${m[1]} exists`);
+  // If cv.js fails (an old browser, half of a new version), the 3D career gives way to the still pictures.
+  assert.match(page.split('</head>')[0], /if\(!\('ready'in r\.dataset\)\)r\.classList\.remove\('has-stage'\)/); assert.match(read('cv.js').trimEnd().split('\n').at(-1), /root\.dataset\.ready = '';$/);
 });
 
 test('only the public contact address is published', () => {

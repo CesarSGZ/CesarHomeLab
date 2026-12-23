@@ -8,7 +8,8 @@
     "/api/carlitos",
     "/api/salud",
     "/api/tareas",
-    "/api/empleo"
+    "/api/empleo",
+    "/assets/*.mp4"
   ],
   "exclude": []
 }

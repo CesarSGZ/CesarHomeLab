@@ -34,6 +34,11 @@ Hosts the portfolio and HomeLab portal. Pages Functions enforce authentication,
 permissions and command validation. D1 stores application state. Secrets are
 configured outside the repository.
 
+Pages always sends whole files (HTTP 200), and Safari only plays video from a
+server that can send a piece (HTTP 206). `functions/assets/[[path]].js` adds the
+pieces for `/assets/*.mp4`; `scripts/build-pages-dist.mjs` tells it the size of
+each video through `dist/_headers`.
+
 ### ServerCesar
 
 Home PC. Its agent reports status to Cloudflare over outbound HTTPS and accepts

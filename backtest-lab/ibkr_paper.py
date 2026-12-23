@@ -254,6 +254,13 @@ def asignar_desde_cartera(libro, cartera):
                 libro["asignacion"].setdefault(c.symbol, e["id"])
 
 
+def saldos_por_divisa(valores):
+    """Efectivo de la cuenta en cada divisa (negativo = deuda con IBKR), sin la fila BASE, que es el total.
+    IBKR manda la etiqueta como CashBalance o como $LEDGER-CashBalance."""
+    return {v.currency: round(float(v.value), 2) for v in valores
+            if v.tag.removeprefix("$LEDGER-") == "CashBalance" and v.currency not in ("", "BASE") and v.value not in ("", None)}
+
+
 def foto(puerto, enviar=True, salida=None):
     """Foto de la cuenta paper para la web: valor, posiciones, operaciones recientes y S&P 500 del día.
     Se manda a GitHub (workflow ibkr-paper-foto.yml), que la guarda en la base de datos de la web."""
@@ -268,6 +275,7 @@ def foto(puerto, enviar=True, salida=None):
     cuenta = cuentas[0]
     res = {v.tag: v for v in ib.accountSummary(cuenta)}
     num = lambda tag: round(float(res[tag].value), 2) if tag in res and res[tag].value not in ("", None) else None
+    saldos = saldos_por_divisa(ib.accountValues(cuenta))
     posiciones = []
     for it in ib.portfolio(cuenta):
         c = it.contract
@@ -382,6 +390,7 @@ def foto(puerto, enviar=True, salida=None):
     guardar_libro(libro)
     datos = {"fecha": datetime.now(timezone.utc).isoformat(timespec="seconds"), "cuenta": cuenta,
              "divisa": res["NetLiquidation"].currency, "valor": num("NetLiquidation"), "efectivo": num("TotalCashValue"),
+             "saldos": saldos,
              "gananciaNoRealizada": num("UnrealizedPnL"), "gananciaRealizada": num("RealizedPnL"),
              "sp500eur": round(sp_eur, 4), "ordenesPendientes": pendientes,
              "capitalInicial": libro["capitalInicial"], "estrategias": estrategias, "plan": resumen_plan,
@@ -393,6 +402,7 @@ def foto(puerto, enviar=True, salida=None):
     (DIR / "fotos" / f"{datetime.now():%Y-%m-%d_%H%M}.json").write_text(texto, encoding="utf-8")
     log(f"Foto: valor {datos['valor']:,.0f} {datos['divisa']}, {len(posiciones)} posiciones, "
         f"{len(ejecuciones)} ejecuciones recientes, {pendientes} órdenes pendientes ({len(texto)} bytes)")
+    log("Saldos por divisa: " + (", ".join(f"{k} {v:,.0f}" for k, v in sorted(saldos.items())) or "sin datos"))
     if salida:
         Path(salida).write_text(texto, encoding="utf-8")
         log(f"Foto guardada en {salida}")
