@@ -13,7 +13,7 @@ como `faro` (la baliza), `isle` (el planeta) o `madera` (polímero). **No se cam
   los repetidores, los obeliscos y las cajas negras; `island.js` hace el planeta y `base.js` lo construido y los choques.
 - `control/marea/play.js`: quien juega (andar, apuntar, construir). `hud.js` es la interfaz y `menu.js` la entrada.
 - Dibujo: `stage.js` (escena y calidad), `land.js` (terreno, hierba, mar, cielo), `view.js` (criaturas y piezas), `beasts.js` y
-  `props.js` (modelos), `hands.js` (armas en la mano), `fx.js` (partículas), `happen.js` (sucesos) y `scenes.js` (llegada,
+  `props.js` (modelos), `guns.js` (armas y guantes), `hands.js` (cómo se mueven en la mano), `suit.js` (el traje), `fx.js` (partículas), `happen.js` (sucesos) y `scenes.js` (llegada,
   despegue, piezas que se imprimen y árboles que caen).
 - `link.js` (jugar solo) y `net.js` (con otros, sobre `control/lines.js`). `functions/control/api/marea/` guarda partidas y salas.
 
@@ -33,6 +33,30 @@ De día, desde el segundo, pasa una cosa cada vez lejos de casa (`HAPS`): lluvia
 el Errante, tormenta de iones, eclipse y floración. Acaban al anochecer. En cada planeta hay además 5 repetidores (se encienden
 con material y sirven para viajar de día), 4 obeliscos (una bendición al día), 8 cajas negras (la historia de la colonia) y géiseres
 que lanzan por los aires; con Espacio en el aire se planea.
+
+## El motor gráfico
+
+- `glsl.js` tiene la luz de todo (`lit`), el aire, las sombras y las texturas de ruido; los uniformes compartidos son `GU`. `lens.js`
+  hace el fotograma: tres anillos de sombra, HDR, oclusión, rayos, suavizado temporal, brillo y curva AgX. `TIER` dice qué lleva cada calidad.
+- Capas: 0 sólido, 1 transparente, 2 sombra, 3 solo el anillo ancho. No se toca `ShaderChunk`: three.js lo comparten los tres juegos.
+- `kit.js` modela con volúmenes. `FINE` marca el detalle: `k` lados, `edge` cantos, `soft` cuerpos hinchados (criaturas y personas).
+  En `guns.js` las armas son perfiles recortados (`plate`) y piezas torneadas (`turn`); la boca tiene que caer donde dice `muzzle()` de `hands.js`.
+- En Bajo y Medio `tri` lee la textura de un solo lado (`TRI3`): con eso Bajo vuelve a 60 fps en una gráfica integrada con 178 piezas y 60 criaturas.
+
+## El traje
+
+- Reglas en `sim.js` («The suit»), manejo y dibujo en `suit.js`, tabla `SUIT` en el modelo. `p.charge` y `p.ab` se guardan; lo demás es pasajero (`own(p)`).
+- Se carga matando, con rachas y con esquivas o guardias en el momento justo. Llena, Z (o botón central) lanza la habilidad elegida en Equipo:
+  onda (baliza 1), dron (2), campo (3) y rayo (4).
+- Con menos del 25 % de vida por un golpe a mano, una criatura corriente se tambalea y se remata con E: cura y da más plasma. Los jefes
+  pierden el equilibrio al quitarles un 20 % de vida a mano. Bit 256 de la foto de criaturas: tambaleándose o derribado.
+- Movimiento: espacio dos veces, propulsores; mantenido, planea; Q corriendo, se desliza; saltar contra un borde, trepa; Y, moto (baliza 2); V, escáner.
+- El robot de equilibrio llega a la misma noche con traje y sin él (14 noches, dos semillas).
+
+## Planos
+
+`PLANS` en el modelo: refugio, muralla, torre y casa. Se paga entero o no se empieza, y se monta pieza a pieza (`raise`). `planParts` gira celdas,
+aristas y esquinas, cada una a su manera; una prueba monta los cuatro en las cuatro direcciones. Un plano nuevo solo necesita su lista de partes.
 
 ## Cómo se prueba
 

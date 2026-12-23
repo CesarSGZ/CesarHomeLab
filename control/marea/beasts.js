@@ -1,5 +1,5 @@
 // ÚLTIMA SEÑAL: what the creatures look like. All face +z. The hive is dark violet with acid green light; the animals of the planet are clearer; people, white and orange.
-import { Kit, LIMB as L } from './kit.js';
+import { Kit, LIMB as L, FINE } from './kit.js';
 
 const INK = 0x17111f, DEEP = 0x241a36, WET = 0x4c3166, PALE = 0xb8a0cc, BONE = 0xe4d4e0, CORAL = 0xd0468a, AQUA = 0xb4ff3c, GOLD = 0xffb040, RUST = 0x5c4a5c, ROT = 0x6a7a58, IRON = 0x707a8a, SUIT = 0xc4c8c0, VISOR = 0x182430;
 const eye = (k, x, y, z, r, c = AQUA) => k.ball(r, [x, y, z], c, { glow: 3.2, d: 1 });
@@ -77,4 +77,6 @@ export function person(k, coat, o = {}) {
   const trim = o.hc || 0xff7a30, y0 = man(k, { c: 0x2c323c, coat: 0xe2e6ea, sleeve: coat, legs: o.legs || 0xb4bcc6, feet: 0x2c323c, belt: trim, face: 0, hand: o.hand, head: y => { k.ball([0.26, 0.27, 0.27], [0, y + 0.03, 0], 0xeef1f4, { d: 2, v: 0.02 }); k.ball([0.2, 0.165, 0.13], [0, y + 0.03, 0.17], o.hat === 'ala' ? 0xffb040 : 0x2a3c58, { d: 2, glow: 0.35, v: 0.02 }); k.box(0.07, 0.05, 0.5, [0, y + 0.28, 0], coat); k.both(q => { k.cyl(0.07, 0.07, 0.06, [0.26 * q, y + 0.02, 0], trim, { rz: 1.571, n: 8 }); }); k.ball(0.028, [0.2, y + 0.2, 0.15], 0xfff0c0, { glow: 3 }); if (o.hat === 'gorro') k.rod([-0.2, y + 0.2, -0.1], [-0.26, y + 0.62, -0.16], 0.014, 0x2c323c); if (o.beard) k.box(0.3, 0.05, 0.06, [0, y - 0.17, 0.19], o.beard); } });
   k.box(0.42, 0.52, 0.2, [0, y0 + 0.36, -0.26], o.pack || 0xaab2bc); k.both(q => k.cyl(0.07, 0.07, 0.44, [0.12 * q, y0 + 0.36, -0.39], trim, { n: 8 })); k.box(0.22, 0.14, 0.05, [0, y0 + 0.4, 0.17], 0x2c323c); k.box(0.05, 0.04, 0.03, [0.05, y0 + 0.41, 0.2], 0x60f0ff, { glow: 2.4 }); k.both(q => k.ball([0.12, 0.09, 0.13], [0.32 * q, y0 + 0.62, 0], coat)); return k;
 }
-export const make = t => { const k = new Kit(); LOOK[t](k); return k.geo(); };
+// What is made of stone or plate keeps its corners; what is flesh has none.
+const FIRM = { coloso: 7, golem: 6, centinela: 7, volcan: 6, capitan: 5, caballero: 5, nieve: 3.4 };
+export const make = t => { const k = new Kit(['flesh', 0.46]), was = FINE.soft; FINE.soft = FIRM[t] || 3.6; try { LOOK[t](k); } finally { FINE.soft = was; } return k.geo(); };
