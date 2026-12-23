@@ -82,3 +82,20 @@ B1 lanzado → mientras corre, A1–A3 → B2 (cribas de una en una) → B3/B4 s
   push-pull + arriba a 1.500: procesador −2,5 °C, se suman.
 - ¿Y si…? repetidos con 2 mm (05:32, mismo modelo): arriba a 1.500 +0,11/+0,07/+0,07 °C (gráfica/procesador/memoria) frente a +0,12/+0,08/+0,20;
   push-pull −2,83 frente a −2,55 °C en el procesador. Las diferencias no dependen de la malla (≤ 0,3 °C) → la recomendación se mantiene.
+
+## Diario (23 dic): modelo v5
+- El ventilador de arriba se suponía a 2.200 rpm. «Sistema 2» da un valor falso (~9.000), pero sigue segundo a segundo al de abajo
+  (correlación 0,77-0,99) y no al del procesador (~0,2): reciben la misma señal, así que gira a ~1.400 rpm. Es una deducción, no una medida.
+  «Bajarlo a 1.500» no tenía sentido; la S09 pasa a ser «parado». Se repiten los casos base y las predicciones (`prereg.py`).
+- Segundo ventilador del procesador: ×2 de presión era el caso ideal; se simulan ×1,25 y ×1,5.
+- Sin las dos constantes del canal, S06 y S07 fallarían 3,3 °C (2,8 en noviembre). Su forma se eligió después de ver la S06: la única prueba ciega del todo es la S05.
+- Repetibilidad S01-S03 a igual potencia: procesador ~0,2 °C (solo) y ~0,6 °C (las dos cargas); gráfica 0,05 °C porque su ventilador busca un punto fijo.
+- A plena carga el procesador se queda en ~86 °C: una mejora sale en vatios. Las predicciones del procesador son a 91,6 W.
+- Error encontrado en `run_case.fan_flow`: el caudal de un ventilador de caja con `--flip` salía con el signo contrario, así que el ajuste
+  lo daba por bloqueado y subía su presión al máximo (S10: 30 m³/h). Afecta a los casos invertidos de noviembre (top-in, bottom-out,
+  both-flipped), no a los demás. Corregido; en v5 se simulan ya con la curva buena.
+- Resultado: 28 casos convergidos. Con el de arriba a ~1.400 el error a ciegas sube de 1,47 a 1,87 °C (peor caso 3,7; 69 % dentro de ±2) y el
+  dinámico empeora en S06/S07 (procesador 0,9-1,2 → 2,5-2,7). También ajusta peor la propia S04 (0,58 → ~1,0). Los datos encajan mejor con más
+  vueltas; la señal dice menos. No está resuelto: se publica con las vueltas deducidas y el margen cubre los dos extremos. Se mide poniendo el
+  ventilador en el conector del de abajo.
+- Segundo ventilador: −0,8 (×1,25) a −1,8 °C (×1,5), no más que el actual a 2.200 (−2,0), que es gratis.

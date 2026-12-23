@@ -42,6 +42,21 @@ pvbatch tools/terra-cfd/openfoam/render.py <caso> <salida> Datos\Terra\cfd-geome
   exporta ~3.000 líneas de corriente (binario compacto, coordenadas del modelo). El visor las anima con un shader
   (pulsos a la velocidad real del aire, color por temperatura). Después de tocar `thermal-viewer.js`, recompilar el bundle.
 
+### Modelo v5: predecir antes de medir
+
+    python prereg.py --run                                    # 28 casos, ~25 min cada uno; se puede cortar y relanzar
+    python prereg_eval.py --json Datos\Terra\modelo\prediccion.json    # a ciegas, predicciones y márgenes
+    python ../../thermal-bench/dynfit.py --v5 --json Datos\Terra\modelo\dinamico-v5.json
+    python prereg.py --streams                                # aire del visor
+    python publish_prereg.py --written AAAA-MM-DD --dyn Datos\Terra\modelo\dinamico-v5.json
+
+Las vueltas del ventilador de arriba (~1.400) se deducen de su señal, no están medidas: con ellas el error a ciegas es 1,9 °C; con las
+2.200 de noviembre, 1,5. No se elige la que mejor nota da: el margen de S08, S09 y S10 cubre las dos (`widen_top_rpm`). Para salir de dudas,
+conectar cinco minutos el de arriba en el conector del de abajo, que sí da una lectura válida.
+
+La prueba real: `thermal-bench/run_session.py --plan ab --change "..."` (95 min, normal y cambio alternados) y
+`thermal-bench/ab_analyze.py`, que dice si la predicción acierta. `publish_final.py` queda como registro de noviembre.
+
 `openfoam/render_story.py` hace el vídeo del CV: cámara fija de frente, líneas sembradas solo en los ventiladores
 y trazos que avanzan a la velocidad real del aire (a cámara lenta), coloreados de 19 a 36 °C. `export_streams.py`
 siembra igual para el visor (700 semillas, cada línea en el sentido del aire y sin las vueltas de fuera de la caja).
