@@ -107,7 +107,8 @@ export const TRI = `
 // A picture of the stack over a thing, seen from three sides. gA: colour and height; gS: how it slopes; gR: roughness and shade.
 export const SKIN = `uniform highp sampler2DArray uMat, uRel; vec4 gA; vec3 gS; vec2 gR;
  #if defined(PHOTO)
- void skin(float L, vec3 p, vec3 w){ gA = vec4(vec3(0.44), 0.7); gS = vec3(0.0); gR = vec2(0.46, 1.0); }
+ // The studio of the panels has not got the stack of pictures: there everything is made out of noise. 5.4 and 2.6 are what kit.js multiplies by afterwards; cut wood (13) takes all its colour from here.
+ void skin(float L, vec3 p, vec3 w){ float v = tri(p * 1.3, w).r * 0.55 + tri(p * 4.1, w).b * 0.45, i = floor(L + 0.5), st = i == 5.0 || i == 7.0 || (i > 8.5 && i < 12.5) || i == 16.0 || i == 23.0 ? 1.0 : 0.0, u = max(st, i > 18.5 && i < 21.5 ? 0.45 : 0.08); vec3 c = i == 13.0 ? vec3(0.17, 0.125, 0.080) * (0.7 + 0.6 * tri(p * vec3(0.5, 9.0, 9.0), w).r) : vec3(mix(0.43, 0.20, st)); gA = vec4(c * mix(1.0, 0.52 + v * 0.98, max(u, 0.3)), 0.4 + v * 0.5); gS = (slo(p * 1.6, w) * 1.1 + slo(p * 5.2, w) * 0.7) * u; gR = vec2(0.40 + v * 0.22, mix(1.0, 0.62 + v * 0.5, u)); }
  #elif TRI3 == 1
  void skin(float L, vec3 p, vec3 w){ vec4 x = vec4(0.5), y = x, z = x, a = vec4(0.0); if (w.x > 0.02) { a += texture(uMat, vec3(p.zy, L)) * w.x; x = texture(uRel, vec3(p.zy, L)); } if (w.y > 0.02) { a += texture(uMat, vec3(p.xz, L)) * w.y; y = texture(uRel, vec3(p.xz, L)); } if (w.z > 0.02) { a += texture(uMat, vec3(p.xy, L)) * w.z; z = texture(uRel, vec3(p.xy, L)); } a /= dot(step(0.02, w) * w, vec3(1.0)); gA = vec4(a.rgb * a.rgb, a.a); gS = (vec3(0.0, x.y - 0.5, x.x - 0.5) * w.x + vec3(y.x - 0.5, 0.0, y.y - 0.5) * w.y + vec3(z.x - 0.5, z.y - 0.5, 0.0) * w.z) * 2.0; gR = x.zw * w.x + y.zw * w.y + z.zw * w.z; }
  #else
