@@ -25,7 +25,8 @@ const seats = n => 2 + (n > 5 ? 1 : 0) + (n > 12 ? 1 : 0) + (n > 22 ? 1 : 0);
 function seat(s, p, secs) { const me = s.own(p), l = me.seats || (me.seats = []); for (let i = l.length - 1; i >= 0; i--) if (l[i] <= s.time) l.splice(i, 1); if (l.length >= seats(s.S.n)) return false; l.push(s.time + secs); return true; }
 export const tell = (s, m, w) => { m.act = w / 0.57; s.say('atk', m.id, Math.round(w * 100) / 100); };
 export const after = (s, t, f) => s.pend.push({ t, f });
-export const can = m => !m.dead && !(m.stun > 0);
+// Whether what it had begun still goes on. quit: it has given up the fight, and with it whatever it was about to do.
+export const can = m => !m.dead && !m.quit && !(m.stun > 0);
 // Where somebody will be in t seconds if they keep on as they go.
 export const ahead = (s, p, t) => { const o = s.own(p); return [p.x + (o.vx || 0) * t, p.z + (o.vz || 0) * t]; };
 // Whoever is in front and near enough gets it: stepping aside is enough to be missed.

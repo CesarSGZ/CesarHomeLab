@@ -34,7 +34,7 @@ export function down(s, m, p) {
 // ---------------- What it does ----------------
 const den = (s, m, p) => { let b = null; for (let i = 0; i < 80; i++) { const a = bear(p, m) + (s.rnd() - 0.5) * (1 + i * 0.05), d = 62 + s.rnd() * 34, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d; if (!good(s, x, z) || hyp(x, z) < s.R + 40) continue; let bad = 0; for (let q = 0.1; q < 1; q += 0.08) if (s.isle.h(m.x + (x - m.x) * q, m.z + (z - m.z) * q) < 0.2 || s.isle.lava(m.x + (x - m.x) * q, m.z + (z - m.z) * q)) bad++; for (const n of s.isle.near(x, z, 6)) if (n.s && !s.S.gone[n.i]) bad -= 0.12; if (!b || bad < b.bad) b = { x, z, bad }; if (i > 24 && b.bad < -0.4) break; } return b || { x: m.x - (p.x - m.x), z: m.z - (p.z - m.z) }; };
 const drip = (s, m) => { const T = s.S.nem.trail, l = T[T.length - 1]; if (!l || hyp(l[0] - m.x, l[1] - m.z) > 2.6) { if (T.length < 60) T.push([r1(m.x), r1(m.z)]); } };
-function flee(s, m, p) { const N = s.S.nem, d = den(s, m, p); m.fled = 1; m.act = 0; N.on = 2; N.den = [r1(d.x), r1(d.z)]; N.trail = [[r1(m.x), r1(m.z)]]; state(m, s, 'flee', 26); s.say('nem', 'flee', p.uid, N.l, m.id); }
+function flee(s, m, p) { const N = s.S.nem, d = den(s, m, p); m.fled = 1; m.quit = 1; m.act = 0; N.on = 2; N.den = [r1(d.x), r1(d.z)]; N.trail = [[r1(m.x), r1(m.z)]]; state(m, s, 'flee', 26); s.say('nem', 'flee', p.uid, N.l, m.id); }
 // Straight on, and round whatever is in the way.
 function walk(s, m, x, z, v, dt, face = null) {
   const g = hyp(x, z) || 1; let gx = x / g, gz = z / g; if (m.turnT > s.time) { const c = Math.cos(m.turnA), q = Math.sin(m.turnA); [gx, gz] = [gx * c + gz * q, gz * c - gx * q]; }
@@ -71,7 +71,7 @@ export function mob(s, m, dt) {
     case 'flee': { const [x, z] = N.den, e = hyp(x - m.x, z - m.z); drip(s, m); walk(s, m, x - m.x, z - m.z, 9.6, dt); if (e < 2.4 || s.time > m.stT) { N.den = [r1(m.x), r1(m.z)]; drip(s, m); N.trail.push([...N.den]); N.on = 3; m.healT = s.time; state(m, s, 'den', NEM.den); s.say('nem', 'den', p.uid, k, m.id); } break; }
     case 'den': {
       m.low = 2; m.hp = Math.min(m.mhp * NEM.heal, m.hp + m.mhp * 0.006 * dt); const q = s.close(m, 46), hurt = m.hp < (m.was || 0) - 1; m.was = m.hp; if (q && s.time > m.stT - 20) m.stT = Math.min(m.stT + dt, m.healT + NEM.den * 1.8);
-      if (hurt || (q && hyp(q.x - m.x, q.z - m.z) < 12.5 * Math.min(1.3, loud(q) + 0.3))) { m.hunt = (q || p).uid; m.fury = 1; m.cd = 0.3; m.combo = 0; N.on = 4; tell(s, m, 1); s.say('nem', 'wake', m.hunt, k, m.id); state(m, s, 'prowl', 1.15); } else if (s.time > m.stT) return leave(s, m, 'healed', 1); break;
+      if (hurt || (q && hyp(q.x - m.x, q.z - m.z) < 12.5 * Math.min(1.3, loud(q) + 0.3))) { m.hunt = (q || p).uid; m.fury = 1; m.quit = 0; m.cd = 0.3; m.combo = 0; N.on = 4; tell(s, m, 1); s.say('nem', 'wake', m.hunt, k, m.id); state(m, s, 'prowl', 1.15); } else if (s.time > m.stT) return leave(s, m, 'healed', 1); break;
     }
     default: state(m, s, 'prowl', 1);
   } else m.go = 0;
@@ -82,7 +82,7 @@ export function mob(s, m, dt) {
 }
 // It gathers itself with a roar, and flies: stepping aside at the right moment leaves it on the ground with its belly to the air.
 function leap(s, m, p, reach, fury) {
-  const w = m.fury ? 0.42 : 0.55, T = 0.46; m.cd = 1.1; s.say('nem', 'leap', p.uid, 0, m.id); pounce(s, m, p, w, reach + 0.5, 1.2 * fury, T); state(m, s, 'air', 9); after(s, w + T + 0.02, () => { if (!can(m)) return; if (hyp(p.x - m.x, p.z - m.z) > reach + 1.2) { m.stun = Math.max(m.stun || 0, 0.9); m.weak = s.time + 1.4; } state(m, s, 'land', 0.4); });
+  const w = m.fury ? 0.42 : 0.55, T = 0.46; m.cd = 1.1; s.say('nem', 'leap', p.uid, 0, m.id); pounce(s, m, p, w, reach + 0.5, 1.2 * fury, T); state(m, s, 'air', w + T + 0.3); after(s, w + T + 0.02, () => { if (!can(m)) return; if (hyp(p.x - m.x, p.z - m.z) > reach + 1.2) { m.stun = Math.max(m.stun || 0, 0.9); m.weak = s.time + 1.4; } state(m, s, 'land', 0.4); });
 }
 // The mane stands up, and what is in it flies in a fan. Between two there is room for one.
 function quill(s, m, p, k) { const w = 0.75, n = Math.min(9, 3 + k); m.quillT = s.time + 7; tell(s, m, w); s.say('nem', 'quill', p.uid, k, m.id); state(m, s, 'prowl', w + 0.9); after(s, w, () => { if (!can(m) || p.dead) return; const d = hyp(p.x - m.x, p.z - m.z) || 1, [ax, az] = ahead(s, p, (d / 24) * 0.5), a0 = Math.atan2(ax - m.x, az - m.z); for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.13; s.lob('arpon', m, m.x + Math.sin(a) * d, p.y + 1, m.z + Math.cos(a) * d, 24, { dmg: m.dmg * 0.42, g: 3 }); } }); }
