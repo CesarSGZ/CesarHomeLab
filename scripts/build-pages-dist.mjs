@@ -3,7 +3,7 @@
 // engines, video sources, docs, tests, config) stays in the repository only.
 // Pages Functions are still bundled from ./functions at the project root, so
 // their imports from control/ keep working at build time.
-import {cpSync,existsSync,mkdirSync,readdirSync,rmSync,statSync} from 'node:fs';
+import {appendFileSync,cpSync,existsSync,mkdirSync,readdirSync,rmSync,statSync} from 'node:fs';
 import {dirname,extname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -21,6 +21,12 @@ export function publicRootFiles(directory=root){
   }).sort();
 }
 
+// A stream does not know its length: functions/assets/[[path]].js reads it from this header to send video in parts.
+export function videoHeaders(directory=out){
+  return readdirSync(join(directory,'assets'),{recursive:true}).filter(name=>name.endsWith('.mp4')).sort()
+    .map(name=>`\n/assets/${name.replaceAll('\\','/')}\n  X-File-Size: ${statSync(join(directory,'assets',name)).size}\n`).join('');
+}
+
 export function buildPagesDist(){
   rmSync(out,{recursive:true,force:true});
   mkdirSync(out);
@@ -29,6 +35,7 @@ export function buildPagesDist(){
     if(!existsSync(join(root,name)))throw new Error(`missing public directory ${name}`);
     cpSync(join(root,name),join(out,name),{recursive:true});
   }
+  appendFileSync(join(out,'_headers'),videoHeaders());
   return out;
 }
 
