@@ -3203,6 +3203,12 @@
       {
         "date": "2026-12-23",
         "kind": "page",
+        "title": "La página estrena estética",
+        "detail": "Mission Control entero comparte letra, colores y tarjetas. En la portada sale ahora cuánto mejor se enfría el procesador en cada prueba. Las medidas y las conclusiones no cambian."
+      },
+      {
+        "date": "2026-12-23",
+        "kind": "page",
         "title": "Un supuesto corregido y predicciones escritas antes de medir",
         "detail": "El ventilador de arriba se simulaba a 2.200 rpm y gira a unas 1.400: se repiten todas las simulaciones y se retira el consejo de bajarlo. También se corrige un error al simular los ventiladores del revés: recibían más presión de la que pueden dar. Se publican tres predicciones con su margen y la regla para darlas por buenas. Página y presentación rehechas."
       }

@@ -15,6 +15,15 @@ Todo lo que Claude genere o use como entrada vive bajo la carpeta `Claude` del E
 descargas, vídeos, documentos y pruebas van en `Claude\Datos`, `Claude\Videos`, `Claude\Documentos` o `Claude\Temporal`,
 nunca en carpetas sueltas de `C:\`, del perfil, de `Documents`, de `.cache` o de `Downloads`. Regla completa: `~\.claude\CLAUDE.md`.
 
+## Estética de Mission Control
+
+Todas las secciones comparten letra (B612), colores y tarjetas. Los colores viven solo en `control/mission-tokens.css` (`--mc-*`, de día y de noche);
+el menú, Home y las piezas comunes, en `control/mission.css`, que se carga la última. Cada grupo tiene su color en `--sec`: azul el día a día,
+violeta los laboratorios, verde los sistemas y naranja los juegos. Una sección nueva usa esas variables, nunca colores propios, y nada por debajo de 12 px.
+
+Home (`control/home.js`) no pide datos: cada sección llama a `HomeBoard.set(nombre, datos)` al pintarse y su tarjeta los dibuja.
+La app `/control/tareas/` comparte `todo.css` y los tokens: si cambian, sube su `?v=` en `control/tareas/index.html` y en `sw.js`.
+
 ## Thermal Lab: la presentación se mantiene sola
 
 La página del Thermal Lab (`/control/#thermal`) y su presentación para todo el mundo (botón «Ver la presentación»,
@@ -50,7 +59,8 @@ Cuando César pida algo sobre sus tareas («añade…», «marca… como hecho»
    `{"op":"task.put","list":"<id lista>","task":{...tarea completa con su id...}}`,
    `{"op":"habit.log","id":"<id rutina>","date":"YYYY-MM-DD","done":true}`, `{"op":"task.delete","id":"..."}`.
    Para editar una tarea, léela primero y manda la tarea entera con el cambio.
-5. Cuenta a César qué has cambiado. `node --test tests/todo.test.mjs` cubre el modelo y la API.
+5. El repo es público: el contenido de las listas nunca va en el código, solo en D1 (con esta API o pegándolo en la página).
+6. Cuenta a César qué has cambiado. `node --test tests/todo.test.mjs` cubre el modelo y la API.
 
 ## Mudanza: el plan del traslado a Ingolstadt
 
@@ -117,6 +127,10 @@ Cuando César pida un cambio del CV:
 - **Habilidades:** cada una dice dónde se usó y su nivel (`work`, `study`, `lab`, `next`). `match` son las palabras que busca el
   comparador de ofertas (`assets/cv/jobcheck.js`) en inglés, alemán y español. Nunca se añade nada que César no pueda demostrar:
   lo que falta sale como «Not covered» y esa honestidad es parte de la gracia.
+- **Colores:** cada disciplina tiene el suyo en toda la página y en el vídeo: azul sistemas, verde programa, violeta datos. Lo decide `discipline`
+  en `ROLES` y `STUDIES` (`data-d` en el HTML). El naranja es solo para botones y para «hoy». La foto de las tres bandas sale de `video/every-side/disciplines.mjs`.
+- **Duraciones:** años redondos («3 years», nunca «2 years 9 months»); por debajo de un año, meses. Los totales dicen «more than» o «almost» (`span`, `about`).
+- **La película solo está al final**, junto al contacto. «Email me» va en la portada y en el contacto; «Login», discreto, en la cabecera y al pie.
 - **Nada privado:** ni sueldo, ni dirección, ni teléfono, ni contrato, ni nombres internos de Airbus. De los aviones, solo lo publicado.
 - **Vídeo:** 60 s, en `assets/brief/` (AV1 y H.264, menos de 25 MB cada uno). Cómo se hace, en `video/every-side/README.md`.
   Las tomas y el máster están en `Claude\Videos\cv-every-side`: así se cambia una escena sin repetir todo el render.

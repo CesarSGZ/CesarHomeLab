@@ -16,7 +16,7 @@ export const PERSON = {
 
 export const ROLES = [
   {
-    id: 'avionics', side: 'Avionics', start: '2027-02', end: null, employer: 'Airbus Defence and Space', group: 'airbus', place: 'Manching, Germany',
+    id: 'avionics', discipline: 'systems', side: 'Avionics', start: '2027-02', end: null, employer: 'Airbus Defence and Space', group: 'airbus', place: 'Manching, Germany',
     title: 'Avionics Systems Engineer', scope: 'Tornado, Eurodrone and Ravenstorm', skip: 1, // on the page the three aircraft say the first point
     line: 'The systems that let an aircraft sense, decide and talk to others. Three aircraft at three moments of their lives: a veteran strike jet, an uncrewed aircraft in development and a new combat drone.',
     points: [
@@ -27,7 +27,7 @@ export const ROLES = [
     tags: ['Avionics systems', 'Interfaces', 'Integration and test', 'Requirements and V&V']
   },
   {
-    id: 'programme', side: 'Programme', start: '2024-04', end: '2027-01', employer: 'Airbus Defence and Space', group: 'airbus', place: 'Getafe, Spain',
+    id: 'programme', discipline: 'programme', side: 'Programme', start: '2024-04', end: '2027-01', employer: 'Airbus Defence and Space', group: 'airbus', place: 'Getafe, Spain',
     title: 'Project Management Office', scope: 'A330 MRTT and strategic R&D programmes',
     line: 'The tanker that keeps other aircraft flying, and the research that comes after it. People, plan, money and risks in one picture.',
     points: [
@@ -39,7 +39,7 @@ export const ROLES = [
     tags: ['MS Project', 'BigPicture', 'Risk and budget', 'Business cases', 'RFI, RFP and PTS']
   },
   {
-    id: 'power', side: 'Power', start: '2023-05', end: '2024-04', employer: 'Airbus Defence and Space', group: 'airbus', place: 'Getafe, Spain',
+    id: 'power', discipline: 'systems', side: 'Power', start: '2023-05', end: '2024-04', employer: 'Airbus Defence and Space', group: 'airbus', place: 'Getafe, Spain',
     title: 'Eurodrone Powerplant Systems Engineer', scope: 'Verification, validation and testing',
     line: 'Everything around the two turboprops of the Eurodrone, and the proof that it does what was asked.',
     points: [
@@ -51,7 +51,7 @@ export const ROLES = [
     tags: ['DOORS', 'CAMEO', 'V&V', 'Means of compliance', 'ARP4754A']
   },
   {
-    id: 'data', side: 'Data', start: '2022-10', end: '2023-05', employer: 'Airbus Defence and Space', group: 'airbus', place: 'Getafe, Spain',
+    id: 'data', discipline: 'data', side: 'Data', start: '2022-10', end: '2023-05', employer: 'Airbus Defence and Space', group: 'airbus', place: 'Getafe, Spain',
     title: 'BI, SAP BW and HANA Technical Expert', scope: 'Procurement and supply chain',
     line: 'An aircraft is also a list of parts, suppliers and dates. I turned that list into something people could read and act on.',
     points: [
@@ -62,17 +62,21 @@ export const ROLES = [
     tags: ['SAP BW', 'SAP HANA', 'Analytics Cloud', 'KPI design']
   },
   {
-    id: 'deloitte', side: 'Consulting', start: '2022-05', end: '2022-10', employer: 'Deloitte', group: 'consulting', place: 'Madrid, Spain',
+    id: 'deloitte', discipline: 'data', side: 'Consulting', start: '2022-05', end: '2022-10', employer: 'Deloitte', group: 'consulting', place: 'Madrid, Spain',
     title: 'Salesforce Analyst', scope: 'C1ST sales platform for Stellantis',
     line: 'Certified administrator and functional developer for an international car maker: user needs, processes and platform configuration, in Scrum.',
     points: [], tags: ['Salesforce', 'Scrum', 'JIRA', 'User requirements']
   },
   {
-    id: 'ey', side: 'Consulting', start: '2021-11', end: '2022-04', employer: 'EY', group: 'consulting', place: 'Madrid, Spain',
+    id: 'ey', discipline: 'programme', side: 'Consulting', start: '2021-11', end: '2022-04', employer: 'EY', group: 'consulting', place: 'Madrid, Spain',
     title: 'Research and Development Consultant', scope: 'Defence, AI, manufacturing, energy and chemistry',
     line: 'Technical assessment of innovation projects in five industries, written up so that others could check it.',
     points: [], tags: ['Technical assessment', 'R&D projects', 'Client work']
   }
+];
+
+export const COMPANIES = [
+  { id: 'airbus', name: 'Airbus Defence and Space' }, { id: 'deloitte', name: 'Deloitte' }, { id: 'ey', name: 'EY' }
 ];
 
 // The three aircraft of the new role. Public facts only.
@@ -83,10 +87,10 @@ export const AIRCRAFT = [
 ];
 
 export const STUDIES = [
-  { id: 'pmp', kind: 'cert', start: '2026', title: 'Project Management Professional (PMP)', org: 'Project Management Institute', logo: 'assets/credentials/pmi.png', years: '2026' },
-  { id: 'msc', kind: 'degree', start: '2023', end: '2025', title: 'MSc in Aerospace Engineering', org: 'Universidad Europea de Madrid', logo: 'assets/credentials/ue.png', years: '2023 to 2025' },
-  { id: 'bsc', kind: 'degree', start: '2017', end: '2021', title: 'BSc in Aerospace Engineering', org: 'Universidad Politécnica de Madrid', logo: 'assets/credentials/upm.svg', years: '2017 to 2021' },
-  { id: 'sfadmin', kind: 'cert', start: '2022', title: 'Salesforce Administrator', org: 'Salesforce', logo: 'assets/credentials/salesforce.svg', years: '2022' }
+  { id: 'pmp', discipline: 'programme', kind: 'cert', start: '2026', title: 'Project Management Professional (PMP)', org: 'Project Management Institute', logo: 'assets/credentials/pmi.png', years: '2026' },
+  { id: 'msc', discipline: 'systems', kind: 'degree', start: '2023', end: '2025', title: 'MSc in Aerospace Engineering', org: 'Universidad Europea de Madrid', logo: 'assets/credentials/ue.png', years: '2023 to 2025' },
+  { id: 'bsc', discipline: 'systems', kind: 'degree', start: '2017', end: '2021', title: 'BSc in Aerospace Engineering', org: 'Universidad Politécnica de Madrid', logo: 'assets/credentials/upm.svg', years: '2017 to 2021' },
+  { id: 'sfadmin', discipline: 'data', kind: 'cert', start: '2022', title: 'Salesforce Administrator', org: 'Salesforce', logo: 'assets/credentials/salesforce.svg', years: '2022' }
 ];
 
 // What I build at home. The numbers come from the projects themselves.
@@ -96,9 +100,10 @@ export const PROJECTS = [
   { name: 'This CV in 3D', text: 'Four aircraft written as code, 2,484 parts, a one-minute film and a page that checks my profile against a job description. I directed AI agents to build it and answer for the result.', link: true }
 ];
 
+// steps: how many of the six levels from A1 to C2.
 export const LANGUAGES = [
-  { name: 'Spanish', level: 'Native', code: 'es' }, { name: 'Galician', level: 'Native', code: 'gl' }, { name: 'English', level: 'C1', note: 'Cambridge', code: 'gb' },
-  { name: 'French', level: 'B1', code: 'fr' }, { name: 'Portuguese', level: 'A2', code: 'pt' }, { name: 'German', level: 'Learning', note: 'for Manching', code: 'de' }
+  { name: 'Spanish', level: 'Native', steps: 6, code: 'es' }, { name: 'Galician', level: 'Native', steps: 6, code: 'gl' }, { name: 'English', level: 'C1', steps: 5, note: 'Cambridge', code: 'gb' },
+  { name: 'French', level: 'B1', steps: 3, code: 'fr' }, { name: 'Portuguese', level: 'A2', steps: 2, code: 'pt' }, { name: 'German', level: 'Learning', steps: 0, code: 'de' }
 ];
 
 // level: work = used on aircraft programmes or client projects, study = degree or
@@ -138,24 +143,29 @@ export const SKILLS = [
   { id: 'agile', group: 'programme', name: 'Agile and waterfall', level: 'work', where: 'Deloitte, Airbus', text: 'Scrum and JIRA in consulting, gates and maturity reviews in aircraft programmes.', match: ['agile', 'agil$', 'agilen', 'ágil', 'scrum', 'kanban', 'jira$', 'confluence', 'sprint$', 'waterfall', 'wasserfall'] },
   { id: 'crossteam', group: 'programme', name: 'Leading across teams', level: 'work', where: 'Every role', text: 'Getting disciplines that do not report to me to move in the same direction.', match: ['cross-functional', 'cross functional', 'interdisziplinär', 'multidisciplin', 'interdisciplin', 'teamwork', 'team player', 'teamfähig', 'teamplayer', 'trabajo en equipo', 'leadership', '^führungs', 'fachliche führung', 'liderazgo', 'coordinate', 'coordination', 'koordination', 'koordinier', 'coordinación', 'coordinar', 'matrix organi', 'matrixorganis', 'international team', 'internationales team', 'internationalen team', 'equipos internacionales', 'intercultural', 'interkulturell'] },
 
-  { id: 'sap', group: 'digital', name: 'SAP BW and HANA', level: 'work', where: 'Airbus procurement', text: 'Transformations, ADSOs, DTPs, process chains and queries for procurement and supply chain.', match: ['sap$', 'hana$', 'data warehouse', 'datenbank', 'database', 'sql$', 'etl$', 'data model', 'datenmodell', 'modelado de datos'] },
-  { id: 'dashboards', group: 'digital', name: 'Dashboards and KPIs', level: 'work', where: 'Airbus procurement', text: 'SAP Analytics Cloud, Analysis for Office, Tableau and Qlik Sense for people who decide.', match: ['dashboard', 'data visuali', 'power bi', 'tableau', 'qlik', 'kpi$', 'kennzahl', 'business intelligence', 'indicadores', 'data analy', 'datenanaly', 'análisis de datos'] },
-  { id: 'analysis', group: 'digital', name: 'Business analysis', level: 'work', where: 'Deloitte, Airbus', text: 'From what a user says to a functional requirement, a configuration or a data model.', match: ['business analy', 'process analy', 'prozessanaly', 'análisis de negocio', 'process improvement', 'prozessverbesserung', 'prozessoptimierung', 'mejora de procesos', 'analytical', 'analytisch', 'analític', 'problem-solving', 'problem solving', 'lösungsorientiert'] },
-  { id: 'automation', group: 'digital', name: 'Automation and scripting', level: 'work', where: 'Airbus, own projects', text: 'VBA, Google Apps Script and SAP process chains at work. Python at home.', match: ['automation of', 'test automation', 'automatisierung', 'automatización', 'process automation', 'scripting', 'skriptsprache', 'vba$', 'macro$', 'excel$', 'ms office', 'ms-office', 'microsoft office', 'google workspace'] },
-  { id: 'python', group: 'digital', name: 'Python', level: 'study', where: 'BSc, MSc and Thermal Lab', text: 'Used in the BSc and the MSc, thesis work included. Today it runs my test data analysis.', match: ['python', 'programming', 'programmier', 'programación', 'numpy', 'pandas'] },
-  { id: 'matlab', group: 'digital', name: 'MATLAB and Simulink', level: 'study', where: 'BSc, MSc', text: 'Flight dynamics, control and simulation in both degrees, and heat models in my lab.', match: ['matlab', 'simulink', 'simulation', 'simulación', 'modelling', 'modeling', 'modellierung', 'control system', 'control engineering', 'regelungstechnik'] },
-  { id: 'salesforce', group: 'digital', name: 'Salesforce', level: 'work', where: 'Deloitte', text: 'Certified administrator and functional developer on the C1ST platform.', match: ['salesforce', 'crm$'] },
-  { id: 'cfd', group: 'digital', name: 'CFD and thermal modelling', level: 'lab', where: 'Thermal Lab', text: 'OpenFOAM, ParaView and RC networks. The CFD missed the tests it had never seen by 1.9 °C.', match: ['cfd$', 'openfoam', 'thermal', 'thermisch', 'térmic', 'fluid dynamic', 'fluid mechanic', 'strömungs', 'heat transfer', 'wärme', 'aerodynam', 'paraview'] },
-  { id: 'instrumentation', group: 'digital', name: 'Instrumentation and A/B testing', level: 'lab', where: 'Thermal Lab', text: 'Sensors, test protocol and before and after campaigns: seven sessions of 71 minutes.', match: ['instrumentation', 'messtechnik', 'measurement', 'messungen', 'messdaten', 'data acquisition', 'datenerfassung', 'telemetry', 'telemetrie', 'design of experiment', 'instrumentación', 'mediciones'] },
-  { id: 'cad', group: 'digital', name: 'CAD and 3D printing', level: 'lab', where: 'Thermal Lab', text: 'Ducts designed in OpenSCAD, printed, tested and improved.', match: ['cad$', '3d print', '3d-druck', 'additive', 'impresión 3d', 'openscad'] },
-  { id: 'web', group: 'digital', name: 'Web and cloud software', level: 'lab', where: 'Mission Control, Training Lab', text: 'JavaScript apps with Cloudflare Workers, D1 and automatic tests on GitHub Actions.', match: ['javascript', 'web develop', 'cloud', 'api$', 'apis$', 'software develop', 'softwareentwicklung', 'desarrollo de software', 'git$', 'github', 'ci/cd', 'devops', 'full stack', 'frontend', 'backend'] },
-  { id: 'ai', group: 'digital', name: 'Engineering with AI', level: 'lab', where: 'This site, Mission Control', text: 'I direct AI agents to design, write and test software, this site included. I review it and answer for it.', match: ['artificial intelligence', 'künstliche intelligenz', 'künstlicher intelligenz', 'inteligencia artificial', 'machine learning', 'maschinelles lernen', 'ai$', 'ki$', 'llm$', 'generative', 'data science'] }
+  { id: 'sap', group: 'data', name: 'SAP BW and HANA', level: 'work', where: 'Airbus procurement', text: 'Transformations, ADSOs, DTPs, process chains and queries for procurement and supply chain.', match: ['sap$', 'hana$', 'data warehouse', 'datenbank', 'database', 'sql$', 'etl$', 'data model', 'datenmodell', 'modelado de datos'] },
+  { id: 'dashboards', group: 'data', name: 'Dashboards and KPIs', level: 'work', where: 'Airbus procurement', text: 'SAP Analytics Cloud, Analysis for Office, Tableau and Qlik Sense for people who decide.', match: ['dashboard', 'data visuali', 'power bi', 'tableau', 'qlik', 'kpi$', 'kennzahl', 'business intelligence', 'indicadores', 'data analy', 'datenanaly', 'análisis de datos'] },
+  { id: 'analysis', group: 'data', name: 'Business analysis', level: 'work', where: 'Deloitte, Airbus', text: 'From what a user says to a functional requirement, a configuration or a data model.', match: ['business analy', 'process analy', 'prozessanaly', 'análisis de negocio', 'process improvement', 'prozessverbesserung', 'prozessoptimierung', 'mejora de procesos', 'analytical', 'analytisch', 'analític', 'problem-solving', 'problem solving', 'lösungsorientiert'] },
+  { id: 'automation', group: 'data', name: 'Automation and scripting', level: 'work', where: 'Airbus, own projects', text: 'VBA, Google Apps Script and SAP process chains at work. Python at home.', match: ['automation of', 'test automation', 'automatisierung', 'automatización', 'process automation', 'scripting', 'skriptsprache', 'vba$', 'macro$', 'excel$', 'ms office', 'ms-office', 'microsoft office', 'google workspace'] },
+  { id: 'python', group: 'data', name: 'Python', level: 'study', where: 'BSc, MSc and Thermal Lab', text: 'Used in the BSc and the MSc, thesis work included. Today it runs my test data analysis.', match: ['python', 'programming', 'programmier', 'programación', 'numpy', 'pandas'] },
+  { id: 'matlab', group: 'data', name: 'MATLAB and Simulink', level: 'study', where: 'BSc, MSc', text: 'Flight dynamics, control and simulation in both degrees, and heat models in my lab.', match: ['matlab', 'simulink', 'simulation', 'simulación', 'modelling', 'modeling', 'modellierung', 'control system', 'control engineering', 'regelungstechnik'] },
+  { id: 'salesforce', group: 'data', name: 'Salesforce', level: 'work', where: 'Deloitte', text: 'Certified administrator and functional developer on the C1ST platform.', match: ['salesforce', 'crm$'] },
+  { id: 'cfd', group: 'data', name: 'CFD and thermal modelling', level: 'lab', where: 'Thermal Lab', text: 'OpenFOAM, ParaView and RC networks. The CFD missed the tests it had never seen by 1.9 °C.', match: ['cfd$', 'openfoam', 'thermal', 'thermisch', 'térmic', 'fluid dynamic', 'fluid mechanic', 'strömungs', 'heat transfer', 'wärme', 'aerodynam', 'paraview'] },
+  { id: 'instrumentation', group: 'data', name: 'Instrumentation and A/B testing', level: 'lab', where: 'Thermal Lab', text: 'Sensors, test protocol and before and after campaigns: seven sessions of 71 minutes.', match: ['instrumentation', 'messtechnik', 'measurement', 'messungen', 'messdaten', 'data acquisition', 'datenerfassung', 'telemetry', 'telemetrie', 'design of experiment', 'instrumentación', 'mediciones'] },
+  { id: 'cad', group: 'data', name: 'CAD and 3D printing', level: 'lab', where: 'Thermal Lab', text: 'Ducts designed in OpenSCAD, printed, tested and improved.', match: ['cad$', '3d print', '3d-druck', 'additive', 'impresión 3d', 'openscad'] },
+  { id: 'web', group: 'data', name: 'Web and cloud software', level: 'lab', where: 'Mission Control, Training Lab', text: 'JavaScript apps with Cloudflare Workers, D1 and automatic tests on GitHub Actions.', match: ['javascript', 'web develop', 'cloud', 'api$', 'apis$', 'software develop', 'softwareentwicklung', 'desarrollo de software', 'git$', 'github', 'ci/cd', 'devops', 'full stack', 'frontend', 'backend'] },
+  { id: 'ai', group: 'data', name: 'Engineering with AI', level: 'lab', where: 'This site, Mission Control', text: 'I direct AI agents to design, write and test software, this site included. I review it and answer for it.', match: ['artificial intelligence', 'künstliche intelligenz', 'künstlicher intelligenz', 'inteligencia artificial', 'machine learning', 'maschinelles lernen', 'ai$', 'ki$', 'llm$', 'generative', 'data science'] }
 ];
 
+// The three disciplines. Each has one colour through the whole page: the plan, the career, the
+// skills and the certificates. `name` is the title of its list of skills.
 export const GROUPS = [
-  { id: 'systems', name: 'Systems and avionics' },
-  { id: 'programme', name: 'Programme and people' },
-  { id: 'digital', name: 'Data, software and lab' }
+  { id: 'systems', name: 'Systems and avionics', title: 'Systems engineering', line: 'Requirements, interfaces, verification, testing and qualification of aircraft systems, up to the evidence that closes each review.',
+    where: 'Eurodrone powerplant, and from February 2027 the avionics team in Manching', later: 'The avionics team in Manching, and before it the Eurodrone powerplant' },
+  { id: 'programme', name: 'Programme and people', title: 'Programme management', line: 'Planning, risks, budgets, suppliers and stakeholders across military aircraft programmes and strategic R&D.',
+    where: 'A330 MRTT programme office, and R&D projects at EY' },
+  { id: 'data', name: 'Data, software and lab', title: 'Data and automation', line: 'SAP BW and HANA, dashboards and Python, so that a decision starts from the numbers and not from an opinion.',
+    where: 'Airbus procurement, Salesforce at Deloitte, and my own lab' }
 ];
 
 export const LEVELS = {
@@ -172,13 +182,13 @@ export const monthOf = date => dayOf(date).slice(0, 7);
 export const months = (a, b) => { const [y, m] = a.split('-').map(Number), [v, n] = b.split('-').map(Number); return Math.max(0, (v - y) * 12 + n - m + 1); };
 export const daysUntil = (month, date) => Math.round((Date.parse(`${month}-01T00:00:00Z`) - Date.parse(`${dayOf(date)}T00:00:00Z`)) / 864e5);
 
-const UNIT = { en: [['year', 'years'], ['month', 'months'], ' '], de: [['Jahr', 'Jahre'], ['Monat', 'Monate'], ' und '], es: [['año', 'años'], ['mes', 'meses'], ' y '] };
-export const span = (n, lang = 'en') => {
-  const [Y, M, and] = UNIT[lang], y = Math.floor(n / 12), m = n % 12, out = [];
-  if (y) out.push(`${y} ${Y[y === 1 ? 0 : 1]}`); if (m || !y) out.push(`${m} ${M[m === 1 ? 0 : 1]}`); return out.join(and);
-};
-// German needs the dative after "mit": Jahren, Monaten.
-export const spanDe = n => span(n, 'de').replace('Jahre', 'Jahren').replace('Monate', 'Monaten');
+// Durations as people say them. From a year on, whole years rounded to the nearest one (33 months
+// are "3 years"); under a year, the months. The exact dates always stand next to them.
+const UNIT = { en: [['year', 'years'], ['month', 'months']], de: [['Jahr', 'Jahre'], ['Monat', 'Monate']], es: [['año', 'años'], ['mes', 'meses']] };
+export const span = (n, lang = 'en') => { const many = n >= 12, k = many ? Math.round(n / 12) : n; return `${k} ${UNIT[lang][many ? 0 : 1][k === 1 ? 0 : 1]}`; };
+// The same inside a sentence: "more than 5 years", "almost 6 years".
+const NEAR = { en: ['more than', 'almost'], de: ['über', 'fast'], es: ['más de', 'casi'] };
+export const about = (n, lang = 'en', unit = true) => { const y = Math.floor(n / 12), m = n % 12, up = m > 6; if (!y && !up) return span(n, lang); const k = y + (up ? 1 : 0), w = m ? `${NEAR[lang][up ? 1 : 0]} ` : ''; return `${w}${k}${unit ? ` ${UNIT[lang][0][k === 1 ? 0 : 1]}` : ''}`; };
 export const monthName = (m, style = 'long') => new Intl.DateTimeFormat('en-GB', { month: style, year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`));
 
 export const phase = (role, date) => { const m = monthOf(date); return role.start > m ? 'next' : role.end && role.end < m ? 'past' : 'now'; };
@@ -200,11 +210,18 @@ export function dates(role, date = new Date()) {
   return { phase: p, range: `${from} to today`, length: span(months(role.start, m)), until: role.end ? `Until ${monthName(role.end)}` : '' };
 }
 
+// How long in each company, for the strip of logos.
+export const inCompany = (id, date = new Date()) => {
+  const rs = ROLES.filter(r => r.id === id || r.group === id), a = rs.map(r => r.start).sort()[0], ends = rs.map(r => r.end), b = ends.includes(null) || ends.some(e => e >= monthOf(date)) ? monthOf(date) : ends.sort().at(-1);
+  return about(months(a, b));
+};
+
 export const skillLevel = (s, date) => { const r = s.level === 'next' && ROLES.find(q => q.id === s.role); return r && phase(r, date) !== 'next' ? 'work' : s.level; };
 export const skillText = (s, date) => (s.later && skillLevel(s, date) !== 'next' ? s.later : s.text);
 
 // ---------- texts that change with the calendar ----------
 const LIST = { en: 'Spanish, Galician, English, French and Portuguese; learning German', de: 'Spanisch, Galicisch, Englisch, Französisch und Portugiesisch; lernt Deutsch', es: 'Español, gallego, inglés, francés y portugués; aprendiendo alemán' };
+const cap = t => t[0].toUpperCase() + t.slice(1);
 export function texts(date = new Date()) {
   const c = career(date), moved = c.now?.id === 'avionics';
   return {
@@ -213,14 +230,14 @@ export function texts(date = new Date()) {
       : 'Aerospace systems engineer at Airbus Defence and Space. I have worked on the data, the engines and the programme. Next, the avionics.',
     jobTitle: moved ? 'Avionics Systems Engineer' : 'Aerospace Systems Engineer',
     en: moved
-      ? `Avionics systems engineer for Tornado, Eurodrone and Ravenstorm at Airbus Defence and Space in Manching, Germany. ${span(c.total)} of experience, ${span(c.airbus)} of it at Airbus. Earlier roles: project management office for the A330 MRTT and strategic R&D programmes, Eurodrone powerplant systems engineer (requirements, V&V and test) and SAP BW and HANA expert for procurement. PMP certified. MSc and BSc in Aerospace Engineering. ${LIST.en}.`
-      : `Aerospace systems engineer with ${span(c.total)} of experience, ${span(c.airbus)} of it at Airbus Defence and Space. Now in the project management office of the A330 MRTT and strategic R&D programmes in Getafe. Earlier roles: Eurodrone powerplant systems engineer (requirements, V&V and test) and SAP BW and HANA expert for procurement. From 1 February 2027, avionics systems engineer for Tornado, Eurodrone and Ravenstorm in Manching, Germany. PMP certified. MSc and BSc in Aerospace Engineering. ${LIST.en}.`,
+      ? `Avionics systems engineer for Tornado, Eurodrone and Ravenstorm at Airbus Defence and Space in Manching, Germany. ${cap(about(c.total))} of experience, ${about(c.airbus, 'en', false)} of them at Airbus. Earlier roles: project management office for the A330 MRTT and strategic R&D programmes, Eurodrone powerplant systems engineer (requirements, V&V and test) and SAP BW and HANA expert for procurement. PMP certified. MSc and BSc in Aerospace Engineering. ${LIST.en}.`
+      : `Aerospace systems engineer with ${about(c.total)} of experience, ${about(c.airbus, 'en', false)} of them at Airbus Defence and Space. Now in the project management office of the A330 MRTT and strategic R&D programmes in Getafe. Earlier roles: Eurodrone powerplant systems engineer (requirements, V&V and test) and SAP BW and HANA expert for procurement. From 1 February 2027, avionics systems engineer for Tornado, Eurodrone and Ravenstorm in Manching, Germany. PMP certified. MSc and BSc in Aerospace Engineering. ${LIST.en}.`,
     de: moved
-      ? `Avionik-Systemingenieur für Tornado, Eurodrone und Ravenstorm bei Airbus Defence and Space in Manching. ${span(c.total, 'de')} Berufserfahrung, davon ${span(c.airbus, 'de')} bei Airbus. Frühere Stationen: Project Management Office für den A330 MRTT und strategische F&E-Programme, Systemingenieur für den Antrieb der Eurodrone (Anforderungen, V&V und Test) und SAP-BW/HANA-Experte im Einkauf. PMP-zertifiziert. M.Sc. und B.Sc. in Luft- und Raumfahrttechnik. ${LIST.de}.`
-      : `Systemingenieur für Luft- und Raumfahrt mit ${spanDe(c.total)} Berufserfahrung, davon ${span(c.airbus, 'de')} bei Airbus Defence and Space. Derzeit im Project Management Office für den A330 MRTT und strategische F&E-Programme in Getafe. Frühere Stationen: Systemingenieur für den Antrieb der Eurodrone (Anforderungen, V&V und Test) und SAP-BW/HANA-Experte im Einkauf. Ab dem 1. Februar 2027 Avionik-Systemingenieur für Tornado, Eurodrone und Ravenstorm in Manching. PMP-zertifiziert. M.Sc. und B.Sc. in Luft- und Raumfahrttechnik. ${LIST.de}.`,
+      ? `Avionik-Systemingenieur für Tornado, Eurodrone und Ravenstorm bei Airbus Defence and Space in Manching. ${cap(about(c.total, 'de'))} Berufserfahrung, davon ${about(c.airbus, 'de', false)} bei Airbus. Frühere Stationen: Project Management Office für den A330 MRTT und strategische F&E-Programme, Systemingenieur für den Antrieb der Eurodrone (Anforderungen, V&V und Test) und SAP-BW/HANA-Experte im Einkauf. PMP-zertifiziert. M.Sc. und B.Sc. in Luft- und Raumfahrttechnik. ${LIST.de}.`
+      : `Systemingenieur für Luft- und Raumfahrt mit ${about(c.total, 'de').replace(/Jahre$/, 'Jahren')} Berufserfahrung, davon ${about(c.airbus, 'de', false)} bei Airbus Defence and Space. Derzeit im Project Management Office für den A330 MRTT und strategische F&E-Programme in Getafe. Frühere Stationen: Systemingenieur für den Antrieb der Eurodrone (Anforderungen, V&V und Test) und SAP-BW/HANA-Experte im Einkauf. Ab dem 1. Februar 2027 Avionik-Systemingenieur für Tornado, Eurodrone und Ravenstorm in Manching. PMP-zertifiziert. M.Sc. und B.Sc. in Luft- und Raumfahrttechnik. ${LIST.de}.`,
     es: moved
-      ? `Ingeniero de sistemas de aviónica para Tornado, Eurodrone y Ravenstorm en Airbus Defence and Space, en Manching (Alemania). ${span(c.total, 'es')} de experiencia, ${span(c.airbus, 'es')} en Airbus. Antes: oficina de gestión de proyectos (PMO) del A330 MRTT y de programas estratégicos de I+D, ingeniero de sistemas de la planta de potencia del Eurodrone (requisitos, V&V y ensayos) y experto en SAP BW y HANA para compras. Certificado PMP. Máster y grado en Ingeniería Aeroespacial. ${LIST.es}.`
-      : `Ingeniero de sistemas aeroespaciales con ${span(c.total, 'es')} de experiencia, ${span(c.airbus, 'es')} en Airbus Defence and Space. Ahora en la oficina de gestión de proyectos (PMO) del A330 MRTT y de programas estratégicos de I+D, en Getafe. Antes: ingeniero de sistemas de la planta de potencia del Eurodrone (requisitos, V&V y ensayos) y experto en SAP BW y HANA para compras. Desde el 1 de febrero de 2027, ingeniero de sistemas de aviónica para Tornado, Eurodrone y Ravenstorm en Manching (Alemania). Certificado PMP. Máster y grado en Ingeniería Aeroespacial. ${LIST.es}.`
+      ? `Ingeniero de sistemas de aviónica para Tornado, Eurodrone y Ravenstorm en Airbus Defence and Space, en Manching (Alemania). ${cap(about(c.total, 'es'))} de experiencia, ${about(c.airbus, 'es', false)} en Airbus. Antes: oficina de gestión de proyectos (PMO) del A330 MRTT y de programas estratégicos de I+D, ingeniero de sistemas de la planta de potencia del Eurodrone (requisitos, V&V y ensayos) y experto en SAP BW y HANA para compras. Certificado PMP. Máster y grado en Ingeniería Aeroespacial. ${LIST.es}.`
+      : `Ingeniero de sistemas aeroespaciales con ${about(c.total, 'es')} de experiencia, ${about(c.airbus, 'es', false)} en Airbus Defence and Space. Ahora en la oficina de gestión de proyectos (PMO) del A330 MRTT y de programas estratégicos de I+D, en Getafe. Antes: ingeniero de sistemas de la planta de potencia del Eurodrone (requisitos, V&V y ensayos) y experto en SAP BW y HANA para compras. Desde el 1 de febrero de 2027, ingeniero de sistemas de aviónica para Tornado, Eurodrone y Ravenstorm en Manching (Alemania). Certificado PMP. Máster y grado en Ingeniería Aeroespacial. ${LIST.es}.`
   };
 }
 

@@ -1,0 +1,23 @@
+/* Mission Control's palette and type, in one place. Same family as the public CV: B612 (drawn for cockpit screens),
+   blue, green and violet. Every section reads these; none keeps a palette of its own.
+   Also loaded by the Tareas app (control/tareas/). */
+:root{
+  --mc-font:B612,Verdana,"DejaVu Sans",Tahoma,sans-serif;
+  --mc-bg:#121a2a;--mc-1:#1b263a;--mc-2:#243249;--mc-3:#30415d;
+  --mc-ink:#eef3f8;--mc-muted:#aebccf;--mc-line:#33445f;--mc-line2:#4b5f7f;--mc-field:#151f31;
+  --mc-blue:#7cc0f5;--mc-green:#bccb80;--mc-violet:#c1b1f8;--mc-orange:#ff9f6b;
+  --mc-ok:#7fd3a0;--mc-late:#ff8f88;
+  --mc-blue-fill:#4e99d4;--mc-green-fill:#a3b34c;--mc-violet-fill:#9780d6;--mc-orange-fill:#ff7a33;
+  --mc-on-fill:#0f1a2d;--mc-shadow:0 1px 0 #ffffff0a inset;
+  --sec:var(--mc-blue);--sec-fill:var(--mc-blue-fill)
+}
+html[data-theme=day]{
+  --mc-bg:#f1f5f8;--mc-1:#fff;--mc-2:#eaf0f5;--mc-3:#d5e0e9;
+  --mc-ink:#101c33;--mc-muted:#4c5c72;--mc-line:#d0dae3;--mc-line2:#a9b9c8;--mc-field:#fff;
+  --mc-blue:#005c94;--mc-green:#535f00;--mc-violet:#5e4695;--mc-orange:#a83606;
+  --mc-ok:#1c6b40;--mc-late:#b3261e;--mc-shadow:0 1px 2px #1b365212
+}
+/* The colour says what kind of section it is: day to day, laboratories, systems, games. */
+#thermal,#backtest,[data-group=labs]{--sec:var(--mc-violet);--sec-fill:var(--mc-violet-fill)}
+#infrastructure,#github,#cuentas,[data-group=systems]{--sec:var(--mc-green);--sec-fill:var(--mc-green-fill)}
+#deriva,#doors,[data-group=play]{--sec:var(--mc-orange);--sec-fill:var(--mc-orange-fill)}

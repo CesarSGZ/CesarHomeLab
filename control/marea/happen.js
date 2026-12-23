@@ -28,7 +28,7 @@ export class Happen {
   capsula(h, t, x, y, z, dt, far, fx) {
     const F = HAPS.capsula.fall, m = this.get('capsula'); m.visible = true; m.rotation.y = h.at; const u = clamp(1 - t / F, 0, 1), Y = y + u * u * 170 + u * 6; m.position.set(x + Math.sin(t * 1.3) * u * 2, Y, z); m.rotation.z = Math.sin(t * 1.7) * 0.09 * u;
     if (u > 0) { for (let i = 0; i < 3 * fx.k + 1; i++) fx.dot(m.position.x + (Math.random() - 0.5) * 0.7, Y - 0.1, z + (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 2, -14, (Math.random() - 0.5) * 2, 0.5, 0.85, 1, 3, 0.55, 0.45, 0, 1, 0.1); if (u < 0.25 && Math.random() < dt * 30 * fx.k) { const a = Math.random() * 6.283; fx.dot(x + Math.cos(a), y + 0.3, z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, 0.7, 0.62, 0.55, 0.5, 0.5, 1.2, 0, 1.5, 1.6); } return; }
-    if (h.hack && (this.beep = (this.beep || 0) - dt) <= 0) { this.beep = 1.1; fx.wave(x, y + 1.6, z, 13, 0x5ae0ff, 0.9, 1.6); }
+    if (h.hack && (this.beep = (this.beep || 0) - dt) <= 0) { this.beep = 1.1; fx.wave(x, y + 1.6, z, 13, 0xd7f8ff, 0.9, 1.6); }
   }
   caravana(h, t, x, y, z, dt, far, fx) { const m = this.get('carga'); m.visible = true; m.position.set(x, y, z); m.rotation.y = Math.atan2(h.x2 - h.x, h.z2 - h.z); if (far < 80 && Math.random() < dt * 8 * fx.k) fx.dot(x + (Math.random() - 0.5) * 2, y + 0.8, z + (Math.random() - 0.5) * 2, 0, -0.6, 0, 0.6, 1, 0.25, 2, 0.08, 1.2, 0.5, 0.2, 0.02); }
   dispose() { for (const t in this.one) this.one[t].geometry.dispose(); for (const t in this.many) this.many[t].dispose(); this.ray.geometry.dispose(); this.ray.material.dispose(); this.g.removeFromParent(); }
