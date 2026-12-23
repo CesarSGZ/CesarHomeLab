@@ -22,6 +22,7 @@ import compare
 
 R_FIN_CPU = 0.20
 W_RAM = 0.70
+N_FIN = 0.7              # exponente del caudal en las aletas (h ∝ Q^0,7); prereg_eval.py lo varía para dar la incertidumbre
 KEYS = ('GPU', 'CPU', 'VRM', 'CHIPSET', 'BOARD', 'RAM')
 
 
@@ -56,14 +57,14 @@ def _design(c, m, q4g, q4c):
     rows, ys, ids = [], [], []
     if gpu_on(m):
         t, q = ag['GPU']
-        rows.append([k, (q / q4g) ** -0.7 * m['P_GPU'], 0, 0, 0, 0, 0, 0, 0, 0, 0]); ys.append(m['GPU'] - t); ids.append('GPU')
+        rows.append([k, (q / q4g) ** -N_FIN * m['P_GPU'], 0, 0, 0, 0, 0, 0, 0, 0, 0]); ys.append(m['GPU'] - t); ids.append('GPU')
     t, q = ag['CPU']
     if CPU_BASE:      # base del chip (media de T_núcleo − 2,05 · P_núcleo): no depende de cuántos núcleos cargue Windows
         rows.append([k, 0, m['P_CPU'], 0, 0, 0, 0, 0, 0, 0, 0])
-        ys.append(m['CPU_BASE'] - t - R_FIN_CPU * (q / q4c) ** -0.7 * m['P_CPU']); ids.append('CPU')
+        ys.append(m['CPU_BASE'] - t - R_FIN_CPU * (q / q4c) ** -N_FIN * m['P_CPU']); ids.append('CPU')
     else:
         rows.append([k, 0, m['P_CPU'], m['P_CPU'] - m['P_SOC'], 0, 0, 0, 0, 0, 0, 0])
-        ys.append(m['CPU'] - t - R_FIN_CPU * (q / q4c) ** -0.7 * m['P_CPU']); ids.append('CPU')
+        ys.append(m['CPU'] - t - R_FIN_CPU * (q / q4c) ** -N_FIN * m['P_CPU']); ids.append('CPU')
     for name, col in (('VRM', 4), ('CHIPSET', 6), ('BOARD', 8)):
         r = [k] + [0] * 10
         r[col], r[col + 1] = 1.0, m['P_CPU']
@@ -104,7 +105,7 @@ def predict(p, c, m):
     base = {}
     if gpu_on(m):
         base['GPU'] = ag['GPU'][0]
-    base['CPU'] = ag['CPU'][0] + R_FIN_CPU * (ag['CPU'][1] / p['q4c']) ** -0.7 * m['P_CPU']
+    base['CPU'] = ag['CPU'][0] + R_FIN_CPU * (ag['CPU'][1] / p['q4c']) ** -N_FIN * m['P_CPU']
     for k in ('VRM', 'CHIPSET', 'BOARD'):
         base[k] = ag['BOARD']
     base['RAM'] = W_RAM * ag['BOARD'] + (1 - W_RAM) * ag['RAM']

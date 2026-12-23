@@ -82,3 +82,12 @@ B1 lanzado → mientras corre, A1–A3 → B2 (cribas de una en una) → B3/B4 s
   push-pull + arriba a 1.500: procesador −2,5 °C, se suman.
 - ¿Y si…? repetidos con 2 mm (05:32, mismo modelo): arriba a 1.500 +0,11/+0,07/+0,07 °C (gráfica/procesador/memoria) frente a +0,12/+0,08/+0,20;
   push-pull −2,83 frente a −2,55 °C en el procesador. Las diferencias no dependen de la malla (≤ 0,3 °C) → la recomendación se mantiene.
+
+## Diario (23 dic): modelo v5
+- El ventilador de arriba se suponía a 2.200 rpm. «Sistema 2» da un valor falso (~9.000), pero sigue segundo a segundo al de abajo
+  (correlación 0,77-0,99) y no al del procesador (~0,2): reciben la misma señal, así que gira a ~1.400 rpm. Es una deducción, no una medida.
+  «Bajarlo a 1.500» no tenía sentido; la S09 pasa a ser «parado». Se repiten los casos base y las predicciones (`prereg.py`).
+- Segundo ventilador del procesador: ×2 de presión era el caso ideal; se simulan ×1,25 y ×1,5.
+- Sin las dos constantes del canal, S06 y S07 fallarían 2,8 °C. Su forma se eligió después de ver la S06: la única prueba ciega del todo es la S05.
+- Repetibilidad S01-S03 a igual potencia: procesador ~0,2 °C (solo) y ~0,6 °C (las dos cargas); gráfica 0,05 °C porque su ventilador busca un punto fijo.
+- A plena carga el procesador se queda en ~86 °C: una mejora sale en vatios. Las predicciones del procesador son a 91,6 W.
