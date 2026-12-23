@@ -58,6 +58,9 @@ que lanzan por los aires; con Espacio en el aire se planea.
 `PLANS` en el modelo: refugio, muralla, torre y casa. Se paga entero o no se empieza, y se monta pieza a pieza (`raise`). `planParts` gira celdas,
 aristas y esquinas, cada una a su manera; una prueba monta los cuatro en las cuatro direcciones. Un plano nuevo solo necesita su lista de partes.
 
+Ojo con los nombres en `Sim`: una regla que se llame como un campo (`this.plan` es la noche que viene) lo tapa y rompe las partidas guardadas de
+noche. Hay una prueba que lo vigila. Las tablas del modelo van sin prototipo (`__proto__: null`) para que una orden con un nombre raro no cuele nada.
+
 ## Cómo se prueba
 
 - `node --test tests/marea.test.mjs`: motor, partidas guardadas, salas, sucesos.
