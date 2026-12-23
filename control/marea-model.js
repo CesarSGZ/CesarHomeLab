@@ -60,6 +60,13 @@ export const AMMO = Object.freeze({
   flecha: { name: 'Flechas', color: 0xd8c8a0, n: 20, st: 'mano', faro: 1, cost: { madera: 5, piedra: 3 } }, bala: { name: 'Balas', color: 0xe0a860, n: 40, st: 'forja', faro: 2, cost: { cobre: 3, polvora: 4 } }, cartucho: { name: 'Cartuchos', color: 0xd04a3a, n: 16, st: 'forja', faro: 2, cost: { cobre: 3, polvora: 5 } },
   combustible: { name: 'Combustible', color: 0xe07a30, n: 90, st: 'alquimia', faro: 3, cost: { resina: 5, carbon: 4 } }, granada: { name: 'Proyectiles', color: 0x6a8a4a, n: 6, st: 'taller', faro: 4, cost: { hierro: 4, polvora: 10 } }, celula: { name: 'Células', color: 0x70e0ff, n: 24, st: 'taller', faro: 5, cost: { cobre: 5, escarcha: 2, ambar: 2 } },
 });
+// What the suit does when it is charged: one of them is chosen.
+export const SUIT = {
+  onda: { name: 'Onda de choque', faro: 1, color: 0x7fe8ff, text: 'Empuja, hiere y aturde a todo lo que tengas alrededor.' },
+  dron: { name: 'Dron de combate', faro: 2, color: 0xffc46a, text: 'Te sigue 22 segundos y dispara a lo que se acerque.' },
+  campo: { name: 'Campo lento', faro: 3, color: 0xb48aff, text: 'Una burbuja que frena a los enemigos, para sus disparos y te cura.' },
+  rayo: { name: 'Rayo orbital', faro: 4, color: 0xff7a5a, text: 'Cae del cielo donde apuntes y persigue a lo que haya cerca.' },
+};
 export const THROWS = Object.freeze({
   bomba: { name: 'Granada casera', color: 0x444a52, n: 3, st: 'banco', faro: 1, cost: { madera: 4, polvora: 6, fibra: 3 }, dmg: 140, blast: 4, text: 'Mecha corta.' }, molotov: { name: 'Granada incendiaria', color: 0xff7a30, n: 3, st: 'alquimia', faro: 3, cost: { resina: 6, fibra: 4 }, dmg: 40, blast: 3.6, burn: 8, text: 'Deja el suelo ardiendo.' },
   hielo: { name: 'Granada criogénica', color: 0xa8e0ff, n: 3, st: 'alquimia', faro: 5, cost: { escarcha: 5, polvora: 6 }, dmg: 90, blast: 5.5, cold: 4, text: 'Congela a todo el grupo.' },
