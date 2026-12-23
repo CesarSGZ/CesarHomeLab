@@ -63,3 +63,6 @@
 .mn-bar .arms small{align-self:center;padding:0 3px;font:700 12px Archivo,sans-serif;color:#cfd2ee;text-shadow:0 1px 2px #000}
 /* A scene: bars above and below, and nothing else. */
 .mn-skip{display:none}.mn-hud.film>:not(.mn-dark):not(.mn-skip){visibility:hidden}.mn-hud.film::before,.mn-hud.film::after{content:"";position:absolute;left:0;right:0;height:11%;background:#000;z-index:3;animation:mn-bars .5s both}.mn-hud.film::before{top:0}.mn-hud.film::after{bottom:0}@keyframes mn-bars{from{height:0}}.mn-hud.film .mn-skip{display:block;position:absolute;right:22px;bottom:calc(5.5% - 9px);z-index:4;font-size:13px;color:#cfd2ee}
+.mn-hud:has(.mn-hap:not([hidden])) .mn-big{top:36%}.mn-hud:has(.mn-panel:not([hidden])) .mn-big{opacity:0}
+.touch .mn-task{top:140px}.touch .mn-hap{padding:5px 12px}
+@media (max-height:460px){.mn-hud:has(.mn-hap:not([hidden])) .mn-big{top:46%}}
