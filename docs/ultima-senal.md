@@ -14,12 +14,15 @@ como `faro` (la baliza), `isle` (el planeta) o `madera` (polímero). **No se cam
 - `control/marea/play.js`: quien juega (andar, apuntar, construir). `hud.js` es la interfaz y `menu.js` la entrada.
 - `control/marea/brains.js`: cómo piensa todo lo vivo (la colmena, los animales, el ruido, las partidas de caza y las emboscadas). Son funciones
   sueltas que reciben el motor (`mind.mob(sim, m, dt)`), no métodos de `Sim`.
-- Dibujo: `stage.js` (escena y calidad), `land.js` (terreno, hierba, mar, cielo), `props.js` (plantas, rocas, baliza, piezas), `view.js` (qué se pinta
-  de lo que manda el motor), `guns.js` (armas y guantes), `hands.js` (cómo se mueven en la mano), `suit.js` (el traje), `fx.js` (partículas),
+- `control/marea/nemesis.js`: El Rastreador, el enemigo con nombre que vuelve (ver abajo).
+- Dibujo: `stage.js` (escena y calidad), `land.js` (terreno, hierba, mar, cielo), `props.js` (plantas, rocas, baliza, paredes y suelos), `machines.js` (las 13
+  torretas y las ayudas de taller: `lathe`, `cut`, `hose`, `hex`, `led`), `works.js` (el resto de piezas), `goods.js` (materiales, comida, botín y proyectiles),
+  `places.js` (los sitios del mapa, la moto y el dron), `view.js` (qué se pinta de lo que manda el motor), `guns.js` (armas y guantes), `hands.js` (cómo se mueven en la mano), `suit.js` (el traje), `fx.js` (partículas),
   `happen.js` (sucesos) y `scenes.js` (llegada, despegue, piezas que se imprimen y árboles que caen).
 - Criaturas y personas: `body.js` esculpe (volúmenes que se funden en una sola piel con huesos), `zoo.js` tiene moldes y colores, `hive.js` la colmena,
   `fauna.js` los animales, `lords.js` jefes, guardianes y colonos, `species.js` las junta (`raise`), `gait.js` las mueve (pasos con el pie clavado en el suelo,
-  golpes, caídas) y `herd.js` las dibuja. Se cultivan en segundo plano con `zoo-worker.js` al cargar (unos 5 s para las 44; las del primer día, 1,6 s).
+  golpes, caídas) y `herd.js` las dibuja. Se cultivan en segundo plano con `zoo-worker.js` al cargar (unos 5 s para las 45; las del primer día, 1,6 s).
+  La ropa y el equipo de cada colono están en `WEAR` y `dressed` (`lords.js`).
 - `link.js` (jugar solo) y `net.js` (con otros, sobre `control/lines.js`). `functions/control/api/marea/` guarda partidas y salas.
 
 ## Reglas
@@ -45,6 +48,17 @@ como `faro` (la baliza), `isle` (el planeta) o `madera` (polímero). **No se cam
 - **Emboscadas** (`snare`): lejos de casa, enterrados delante de ti hasta que pasas cerca (`erupt`).
 - La luz de la baliza espanta a los animales. Los nidos duermen: acercarse agachado o andando permite pegar por sorpresa (doble daño).
 
+## El Rastreador (`nemesis.js`)
+
+- Un solo enemigo con nombre que aprende. `S.nem = {l, day, on, trail, den, won}`; `on`: 0 nada, 1 te caza, 2 huye, 3 en su guarida, 4 acorralado.
+- Llega desde el día 4, de día y lejos de casa: acecha agachado, salta, y al 38 % de vida huye dejando un rastro de sangre hasta su guarida. Seguirlo y rematarlo
+  da plasma, materia oscura y una reliquia a elegir. Si anochece antes, se cura y vuelve otro día con un nivel más, otro apodo (`NEM` en el modelo) y otra maña.
+- Nunca muere de un remate ni «agotado»: un remate le quita un 13 %. Mientras está (`S.nem.on`) no hay sucesos, partidas de caza ni emboscadas.
+- Bits de la foto de criaturas: 512 es él, 1024 acecha agachado, 2048 tumbado en la guarida. `sim.god(uid, 'nem', nivel)` lo trae.
+- Al huir deja a medias lo que estuviera haciendo (`m.quit`, que mira `can()`): un golpe programado antes no puede devolverlo a la pelea.
+- Referencia (40 duelos por caso, a pistola): en el nivel 1, esquivando 6 de cada 10 golpes, se ganan 39 en unos 40 segundos; esquivando 3 de cada 10, 27. En el
+  nivel 3 (día 12) la pistola se queda corta (14 de 40) y con rifle se ganan 36.
+
 ## El primer día
 
 `firstDay` en `events.js`, con `S.st.first`: a los 34 segundos se acerca una criatura suelta (enseña a esquivar) y al minuto y medio cae una cápsula cerca con una pistola
@@ -66,6 +80,16 @@ que lanzan por los aires; con Espacio en el aire se planea.
 - Capas: 0 sólido, 1 transparente, 2 sombra, 3 solo el anillo ancho. No se toca `ShaderChunk`: three.js lo comparten los tres juegos.
 - `kit.js` modela con volúmenes. `FINE` marca el detalle: `k` lados, `edge` cantos, `soft` cuerpos hinchados (criaturas y personas).
   En `guns.js` las armas son perfiles recortados (`plate`) y piezas torneadas (`turn`); la boca tiene que caer donde dice `muzzle()` de `hands.js`.
+- **Máquinas y sitios.** Cada torreta gira por `L.yaw`, apunta por `L.gun` y su tambor por `L.drum`; `MUZ` dice dónde está cada boca. Sin enemigo, buscan solas.
+  `CLEAR` (`land.js`) pisa el suelo alrededor de cada sitio y quita la maleza; los sitios se recortan fuera de cámara (`seen`).
+- **Criaturas.** `B.f` pone carne, `B.dig` la quita, `B.close` da una malla más fina a una zona (caras, manos) y `B.near`/`B.hit` dicen dónde está la piel, para
+  apoyar correas y placas. `crisp` corta los colores en la costura (ropa) y `paint` pinta petos, capas y bandas. De lejos, `coarse` junta los puntos que caen en
+  la misma celda (`FOLD`, por calidad): sin eso, sombras y manadas cuestan el triple.
+- **Efectos.** Lo que va «por el suelo» (manchas, la onda y el límite de la baliza) se calcula punto a punto sobre lo que se ve, nunca con una malla puesta encima:
+  una malla corta el terreno en placas. `fx.stain` mancha el suelo (sangre, hollín), `fx.arc` son rayos con ramas, `waveM` la onda de choque. Lo roto cae a trozos (`BITS`, `rubble`).
+  Un jefe entra con su cartel (`enter`) y su manera de llegar (`arrive`); no ataca hasta pasados 2,6 segundos.
+- La niebla de lejos (`THICK`) es la misma en árboles, suelo y criaturas: si se cambia en uno, se cambia en todos.
+- El brillo se ajusta solo en **todas** las calidades (`iris` en `lens.js`). Sin él, en Bajo el día parece de noche.
 - En Bajo y Medio `tri` lee la textura de un solo lado (`TRI3`): con eso Bajo vuelve a 60 fps en una gráfica integrada con 178 piezas y 60 criaturas.
 
 ## El traje
@@ -91,5 +115,7 @@ noche. Hay una prueba que lo vigila. Las tablas del modelo van sin prototipo (`_
 - `node --test tests/marea.test.mjs`: motor, partidas guardadas, salas, sucesos.
 - `node tools/marea-sim/bot.mjs [noches] [dificultad] [destreza 0-1] [personas] [semilla]`: un robot que juega como una persona. Referencias
   (20270111a): destreza 0,6 llega solo a la noche 15-25 y de dos a la 25; con 0,3 aguanta doce noches sin perder ninguna.
+- El rendimiento se compara siempre con la versión publicada, en la misma escena y en el mismo momento: base grande, 60 criaturas y gráfica integrada. Hay que
+  mirar aparte las sombras: se dibujan hasta tres veces por fotograma y cada pieza nueva cuenta en todas.
 - Todo suceso, pieza o pantalla nueva se mira en el navegador, también en móvil (844×390) y con dos personas en la misma partida.
 - Calidades: baja, media, alta y Ultra (`QUAL`). La automática nunca elige Ultra. En la gráfica integrada, alta con 60 criaturas va a unos 37 fps.
