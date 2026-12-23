@@ -142,6 +142,8 @@ test('IBKR paper snapshots: only paper accounts, one history point per day, stor
   assert.deepEqual(conSemaforo.posiciones[0].semaforo, {alertas: ['va_por_libre', 'loteria'], sinDato: ['diluye'], fecha: '2026-10-09', aprox: true},
     'risk-light alerts: only known keys, no raw data');
   assert.equal(conSemaforo.cerradas[0].semaforo, null);
+  assert.deepEqual(limpiarFoto({...base, saldos: {EUR: 830000.5, USD: -630000, BASE: 1, JPY: 'x'}}).saldos, {EUR: 830000.5, USD: -630000}, 'cash per currency');
+  assert.equal(limpia.saldos, null);
   assert.equal(combinar(null, limpia).historial[0].estrategias.fundamental, 493746.5);
   const dos = combinar(combinar(null, limpia), {...limpia, fecha: '2026-10-12T20:00:00+00:00', valor: 1000100});
   assert.equal(dos.historial.length, 1, 'same day replaces');
