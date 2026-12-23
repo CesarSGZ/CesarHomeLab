@@ -34,6 +34,12 @@ export function limpiarPlan(p) {
   };
 }
 
+// efectivo por divisa: {EUR: 830000, USD: -630000}; negativo = deuda con IBKR
+export function limpiarSaldos(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  return Object.fromEntries(Object.entries(s).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && num(v) !== null).slice(0, 20));
+}
+
 export function limpiarFoto(bruta) {
   const f = typeof bruta === 'string' ? JSON.parse(bruta) : bruta;
   if (!f || typeof f !== 'object' || Array.isArray(f)) throw new Error('foto_invalida');
@@ -49,6 +55,7 @@ export function limpiarFoto(bruta) {
   }
   return {
     fecha: fecha(f.fecha), cuenta: f.cuenta, divisa: txt(f.divisa, 4), valor: num(f.valor), efectivo: num(f.efectivo),
+    saldos: limpiarSaldos(f.saldos),
     sp500eur: num(f.sp500eur), ordenesPendientes: num(f.ordenesPendientes), capitalInicial: num(f.capitalInicial),
     estrategias: ests, plan: limpiarPlan(f.plan),
     posiciones: lista(f.posiciones, 200).map(p => ({
