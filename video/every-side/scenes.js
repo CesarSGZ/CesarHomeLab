@@ -82,7 +82,7 @@ export function build(E) {
     }
     A.floor.visible = true; return A.floor;
   };
-  const LOOK = { white: [.74, .75, .75], blue: [.012, .070, .235], orange: [.80, .125, .008], navy: [.008, .036, .098], grey: [.20, .205, .21] };
+  const LOOK = { white: [.74, .75, .75], blue: [.012, .070, .235], violet: [.105, .070, .29], navy: [.008, .036, .098], grey: [.20, .205, .21] };
   const studio = ({ c = LOOK.white, key = 3.1, amb = 1, ...o } = {}) => { ground().u.uPaint.value.set(...c); const b = c.map(v => v * (key * .24 + 1.12 * amb) + .075 * amb); set({ studio: 1, clouds: 0, sunAz: -128, sunEl: 40, sunE: key, sunColor: [1, .985, .96], sunSize: .05, amb, floorC: c, back: b, floor: [34, 110, 0, 0], exp: .62, neutral: 1, bloom: .025, vig: .3, grain: .010, sat: 1.06, con: 1.04, sunVis: 1, ...o }); };
   const CAT = [['Wing skin'], ['Body skin'], ['Connectors'], ['Ribs'], ['Nacelles'], ['Harness'], ['Engines'], ['Frames'], ['Computers'], ['Spars'], ['Tail skin'], ['Propellers']];
   const cat = P => {
@@ -112,7 +112,7 @@ export function build(E) {
     dur: 7.2,
     async load() {
       const { bars, W, bw, gap, line, depth } = plan(); console.warn('flat lay depth', depth.toFixed(1), bars.map(([k, l]) => k + ' ' + l.length).join(', '));
-      A.labels = []; for (let i = 0; i < bars.length; i++) { const [k, l] = bars[i], x = -W / 2 + i * (bw + gap) + bw / 2; const a = E.add(new Actor(E, await letters([k], { cap: .4, depth: .03, bevel: .004, align: 'center', mat: MAT.BLACK }), { detail: 0 })), b = E.add(new Actor(E, await letters([String(l.length)], { cap: .66, depth: .03, bevel: .004, align: 'center', mat: MAT.BLACK }), { detail: 0 })); a.at = [x, .02, BASE + .85]; b.at = [x, .02, BASE - Math.ceil(l.length / 5) * .62 - .3]; b.n = i; a.n = i; A.labels.push(a, b); }
+      A.labels = []; for (let i = 0; i < bars.length; i++) { const [k, l] = bars[i], x = -W / 2 + i * (bw + gap) + bw / 2; const a = E.add(new Actor(E, await letters([k], { cap: .4, depth: .03, bevel: .004, align: 'center', mat: MAT.WHITE }), { detail: 0 })), b = E.add(new Actor(E, await letters([String(l.length)], { cap: .66, depth: .03, bevel: .004, align: 'center', mat: MAT.WHITE }), { detail: 0 })); a.at = [x, .02, BASE + .85]; b.at = [x, .02, BASE - Math.ceil(l.length / 5) * .62 - .3]; b.n = i; a.n = i; A.labels.push(a, b); }
       const b = new Builder({ q: 2, cg: 0 }), P = line; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < 8; j++) { const p = lerp(P[i], P[i + 1], j / 8), q = lerp(P[i], P[i + 1], (j + 1) / 8); b.tube([p, q], .075, { mat: MAT.WHITE, meta: { f: (i + j / 8) / (P.length - 1) } }); } P.forEach((p, i) => b.lathe([[-.2, 0], [-.17, .11], [-.06, .19], [.06, .19], [.17, .11], [.2, 0]], { o: p, mat: MAT.WHITE, meta: { f: i / (P.length - 1) }, crease: .3 }));
       A.pareto = E.add(new Actor(E, b.finish({}), { detail: 0 }));
     },
@@ -135,7 +135,7 @@ export function build(E) {
       const cam = path(t, [[0, [-15, 3.4, 13]], [.9, [-11, 5.0, 14.5]], [1.9, [0, 37, 3.4]], [2.4, [0, 38, .6]], [3.1, [0, 47.5, .3]], [4.5, [0, 46, .3]], [5.3, [-6, 31, -5]], [6.25, [-19, 6.4, -13.5]], [7.2, [-8.6, 4.3, -1.6]]]);
       const at = path(t, [[0, [-2, 3.4, -1]], [.9, [-1, 1.4, 0]], [1.9, [0, 0, 0]], [2.4, [0, 0, 0]], [3.1, [0, 0, 0]], [4.5, [0, 0, 0]], [5.3, [0, 1, 0]], [6.25, [-.4, 2.7, .2]], [7.2, [-2.1, 3.4, 2.4]]]);
       look(cam, at, path(t, [[0, 40], [2.2, 34], [4.5, 34], [6.25, 40], [7.2, 34]]), path(t, [[0, -.10], [1.9, .02], [4.4, -.01], [6, 0], [7.3, 0]]), lerp([0, 1, 0], [0, 0, -1], ss(.9, 2.0, t) * (1 - ss(4.6, 5.9, t))));
-      studio({ c: LOOK.orange, shC: [0, 1, 0], shR: 27, focus: hypot(cam[0] - at[0], cam[1] - at[1], cam[2] - at[2]), aperture: .05 * (1 - ss(1, 1.8, t)) });
+      studio({ c: globalThis.FLOOR || LOOK.violet, shC: [0, 1, 0], shR: 27, focus: hypot(cam[0] - at[0], cam[1] - at[1], cam[2] - at[2]), aperture: .05 * (1 - ss(1, 1.8, t)) });
     }
   };
 

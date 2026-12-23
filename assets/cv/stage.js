@@ -5,7 +5,7 @@ import { createShow } from './stage-show.js';
 import { SKY } from './stage-sky.js';
 import { clamp, M4, V } from './math.js';
 
-const NAMES = ['tornado', 'eurodrone', 'ravenstorm', 'tanker', 'hose'], file = f => new URL(f, import.meta.url);
+const NAMES = ['tornado', 'eurodrone', 'ravenstorm', 'tanker', 'hose'], file = f => new URL(f, import.meta.url), dark = () => document.documentElement.dataset.theme !== 'day';
 
 function build() {
   const inPage = async () => { const { make } = await import('./stage-models.js'); return Object.fromEntries(NAMES.map(n => [n, make(n)])); };
@@ -43,7 +43,7 @@ export async function mount(box, { roles, still, lost, at, clock, cam }) {
 
   // Each card rests on a finished picture; the change happens between two cards.
   function story() {
-    if (at) return at(); let u = 0; const [a, b] = view.portrait ? [.30, 1.12] : [.52, .60];
+    if (at) return at(); let u = 0; const [a, b] = view.portrait ? [.44, .99] : [.52, .60];
     for (let i = 0; i < cards.length - 1; i++) { const p = cards[i].getBoundingClientRect().bottom, q = cards[i + 1].getBoundingClientRect().top, x = clamp((a * H - p) / (q - p + (a - b) * H)); u += x * x * (3 - 2 * x); }
     return u;
   }
@@ -81,10 +81,10 @@ export async function mount(box, { roles, still, lost, at, clock, cam }) {
     const over = point(); if (over && over.i !== focus?.i) focus = { ...over, k: 0 }; if (focus) { focus.k += ((over ? 1 : 0) - focus.k) * (1 - Math.exp(-dt * 12)); if (!over && focus.k < .01) focus = null; }
     // At rest 30 pictures a second are enough; while something changes, all of them.
     const active = U !== before || Math.abs(turn.v) > .5 || turn.on !== null || focus || busy; busy = Math.max(0, busy - dt); if (still.matches && !active && drawn) return; if (!active && now - drawn < 30) return;
-    F = show.frame(U, still.matches ? 3.2 : clock ? clock() : now / 1000, drawn ? Math.min(.1, (now - drawn) / 1000) : .016, { ...view, yaw: turn.yaw, pitch: turn.pitch, cam: cam?.() }, pick, focus); if (still.matches) busy = 0;
+    F = show.frame(U, still.matches ? 3.2 : clock ? clock() : now / 1000, drawn ? Math.min(.1, (now - drawn) / 1000) : .016, { ...view, yaw: turn.yaw, pitch: turn.pitch, cam: cam?.(), night: dark() }, pick, focus); if (still.matches) busy = 0;
     Object.assign(F.u, maps); R.render(F); if (!drawn) box.classList.add('on');
     if (focus) { const { P } = focus; F.labels.push({ id: `part-${focus.i}`, b: nameOf(P), s: `${P.size[0].toFixed(2)} × ${P.size[1].toFixed(2)} m`, p: V.add(focus.p, [0, .5, 0]), h: 34, o: focus.k }); } labels(F.labels);
-    layer.classList.toggle('dark', U > 2.6);
+    layer.classList.toggle('dark', U > 3.4 && !dark());
     // Too slow for this computer? Draw fewer pixels.
     if (active && drawn && now - drawn < 200) { if (now - drawn > 23) slow++; if (++count === 24) { if (slow > 14 && level < LEVELS.length - 1) { level++; layout(); } slow = count = 0; } } drawn = now;
   }
@@ -93,7 +93,7 @@ export async function mount(box, { roles, still, lost, at, clock, cam }) {
   layout(); new ResizeObserver(() => { layout(); wake(); }).observe(box);
   await new Promise(ready => new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); ready(); }, { rootMargin: '10% 0px' }).observe(box));
   still.addEventListener?.('change', () => { show = null; layout(); wake(); });
-  addEventListener('scroll', wake, { passive: true });
+  addEventListener('scroll', wake, { passive: true }); addEventListener('csg:theme', () => { busy = .3; wake(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; layer.replaceChildren(); lost?.(); });
 
   // Drag to turn. On a phone, up and down still scroll the page.
