@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV of César Solla González</title>
+  <meta name="description" content="Printable CV of César Solla González, aerospace systems engineer at Airbus Defence and Space.">
+  <meta name="author" content="César Solla González">
+  <link rel="canonical" href="https://cesar-solla.pages.dev/cv">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap">
+  <style>
+    @page { size: A4; margin: 13mm 17mm 12mm; }
+    :root { --ink: #14203a; --soft: #4a5872; --line: #c9d2de; --orange: #d9480f; --plane: #6b7f1c; color-scheme: light; }
+    * { box-sizing: border-box; margin: 0; }
+    body { background: #dfe5ea; color: var(--ink); font: 400 9pt/1.41 B612, "Segoe UI", system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    a { color: inherit; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: .2em; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; max-width: 210mm; margin: 0 auto; padding: 20px 16px; font-size: 1rem; }
+    .bar a, .bar button { min-height: 46px; padding: 11px 18px; border: 2px solid var(--ink); border-radius: 3px; background: transparent; color: var(--ink); font: 700 1rem/1.3 B612, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+    .bar .main { background: var(--ink); color: #fff; }
+    .paper { max-width: 210mm; min-height: 297mm; margin: 0 auto 40px; padding: 15mm 17mm 14mm; background: #fff; }
+    header { border-bottom: 2.5pt solid var(--ink); padding-bottom: 8pt; }
+    h1 { font-size: 25pt; line-height: 1.08; letter-spacing: -.012em; }
+    .title { margin-top: 3pt; font-size: 12pt; }
+    .contact { display: flex; flex-wrap: wrap; gap: 2pt 18pt; margin-top: 7pt; color: var(--soft); }
+    section { margin-top: 10.5pt; }
+    h2 { margin-bottom: 5.5pt; font-size: 12pt; line-height: 1.2; break-after: avoid; }
+    .profile { font-size: 9.9pt; line-height: 1.47; }
+    .entry { display: grid; grid-template-columns: 36mm 1fr; gap: 0 5mm; padding: 5pt 0 5.5pt; border-top: .6pt solid var(--line); break-inside: avoid; }
+    .when { color: var(--soft); }
+    .when span { white-space: nowrap; }
+    .fleet { display: flex; flex-wrap: wrap; align-items: center; gap: 5pt; margin-top: 7pt; }
+    .fleet path { fill: var(--plane); }
+    h3 { font-size: 10.3pt; line-height: 1.3; }
+    .org { color: var(--soft); }
+    .scope { font-weight: 700; margin-top: 1.5pt; }
+    ul { margin-top: 3pt; padding: 0; list-style: none; }
+    /* The dash is a background, not a positioned element: that keeps the text of the PDF in reading order. */
+    li { padding-left: 10pt; margin-top: 1.3pt; background: linear-gradient(var(--orange), var(--orange)) 0 .62em / 5pt 1.6pt no-repeat; }
+    .what > p + p { margin-top: 1.5pt; }
+    .study .what { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12pt; }
+    @media (max-width: 700px) {
+      body { font-size: 1rem; }
+      .paper { padding: 26px 20px 40px; margin-bottom: 0; }
+      h1 { font-size: 2.1rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.08rem; } .title, .profile { font-size: 1.05rem; }
+      section { margin-top: 30px; }
+      .study .what { display: block; }
+      .entry { grid-template-columns: 1fr; gap: 6px; padding: 14px 0 16px; }
+      .contact { gap: 8px 20px; }
+      li { margin-top: 6px; padding-left: 18px; background-size: 9px 3px; }
+    }
+    @media print { body { background: none; } .bar { display: none; } .paper { max-width: none; min-height: 0; margin: 0; padding: 0; } a { text-decoration: none; } }
+  </style>
+</head>
+<body>
+  <nav class="bar" aria-label="CV">
+    <a class="main" href="/assets/cv/cesar-solla-cv.pdf" data-pdf download="Cesar-Solla-Gonzalez-CV.pdf">Download the PDF</a>
+    <button type="button" onclick="print()">Print</button>
+    <a href="/">Open the interactive version</a>
+  </nav>
+  <main class="paper"><!-- cv:sheet -->
+      <header>
+        <h1>César Solla González</h1>
+        <p class="title" data-print="title">Aerospace systems engineer, Airbus Defence and Space</p>
+        <p class="contact"><a href="mailto:cesarsollagonzalez@gmail.com">cesarsollagonzalez@gmail.com</a> <a href="https://www.linkedin.com/in/cesarsgz/">linkedin.com/in/cesarsgz</a> <a href="https://cesar-solla.pages.dev/">cesar-solla.pages.dev</a></p>
+      </header>
+      <section><h2>Profile</h2><p class="profile" data-print="profile">At Airbus since 2022, always on another side of the aircraft: procurement data, the Eurodrone powerplant and the programme office of the A330 MRTT. From February 2027 I work on avionics systems for Tornado, Eurodrone and Ravenstorm in Manching, Germany. I know how a requirement becomes evidence, and what it does to the plan, the budget and the risks.</p></section>
+      <section><h2>Experience</h2>
+        <article class="entry" data-role="avionics"><div class="when"><p>From February 2027</p><div class="fleet"><svg viewBox="0 0 802 1000" width="32" height="40" aria-hidden="true"><path d="M400 1L401 2L402 58L411 86L418 117L425 154L433 210L438 267L443 366L445 389L450 394L468 391L485 394L487 395L489 410L492 509L495 515L520 548L522 553L522 570L527 575L668 635L778 685L799 707L801 710L801 713L801 750L779 755L535 712L490 707L484 708L480 713L476 789L503 818L507 820L547 865L554 870L573 892L599 926L599 995L597 997L576 1000L459 961L452 966L401 966L349 966L342 961L225 1000L204 997L201 995L202 926L228 892L247 870L254 865L294 820L298 818L325 789L320 713L317 708L310 707L266 712L23 755L1 751L-0 748L-0 710L22 686L133 635L274 575L279 570L279 553L281 548L306 515L309 509L312 410L314 395L316 394L332 391L351 394L355 389L357 366L363 267L368 210L376 154L383 117L390 86L399 57Z"/></svg><svg viewBox="0 0 1000 568" width="52" height="30" aria-hidden="true"><path d="M499 0L501 1L517 15L522 37L525 81L525 153L523 234L523 236L527 239L776 245L944 251L982 255L999 265L1000 268L999 273L982 280L945 286L854 296L702 306L538 307L525 308L522 313L520 376L525 380L561 380L565 376L570 361L570 355L572 347L575 342L578 342L582 349L584 357L583 360L589 379L591 400L590 418L583 451L579 463L577 465L575 463L570 452L566 436L564 424L561 420L521 420L516 423L515 425L507 506L511 511L589 529L606 537L607 539L607 562L606 564L594 568L512 565L503 566L501 568L488 565L406 568L394 564L392 562L392 539L394 537L411 529L488 511L493 506L484 425L483 423L479 420L439 420L435 424L433 436L429 452L424 463L422 465L421 463L416 451L409 418L409 400L411 379L416 360L416 357L417 349L422 342L425 342L428 347L430 355L430 361L435 376L438 380L475 380L480 376L478 313L474 308L462 307L298 306L146 296L54 286L18 280L1 273L-0 268L1 265L18 255L55 251L223 245L473 239L476 236L477 234L475 153L474 81L478 37L482 16Z"/></svg><svg viewBox="0 0 778 1000" width="25" height="32" aria-hidden="true"><path d="M388 0L391 1L423 42L445 87L460 141L466 167L470 193L476 247L479 301L481 401L480 496L489 503L533 523L745 613L777 638L778 642L778 680L745 686L507 619L478 614L474 615L471 620L458 744L444 847L528 923L550 950L552 963L551 997L548 998L532 996L445 949L434 945L429 949L422 999L390 1000L355 999L348 949L344 945L332 949L245 996L229 998L227 997L225 963L228 950L250 923L334 847L320 744L306 620L303 614L300 614L271 619L33 686L1 681L-0 678L-0 639L32 613L245 523L289 503L298 496L297 401L298 301L302 247L308 193L312 167L317 141L332 88L354 42Z"/></svg></div></div><div class="what"><h3>Avionics Systems Engineer</h3><p class="org">Airbus Defence and Space, Manching, Germany</p><p class="scope">Tornado, Eurodrone and Ravenstorm</p><ul><li>Avionics systems engineering for Tornado, Eurodrone and Ravenstorm in the Manching team.</li><li>Eurodrone experience from day one: requirements, interfaces with electrical and avionics systems, and verification.</li><li>The programme view included: what a technical decision does to the plan, the budget and the risks.</li></ul></div></article>
+        <article class="entry" data-role="programme"><div class="when"><p>April 2024 <span>to January 2027</span></p><div class="fleet"><svg viewBox="0 0 1000 975" width="68" height="66" aria-hidden="true"><path d="M499 0L502 1L523 19L533 39L540 61L543 76L547 123L547 320L548 323L566 336L579 343L616 368L648 388L652 383L651 357L647 353L632 353L631 349L627 329L626 306L628 288L631 282L634 280L679 280L681 282L683 288L685 306L684 330L680 352L664 353L660 357L659 392L660 396L670 402L944 570L984 596L991 601L996 610L1000 629L1000 638L998 639L991 634L984 633L965 627L831 577L827 581L825 593L823 577L820 573L769 556L767 556L763 560L762 575L760 556L756 552L705 537L703 537L700 540L699 560L696 536L692 533L674 527L642 520L552 508L548 512L547 522L547 642L544 724L541 755L532 825L536 829L641 900L646 905L660 919L661 944L659 945L641 945L520 916L515 921L509 953L501 974L500 974L499 973L491 954L485 921L480 916L359 945L341 945L339 944L339 919L353 905L359 900L464 829L468 825L459 755L456 724L453 642L453 522L451 512L448 508L358 520L325 527L307 533L303 536L301 560L299 540L296 537L294 537L243 552L240 556L238 575L236 560L233 556L231 556L180 573L177 577L175 593L173 581L168 577L35 627L15 633L8 634L1 639L-0 638L-0 629L4 610L9 601L15 596L55 570L330 402L339 396L340 392L340 357L335 353L320 352L315 330L314 306L317 288L319 282L321 280L366 280L369 282L371 288L373 306L373 329L369 349L367 353L352 353L348 357L348 383L351 388L384 368L421 343L433 336L452 323L453 320L453 123L456 80L460 61L467 39L476 19Z"/></svg></div></div><div class="what"><h3>Project Management Office</h3><p class="org">Airbus Defence and Space, Getafe, Spain</p><p class="scope">A330 MRTT and strategic R&amp;D programmes</p><ul><li>Programme execution for the A330 MRTT, including the UAE fleet: actions, risks, budgets, schedules and deliverables.</li><li>Business cases, product roadmaps and the reports that senior management uses to decide.</li><li>Delegate for the Integrated Product Roadmap of tanker, transport and mission aircraft.</li><li>One plan shared by engineering, operations, finance, procurement, customers and suppliers, from RFI and RFP to delivery.</li></ul></div></article>
+        <article class="entry" data-role="power"><div class="when"><p>May 2023 <span>to April 2024</span></p><div class="fleet"><svg viewBox="0 0 1000 568" width="52" height="30" aria-hidden="true"><path d="M499 0L501 1L517 15L522 37L525 81L525 153L523 234L523 236L527 239L776 245L944 251L982 255L999 265L1000 268L999 273L982 280L945 286L854 296L702 306L538 307L525 308L522 313L520 376L525 380L561 380L565 376L570 361L570 355L572 347L575 342L578 342L582 349L584 357L583 360L589 379L591 400L590 418L583 451L579 463L577 465L575 463L570 452L566 436L564 424L561 420L521 420L516 423L515 425L507 506L511 511L589 529L606 537L607 539L607 562L606 564L594 568L512 565L503 566L501 568L488 565L406 568L394 564L392 562L392 539L394 537L411 529L488 511L493 506L484 425L483 423L479 420L439 420L435 424L433 436L429 452L424 463L422 465L421 463L416 451L409 418L409 400L411 379L416 360L416 357L417 349L422 342L425 342L428 347L430 355L430 361L435 376L438 380L475 380L480 376L478 313L474 308L462 307L298 306L146 296L54 286L18 280L1 273L-0 268L1 265L18 255L55 251L223 245L473 239L476 236L477 234L475 153L474 81L478 37L482 16Z"/></svg></div></div><div class="what"><h3>Eurodrone Powerplant Systems Engineer</h3><p class="org">Airbus Defence and Space, Getafe, Spain</p><p class="scope">Verification, validation and testing</p><ul><li>Requirements and interfaces between engine, nacelle, propeller, control, electrical and avionics systems, in DOORS and CAMEO.</li><li>Verification logic, means of compliance and evidence for the SRR, PDR and CDR reviews.</li><li>Work packages with suppliers for bird strike, icing and the engine integration test bench.</li><li>ARP4754A and ISO 15288 in practice, with exposure to DO-160 and CS-23.</li></ul></div></article>
+        <article class="entry" data-role="data"><div class="when"><p>October 2022 <span>to May 2023</span></p></div><div class="what"><h3>BI, SAP BW and HANA Technical Expert</h3><p class="org">Airbus Defence and Space, Getafe, Spain</p><p class="scope">Procurement and supply chain</p><ul><li>SAP BW and HANA models, transformations and process chains for procurement and supply chain.</li><li>Dashboards and KPIs in SAP Analytics Cloud and Analysis for Office.</li><li>Business questions turned into data models, and recurring reports into automatic ones.</li></ul></div></article>
+        <article class="entry" data-role="deloitte"><div class="when"><p>May 2022 <span>to October 2022</span></p></div><div class="what"><h3>Salesforce Analyst</h3><p class="org">Deloitte, Madrid, Spain</p><p class="scope">C1ST sales platform for Stellantis</p><p>Certified administrator and functional developer for an international car maker: user needs, processes and platform configuration, in Scrum.</p></div></article>
+        <article class="entry" data-role="ey"><div class="when"><p>November 2021 <span>to April 2022</span></p></div><div class="what"><h3>Research and Development Consultant</h3><p class="org">EY, Madrid, Spain</p><p class="scope">Defence, AI, manufacturing, energy and chemistry</p><p>Technical assessment of innovation projects in five industries, written up so that others could check it.</p></div></article>
+      </section>
+      <section><h2>Education and certificates</h2>
+        <article class="entry study"><div class="when"><p>2026</p></div><div class="what"><h3>Project Management Professional (PMP)</h3><p class="org">Project Management Institute</p></div></article>
+        <article class="entry study"><div class="when"><p>2023 to 2025</p></div><div class="what"><h3>MSc in Aerospace Engineering</h3><p class="org">Universidad Europea de Madrid</p></div></article>
+        <article class="entry study"><div class="when"><p>2017 to 2021</p></div><div class="what"><h3>BSc in Aerospace Engineering</h3><p class="org">Universidad Politécnica de Madrid</p></div></article>
+        <article class="entry study"><div class="when"><p>2022</p></div><div class="what"><h3>Salesforce Administrator</h3><p class="org">Salesforce</p></div></article>
+      </section>
+      <section class="lists"><h2>Skills</h2>
+        <article class="entry"><div class="when"><p>Systems and avionics</p></div><div class="what"><p><span data-skill="avionics">Avionics systems (from February 2027)</span>, <span data-skill="elecif">Electrical and avionics interfaces</span>, <span data-skill="interfaces">Interface management</span>, <span data-skill="requirements">Requirements engineering</span>, <span data-skill="vv">Verification and validation</span>, <span data-skill="moc">Means of compliance and test strategy</span>, <span data-skill="integration">Aircraft system integration</span>, <span data-skill="bench">Integration rigs and ground tests</span>, <span data-skill="qualification">Equipment qualification</span>, <span data-skill="certification">CS-23 and DO-160</span>, <span data-skill="arp">ARP4754A and ISO 15288</span>, <span data-skill="reviews">SRR, PDR and CDR reviews</span>, <span data-skill="mbse">Model-based systems engineering</span>, <span data-skill="propulsion">Propulsion systems</span>, <span data-skill="military">Military aircraft programmes</span>, <span data-skill="docs">Technical documentation</span>, <span data-skill="productreq">Product requirements</span>.</p></div></article>
+        <article class="entry"><div class="when"><p>Programme and people</p></div><div class="what"><p><span data-skill="pmo">Project management office</span>, <span data-skill="planning">Integrated planning</span>, <span data-skill="risk">Risk management</span>, <span data-skill="budget">Budget and cost control</span>, <span data-skill="governance">Programme governance</span>, <span data-skill="reporting">Executive reporting</span>, <span data-skill="stakeholders">Stakeholder management</span>, <span data-skill="suppliers">Supplier coordination</span>, <span data-skill="bids">Bids and contracts</span>, <span data-skill="roadmap">Product roadmaps and life cycle</span>, <span data-skill="workforce">Workload planning</span>, <span data-skill="agile">Agile and waterfall</span>, <span data-skill="crossteam">Leading across teams</span>.</p></div></article>
+        <article class="entry"><div class="when"><p>Data and software</p></div><div class="what"><p><span data-skill="sap">SAP BW and HANA</span>, <span data-skill="dashboards">Dashboards and KPIs</span>, <span data-skill="analysis">Business analysis</span>, <span data-skill="automation">Automation and scripting</span>, <span data-skill="python">Python</span>, <span data-skill="matlab">MATLAB and Simulink</span>, <span data-skill="salesforce">Salesforce</span>.</p></div></article>
+      </section>
+      <section class="lists"><h2>Languages</h2>
+        <article class="entry"><div class="when"><p>Spoken</p></div><div class="what"><p>Spanish (native), Galician (native), English (C1), French (B1), Portuguese (A2), German (learning).</p></div></article>
+      </section>
+      <section class="lists"><h2>Own projects</h2>
+        <article class="entry"><div class="when"><p>Thermal Lab</p></div><div class="what"><p>My small PC ran hot, so I measured it, built a heat model, ranked the possible fixes and printed the best two: graphics card 3.1 °C cooler, processor 19 % better cooled, proved in seven sessions of 71 minutes. Python, MATLAB, OpenFOAM, OpenSCAD.</p></div></article>
+        <article class="entry"><div class="when"><p>Training Lab</p></div><div class="what"><p>A web app that plans each session from every set I have logged since 2018. JavaScript, Cloudflare Workers, D1.</p></div></article>
+        <article class="entry"><div class="when"><p>This CV in 3D</p></div><div class="what"><p>Four aircraft written as code, 2,484 parts, a one-minute film and a page that checks my profile against a job description. I directed AI agents to build it and answer for the result. <a href="https://cesar-solla.pages.dev/">See it at cesar-solla.pages.dev</a></p></div></article>
+      </section><!-- /cv:sheet --></main>
+  <script type="module">
+    // The same calendar as the main page. ?date=2027-02-01 shows another day.
+    import { ROLES, SKILLS, phase, print } from '/cv-data.js';
+    const asked = new URLSearchParams(location.search).get('date'), day = asked && !Number.isNaN(Date.parse(asked)) ? new Date(`${asked.slice(0, 10)}T09:00:00Z`) : new Date(), p = print(day);
+    for (const k of ['title', 'profile']) document.querySelector(`[data-print="${k}"]`).textContent = p[k];
+    for (const r of ROLES) document.querySelector(`[data-role="${r.id}"] .when p`).innerHTML = p.range(r).replace(/( to )(.+)/, ' <span>to $2</span>');
+    for (const s of SKILLS) { const e = document.querySelector(`[data-skill="${s.id}"]`); if (e) e.textContent = p.skill(s); }
+    if (phase(ROLES[0], day) !== 'next') document.querySelector('[data-pdf]').href = '/assets/cv/cesar-solla-cv-2027.pdf';
+    document.documentElement.dataset.ready = '';
+  </script>
+</body>
+</html>

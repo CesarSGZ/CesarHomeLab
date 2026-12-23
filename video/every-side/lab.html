@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" class="has-stage">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Every side: the live career, one moment at a time</title>
+<!-- ?u=2.4 moment of the story, ?t=3 clock, ?pick=eurodrone, ?card=1 with the text panel,
+     ?cam=x,y,z,azimuth,elevation,lens,width,height and ?night=138&gold=-80 (turn of each sky) to try things -->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=block">
+<link rel="stylesheet" href="/cv.css">
+<style>body{margin:0;background:#000}.pin{position:fixed;inset:0;background:#0b1428}.card{position:fixed;left:4.5vw;top:50%;translate:0 -50%;width:min(470px,40vw);height:70vh;background:var(--surface);border-radius:4px}</style>
+<div class="pin"><div class="stage" data-stage><canvas></canvas><div class="stage-labels"></div></div></div>
+<div class="card" hidden></div>
+<script type="module">
+  import { mount } from '/assets/cv/stage.js';
+  import { SKY } from '/assets/cv/stage-sky.js';
+  const q = new URLSearchParams(location.search), role = () => { const r = document.createElement('div'); r.innerHTML = '<div class="role-card"></div>'; return r; };
+  document.querySelector('.card').hidden = q.get('card') !== '1'; window.u = +(q.get('u') || 0); window.t = +(q.get('t') || 3);
+  for (const k of ['night', 'gold']) if (q.get(k)) SKY[k].yaw = +q.get(k); window.cam = q.get('cam')?.split(',').map(Number);
+  const t0 = performance.now(); window.stage = await mount(document.querySelector('[data-stage]'), { roles: Array.from({ length: 5 }, role), still: matchMedia('(prefers-reduced-motion: reduce)'), at: () => window.u, clock: () => window.t, cam: () => window.cam });
+  if (q.get('pick')) stage.aircraft(q.get('pick')); window.ready = Math.round(performance.now() - t0);
+</script>

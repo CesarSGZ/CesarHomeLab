@@ -12,7 +12,7 @@ small agents that connect cloud controls to services running on ServerCesar.
 
 | Area | Location | Runtime |
 | --- | --- | --- |
-| Public portfolio | `/` | Cloudflare Pages |
+| Public portfolio | `/`, generated from `cv-data.js` | Cloudflare Pages |
 | Cesar HomeLab portal | `/control/` | Cloudflare Pages + Functions |
 | Authentication and operational APIs | `/functions/` | Cloudflare Pages Functions |
 | Users, sessions and operational data | `/migrations/` | Cloudflare D1 |
@@ -35,8 +35,10 @@ The detailed boundaries and request flows are documented in
 |-- server-agent/    ServerCesar status and power agent for Windows
 |-- backtest-lab/    Python backtesting engine run by GitHub Actions (not in the Pages output)
 |-- docs/            Architecture and service documentation
-|-- assets/          Public portfolio assets
-|-- index.html       Public portfolio entry point
+|-- assets/          Public portfolio assets (`assets/cv/` holds the live 3D career)
+|-- cv-data.js       The CV as data: page, printable CV, PDF and tests read it
+|-- index.html       Public portfolio entry point (`cv.html` is the printable CV)
+|-- video/           Source code of the films (not in the Pages output)
 |-- wrangler.jsonc   Cloudflare Pages and D1 configuration
 `-- .github/         Automated production deployment
 ```
@@ -72,5 +74,8 @@ minutes so new repositories and external changes appear automatically.
 
 ### Frontend development
 
-The frontend has no compilation step. Open `index.html` directly or serve the
-repository with a local static server. Never commit local secrets.
+The frontend has no compilation step. Serve the repository with a local static
+server (for example `npx http-server -c-1`); the public page uses JavaScript
+modules, so opening the file directly is not enough. After editing `cv-data.js`
+run `node scripts/build-cv.mjs` and `node scripts/build-cv-pdf.mjs`. Never commit
+local secrets.
