@@ -115,6 +115,10 @@ Cuando César pida un cambio del CV:
 - **Habilidades:** cada una dice dónde se usó y su nivel (`work`, `study`, `lab`, `next`). `match` son las palabras que busca el
   comparador de ofertas (`assets/cv/jobcheck.js`) en inglés, alemán y español. Nunca se añade nada que César no pueda demostrar:
   lo que falta sale como «Not covered» y esa honestidad es parte de la gracia.
+- **Colores:** cada disciplina tiene el suyo en toda la página y en el vídeo: azul sistemas, verde programa, violeta datos. Lo decide `discipline`
+  en `ROLES` y `STUDIES` (`data-d` en el HTML). El naranja es solo para botones y para «hoy». La foto de las tres bandas sale de `video/every-side/disciplines.mjs`.
+- **Duraciones:** años redondos («3 years», nunca «2 years 9 months»); por debajo de un año, meses. Los totales dicen «more than» o «almost» (`span`, `about`).
+- **La película solo está al final**, junto al contacto. «Email me» va en la portada y en el contacto; «Login», discreto, en la cabecera y al pie.
 - **Nada privado:** ni sueldo, ni dirección, ni teléfono, ni contrato, ni nombres internos de Airbus. De los aviones, solo lo publicado.
 - **Vídeo:** 60 s, en `assets/brief/` (AV1 y H.264, menos de 25 MB cada uno). Cómo se hace, en `video/every-side/README.md`.
   Las tomas y el máster están en `Claude\Videos\cv-every-side`: así se cambia una escena sin repetir todo el render.

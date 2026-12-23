@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PERSON, ROLES, AIRCRAFT, STUDIES, PROJECTS, LANGUAGES, SKILLS, GROUPS, LEVELS, monthName, months, span, print } from '../cv-data.js';
+import { PERSON, ROLES, AIRCRAFT, STUDIES, COMPANIES, PROJECTS, LANGUAGES, SKILLS, GROUPS, LEVELS, monthName, months, span, print } from '../cv-data.js';
 import { PLAN } from '../assets/cv/silhouettes.js';
 
 const root = new URL('../', import.meta.url);
@@ -20,8 +20,8 @@ const T0 = 2017, T1 = 2028, year = ym => { const [y, m = 1] = String(ym).split('
 const after = ym => { const [y, m] = ym.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 function plan() {
   const rows = [
-    ...ROLES.map(r => ({ id: r.id, name: r.title, sub: `${r.employer.replace(' Defence and Space', '')}, ${r.scope}`, a: r.start, b: r.end && after(r.end), open: !r.end, side: r.side.toLowerCase(), href: '#role-' + (r.group === 'consulting' ? 'consulting' : r.id), text: range(r) })),
-    ...STUDIES.filter(s => s.kind === 'degree').map(s => ({ id: s.id, name: s.title.replace(' in Aerospace Engineering', ', Aerospace'), sub: s.org, a: s.start + '-09', b: s.end + '-09', side: 'study', href: '#background', text: s.years }))
+    ...ROLES.map(r => ({ id: r.id, name: r.title, sub: `${r.employer.replace(' Defence and Space', '')}, ${r.scope}`, a: r.start, b: r.end && after(r.end), open: !r.end, d: r.discipline, kind: 'work', href: '#role-' + (r.group === 'consulting' ? 'consulting' : r.id), text: range(r) })),
+    ...STUDIES.filter(s => s.kind === 'degree').map(s => ({ id: s.id, name: s.title.replace(' in Aerospace Engineering', ', Aerospace'), sub: s.org, a: s.start + '-09', b: s.end + '-09', d: s.discipline, kind: 'study', href: '#background', text: s.years }))
   ].sort((x, y) => y.a.localeCompare(x.a));
   const marks = STUDIES.filter(s => s.kind === 'cert');
   const bar = r => (r.open
@@ -29,13 +29,13 @@ function plan() {
     : `<span class="gantt-bar" style="--a:${year(r.a)};--b:${year(r.b)}"><span class="sr">${e(r.text)}</span></span>`);
   return `
       <ol class="gantt-rows">${rows.map(r => `
-        <li class="gantt-row" data-side="${r.side}"${r.open ? ` data-open data-start="${r.a}"` : ''}>
+        <li class="gantt-row" data-d="${r.d}" data-kind="${r.kind}"${r.open ? ` data-open data-start="${r.a}"` : ''}>
           <a href="${r.href}"><strong>${e(r.name)}</strong> <span>${e(r.sub)}</span></a>
           <span class="gantt-track">${bar(r)}</span>
         </li>`).join('')}
-        <li class="gantt-row gantt-certs" data-side="study">
+        <li class="gantt-row" data-kind="cert">
           <a href="#background"><strong>Certificates</strong> <span>${e(marks.map(m => `${m.title.includes('PMP') ? 'PMP' : m.title} ${m.years}`).join(', '))}</span></a>
-          <span class="gantt-track">${marks.map(m => `<i class="gantt-mark" style="--a:${year(m.start + '-07')}"></i>`).join('')}</span>
+          <span class="gantt-track">${marks.map(m => `<i class="gantt-mark" data-d="${m.discipline}" style="--a:${year(m.start + '-07')}"></i>`).join('')}</span>
         </li>
       </ol>
       <div class="gantt-scale" aria-hidden="true">${Array.from({ length: T1 - T0 }, (_, i) => `<span style="--a:${T0 + i}">${T0 + i}</span>`).join('')}</div>
@@ -49,13 +49,14 @@ const list = a => (a.length ? `
             </ul>` : '');
 const tags = a => `
             <p class="tags">${a.map(t => `<span>${e(t)}</span>`).join(' ')}</p>`;
+const logo = id => { const c = COMPANIES.find(x => x.id === id); return `<span class="logo logo-${id}" role="img" aria-label="${e(c.name)}"></span>`; };
 const when = r => `<p class="role-when"><span data-range="${r.id}">${range(r)}</span> <span data-length="${r.id}">${r.end ? span(months(r.start, r.end)) : ''}</span></p>`;
 function role(r) {
   return `
-        <article class="role" id="role-${r.id}" data-side="${r.side.toLowerCase()}" data-role="${r.id}">
+        <article class="role" id="role-${r.id}" data-d="${r.discipline}" data-role="${r.id}">
           <img class="still" src="/assets/cv/stills/${r.id}.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
-            ${when(r)}
+            <div class="role-top">${logo('airbus')}${when(r)}</div>
             <h3>${e(r.title)}</h3>
             <p class="role-scope">${e(r.scope)}</p>
             <p class="role-place">${e(r.employer)}, ${e(r.place)}</p>
@@ -68,27 +69,41 @@ function role(r) {
 function consulting() {
   const rs = ROLES.filter(r => r.group === 'consulting');
   return `
-        <article class="role" id="role-consulting" data-side="consulting" data-role="consulting">
+        <article class="role" id="role-consulting" data-role="consulting">
           <img class="still" src="/assets/cv/stills/consulting.jpg" alt="" width="1280" height="720" loading="lazy">
           <div class="role-card">
             <h3>Before Airbus, a year in consulting</h3>
             <p class="role-line">Two firms, six months each. I learned to enter somebody else's business, ask the right questions and leave something that works.</p>${rs.map(r => `
-            <section class="role-small">
-              ${when(r)}
+            <section class="role-small" data-d="${r.discipline}">
+              <div class="role-top">${logo(r.id)}${when(r)}</div>
               <h4>${e(r.title)}, ${e(r.employer)}</h4>
               <p class="role-place">${e(r.scope)}, ${e(r.place.split(',')[0])}</p>
-              <p>${e(r.line)}</p>
-            </section>`).join('')}${tags([...new Set(rs.flatMap(r => r.tags))])}
+              <p>${e(r.line)}</p>${tags(r.tags)}
+            </section>`).join('')}
           </div>
         </article>`;
 }
 const careerHtml = () => ROLES.filter(r => r.group === 'airbus').map(role).join('') + consulting();
-const chapters = () => [...ROLES.filter(r => r.group === 'airbus').map(r => [r.id, r.side, r.start.slice(0, 4)]), ['consulting', 'Consulting', '2021']].map(([id, side, y]) => `
-          <li><a href="#role-${id}" data-chapter="${id}"><b>${y}</b> ${side}</a></li>`).join('');
+// Airbus has no fixed number here because it grows; cv.js writes it.
+const companies = () => COMPANIES.map(c => { const r = ROLES.find(x => x.id === c.id); return `
+          <li>${logo(c.id)} <span data-company="${c.id}">${r ? span(months(r.start, r.end)) : `Since ${monthName(ROLES.filter(x => x.group === c.id).at(-1).start)}`}</span></li>`; }).join('');
+const chapters = () => [...ROLES.filter(r => r.group === 'airbus').map(r => [r.id, r.side, r.start.slice(0, 4), r.discipline]), ['consulting', 'Consulting', '2021', '']].map(([id, side, y, d]) => `
+          <li><a href="#role-${id}" data-chapter="${id}"${d ? ` data-d="${d}"` : ''}><b>${y}</b> ${side}</a></li>`).join('');
+
+// ---------- disciplines ----------
+const SEEN = { systems: 'The nose of a Eurodrone, see-through: antennas, computers and wiring', programme: 'The middle of the same Eurodrone, complete and painted', data: 'The tail of the same Eurodrone, part by part, each one tinted by a value' };
+const trio = () => GROUPS.map((g, i) => `
+          <li data-d="${g.id}">
+            <span class="trio-picture"><img src="/assets/cv/disciplines.webp" alt="${SEEN[g.id]}" width="2400" height="800" loading="lazy" style="--i:${i}"></span>
+            <h3>${e(g.title)}</h3>
+            <p>${e(g.line)}</p>
+            <p class="trio-where" data-where="${g.id}">${e(g.where)}.</p>
+            <a href="#skills-${g.id}">${SKILLS.filter(s => s.group === g.id).length} skills, with evidence</a>
+          </li>`).join('');
 
 // ---------- skills ----------
 const skills = () => GROUPS.map(g => `
-        <section class="skill-group" aria-labelledby="skills-${g.id}">
+        <section class="skill-group" data-d="${g.id}" aria-labelledby="skills-${g.id}">
           <h3 id="skills-${g.id}">${e(g.name)}</h3>
           <ul>${SKILLS.filter(s => s.group === g.id).map(s => `
             <li><details class="skill" data-skill="${s.id}" data-level="${s.level}"><summary>${e(s.name)}<span class="sr">, ${LEVELS[s.level].name.toLowerCase()}</span></summary><p><span data-skill-text="${s.id}">${e(s.text)}</span>${s.where ? ` <em>${e(s.where)}</em>` : ''}</p></details></li>`).join('')}
@@ -97,9 +112,9 @@ const skills = () => GROUPS.map(g => `
 
 // ---------- background ----------
 const studies = () => STUDIES.map(s => `
-          <li><img src="/${s.logo}" alt="" width="56" height="56" loading="lazy"><div><h4>${e(s.title)}</h4><p>${e(s.org)}, ${s.years}</p></div></li>`).join('');
+          <li data-d="${s.discipline}"><img src="/${s.logo}" alt="" width="56" height="56" loading="lazy"><div><h4>${e(s.title)}</h4><p>${e(s.org)}, ${s.years}</p></div></li>`).join('');
 const languages = () => LANGUAGES.map(l => `
-          <li><img src="/assets/flags/${l.code}.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">${l.name}</span> <strong>${l.level}</strong>${l.note ? ` <span class="lang-note">${l.note}</span>` : ''}</li>`).join('');
+          <li><img src="/assets/flags/${l.code}.svg" alt="" width="42" height="28" loading="lazy"><span class="lang-name">${l.name}</span> <strong>${l.level}</strong>${l.note ? ` <span class="lang-note">${l.note}</span>` : ''}<span class="lang-steps" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<i${i < l.steps ? ' class="on"' : l.steps === 0 && i === 0 ? ' class="soon"' : ''}></i>`).join('')}</span></li>`).join('');
 
 const jsonld = () => JSON.stringify({
   '@context': 'https://schema.org', '@type': 'ProfilePage', url: PERSON.site,
@@ -133,7 +148,7 @@ function sheet() {
       </section>
       <section><h2>Education and certificates</h2>${STUDIES.map(study).join('')}
       </section>
-      <section class="lists"><h2>Skills</h2>${GROUPS.map(g => entry(e(g.id === 'digital' ? 'Data and software' : g.name), `<p>${used(g.id)}.</p>`)).join('')}
+      <section class="lists"><h2>Skills</h2>${GROUPS.map(g => entry(e(g.id === 'data' ? 'Data and software' : g.name), `<p>${used(g.id)}.</p>`)).join('')}
       </section>
       <section class="lists"><h2>Languages</h2>${entry('Spoken', `<p>${LANGUAGES.map(l => `${l.name} (${l.level === 'Learning' ? 'learning' : l.level === 'Native' ? 'native' : l.level})`).join(', ')}.</p>`)}
       </section>
@@ -149,7 +164,7 @@ export function pdfSource(html) {
 }
 
 export const FILES = {
-  'index.html': { plan, career: careerHtml, chapters, skills, studies, languages, jsonld: () => `<script type="application/ld+json">${jsonld()}</script>` },
+  'index.html': { trio, plan, companies, career: careerHtml, chapters, skills, studies, languages, jsonld: () => `<script type="application/ld+json">${jsonld()}</script>` },
   'cv.html': { sheet }
 };
 
