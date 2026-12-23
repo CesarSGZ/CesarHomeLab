@@ -7,6 +7,11 @@ Standard session (71 min): 5 idle | 12 GPU | 10 cool | 12 CPU | 10 cool |
 12 combined (CPU first, GPU joins after 3 min) | 10 cool.
 --dry compresses it to ~5 min to check the pipeline.
 
+Paired session (95 min), to test ONE fan change against today's build inside the same run:
+  python run_session.py --id S08 --config AB-CPU-FAN --ambient 20 --plan ab --change "Pon el ventilador del procesador al 100 por cien"
+5 idle | 25 A | 15 B | 15 A | 15 B | 15 A | 5 cool, CPU and GPU loaded from the first A to the last.
+A = as always, B = with the change. The PC says out loud when to switch. ab_analyze.py compares B with the A before and after.
+
 Outputs go to Desktop/Claude/Datos/Terra/sesiones/<id>/:
   gpu.csv (nvidia-smi), hwinfo.csv (CPU/board temps, power, fans; if HWiNFO shared
   memory is on), markers.csv (real load start/end), session.json (plan + metadata).
@@ -44,11 +49,39 @@ DRY = [
     ('combined', 200, 260, ['cpu', 'gpu@20']),
     ('cool_combined', 260, 290, []),
 ]
+PAIRED = [
+    ('idle', 0, 300, []),
+    ('A1', 300, 1800, ['cpu@0+5100', 'gpu@180+4920']),
+    ('B1', 1800, 2700, []),
+    ('A2', 2700, 3600, []),
+    ('B2', 3600, 4500, []),
+    ('A3', 4500, 5400, []),
+    ('cool', 5400, 5700, []),
+]
+PAIRED_DRY = [
+    ('idle', 0, 20, []),
+    ('A1', 20, 80, ['cpu@0+240', 'gpu@10+230']),
+    ('B1', 80, 125, []),
+    ('A2', 125, 170, []),
+    ('B2', 170, 215, []),
+    ('A3', 215, 260, []),
+    ('cool', 260, 280, []),
+]
 GPU_FIELDS = 'timestamp,temperature.gpu,power.draw,fan.speed,clocks.sm,utilization.gpu,pstate,clocks_event_reasons.active'
 
 
 def log(msg):
     print(f'[{datetime.now():%H:%M:%S}] {msg}', flush=True)
+
+
+def say(text):
+    """Avisa en voz alta (y por pantalla) de que toca cambiar el ventilador. Si no hay voz, no pasa nada."""
+    log(f'>>> {text}')
+    safe = text.replace("'", "''")
+    subprocess.Popen(['powershell', '-NoProfile', '-Command',
+                      "[console]::beep(880,400); Add-Type -AssemblyName System.Speech; "
+                      f"$v = New-Object System.Speech.Synthesis.SpeechSynthesizer; $v.Speak('{safe}'); $v.Speak('{safe}')"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 def start_matlab(kind, start_epoch, duration, markers):
@@ -85,9 +118,14 @@ def main():
     ap.add_argument('--ambient', type=float)
     ap.add_argument('--notes', default='')
     ap.add_argument('--dry', action='store_true')
+    ap.add_argument('--plan', choices=['standard', 'ab'], default='standard')
+    ap.add_argument('--change', default='', help='what to switch for the B blocks, said out loud')
+    ap.add_argument('--back', default='Vuelve a dejar el ventilador como estaba')
     a = ap.parse_args()
+    if a.plan == 'ab' and not a.change:
+        ap.error('--plan ab needs --change')
 
-    plan = DRY if a.dry else STANDARD
+    plan = (PAIRED_DRY if a.dry else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
     out = DATA / a.id
     out.mkdir(parents=True, exist_ok=False)
     markers = out / 'markers.csv'
@@ -97,7 +135,7 @@ def main():
     lead = 45 if not a.dry else 30  # MATLAB start-up margin before t0
     t0 = time.time() + lead
     meta = {'id': a.id, 'config': a.config, 'ambient_C': a.ambient, 'ambient_source': 'user' if a.ambient else 'pending',
-            'notes': a.notes, 'dry_run': a.dry, 't0_epoch': t0,
+            'notes': a.notes, 'plan_type': a.plan, 'change': a.change, 'dry_run': a.dry, 't0_epoch': t0,
             't0_local': datetime.fromtimestamp(t0).isoformat(timespec='seconds'),
             'plan': [{'phase': p, 'start_s': s, 'end_s': e, 'loads': l} for p, s, e, l in plan],
             'hwinfo': hw is not None, 'limits_C': LIMITS, 'aborted': None}
@@ -111,8 +149,9 @@ def main():
     for phase, s, e, loads in plan:
         for load in loads:
             kind, _, offset = load.partition('@')
+            offset, _, length = offset.partition('+')        # 'gpu@180' = 180 s late; 'gpu@180+4920' = and for 4920 s
             begin = s + float(offset or 0)
-            pending.append({'kind': kind, 'phase': phase, 'start': t0 + begin, 'duration': e - begin})
+            pending.append({'kind': kind, 'phase': phase, 'start': t0 + begin, 'duration': float(length) if length else e - begin})
     pending.sort(key=lambda item: item['start'])
     running = []
 
@@ -134,6 +173,10 @@ def main():
             phase = next((p for p, s, e, _ in plan if t0 + s <= now < t0 + e), None)
             if phase != current and phase:
                 log(f'phase -> {phase}')
+                if phase[0] == 'B':
+                    say(a.change)
+                elif phase in ('A2', 'A3'):
+                    say(a.back)
                 current = phase
             if hw:
                 try:

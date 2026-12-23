@@ -39,7 +39,16 @@ def cfd_inlets(results):
 P_OTHER = 40.0
 
 
-def cfd_air(sid, cell=2.5, kappa=0.0):
+def folders(sid, cell, v5):
+    if v5:                              # ventilador de arriba con sus vueltas reales (openfoam/prereg.py)
+        base = CFD / f'modelo-v5-{cell:g}mm'
+        return [(ph, base / f'terra-{sid}_{t}-{cell:g}mm') for ph, t in (('gpu', 'gpu'), ('cpu', 'cpu'), ('combined', 'comb'))]
+    f = CFD / f'fases-{cell:g}mm'
+    return [('gpu', f / f'terra-{sid}_gpu-{cell:g}mm'), ('cpu', f / f'terra-{sid}_cpu-{cell:g}mm'),
+            ('combined', CFD / f'campana-ext-{cell:g}mm' / f'terra-{sid}-{cell:g}mm-{sid}')]
+
+
+def cfd_air(sid, cell=2.5, kappa=0.0, v5=False):
     """Aire de cada entrada para un montaje, por superposición de tres casos del CFD con los vatios y rpm medidos:
     solo gráfica, solo procesador y los dos. Sin calor, el aire es el de la habitación (más κ · resto).
       gráfica con su ventilador girando: fases "solo gráfica" y "las dos"     → c_gg, c_gc
@@ -49,9 +58,7 @@ def cfd_air(sid, cell=2.5, kappa=0.0):
     sys.path.insert(0, str(HERE.parent / 'terra-cfd' / 'openfoam'))
     from make_case import phase_steady
     pts = {}
-    for ph, folder in (('gpu', CFD / f'fases-{cell:g}mm' / f'terra-{sid}_gpu-{cell:g}mm'),
-                       ('cpu', CFD / f'fases-{cell:g}mm' / f'terra-{sid}_cpu-{cell:g}mm'),
-                       ('combined', CFD / f'campana-ext-{cell:g}mm' / f'terra-{sid}-{cell:g}mm-{sid}')):
+    for ph, folder in folders(sid, cell, v5):
         r = json.loads((folder / 'results.json').read_text())
         m = phase_steady(sid, ph)
         g, c = cfd_inlets(r)
@@ -76,11 +83,15 @@ def main():
     ap.add_argument('--json')
     ap.add_argument('--fixed', default='{}', help='parámetros fijos extra en JSON')
     ap.add_argument('--kappa', type=float, default=None, help='°C por W alrededor del PC (por defecto, el de model4 con la S04)')
+    ap.add_argument('--v5', action='store_true', help='aire de modelo-v5 y constantes de modelo/prediccion.json')
     a = ap.parse_args()
+    pred = json.loads((CFD.parent / 'modelo' / 'prediccion.json').read_text(encoding='utf-8')) if a.v5 else None
     fit = a.fit.split(',')
     fixed = dict(FIXED, **json.loads(a.fixed))
     free = [k for k in dm.DEV if k not in fixed]
     D = {s: dm.load(s) for s in SESSIONS}
+    if a.v5 and a.kappa is None:
+        a.kappa = pred['params']['kappa']
     if a.kappa is None:
         sys.path.insert(0, str(HERE.parent / 'terra-cfd' / 'openfoam'))
         import compare
@@ -91,15 +102,15 @@ def main():
     air = {}
     for s in list(SESSIONS):
         try:
-            air[s] = cfd_air(s, kappa=a.kappa)
+            air[s] = cfd_air(s, kappa=a.kappa, v5=a.v5)
         except FileNotFoundError:
             SESSIONS.remove(s)          # faltan sus fases en el CFD
     print('sesiones con aire del CFD:', SESSIONS)
     # canal del procesador: mismas dos constantes que el modelo en régimen (model4.duct_terms), cruzadas: las que
     # predicen la S07 salen de la S06 y al revés, para que ninguna de las dos se use para ajustarse a sí misma
     reg = CFD.parent / 'modelo' / 'regimen.json'
-    if reg.exists() and a.mode == 'cfd':
-        cross = json.loads(reg.read_text(encoding='utf-8'))['duct_cross']
+    if a.mode == 'cfd' and (a.v5 or reg.exists()):
+        cross = {s: pred['duct'][s] for s in ('S06', 'S07')} if a.v5 else json.loads(reg.read_text(encoding='utf-8'))['duct_cross']
         for s, (lam, mu) in cross.items():
             if s in air:
                 air[s]['ccg'] += lam

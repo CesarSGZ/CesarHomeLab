@@ -27,8 +27,10 @@ La app `/control/tareas/` comparte `todo.css` y los tokens: si cambian, sube su 
 ## Thermal Lab: la presentación se mantiene sola
 
 La página del Thermal Lab (`/control/#thermal`) y su presentación para todo el mundo (botón «Ver la presentación»,
-`control/thermal-deck.js`) se pintan desde `control/data/terra-thermal-summary.json`. Las cifras salen de las medidas;
-el relato, de la sección `story`. Cada vez que cambie algo del Thermal Lab (pruebas, modelos, piezas, ideas, página):
+`control/thermal-deck.js`) se pintan, en español e inglés, desde `control/data/terra-thermal-summary.json`. Las cifras salen de las medidas;
+el relato, de la sección `story`. La página y todos los gráficos están en `control/thermal-lab.js` (`window.ThermalCharts`, que también usa
+la presentación). Predicciones (`story.prediction`): se escriben antes de medir con `publish_prereg.py` y no se cambian después; al medir,
+se añade `meas` a cada pieza y `status: "done"`, acierte o falle. Cada vez que cambie algo del Thermal Lab (pruebas, modelos, piezas, ideas, página):
 
 1. Añade una línea a `story.timeline` con la fecha y qué se hizo, en lenguaje sencillo.
 2. Cada prueba nueva de la campaña de canales va también como fila en `story.ab_tests.rows` (cifras de `tools/thermal-bench/analyze.py`); así sale en la gráfica de antes y después. La CPU se compara con `cpu_*_WpC` = 1 / `rth_core_C_per_W` (media de los núcleos), no con los vatios: a 87 °C los vatios dependen de en cuántos núcleos reparte Windows la carga. Cada fila lleva `lesson_es`/`lesson_en`, y `story.ideas_next` y `story.cfd_plan` se revisan con cada prueba.
