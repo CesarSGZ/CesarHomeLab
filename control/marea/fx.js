@@ -5,7 +5,7 @@ import { GL, NOISE } from './kit.js';
 const C = new THREE.Color(), V = new THREE.Vector3(), W = new THREE.Vector3(), R = Math.random;
 export class Fx {
   constructor(scene, isle, q) {
-    this.isle = isle; this.group = new THREE.Group(); scene.add(this.group); const N = this.N = [500, 1100, 2200][q]; this.q = q; this.k = [0.5, 0.8, 1][q];
+    this.isle = isle; this.group = new THREE.Group(); scene.add(this.group); const N = this.N = [500, 1100, 2200, 4000][q]; this.q = q; this.k = [0.5, 0.8, 1, 1.5][q];
     // Particles: position and size, colour and strength; everything else lives here.
     this.pos = new Float32Array(N * 4); this.col = new Float32Array(N * 4); this.v = new Float32Array(N * 3); this.o = new Float32Array(N * 5); this.at = 0; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.aP = new THREE.InstancedBufferAttribute(this.pos, 4); this.aC = new THREE.InstancedBufferAttribute(this.col, 4); this.aP.setUsage(THREE.DynamicDrawUsage); this.aC.setUsage(THREE.DynamicDrawUsage); g.setAttribute('p', this.aP); g.setAttribute('c', this.aC); g.instanceCount = N;
     // Alpha > 1 means light (adds up); below, matter (covers).
