@@ -46,6 +46,8 @@ class ResultadoG:
     n_posiciones: pd.Series
     operaciones: pd.DataFrame
     costes_totales: float
+    # órdenes decididas con el último cierre que aún no se han ejecutado (se harían en la apertura siguiente)
+    pendientes: dict = field(default_factory=lambda: {"vender": [], "comprar": []})
 
 
 def fechas_revision(indice):
@@ -194,7 +196,8 @@ def ejecutar(est: EstrategiaG, d, ind, costes: pd.DataFrame, columnas, extra_por
     if not o.empty:
         o = o.sort_values("fecha_entrada").reset_index(drop=True)
     idx = fechas
-    return ResultadoG(est, pd.Series(eq, index=idx), pd.Series(expo, index=idx), pd.Series(npos, index=idx), o, costes_tot)
+    return ResultadoG(est, pd.Series(eq, index=idx), pd.Series(expo, index=idx), pd.Series(npos, index=idx), o, costes_tot,
+                      {"vender": list(ventas_pend), "comprar": [tk for tk, _ in compras_pend]})
 
 
 def benchmark_equiponderado(ind, inicio, fin, liquidez_min):
