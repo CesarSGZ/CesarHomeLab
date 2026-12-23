@@ -27,7 +27,7 @@ export class Play {
   get S() { return this.link.S; } get me() { return this.link.me; } get base() { return this.link.base; } get isle() { return this.link.isle; }
   newWorld() { this.stage.world(this.isle, (x, z) => this.base.ground(x, z, Math.max(this.isle.h(x, z), TOP) + 0.7, 0.7)); }
   // After the island is drawn anew (another quality, another island): hands, pieces and lights again.
-  dress() { const s = this.stage; this.suit.clear(); this.hands?.dispose(); this.hands = new Hands(s.cam, s.land.mat, COATS[this.coat || 0]); this.ghost = null; this.ghostK = null; this.arm(); this.rebuilt(); for (const d of this.link.drops) s.view.drops.set(d.id, { ...d }); s.land.last = [1e9, 1e9]; }
+  dress() { const s = this.stage; this.suit.clear(); this.hands?.dispose(); this.hands = new Hands(s.cam, s.land.mat, COATS[this.coat || 0], s.q); this.ghost = null; this.ghostK = null; this.arm(); this.rebuilt(); for (const d of this.link.drops) s.view.drops.set(d.id, { ...d }); s.land.last = [1e9, 1e9]; }
   // The island has come again from the start (one got lost, or the page was away for a while).
   whole() { const v = this.stage.view; this.stage.S = this.S; v.drops.clear(); v.shots.clear(); this.stage.fx.clear(); this.nodesNew = true; if (this.stage.isle !== this.isle) this.newWorld(); else this.dress(); }
   // From playing alone to having the island open: the same game with another line.
