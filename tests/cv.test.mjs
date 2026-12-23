@@ -107,6 +107,8 @@ test('the page works without its script and says who it is to search engines', (
   assert.equal((page.match(/<h1\b/g) || []).length, 1); assert.match(page, /<html[^>]* lang="en"/);
   for (const m of page.matchAll(/<img\b[^>]*>/g)) assert.match(m[0], /\balt="/, m[0].slice(0, 80));
   for (const m of page.matchAll(/href="#([\w-]+)"/g)) assert.ok(page.includes(`id="${m[1]}"`), `#${m[1]} exists`);
+  // If cv.js fails (an old browser, half of a new version), the 3D career gives way to the still pictures.
+  assert.match(page.split('</head>')[0], /if\(!\('ready'in r\.dataset\)\)r\.classList\.remove\('has-stage'\)/); assert.match(read('cv.js').trimEnd().split('\n').at(-1), /root\.dataset\.ready = '';$/);
 });
 
 test('only the public contact address is published', () => {
