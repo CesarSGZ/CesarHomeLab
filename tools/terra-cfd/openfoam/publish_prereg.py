@@ -28,10 +28,10 @@ TESTS = [
          see_es='Si nada sube medio grado, se puede dejar parado.',
          see_en='If nothing rises by half a degree, it can stay off.'),
     dict(id='S10', parts=('GPU', 'RAM', 'BOARD'), optional=True, es='Ventilador de arriba metiendo aire', en='Top fan blowing in',
-         why_es='Es la prueba más exigente: el modelo dice que unas piezas suben y otras bajan. Hay que darle la vuelta a mano.',
-         why_en='The hardest test for the model: it says some parts go up and others down. The fan has to be turned round by hand.',
-         see_es='Acertar aquí no enfría el PC, pero dice si el modelo entiende el aire.',
-         see_en='Getting this right does not cool the PC, but it shows whether the model understands the air.'),
+         why_es='El modelo dice que la gráfica sube un poco y la memoria baja un poco. Hay que darle la vuelta a mano.',
+         why_en='The model says the GPU goes up a little and the RAM comes down a little. The fan has to be turned round by hand.',
+         see_es='No enfría el PC y los cambios son pequeños: es la que menos enseña de las tres.',
+         see_en='It does not cool the PC and the changes are small: the least telling of the three.'),
 ]
 
 WHATIF = [

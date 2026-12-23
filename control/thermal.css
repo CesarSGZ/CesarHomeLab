@@ -1,7 +1,7 @@
 /* Thermal Lab (Mission Control 04). Una sola idea por bloque; el aire simulado de la caja es lo único llamativo.
    Naranja = gráfica, azul = procesador, gris = placa y memoria: en toda la página y en la presentación. */
 .thermal-view,.tl-deck{--tl-bg:var(--mc-1);--tl-soft:var(--mc-2);--tl-track:var(--mc-3);--tl-ink:var(--mc-ink);--tl-muted:var(--mc-muted);--tl-line:var(--mc-line);--tl-hot:var(--mc-orange);--tl-cool:var(--mc-blue);--tl-ok:var(--mc-ok);--tl-no:var(--mc-late);--tl-amber:var(--mc-orange);
-  --gpu:var(--mc-orange-fill);--cpu:var(--mc-blue-fill);--rest:var(--mc-line2);color:var(--tl-ink)}
+  --gpu:var(--mc-orange-fill);--cpu:var(--mc-blue-fill);--rest:color-mix(in srgb,var(--mc-muted) 72%,var(--mc-1));color:var(--tl-ink)}
 html[data-theme=day] :is(.thermal-view,.tl-deck){--gpu:var(--mc-orange);--cpu:var(--mc-blue)}
 
 /* Estas también las usan Entreno y Gastos: no tocarlas desde aquí */
@@ -143,7 +143,8 @@ html[data-theme=day] :is(.thermal-view,.tl-deck){--gpu:var(--mc-orange);--cpu:va
 .lab-whatif summary,.lab-whatif-axis{display:grid;grid-template-columns:minmax(200px,1.1fr) minmax(0,1.7fr) 176px;gap:28px;align-items:center}
 .lab-whatif summary{padding:13px 0;cursor:pointer;list-style:none}
 .lab-whatif summary::-webkit-details-marker{display:none}
-.lab-whatif .name{display:flex;gap:10px;align-items:baseline;line-height:1.35}
+.lab-whatif .name{line-height:1.35}
+.lab-whatif .name small{margin-left:10px}
 .lab-whatif .name b{font-weight:700}
 .lab-whatif .name b::after{content:"+";margin-left:8px;color:var(--tl-muted);font-weight:400}
 .lab-whatif [open] .name b::after{content:"−"}
