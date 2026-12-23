@@ -296,10 +296,11 @@
   // ---------- Paint ----------
   function paint() {
     if (S.connected === false) return paintConnect();
-    if (!S.rutina.length) { app.innerHTML = `<p class="eyebrow"><span></span> TRAINING LAB</p><h2>Rutina vacía.</h2><p class="tl-note">Rellena la pestaña Rutina de tu Sheet y vuelve aquí.</p>`; return; }
+    if (!S.rutina.length) { app.innerHTML = `<h2>Rutina vacía.</h2><p class="tl-note">Rellena la pestaña Rutina de tu Sheet y vuelve aquí.</p>`; return; }
+    window.HomeBoard?.set('training', { filas: S.filas, model, today: today() });
     if (S.dia === null) S.dia = suggestedDay();
     if (!S.hello) S.hello = pick(PHRASES.hello);
-    app.innerHTML = `<header class="tl-head"><div><p class="eyebrow"><span></span> TRAINING LAB</p><h2>${S.tab === 'hoy' ? `Día ${S.dia}` : 'Evolución'}</h2><p class="tl-hello">${E(S.hello)}</p></div>
+    app.innerHTML = `<header class="tl-head"><div><h2>${S.tab === 'hoy' ? `Día ${S.dia}` : 'Evolución'}</h2><p class="tl-hello">${E(S.hello)}</p></div>
       <div class="tl-head-side"><span class="tl-pending" id="tl-pending" hidden></span>
       <div class="tl-tabs" role="tablist"><button type="button" role="tab" data-tab="hoy" aria-selected="${S.tab === 'hoy'}">Hoy</button><button type="button" role="tab" data-tab="evo" aria-selected="${S.tab === 'evo'}">Evolución</button></div></div></header>
       ${S.error ? `<p class="tl-error" role="status">${E(S.error)}</p>` : ''}
@@ -308,7 +309,7 @@
     paintRest(); paintPending();
   }
   function paintConnect() {
-    app.innerHTML = `<p class="eyebrow"><span></span> TRAINING LAB</p><h2>Conecta tu Sheet.</h2><p class="tl-note">Pega el código de tu implementación de Apps Script: la URL que acaba en /exec, seguida de # y la clave.</p>
+    app.innerHTML = `<h2>Conecta tu Sheet.</h2><p class="tl-note">Pega el código de tu implementación de Apps Script: la URL que acaba en /exec, seguida de # y la clave.</p>
       <div class="tl-connect"><label for="tl-code">Código de conexión</label><textarea id="tl-code" autocomplete="off" spellcheck="false"></textarea>${S.error ? `<p class="tl-error" role="status">${E(S.error)}</p>` : ''}<button type="button" class="tl-primary" data-act="connect">Conectar</button></div>`;
   }
 
@@ -706,7 +707,7 @@
   }
   function confetti() {
     if (still()) return;
-    const colors = ['var(--tl-accent)', 'var(--tl-hot)', 'var(--tl-ink)', '#7fc8ff'];
+    const colors = ['var(--tl-accent)', 'var(--tl-hot)', 'var(--mc-violet)', 'var(--mc-green)'];
     for (let i = 0; i < 42; i++) {
       const c = document.createElement('i');
       c.className = 'tl-confetti';
@@ -1043,7 +1044,7 @@
       }
       if (!document.activeElement?.matches?.('#tl-kg, #tl-reps, #tl-code, .tl-text') && document.getElementById('tl-layer').hidden) { keepDraft(); paint(); }
     } catch {
-      app.innerHTML = '<p class="eyebrow"><span></span> TRAINING LAB</p><h2>Entrenamiento</h2><p class="tl-error">No se ha podido leer el Sheet. Vuelve a intentarlo en un momento.</p>';
+      app.innerHTML = '<h2>Entrenamiento</h2><p class="tl-error">No se ha podido leer el Sheet. Vuelve a intentarlo en un momento.</p>';
     }
   } };
 })();

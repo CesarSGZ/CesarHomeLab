@@ -4,9 +4,8 @@ import { json } from "../_lib/http.js";
 const PUBLIC_PATHS = new Set([
   "/control/login",
   "/control/login.html",
-  "/control/login.css",
-  // Shared presentation only: needed before sign-in, like login.css.
-  "/control/refinement.css",
+  // Shared presentation only: needed before sign-in, colours and type.
+  "/control/mission-tokens.css",
   "/control/flight-login.css",
   "/control/login.js",
   "/control/api/auth/login",

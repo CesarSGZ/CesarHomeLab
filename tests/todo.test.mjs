@@ -262,30 +262,35 @@ test("Claude's door: only with the key, reads a summary and updates a checklist 
   assert.equal(typeof summary, 'function');
 });
 
+// The repository is public: this list is invented. Real ones live only in D1.
+const EXAMPLE = {id: 'ejemplo-2026', lists: [{id: 'viaje', name: '🏔️ Viaje de ejemplo', kind: 'project', tasks: [
+  {id: 'ej-1', title: 'Contrato de ejemplo firmado', section: 'Papeles'},
+  {id: 'ej-2', title: 'Pedir cita', section: 'Papeles', due: '2027-01-15'},
+  {id: 'ej-3', title: 'Hacer la maleta', section: 'Salida', steps: [{id: 'ej-3-1', title: 'Botas'}]},
+]}]};
+
 test('lists prepared by Claude are added once and stay deleted if removed', async () => {
-  const {SEEDS} = await import('../control/todo-seeds.js');
-  const seed = SEEDS.find(x => x.id === 'ejemplo-2026');
+  const seed = EXAMPLE;
   let doc = applyOps(emptyDoc(), [{op: 'seed', id: seed.id, lists: seed.lists}]);
-  const list = doc.lists.find(l => l.id === 'ejemplo');
+  const list = doc.lists.find(l => l.id === 'viaje');
   assert.equal(list.kind, 'project');
-  assert.ok(list.tasks.length >= 15);
+  assert.ok(list.tasks.length === 3);
   assert.ok(list.tasks.every(t => t.section), 'every item has a section');
-  assert.equal(list.tasks.find(t => t.id === 'ing-anmeldung').due, '2027-01-15');
+  assert.equal(list.tasks.find(t => t.id === 'ej-2').due, '2027-01-15');
   assert.deepEqual(applyOps(doc, [{op: 'seed', id: seed.id, lists: seed.lists}]), doc);
-  doc = applyOps(doc, [{op: 'list.delete', id: 'ejemplo'}, {op: 'seed', id: seed.id, lists: seed.lists}]);
-  assert.ok(!doc.lists.some(l => l.id === 'ejemplo'));
+  doc = applyOps(doc, [{op: 'list.delete', id: 'viaje'}, {op: 'seed', id: seed.id, lists: seed.lists}]);
+  assert.ok(!doc.lists.some(l => l.id === 'viaje'));
 });
 
-test('pasting the Ejemplo checklist from a chat updates the prepared list instead of duplicating it', async () => {
-  const {SEEDS} = await import('../control/todo-seeds.js');
-  const seed = SEEDS[0];
+test('pasting a checklist from a chat updates the prepared list instead of duplicating it', async () => {
+  const seed = EXAMPLE;
   let doc = applyOps(emptyDoc(), [{op: 'seed', id: seed.id, lists: seed.lists}]);
-  const before = doc.lists.find(l => l.id === 'ejemplo').tasks.length;
-  const pasted = fromText('# Mudanza a ejemplo\n## Papeles en Alemania\n- [x] Contrato alemán con Airbus firmado\n- [ ] Pedir cita para la Anmeldung 10/12', '2026-11-24');
+  const before = doc.lists.find(l => l.id === 'viaje').tasks.length;
+  const pasted = fromText('# Viaje de ejemplo\n## Papeles\n- [x] Contrato de ejemplo firmado\n- [ ] Renovar el pasaporte 10/12', '2026-11-24');
   doc = applyOps(doc, [{op: 'import', update: true, lists: pasted.map(l => ({...l, kind: 'project'}))}]);
-  const list = doc.lists.find(l => l.id === 'ejemplo');
-  assert.equal(doc.lists.filter(l => /Ejemplo/.test(l.name)).length, 1);
+  const list = doc.lists.find(l => l.id === 'viaje');
+  assert.equal(doc.lists.filter(l => /Viaje/.test(l.name)).length, 1);
   assert.equal(list.tasks.length, before + 1);
-  assert.equal(list.tasks.find(t => t.id === 'ing-contract').done, true);
-  assert.equal(list.tasks.at(-1).section, 'Papeles en Alemania');
+  assert.equal(list.tasks.find(t => t.id === 'ej-1').done, true);
+  assert.equal(list.tasks.at(-1).section, 'Papeles');
 });

@@ -46,6 +46,8 @@ class ResultadoG:
     n_posiciones: pd.Series
     operaciones: pd.DataFrame
     costes_totales: float
+    # órdenes decididas con el último cierre que aún no se han ejecutado (se harían en la apertura siguiente)
+    pendientes: dict = field(default_factory=lambda: {"vender": [], "comprar": []})
 
 
 def fechas_revision(indice):
@@ -62,7 +64,9 @@ def slippage(efectivo, importe):
 
 
 def tabla_semana(fecha, ind, columnas, extra=None):
-    t = pd.DataFrame({k: ind[k].loc[fecha] for k in columnas})
+    # las medias (sma50, sma200) están en divisa local: "px" se da en la misma escala para poder compararlos.
+    # La valoración de la cartera no pasa por aquí: usa ind["px"], en EUR.
+    t = pd.DataFrame({k: ind["px_local" if k == "px" and "px_local" in ind else k].loc[fecha] for k in columnas})
     if extra is not None:
         t = t.join(extra, how="left")
     return t
@@ -194,7 +198,8 @@ def ejecutar(est: EstrategiaG, d, ind, costes: pd.DataFrame, columnas, extra_por
     if not o.empty:
         o = o.sort_values("fecha_entrada").reset_index(drop=True)
     idx = fechas
-    return ResultadoG(est, pd.Series(eq, index=idx), pd.Series(expo, index=idx), pd.Series(npos, index=idx), o, costes_tot)
+    return ResultadoG(est, pd.Series(eq, index=idx), pd.Series(expo, index=idx), pd.Series(npos, index=idx), o, costes_tot,
+                      {"vender": list(ventas_pend), "comprar": [tk for tk, _ in compras_pend]})
 
 
 def benchmark_equiponderado(ind, inicio, fin, liquidez_min):

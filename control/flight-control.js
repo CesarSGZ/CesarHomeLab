@@ -47,8 +47,8 @@
   /* ---------- Command palette ---------- */
   const palette = document.createElement('dialog');
   palette.className = 'fc-palette';
-  palette.setAttribute('aria-label', 'Jump to a module');
-  palette.innerHTML = '<input type="search" placeholder="Jump to…" aria-label="Search modules" autocomplete="off"><ul role="listbox"></ul><footer>↑ ↓ to move · Enter to open · Esc to close</footer>';
+  palette.setAttribute('aria-label', 'Ir a una sección');
+  palette.innerHTML = '<input type="search" placeholder="Ir a…" aria-label="Buscar sección" autocomplete="off"><ul role="listbox"></ul><footer>↑ ↓ para moverte, Intro para abrir, Esc para cerrar</footer>';
   document.body.append(palette);
   const input = $('input', palette), list = $('ul', palette);
   let selected = 0;
@@ -67,7 +67,7 @@
     items.forEach((e, i) => {
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(i === selected));
-      b.innerHTML = `<span></span><b></b><small>OPEN</small>`;
+      b.innerHTML = `<span></span><b></b><small>Abrir</small>`;
       b.querySelector('span').textContent = e.code; b.querySelector('b').textContent = e.label;
       b.addEventListener('click', () => go(e.view));
       li.append(b); list.append(li);
@@ -95,7 +95,7 @@
   if (topbarActions) {
     const jump = document.createElement('button');
     jump.type = 'button'; jump.className = 'fc-jump';
-    jump.innerHTML = 'Jump <kbd>Ctrl K</kbd>';
+    jump.innerHTML = '<svg class="mc-i" aria-hidden="true"><use href="#i-search"/></svg>Buscar <kbd>Ctrl K</kbd>';
     jump.addEventListener('click', open);
     topbarActions.prepend(jump);
   }

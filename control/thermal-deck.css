@@ -1,6 +1,6 @@
 /* Thermal Lab · presentación a pantalla completa. Los gráficos llevan los estilos de thermal.css */
 html.dk-open{overflow:hidden}
-.tl-deck{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--tl-bg);color:var(--tl-ink);font-family:Manrope,sans-serif;font-size:16px;line-height:1.55}
+.tl-deck{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--tl-bg);color:var(--tl-ink);font-family:var(--mc-font);font-size:16px;line-height:1.55}
 .tl-deck[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .tl-deck::backdrop{background:#000a}
 .tl-deck button{font:inherit;color:inherit;cursor:pointer}
@@ -13,13 +13,13 @@ html.dk-open{overflow:hidden}
 .dk-slide.active{visibility:visible;opacity:1}
 .dk-slide:has(.lab-whatif,.lab-test) h2{max-width:none;font-size:clamp(28px,3vw,40px)}
 .dk-in{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,3.6vh,40px);min-height:100%;max-width:1200px;margin:0 auto;padding:64px clamp(24px,5vw,64px) 32px}
-.tl-deck h2{max-width:22ch;font:740 clamp(30px,4.6vw,62px)/1.02 var(--fc-display,Archivo),sans-serif;font-stretch:86%;letter-spacing:-.032em;text-wrap:balance}
+.tl-deck h2{max-width:22ch;font:700 clamp(30px,4.6vw,62px)/1.02 var(--mc-font);letter-spacing:-.015em;text-wrap:balance}
 .dk-lead{max-width:56ch;color:var(--tl-muted);font-size:clamp(17px,1.7vw,22px);line-height:1.5}
 .dk-lead.small{font-size:17px}
 .dk-close{position:absolute;top:14px;right:18px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:var(--tl-soft)}
 .dk-nav{display:flex;align-items:center;gap:12px;padding:12px clamp(16px,3vw,32px) max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--tl-line)}
 .dk-nav>button{min-height:46px;padding:10px 20px;border:1px solid var(--tl-line);border-radius:12px;background:transparent}
-.dk-nav>button.primary{border-color:var(--tl-ink);background:var(--tl-ink);color:var(--tl-bg);font-weight:650}
+.dk-nav>button.primary{border-color:var(--tl-ink);background:var(--tl-ink);color:var(--tl-bg);font-weight:700}
 .dk-nav>button:disabled{opacity:.35;cursor:default}
 .dk-count{min-width:56px;color:var(--tl-muted);font-variant-numeric:tabular-nums}
 .dk-dots{flex:1;display:flex;justify-content:center;gap:2px}
@@ -35,18 +35,18 @@ html.dk-open{overflow:hidden}
 .dk-watts div{min-width:0;padding:24px 22px;border-radius:14px}
 .dk-watts .gpu{background:#b5441c}.dk-watts .cpu{background:#12738f}
 .dk-watts :is(b,span){display:block}
-.dk-watts b{font:720 clamp(26px,4vw,52px)/1.1 var(--fc-display,Archivo),sans-serif}
+.dk-watts b{font:700 clamp(26px,4vw,52px)/1.1 var(--mc-font)}
 .dk-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px}
 .dk-vs{display:grid;grid-template-columns:auto 1fr auto;gap:8px 20px;align-items:center}
 .dk-vs p{grid-column:1/-1;font-size:17px;color:var(--tl-muted)}
-.dk-vs b{font:720 clamp(44px,6.4vw,88px)/1 var(--fc-display,Archivo),sans-serif;letter-spacing:-.03em}
-.tl-deck .dk-vs b small{font:500 20px Manrope,sans-serif;letter-spacing:0}
+.dk-vs b{font:700 clamp(44px,6.4vw,88px)/1 var(--mc-font);letter-spacing:-.015em}
+.tl-deck .dk-vs b small{font:500 20px var(--mc-font);letter-spacing:0}
 .dk-vs i{height:6px;border-radius:3px;background:linear-gradient(90deg,#f6a46b,#eef2f4 50%,#5fb0f0)}
 html[data-theme=day] .dk-vs i{background:linear-gradient(90deg,#e0782b,#c9d5dc 50%,#3b7bd8)}
 .dk-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:center}
 .dk-split .lab-key{flex-direction:column;margin:0 0 24px!important}
 .dk-take{display:grid;gap:22px;max-width:34ch}
-.dk-take li{font:600 clamp(20px,2.5vw,32px)/1.28 var(--fc-display,Archivo),sans-serif;letter-spacing:-.01em;max-width:36ch}
+.dk-take li{font:700 clamp(20px,2.5vw,32px)/1.28 var(--mc-font);letter-spacing:-.01em;max-width:36ch}
 .dk-take{max-width:none}
 @media(max-width:800px){
   .dk-in{justify-content:flex-start}
