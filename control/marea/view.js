@@ -6,7 +6,8 @@ import { Sim } from './sim.js';
 import { mid, top } from './base.js';
 import { Kit, Flock, solo, GL, kitMat, light, FINE } from './kit.js';
 import { make, person } from './beasts.js';
-import { piece, held } from './props.js';
+import { piece } from './props.js';
+import { held } from './guns.js';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S3 = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 const place = (x, y, z, a, s = 1, rx = 0, rz = 0) => { if (rx || rz) Q.setFromEuler(E.set(rx, a, rz, 'YXZ')); else Q.setFromAxisAngle(UP, a); return M4.compose(P.set(x, y, z), Q, typeof s === 'number' ? S3.setScalar(s) : S3.set(...s)); };

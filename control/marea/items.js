@@ -3,7 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { BUILDS, WEAPONS, TOOLS, MATS, AMMO, THROWS, FOODS, ARMOR, RELICS, isShell } from '../marea-model.js';
 import { GU, ready } from './glsl.js';
 import { Kit, kitMat, solo } from './kit.js';
-import { piece, held, farNode } from './props.js';
+import { piece, farNode } from './props.js';
+import { held } from './guns.js';
 
 const W = 0xb9c2cd, D = 0x3a424e, I = 0x9aa6b2, S = 0xc8d4e0, B = 0x2c3038, G = 0xe0b050, BONE = 0xe4d4e0;
 const ore = c => k => { k.ball([0.5, 0.42, 0.46], [0, 0.4, 0], 0x66617a, { d: 1 }); for (let i = 0; i < 6; i++) k.ball(0.14, [Math.sin(i * 1.1) * 0.42, 0.42 + Math.cos(i * 1.7) * 0.26, Math.cos(i * 1.1) * 0.38], c, { d: 0 }); }, ingot = c => k => { for (const [x, y, z] of [[-0.24, 0.12, 0], [0.24, 0.12, 0], [0, 0.36, 0]]) k.wedge(0.44, 0.22, 0.85, 0.8, [x, y, z], c); }, shard = (c, g) => k => { for (let i = 0; i < 4; i++) k.wedge(0.26, 0.9 - i * 0.14, 0.26, 0.2, [Math.sin(i * 1.6) * 0.24 * (i ? 1 : 0), 0.45, Math.cos(i * 1.6) * 0.24 * (i ? 1 : 0)], c, { rx: i ? Math.cos(i * 1.6) * 0.5 : 0, rz: i ? -Math.sin(i * 1.6) * 0.5 : 0, glow: g }); }, heap = c => k => { k.cone(0.55, 0.55, [0, 0.27, 0], c, { n: 9 }); for (let i = 0; i < 7; i++) k.ball(0.08, [Math.sin(i * 0.9) * 0.55, 0.07, Math.cos(i * 0.9) * 0.5], c, { d: 0 }); };
