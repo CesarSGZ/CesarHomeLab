@@ -81,14 +81,19 @@ def main():
     tests = [{**{k: x for k, x in t.items() if k != 'parts'}, 'status': 'pending',
               'parts': [{'id': k, **q(f"{t['id']}_comb", k)} for k in t['parts']]} for t in TESTS if f"{t['id']}_comb" in P]
     s['prediction'] = {'written': a.written or s['updated'], 'tolerance_C': v['tolerance_C'],
-                       **{k: v[k] for k in ('blind_rms_C', 'blind_n', 'blind_within_2C', 'blind_max_C', 'rms_by_session')},
+                       **{k: v[k] for k in ('blind_rms_C', 'blind_n', 'blind_within_2C', 'blind_max_C', 'rms_by_session', 'rms_by_part', 'blind_rms_top_max_C')},
                        'air': {'S04': {'gpu_in': v['air_in']['S04_comb']['GPU'], 'cpu_in': v['air_in']['S04_comb']['CPU']},
                                'S07': {'gpu_in': v['air_in']['S07_comb']['GPU'], 'cpu_in': v['air_in']['S07_comb']['CPU']}},
                        'tests': tests}
     s['whatif'] = {**{k: s['whatif'][k] for k in ('cell_mm', 'recommendation_es', 'recommendation_en')},
                    'rows': [{'id': k, **t, 'values': {p: q(k, p) for p in WI_PARTS}} for k, t in WHATIF if k in P]}
 
-    rows = s['final_model']['coupling']['rows']
+    fm = s['final_model']
+    calib = [q['err'] for k, c in v['cases'].items() if k.startswith('S04') for q in c['rows']]
+    err = {'S04': round((sum(e * e for e in calib) / len(calib)) ** 0.5, 2), **v['rms_by_session']}
+    for e in next(m for m in fm['models'] if m['id'] == 'MDL-CFD-STEADY-03')['errors']:
+        e['value_C'] = err[e['es'][:3]]
+    rows = fm['coupling']['rows']
     for r in rows:
         c = v['cases'][r['case']]
         r.update(rows=c['rows'], rms_C=c['rms_C'])
@@ -102,6 +107,13 @@ def main():
         for x in s['final_model']['dynamic']['sessions']:
             y = dyn[x['id']]
             x.update(gpu_rmse=y['gpu_rmse'], cpu_rmse=y['cpu_rmse'], trace={k: y['trace'][k] for k in x['trace']})
+        for e in next(m for m in fm['models'] if m['id'] == 'MDL-SYS-DYN-03')['errors']:
+            e['value_C'] = dyn[e['es'][:3]]['gpu_rmse' if 'gráfica' in e['es'] else 'cpu_rmse']
+        for m in d['model_lineage']:
+            if m['id'] == 'MDL-SYS-DYN-03':
+                for r in m['score_rows']:
+                    sid, chip = r['label_en'].split()
+                    r.update(rmse_C=dyn[sid][f'{chip.lower()}_rmse'], fit_pct=dyn[sid][f'{chip.lower()}_fit_pct'])
     SUMMARY.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('ok', [t['id'] for t in tests], [r['id'] for r in s['whatif']['rows']])
 

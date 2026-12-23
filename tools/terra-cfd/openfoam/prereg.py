@@ -47,6 +47,11 @@ EXTRA = {'pp150': two_fans(1.5), 'pp125': two_fans(1.25), 'pp150-1650': two_fans
          'bottom-out': ['--flip', 'BOTTOM_FAN'], 'both-flipped': ['--flip', 'TOP_FAN', '--flip', 'BOTTOM_FAN'],
          'bottom-slow': ['--rpm', 'BOTTOM_FAN=800']}
 
+# Las vueltas del ventilador de arriba se deducen, no se miden. La misma prueba con él a tope (2.200 rpm, lo supuesto en
+# noviembre) da el otro extremo: el margen publicado cubre los dos. S08 y S09 a tope ya existen de noviembre; la S10 no
+# vale de allí (el caudal de un ventilador del revés se leía con el signo cambiado), así que se repite.
+TOP_MAX = {'S10-top2200': ['--rpm', 'TOP_FAN=2200', '--flip', 'TOP_FAN']}
+
 
 def folder(sid, ph, tag=''):
     return OUT / f'terra-{sid}_{ph}-{CELL:g}mm{"-" + tag if tag else ""}'
@@ -90,7 +95,7 @@ def run_all():
     for sid in ('S04', 'S06', 'S05'):
         for ph in PHASES:
             simulate(sid, ph, '', [], old(sid, ph))
-    for tag, opts in EXTRA.items():
+    for tag, opts in {**EXTRA, **TOP_MAX}.items():
         simulate('S07', 'comb', tag, opts, folder('S07', 'comb'))
 
 
