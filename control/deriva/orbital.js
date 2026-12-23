@@ -35,7 +35,7 @@ export class OrbitalWar {
   // F9 (five quick taps on the clock with a finger): only the owner, and only in a war nobody else is in.
   shrine() { if (!this.g.god || !this.S) return; if (this.together() || this.S.land || this.tutor) { this.alert(this.together() ? 'El modo dios solo va en guerras contra bots.' : 'Primero, aterriza.', 'bad'); return; } (this.god ||= new God(this)).toggle(); }
   leave() {
-    const g = this.g; window.removeEventListener('keydown', this.onFull); clearInterval(this.listT); this.stop(); this.room?.close(true); this.room = null; this.el.remove(); this.el = null; g.war = null; g.warView = null; g.last = performance.now(); g.sound.setTension(0); g.sound.calm(false); g.sound.setWave(g.save.wave + 1); g.stage.focus({ preventScroll: true });
+    const g = this.g; window.removeEventListener('keydown', this.onFull); clearInterval(this.listT); this.stop(); this.room?.close(true); this.room = null; this.el.remove(); this.el = null; g.war = null; g.warView = null; g.last = performance.now(); g.sound.setTension(0); g.sound.calm(false); g.sound.setWave(g.save.wave + 1); g.stage.focus({ preventScroll: true }); g.home?.();
   }
   frame(real) { if (this.S) this.play(real); }
   // ---------------- The menu ----------------
