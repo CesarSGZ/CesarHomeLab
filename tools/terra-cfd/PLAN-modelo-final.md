@@ -91,3 +91,6 @@ B1 lanzado → mientras corre, A1–A3 → B2 (cribas de una en una) → B3/B4 s
 - Sin las dos constantes del canal, S06 y S07 fallarían 2,8 °C. Su forma se eligió después de ver la S06: la única prueba ciega del todo es la S05.
 - Repetibilidad S01-S03 a igual potencia: procesador ~0,2 °C (solo) y ~0,6 °C (las dos cargas); gráfica 0,05 °C porque su ventilador busca un punto fijo.
 - A plena carga el procesador se queda en ~86 °C: una mejora sale en vatios. Las predicciones del procesador son a 91,6 W.
+- Error encontrado en `run_case.fan_flow`: el caudal de un ventilador de caja con `--flip` salía con el signo contrario, así que el ajuste
+  lo daba por bloqueado y subía su presión al máximo (S10: 30 m³/h). Afecta a los casos invertidos de noviembre (top-in, bottom-out,
+  both-flipped), no a los demás. Corregido; en v5 se simulan ya con la curva buena.

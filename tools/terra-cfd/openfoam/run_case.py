@@ -88,7 +88,9 @@ def fan_flow(case, zone, s):
     """Caudal real del ventilador (m3/h): flujo phi por su disco de caras."""
     d = sorted((case / 'postProcessing' / f'fanflow_{zone}').glob('*/surfaceFieldValue.dat'), key=lambda p: float(p.parent.name))
     raw = last_row(d[-1])[1] if d else 0.0
-    return raw * DISC_SIGN * (1 if s.get('disc', 'down') == 'down' else -1) * 3600
+    # Un ventilador de caja dado la vuelta empuja hacia -z: su caudal útil es el que va en ese sentido
+    flipped = zone in ('topFan', 'bottomFan') and s['axis'][2] < 0
+    return raw * DISC_SIGN * (1 if s.get('disc', 'down') == 'down' else -1) * (-1 if flipped else 1) * 3600
 
 
 def write_fans(case, state):
