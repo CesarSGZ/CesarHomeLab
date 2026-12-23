@@ -28,7 +28,7 @@ export class Sim {
   get people() { return [...this.on].map(u => this.S.ps[u]).filter(Boolean); }
   get alive() { return this.people.filter(p => !p.dead); }
   // Every time the same night is lost it comes a little weaker, so nobody is stuck for ever.
-  get ease() { return Math.max(0.5, 0.92 ** (this.S.fails || 0)); }
+  get ease() { return Math.max(0.35, 0.9 ** (this.S.fails || 0)); }
   get R() { return M.lightRadius(this.S.faro.l); }
   has(r) { return this.S.relics.includes(r); }
   dayLen() { return M.DAY * (this.has('reloj') ? 1.25 : 1); }
