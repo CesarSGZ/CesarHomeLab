@@ -16,6 +16,8 @@ export const GU = {
   uNoi: num(null), uGrd: num(null), uRim: num(0), uDep: num(null), uCol: num(null), uRes: v4(1, 1, 1, 1), uNF: v4(0.05, 1500, 0, 0),
   // The pictures that the graphics card has painted: what covers things (colour and height; slope, roughness and shade) and what is cut out (leaves).
   uCan: num(null), uBox: v4(0, 0, 1, 0), uMat: num(null), uRel: num(null), uCut: num(null), uCur: num(null),
+  // The bones of everything that lives: a row for each creature, three dots for each bone (herd.js).
+  uBon: num(null),
 };
 
 // ---- Noise ---- by hand where it has to be exact, from a small picture where it only has to look good.
