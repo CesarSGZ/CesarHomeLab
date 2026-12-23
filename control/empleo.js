@@ -76,7 +76,7 @@
         body.innerHTML = S.tab === 'candidaturas' ? paintApps(t) : S.tab === 'resultados' ? paintResults(st) : S.tab === 'ajustes' ? paintSettings() : paintOffers(t);
       }
       paintSheet(t);
-      paintSummary(st);
+      window.HomeBoard?.set('empleo', { doc: S.doc, st, model });
     } catch (error) {
       S.error = 'Algo falló al pintar: ' + error.message;
       console.error(error);
@@ -89,14 +89,13 @@
     const fresh = S.doc.offers.filter(o => o.status === 'new').length;
     const tab = (id, label, count) => `<button role="tab" data-act="tab" data-id="${id}" aria-selected="${S.tab === id}">${label}${count ? `<b>${count}</b>` : ''}</button>`;
     return `<div class="em-top">
-        <div><p class="em-eyebrow"><span></span>EMPLEO · MARÍA · RRHH CERCA DE MÚNICH</p><h1>Candidaturas</h1></div>
+        <div><p class="em-eyebrow">María, RRHH cerca de Múnich</p><h1>Candidaturas</h1></div>
         <div class="em-kpis">
-          <div><strong>${st.n}</strong><small>enviadas</small></div>
           <div><strong>${st.week}</strong><small>esta semana</small></div>
-          <div><strong>${st.interviews}</strong><small>entrevistas</small></div>
           <div class="${st.followUps ? 'hot' : ''}"><strong>${st.followUps}</strong><small>follow-ups</small></div>
         </div>
       </div>
+      ${st.n ? `<ol class="em-funnel" aria-label="Hasta dónde llegan las candidaturas">${[['Enviadas', st.n], ['Con respuesta', S.doc.apps.filter(model.isReply).length], ['Entrevista', st.interviews], ['Oferta', S.doc.apps.filter(a => a.phase === 'offer').length]].map(([l, v]) => `<li style="--w:${(v / st.n * 100).toFixed(1)}%"><b>${v}</b><span>${l}</span></li>`).join('')}</ol>` : ''}
       <nav class="em-tabs" role="tablist">${tab('ofertas', 'Ofertas', fresh)}${tab('candidaturas', 'Candidaturas', st.open)}${tab('resultados', 'Resultados')}${tab('ajustes', 'Ajustes')}</nav>`;
   }
 
@@ -123,7 +122,7 @@
     const chips = o.reasons.map(r => `<span class="${BAD.test(r) ? 'bad' : GOOD.test(r) ? 'good' : ''}">${E(r)}</span>`).join('');
     const days = o.posted ? model.daysBetween(o.posted, t) : null;
     return `<article class="em-offer ${o.status}">
-      <div class="em-score ${tone}" title="Encaje con el perfil de María"><b>${o.score}</b></div>
+      <div class="em-score ${tone}" style="--p:${o.score}" title="Encaje con el perfil de María"><b>${o.score}</b></div>
       <div class="em-offer-main">
         <h3>${o.url ? `<a href="${E(o.url)}" target="_blank" rel="noopener noreferrer">${E(o.title)}</a>` : E(o.title)}</h3>
         <p class="em-meta">${E(o.company)}${o.location ? ` · ${E(o.location)}` : ''}${days !== null ? ` · publicada ${days <= 0 ? 'hoy' : days === 1 ? 'ayer' : `hace ${days} días`}` : ''}${o.track ? ` · vía ${o.track}` : ''}${o.source !== 'manual' ? ` · ${E(o.source)}` : ''}</p>
@@ -342,13 +341,6 @@
   on('mousedown', event => { if (event.target.id === 'em-sheet') { S.sheet = null; paint(); } });
 
   // Mission Control's home card.
-  function paintSummary(st) {
-    const el = document.getElementById('empleo-summary');
-    if (!el) return;
-    const fresh = S.doc.offers.filter(o => o.status === 'new').length;
-    el.textContent = [plural(fresh, 'oferta nueva', 'ofertas nuevas'), plural(st.n, 'candidatura', 'candidaturas'), plural(st.interviews, 'entrevista', 'entrevistas'), st.followUps ? plural(st.followUps, 'follow-up', 'follow-ups') : ''].filter(Boolean).join(' · ');
-  }
-
   window.EmpleoLab = { async initialise(token) {
     csrf = token;
     model = await import('/control/empleo-model.js?v=20261128c');

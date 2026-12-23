@@ -2,8 +2,8 @@
 .finance-view .fin-add{padding:16px;border:1px solid var(--tl-line);border-radius:14px;background:var(--tl-bg);margin-bottom:16px;transition:box-shadow .3s}
 .finance-view .fin-add.saved{box-shadow:0 0 0 3px color-mix(in srgb,var(--tl-accent) 60%,transparent)}
 .fin-amount{display:flex;align-items:center;gap:8px;margin:4px 0 12px;padding:6px 14px;border-radius:12px;background:var(--tl-soft)}
-.fin-amount span{font:500 26px 'DM Mono',monospace;color:var(--tl-muted)}
-.fin-amount input{flex:1;min-width:0;border:0;background:none;font:500 36px/1.2 'DM Mono',monospace;color:var(--tl-ink);outline:none}
+.fin-amount span{font:500 26px var(--mc-font);color:var(--tl-muted)}
+.fin-amount input{flex:1;min-width:0;border:0;background:none;font:500 36px/1.2 var(--mc-font);color:var(--tl-ink);outline:none}
 .fin-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0}
 .fin-row label{display:block}
 .finance-view .tl-chips .more{border-style:dashed}
@@ -13,27 +13,27 @@
 .finance-view .tl-kpis.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fin-next,.fin-cats,.fin-list{list-style:none;margin:0 0 18px;padding:0}
 .fin-next li{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--tl-line);font-size:14.5px}
-.fin-next span{font:500 12.5px 'DM Mono',monospace;color:var(--tl-muted)}
-.fin-next em,.fin-list b{font-style:normal;font:500 15px 'DM Mono',monospace}
+.fin-next span{font:500 12.5px var(--mc-font);color:var(--tl-muted)}
+.fin-next em,.fin-list b{font-style:normal;font:500 15px var(--mc-font)}
 .fin-next em.in,.fin-list b.in{color:var(--tl-accent)}
 .fin-cats li{position:relative;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:10px;background:var(--tl-soft);overflow:hidden}
 .fin-cats li i{position:absolute;inset:auto auto 0 0;height:3px;background:var(--tl-accent)}
 .fin-cats li i.over{background:var(--tl-hot)}
 .fin-cats span{font-weight:700;font-size:14.5px}
 .fin-cats small{display:block;font-weight:500;font-size:12px;color:var(--tl-muted)}
-.fin-cats b{font:500 15px 'DM Mono',monospace}
+.fin-cats b{font:500 15px var(--mc-font)}
 .fin-chart{margin:0 0 14px}
 .fin-chart svg{width:100%;height:auto;display:block}
 .fin-chart rect.in{fill:var(--tl-accent)}
 .fin-chart rect.out{fill:var(--tl-hot)}
-.fin-chart text{fill:var(--tl-muted);font:500 11px 'DM Mono',monospace}
+.fin-chart text{fill:var(--tl-muted);font:500 12px var(--mc-font)}
 .fin-chart figcaption{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--tl-muted)}
 .fin-chart figcaption i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:-8px}
 .fin-chart figcaption i.in{background:var(--tl-accent)}
 .fin-chart figcaption i.out{background:var(--tl-hot)}
 .fin-month{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
 .fin-month b{font-size:17px}
-.fin-day{margin:14px 0 4px;font:500 12px 'DM Mono',monospace;color:var(--tl-muted);letter-spacing:.04em;text-transform:uppercase}
+.fin-day{margin:14px 0 4px;font:500 12px var(--mc-font);color:var(--tl-muted);letter-spacing:0;}
 .finance-view .fin-list button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:54px;padding:8px 2px;border-bottom:1px solid var(--tl-line);text-align:left}
 .fin-list span{display:flex;flex-direction:column;font-weight:700;font-size:14.5px;line-height:1.25}
 .fin-list small{font-weight:500;font-size:12.5px;color:var(--tl-muted)}
@@ -59,7 +59,7 @@
 .fin-evo{margin:0 0 18px}
 .fin-evo div{display:grid;grid-template-columns:minmax(0,1fr) 120px 88px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--tl-line)}
 .fin-evo span{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fin-evo b{font:500 14px 'DM Mono',monospace;text-align:right}
+.fin-evo b{font:500 14px var(--mc-font);text-align:right}
 .fin-evo svg{width:120px;height:30px}
 .fin-evo polyline{fill:none;stroke:var(--tl-hot);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 @media(max-width:620px){.fin-when{grid-template-columns:1fr 1fr}.finance-view .fin-when .tl-chip{grid-column:1/-1}.fin-evo div{grid-template-columns:minmax(0,1fr) 80px 76px}.fin-evo svg{width:80px}.finance-view .tl-tabs{overflow-x:auto}.finance-view .tl-tabs button{flex:0 0 auto}}

@@ -45,7 +45,7 @@
   };
   const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[name] || I.list}</svg>`;
   const KIND_ICON = { tasks: 'list', ideas: 'idea', check: 'cart', project: 'flag', routine: 'flame' };
-  const ORB = ['#52d9ff', '#c9ff3d', '#a98be0', '#ff8a5c', '#5ce1a5', '#ffd25c', '#ff6b9a'];
+  const ORB = ['var(--mc-blue)', 'var(--mc-green)', 'var(--mc-violet)', 'var(--mc-orange)'];
   const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const colourOf = id => ORB[hash(id) % ORB.length];
   const split = name => model.splitEmoji(name);
@@ -104,7 +104,7 @@
       if (!bar.contains(document.activeElement)) paintBar(doc, t);
       document.getElementById('tk-body').innerHTML = S.searching && S.query.trim() ? paintSearch(doc, t) : S.tab === 'hoy' ? paintHoy(doc, t) : S.tab === 'rutinas' ? paintRutinas(doc, t) : S.list ? paintList(doc, t) : paintListas(doc, t);
       paintSheet(doc, t);
-      paintSummary(doc, t);
+      window.HomeBoard?.set('todo', { doc, model, now: nowRows(doc, t), today: t });
     } catch (error) {
       // Never a blank screen: say what failed so it can be fixed.
       S.error = 'Algo falló al pintar: ' + error.message;
@@ -121,9 +121,9 @@
     const tab = (id, label, n) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${S.tab === id && !S.searching}">${label}${n ? `<b>${n}</b>` : ''}</button>`;
     document.getElementById('tk-head').innerHTML = `
       <div class="tk-top">
-        <div><p class="tk-eyebrow"><span></span>Tareas · ${WEEKDAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}</p>
+        <div><p class="tk-eyebrow">${WEEKDAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}</p>
           <h1>${S.searching ? 'Buscar' : S.tab === 'hoy' ? 'Hoy' : S.tab === 'rutinas' ? 'Rutinas' : S.list ? E(split(doc.lists.find(l => l.id === S.list)?.name || '').name) : 'Listas'}</h1></div>
-        <div class="tk-meter" title="Hoy hecho"><span><i style="width:${(pct * 100).toFixed(1)}%"></i></span><small>${Math.round(pct * 100)}% del día</small></div>
+        <div class="tk-ring" role="img" aria-label="${Math.round(pct * 100)} % del día hecho" style="--p:${(pct * 100).toFixed(1)}"><b>${Math.round(pct * 100)}<small> %</small></b></div>
         <div class="tk-tools"><button type="button" class="tk-icon" data-act="search" aria-label="Buscar" aria-pressed="${S.searching}">${icon('search')}</button>
           <button type="button" class="tk-icon" data-act="menu" aria-label="Más">${icon('more')}</button></div>
       </div>
@@ -189,14 +189,14 @@
     const days = [];
     for (const r of soon) { const last = days.at(-1); if (last?.date === r.task.due) last.rows.push(r); else days.push({ date: r.task.due, rows: [r] }); }
     const log = days.length ? `<ol class="tk-log">${days.map(g => { const n = model.daysUntil(g.date, t), d = new Date(g.date + 'T12:00:00Z'); return `<li class="${n <= 2 ? 'soon' : ''}"><div class="tk-log-day"><b>${d.getUTCDate()}</b><small>${WEEKDAYS[d.getUTCDay()].slice(0, 3)}</small><em>${n === 1 ? 'mañana' : `en ${n} d`}</em></div><ul class="tk-rows">${g.rows.map(r => row(r.task, r.list, t, { showList: true })).join('')}</ul></li>`; }).join('')}</ol>` : '<p class="tk-quiet">Nada con fecha en las próximas dos semanas.</p>';
-    return `
-      <section class="tk-sec"><h2><span>Rutinas</span><small>${routines.filter(r => model.doneOn(r.task, t)).length}/${routines.length}</small></h2>${orbs}</section>
-      <section class="tk-sec"><h2><span>Ahora</span><small>${now.length ? plural(now.length, 'pendiente', 'pendientes') : 'todo hecho'}</small></h2>
+    return `<div class="tk-hoy">
+      <section class="tk-sec at-rut"><h2><span>Rutinas</span><small>${routines.filter(r => model.doneOn(r.task, t)).length}/${routines.length}</small></h2>${orbs}</section>
+      <section class="tk-sec at-now"><h2><span>Ahora</span><small>${now.length ? plural(now.length, 'pendiente', 'pendientes') : 'todo hecho'}</small></h2>
         ${now.length ? `<ul class="tk-rows">${now.map(r => row(r.task, r.list, t, { showList: true })).join('')}</ul>` : '<p class="tk-quiet">Nada para hoy. Escribe arriba y aparece aquí.</p>'}
         ${doneToday.length ? `<p class="tk-done-today">${icon('check')}${plural(doneToday.length, 'hecha', 'hechas')} hoy · ${doneToday.slice(0, 5).map(r => E(r.task.title)).join(' · ')}</p>` : ''}</section>
-      <section class="tk-sec"><h2><span>Próximos 14 días</span><small>${plural(soon.length, 'plazo', 'plazos')}</small></h2>${log}
+      <section class="tk-sec at-soon"><h2><span>Próximos 14 días</span><small>${plural(soon.length, 'plazo', 'plazos')}</small></h2>${log}
         ${later.length ? `<p class="tk-later">Después: ${later.map(r => `<button type="button" data-edit="${E(r.task.id)}">${E(r.task.title)} <i>${E(shortDate(r.task.due, t))}</i></button>`).join('')}</p>` : ''}</section>
-      ${projects.length ? `<section class="tk-sec"><h2><span>Proyectos</span></h2><div class="tk-projects">${projects.map(({ l, p }) => `<button type="button" class="tk-project" data-open-list="${E(l.id)}"><span>${listMark(l)}${E(split(l.name).name)}</span><i class="tk-bar-mini"><i style="width:${(p.done / p.total * 100).toFixed(1)}%"></i></i><small>${p.done}/${p.total} · ${Math.round(p.done / p.total * 100)}%</small></button>`).join('')}</div></section>` : ''}`;
+      ${projects.length ? `<section class="tk-sec at-proj"><h2><span>Proyectos</span></h2><div class="tk-projects">${projects.map(({ l, p }) => `<button type="button" class="tk-project" data-open-list="${E(l.id)}"><span>${listMark(l)}${E(split(l.name).name)}</span><i class="tk-bar-mini"><i style="width:${(p.done / p.total * 100).toFixed(1)}%"></i></i><small>${p.done}/${p.total} · ${Math.round(p.done / p.total * 100)}%</small></button>`).join('')}</div></section>` : ''}</div>`;
   }
   function orb(task, t) {
     const { emoji, name } = split(task.title), done = model.doneOn(task, t), st = model.streak(task, t);
@@ -369,15 +369,6 @@
     if (!el && root) { el = document.createElement('p'); el.id = 'tk-status'; el.className = 'tk-status'; el.setAttribute('role', 'status'); root.append(el); }
     if (el) el.textContent = S.error || (S.queue.length ? `${plural(S.queue.length, 'cambio', 'cambios')} sin guardar · reintentando` : '');
   }
-  // Mission Control's home card shows what is coming.
-  function paintSummary(doc, t) {
-    const el = document.getElementById('todo-summary');
-    if (!el) return;
-    const next = model.upcoming(doc, t, 50), late = next.filter(r => r.task.due < t).length, week = next.filter(r => model.daysUntil(r.task.due, t) >= 0 && model.daysUntil(r.task.due, t) < 7).length;
-    const r = model.routinesToday(doc, t), rd = r.filter(x => model.doneOn(x.task, t)).length;
-    el.textContent = [r.length ? `Rutinas ${rd}/${r.length}` : '', late ? `${late} vencida${late === 1 ? '' : 's'}` : '', plural(week, 'plazo esta semana', 'plazos esta semana'), next[0] ? `próximo: ${next[0].task.title}` : ''].filter(Boolean).join(' · ');
-  }
-
   // ---------- Actions ----------
   function putTask(task, listId, end = false) { send({ op: 'task.put', list: listId, task, ...(end ? { end: true } : {}) }); }
   function updateTask(id, change, listId) { const f = find(id); if (f) putTask({ ...f.task, ...change }, listId || f.list.id); }

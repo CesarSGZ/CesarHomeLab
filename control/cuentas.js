@@ -20,12 +20,12 @@
     finally { busy = false; }
   }
   function paint() {
-    root.innerHTML = `<div class="view-heading simple-heading"><div><p class="eyebrow"><span></span> CUENTAS</p><h1>Quién entra.</h1></div>
+    root.innerHTML = `<div class="view-heading simple-heading"><div><h1>Quién entra</h1></div>
       <p>Las cuentas de invitado solo ven el juego. Puedes poner tú la contraseña o dejar que se genere una. Verás la contraseña temporal aquí hasta que la persona la cambie al entrar; la que elija después solo se guarda cifrada, así que nadie puede leerla.</p></div>
       <form class="cuentas-new" data-new><label>Nueva cuenta de invitado <input name="username" autocomplete="off" placeholder="Nombre de usuario" maxlength="32" required></label>
         <label>Contraseña (opcional) <input name="password" autocomplete="new-password" placeholder="Vacío = se genera sola" maxlength="128"></label><button type="submit">Crear cuenta</button></form>
       ${notice ? `<p class="cuentas-ok">${esc(notice)}</p>` : ''}${error ? `<p class="cuentas-error">${esc(error)}</p>` : ''}
-      <div class="cuentas-list">${users.map(u => `<div class="cuentas-row"><div><b>${esc(u.username)}</b><small>${u.role === 'owner' ? 'Propietario · acceso total' : 'Invitado · solo el juego'}${u.locked ? ' · bloqueada 15 min por fallos' : ''}</small></div>
+      <div class="cuentas-list">${users.map(u => `<div class="cuentas-row"><i class="cuentas-av" aria-hidden="true">${esc(u.username.slice(0, 1).toUpperCase())}</i><div><b>${esc(u.username)}</b><small>${u.role === 'owner' ? 'Propietario · acceso total' : 'Invitado · solo el juego'}${u.locked ? ' · bloqueada 15 min por fallos' : ''}</small></div>
         <div class="cuentas-pass">${u.temporaryPassword ? `<small>Contraseña temporal</small><code>${esc(u.temporaryPassword)}</code><button type="button" data-copy="${esc(u.temporaryPassword)}">Copiar</button>`
           : `<small>${u.role === 'owner' ? 'Tu contraseña' : u.mustChangePassword ? 'Pendiente de cambio' : 'Contraseña elegida por la persona (cifrada)'}</small>`}</div>
         <span>Última vez: ${day(u.lastSeen)}<br>DERIVA: ${u.derivaWave == null ? '—' : `oleada ${u.derivaWave}`}</span>

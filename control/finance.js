@@ -52,7 +52,8 @@
   function paint() {
     if (S.connected === false) return paintConnect();
     S.month ||= today().slice(0, 7);
-    app.innerHTML = `<header class="tl-head"><div><p class="eyebrow"><span></span> GASTOS</p><h2>${S.tab === 'recurrentes' ? 'Recurrentes' : S.tab === 'stats' ? 'Estadísticas' : cap(model.monthName(S.month))}</h2><p class="tl-hello">${E(hello())}</p></div>
+    window.HomeBoard?.set('finance', { movimientos: S.movimientos, model, today: today() });
+    app.innerHTML = `<header class="tl-head"><div><h2>${S.tab === 'recurrentes' ? 'Recurrentes' : S.tab === 'stats' ? 'Estadísticas' : cap(model.monthName(S.month))}</h2><p class="tl-hello">${E(hello())}</p></div>
       <div class="tl-head-side"><span class="tl-pending" id="fin-pending" hidden></span><div class="tl-tabs" role="tablist">${[['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['recurrentes', 'Recurrentes'], ['stats', 'Estadísticas']].map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${label}</button>`).join('')}</div></div></header>
       ${S.error ? `<p class="tl-error" role="status">${E(S.error)}</p>` : ''}
       <div id="fin-body">${S.tab === 'resumen' ? paintSummary() : S.tab === 'movimientos' ? paintList() : S.tab === 'stats' ? paintStats() : paintRecurring()}</div><div class="fin-layer" id="fin-layer" hidden></div>`;
@@ -67,7 +68,7 @@
   }
   function paintPending() { const n = document.getElementById('fin-pending'); if (n) { n.hidden = !S.queue.length; n.textContent = S.queue.length === 1 ? '1 cambio por subir' : `${S.queue.length} cambios por subir`; } }
   function paintConnect() {
-    app.innerHTML = `<p class="eyebrow"><span></span> GASTOS</p><h2>Conecta tu Sheet de gastos.</h2>
+    app.innerHTML = `<h2>Conecta tu Sheet de gastos.</h2>
       <p class="tl-note">Crea un Google Sheet, pega el script de <code>finance-backend/Code.gs</code> en Extensiones → Apps Script, ejecuta <code>instalar</code> e impleméntalo como aplicación web. Después pega aquí la URL que acaba en /exec, seguida de # y la clave que te da.</p>
       <div class="tl-connect"><label for="fin-code">Código de conexión</label><textarea id="fin-code" autocomplete="off" spellcheck="false"></textarea>${S.error ? `<p class="tl-error" role="status">${E(S.error)}</p>` : ''}<button type="button" class="tl-primary" data-act="connect">Conectar</button></div>`;
   }
@@ -92,16 +93,17 @@
     const t = model.monthTotals(S.movimientos, S.month), usual = model.usualSpend(S.movimientos, S.month), fixed = model.fixedPerMonth(S.recurrentes);
     const next = model.upcoming(S.recurrentes, today(), 35).slice(0, 6), bud = model.budgets(S.categorias, t), series = model.monthlySeries(S.movimientos, S.month);
     const top = Math.max(1, ...t.porCategoria.map(c => c[1]));
-    return `${S.month === today().slice(0, 7) ? quickAdd() : ''}
-      <div class="tl-kpis"><article><small>GASTADO</small><strong>${EUR(t.gastos)}</strong><span>${usual ? `${t.gastos <= usual ? 'por debajo' : 'por encima'} de tu media (${EUR(usual)})` : 'este mes'}</span></article>
-        <article><small>INGRESOS</small><strong>${EUR(t.ingresos)}</strong><span>este mes</span></article>
-        <article><small>AHORRO</small><strong class="${t.neto >= 0 ? 'up' : 'down'}">${EUR(t.neto)}</strong><span>${t.ahorro === null ? 'sin ingresos aún' : `${Math.round(t.ahorro * 100)} % de lo que entra`}</span></article>
-        <article><small>RECURRENTES AL MES</small><strong>${EUR(fixed.gastos)}</strong><span>${fixed.ingresos ? `frente a ${EUR(fixed.ingresos)} de ingresos recurrentes` : 'recurrentes activos'}</span></article></div>
-      ${next.length ? `<h3 class="tl-section">Próximos cobros</h3><ul class="fin-next">${next.map(x => `<li><span>${shortDate(x.fecha)}</span><b>${E(x.rec[R.CONCEPTO] || x.rec[R.CAT])}</b><em class="${x.rec[R.TIPO] === 'Ingreso' ? 'in' : ''}">${x.rec[R.TIPO] === 'Ingreso' ? '+' : '−'}${EUR(+x.rec[R.IMPORTE])}</em></li>`).join('')}</ul>` : ''}
-      <h3 class="tl-section">En qué se va este mes</h3>
-      ${t.porCategoria.length ? `<ul class="fin-cats">${t.porCategoria.map(([c, v]) => { const b = bud.find(x => x.cat === c); return `<li><span>${E(c)}${b ? `<small>${Math.round(b.share * 100)} % de ${EUR(b.budget)}</small>` : ''}</span><b>${EUR(v)}</b><i class="${b && b.share > 1 ? 'over' : ''}" style="width:${Math.max(3, v / top * 100)}%"></i></li>`; }).join('')}</ul>` : '<p class="tl-note">Aún no hay gastos este mes.</p>'}
+    const share = t.porCategoria.map(([c, v], i) => `<i style="flex:${v};--n:${i}" title="${E(c)}: ${EUR(v)}">${v / t.gastos > .09 ? `<span>${E(c)}</span>` : ''}</i>`).join('');
+    return `<div class="fin-grid"><div class="fin-side">${S.month === today().slice(0, 7) ? quickAdd() : ''}
+      ${next.length ? `<section class="fin-coming"><h3 class="tl-section">Próximos cobros</h3><ul class="fin-next">${next.map(x => `<li><span>${shortDate(x.fecha)}</span><b>${E(x.rec[R.CONCEPTO] || x.rec[R.CAT])}</b><em class="${x.rec[R.TIPO] === 'Ingreso' ? 'in' : ''}">${x.rec[R.TIPO] === 'Ingreso' ? '+' : '−'}${EUR(+x.rec[R.IMPORTE])}</em></li>`).join('')}</ul></section>` : ''}</div><div class="fin-main">
+      <div class="tl-kpis"><article><small>Gastado</small><strong>${EUR(t.gastos)}</strong><span>${usual ? `${t.gastos <= usual ? 'por debajo' : 'por encima'} de tu media (${EUR(usual)})` : 'este mes'}</span></article>
+        <article><small>Ingresos</small><strong>${EUR(t.ingresos)}</strong><span>este mes</span></article>
+        <article><small>Ahorro</small><strong class="${t.neto >= 0 ? 'up' : 'down'}">${EUR(t.neto)}</strong><span>${t.ahorro === null ? 'sin ingresos aún' : `${Math.round(t.ahorro * 100)} % de lo que entra`}</span></article>
+        <article><small>Recurrentes al mes</small><strong>${EUR(fixed.gastos)}</strong><span>${fixed.ingresos ? `frente a ${EUR(fixed.ingresos)} de ingresos recurrentes` : 'recurrentes activos'}</span></article></div>
       <h3 class="tl-section">Últimos 12 meses</h3>${chart(series)}
-      <p class="tl-method">Los datos viven en tu Google Sheet: puedes editarlo a mano y aquí se relee al abrir. Los recurrentes se apuntan solos el día que tocan.</p>`;
+      <h3 class="tl-section">En qué se va este mes</h3>${share ? `<div class="fin-share" aria-hidden="true">${share}</div>` : ''}
+      ${t.porCategoria.length ? `<ul class="fin-cats">${t.porCategoria.map(([c, v]) => { const b = bud.find(x => x.cat === c); return `<li><span>${E(c)}${b ? `<small>${Math.round(b.share * 100)} % de ${EUR(b.budget)}</small>` : ''}</span><b>${EUR(v)}</b><i class="${b && b.share > 1 ? 'over' : ''}" style="width:${Math.max(3, v / top * 100)}%"></i></li>`; }).join('')}</ul>` : '<p class="tl-note">Aún no hay gastos este mes.</p>'}
+      <p class="tl-method">Los datos viven en tu Google Sheet: puedes editarlo a mano y aquí se relee al abrir. Los recurrentes se apuntan solos el día que tocan.</p></div></div>`;
   }
   function chart(series) {
     const max = Math.max(1, ...series.flatMap(s => [s.gastos, s.ingresos])), w = 640, h = 180, bw = w / series.length;
@@ -124,15 +126,16 @@
     const topDay = W.reduce((a, b) => (b.total > a.total ? b : a)), topPart = parts.reduce((a, b) => (b.total > a.total ? b : a)), topHour = H.hours.reduce((a, b) => (b.total > a.total ? b : a));
     const series = model.categorySeries(S.movimientos, to.slice(0, 7), cats.slice(0, 5).map(c => c.cat), 6);
     return `${ranges}
-      <div class="tl-kpis"><article><small>GASTADO</small><strong>${EUR(total)}</strong><span>${rows.length} ${rows.length === 1 ? 'gasto apuntado' : 'gastos apuntados'} a mano</span></article>
-        <article><small>GASTO MEDIO</small><strong>${EUR(total / rows.length)}</strong><span>por compra</span></article>
-        <article><small>DÍA QUE MÁS</small><strong>${cap(model.WEEKDAYS[topDay.d])}</strong><span>${Math.round(topDay.total / total * 100)} % del gasto</span></article>
-        <article><small>FRANJA QUE MÁS</small><strong>${H.known ? cap(topPart.name) : '—'}</strong><span>${H.known ? `sobre todo a las ${topHour.h}:00` : 'sin horas apuntadas'}</span></article></div>
-      <h3 class="tl-section">A qué hora gastas</h3>
+      <div class="tl-kpis"><article><small>Gastado</small><strong>${EUR(total)}</strong><span>${rows.length} ${rows.length === 1 ? 'gasto apuntado' : 'gastos apuntados'} a mano</span></article>
+        <article><small>Gasto medio</small><strong>${EUR(total / rows.length)}</strong><span>por compra</span></article>
+        <article><small>Día que más</small><strong>${cap(model.WEEKDAYS[topDay.d])}</strong><span>${Math.round(topDay.total / total * 100)} % del gasto</span></article>
+        <article><small>Franja que más</small><strong>${H.known ? cap(topPart.name) : '—'}</strong><span>${H.known ? `sobre todo a las ${topHour.h}:00` : 'sin horas apuntadas'}</span></article></div>
+      <div class="fin-pair"><div><h3 class="tl-section">A qué hora gastas</h3>
       ${H.known ? bars(H.hours.map(x => ({ label: x.h % 3 ? '' : String(x.h), value: x.total, title: `${x.h}:00–${x.h}:59: ${EUR(x.total)} en ${x.count} ${x.count === 1 ? 'gasto' : 'gastos'}` })), 'Gasto por hora del día') : ''}
       <p class="tl-method">${H.known ? `Con ${H.known} ${H.known === 1 ? 'gasto que tiene' : 'gastos que tienen'} hora.` : 'Ningún gasto de este periodo tiene hora.'}${H.unknown ? ` ${H.unknown} sin hora no cuentan aquí.` : ''}</p>
-      <h3 class="tl-section">Qué día de la semana</h3>
+      </div><div><h3 class="tl-section">Qué día de la semana</h3>
       ${bars(W.map(x => ({ label: model.WEEKDAYS[x.d].slice(0, 2), value: x.total, title: `${cap(model.WEEKDAYS[x.d])}: ${EUR(x.total)} en ${x.count} ${x.count === 1 ? 'gasto' : 'gastos'}` })), 'Gasto por día de la semana')}
+      </div></div>
       <h3 class="tl-section">En qué</h3>
       <ul class="fin-cats">${cats.map(c => `<li><span>${E(c.cat)}<small>${c.count} ${c.count === 1 ? 'gasto' : 'gastos'} · ${EUR(c.ticket)} de media</small></span><b>${EUR(c.total)}</b><i style="width:${Math.max(3, c.total / cats[0].total * 100)}%"></i></li>`).join('')}</ul>
       <h3 class="tl-section">Evolución por categoría</h3>
@@ -313,7 +316,7 @@
       try { await load(); } catch (error) { if (!cache && error.message !== 'session') throw error; S.error = 'Sin conexión con el Sheet: enseño lo último guardado y subiré los cambios en cuanto vuelva.'; }
       if (!S.layer && !document.activeElement?.matches?.('#fin-importe, #fin-concepto, #fin-code')) paint();
     } catch {
-      app.innerHTML = '<p class="eyebrow"><span></span> GASTOS</p><h2>Gastos</h2><p class="tl-error">No se ha podido leer el Sheet. Vuelve a intentarlo en un momento.</p>';
+      app.innerHTML = '<h2>Gastos</h2><p class="tl-error">No se ha podido leer el Sheet. Vuelve a intentarlo en un momento.</p>';
     }
   } };
 })();
