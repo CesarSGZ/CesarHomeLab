@@ -106,7 +106,9 @@ export const TRI = `
 `;
 // A picture of the stack over a thing, seen from three sides. gA: colour and height; gS: how it slopes; gR: roughness and shade.
 export const SKIN = `uniform highp sampler2DArray uMat, uRel; vec4 gA; vec3 gS; vec2 gR;
- #if TRI3 == 1
+ #if defined(PHOTO)
+ void skin(float L, vec3 p, vec3 w){ gA = vec4(vec3(0.44), 0.7); gS = vec3(0.0); gR = vec2(0.46, 1.0); }
+ #elif TRI3 == 1
  void skin(float L, vec3 p, vec3 w){ vec4 x = vec4(0.5), y = x, z = x, a = vec4(0.0); if (w.x > 0.02) { a += texture(uMat, vec3(p.zy, L)) * w.x; x = texture(uRel, vec3(p.zy, L)); } if (w.y > 0.02) { a += texture(uMat, vec3(p.xz, L)) * w.y; y = texture(uRel, vec3(p.xz, L)); } if (w.z > 0.02) { a += texture(uMat, vec3(p.xy, L)) * w.z; z = texture(uRel, vec3(p.xy, L)); } a /= dot(step(0.02, w) * w, vec3(1.0)); gA = vec4(a.rgb * a.rgb, a.a); gS = (vec3(0.0, x.y - 0.5, x.x - 0.5) * w.x + vec3(y.x - 0.5, 0.0, y.y - 0.5) * w.y + vec3(z.x - 0.5, z.y - 0.5, 0.0) * w.z) * 2.0; gR = x.zw * w.x + y.zw * w.y + z.zw * w.z; }
  #else
  void skin(float L, vec3 p, vec3 w){ vec2 u = w.y > 0.5 ? p.xz : w.x > w.z ? p.zy : p.xy; vec4 a = texture(uMat, vec3(u, L)), x = texture(uRel, vec3(u, L)); gA = vec4(a.rgb * a.rgb, a.a); vec2 s = (x.xy - 0.5) * 2.0; gS = w.y > 0.5 ? vec3(s.x, 0.0, s.y) : w.x > w.z ? vec3(0.0, s.y, s.x) : vec3(s.x, s.y, 0.0); gR = x.zw; }
