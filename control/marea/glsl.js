@@ -13,7 +13,7 @@ export const GU = {
   uFog: v4(0.004, 0.03, 0, 1), uScan: v4(0, 0, 0, 0),
   uCasM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] }, uCasT: v4(0.01, 0.04, 0.2, 3), uSha: num(null),
   uPL: { value: Array.from({ length: PL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uPC: { value: Array.from({ length: PL }, () => new THREE.Vector3()) }, uPN: num(0),
-  uNoi: num(null), uGrd: num(null), uRim: num(0), uDep: num(null), uCol: num(null), uRes: v4(1, 1, 1, 1), uNF: v4(0.05, 1500, 0, 0),
+  uNoi: num(null), uGrd: num(null), uRim: num(0), uDep: num(null), uCol: num(null), uVol: num(null), uVon: num(0), uRes: v4(1, 1, 1, 1), uNF: v4(0.05, 1500, 0, 0),
   // The pictures that the graphics card has painted: what covers things (colour and height; slope, roughness and shade) and what is cut out (leaves).
   uCan: num(null), uBox: v4(0, 0, 1, 0), uMat: num(null), uRel: num(null), uCut: num(null), uCur: num(null),
   // The bones of everything that lives: a row for each creature, three dots for each bone (herd.js).
@@ -70,6 +70,9 @@ export const LIGHT = `${AIR}
  #ifndef PL_N
  #define PL_N ${PL}
  #endif
+ #ifndef MATTE
+ #define MATTE 0.5
+ #endif
  uniform vec4 uPL[${PL}]; uniform vec3 uPC[${PL}]; uniform int uPN; uniform vec4 uWet; ${SHADOW}
  vec3 amb(vec3 n){ float s = max(dot(n, normalize(vec3(uSunD.x, 0.25, uSunD.z))), 0.0); vec3 c = mix(mix(uLow, uTop, 0.45 + 0.4 * n.y), uGlow, s * 0.32); return mix(uGnd, c, smoothstep(-0.75, 0.55, n.y)); }
  vec3 env(vec3 v, float r){ float n = texture2D(uNoi, v.xz * 0.31 + 0.17).r - 0.5, k = 0.03 + r * 0.5; vec3 s = air(normalize(vec3(v.x, max(v.y, 0.02), v.z))) * (1.0 + n * 1.4 * (1.0 - r)); return mix(uGnd * (1.0 + n * 0.8), s, smoothstep(-k, k, v.y + n * 0.24 * (1.0 - r))); }
@@ -83,10 +86,11 @@ export const LIGHT = `${AIR}
  }
  vec4 lit(vec3 P, vec3 al, vec3 n, vec3 gn, vec3 em, float ro, float me, float ao, float tr){
   vec3 V = normalize(uEye - P); float nv = max(dot(n, V), 0.001); ro = clamp(ro, 0.06, 1.0); vec3 f0 = mix(vec3(0.04), al, me), dc = al * (1.0 - me); float a = ro * ro, a2 = a * a, k = a * 0.5; vec3 d = vec3(0.0), s = vec3(0.0);
-  bool leaf = tr > 0.3; float nl = dot(n, uSunD), wl = tr > 0.0 ? (nl + tr * 0.55) / (1.0 + tr * 0.55) : nl;
-  if (wl > 0.0 || tr > 0.0) { float sh = shade(P, dot(gn, uSunD) < 0.0 && tr > 0.0 ? -gn : gn) * veil(P); if (leaf) sh *= 0.22 + 0.78 * ao; if (sh > 0.0) { vec3 H = normalize(V + uSunD); float nh = max(dot(n, H), 0.0), lh = max(dot(uSunD, H), 0.0), q = nh * nh * (a2 - 1.0) + 1.0, l0 = max(nl, 0.0); d += uSunC * sh * max(wl, 0.0); s += uSunC * sh * l0 * min(a2 / (q * q) * 0.25 / ((l0 * (1.0 - k) + k) * (nv * (1.0 - k) + k)), 60.0) * (f0 + (1.0 - f0) * pow(1.0 - lh, 5.0)) * (leaf ? 0.22 : 1.0); if (tr > 0.0) d += uSunC * sh * tr * (pow(max(dot(-V, uSunD), 0.0), 5.0) * 1.6 + max(-nl, 0.0) * 0.5); } }
+  // What is rough and is not metal (earth, bark, cloth) does not turn into a mirror when seen against the light: its own bumps hide it.
+  float mt = 1.0 - (1.0 - me) * smoothstep(0.42, 0.82, ro); bool leaf = tr > 0.3; float nl = dot(n, uSunD), wl = tr > 0.0 ? (nl + tr * 0.55) / (1.0 + tr * 0.55) : nl;
+  if (wl > 0.0 || tr > 0.0) { float sh = shade(P, dot(gn, uSunD) < 0.0 && tr > 0.0 ? -gn : gn) * veil(P); if (leaf) sh *= 0.22 + 0.78 * ao; if (sh > 0.0) { vec3 H = normalize(V + uSunD); float nh = max(dot(n, H), 0.0), lh = max(dot(uSunD, H), 0.0), q = nh * nh * (a2 - 1.0) + 1.0, l0 = max(nl, 0.0); d += uSunC * sh * max(wl, 0.0); s += uSunC * sh * l0 * min(a2 / (q * q) * 0.25 / ((l0 * (1.0 - k) + k) * (nv * (1.0 - k) + k)), 60.0) * (f0 + (1.0 - f0) * pow(1.0 - lh, 5.0) * mt) * mix(MATTE, 1.0, mt) * (leaf ? 0.22 : 1.0); if (tr > 0.0) d += uSunC * sh * tr * (pow(max(dot(-V, uSunD), 0.0), 5.0) * 1.6 + max(-nl, 0.0) * 0.5); } }
   vec3 dl = vec3(0.0); for (int i = 0; i < PL_N; i++) { if (i >= uPN) break; vec3 l = uPL[i].xyz - P; float q = dot(l, l), f = max(0.0, 1.0 - q / (uPL[i].w * uPL[i].w)); if (f <= 0.0) continue; l *= inversesqrt(q); float c = dot(n, l), w = max(0.0, tr > 0.0 ? c * 0.6 + 0.4 : c * 0.85 + 0.15); f = f * f / (q + 0.7); d += uPC[i] * f * w; if (c > 0.0) { vec3 H = normalize(V + l); float nh = max(dot(n, H), 0.0), z = nh * nh * (a2 - 1.0) + 1.0; s += uPC[i] * f * c * min(a2 / (z * z) * 0.25 / ((c * (1.0 - k) + k) * (nv * (1.0 - k) + k)), 30.0) * (f0 + (1.0 - f0) * 0.06); } }
-  vec3 R = reflect(-V, n); vec4 c = ro * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float t = min(c.x * c.x, exp2(-9.28 * nv)) * c.x + c.y; vec2 ab = vec2(-1.04, 1.04) * t + c.zw; float rf = roof(P); vec3 A = (amb(n) * mix(vec3(0.95, 1.0, 0.62), vec3(1.0), rf) * mix(1.0, rf, 0.7) + uSunC * vec3(0.050, 0.062, 0.021) * (1.0 - rf) * (0.75 + 0.45 * n.y)) * ao; ao *= rf; vec3 E = env(R, ro) * (f0 * ab.x + ab.y) * mix(ao * ao, 1.0, nv * 0.3) * smoothstep(-0.6, 0.1, dot(R, gn)) * (leaf ? 0.25 : 1.0);
+  vec3 R = reflect(-V, n); vec4 c = ro * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float t = min(c.x * c.x, exp2(-9.28 * nv)) * c.x + c.y; vec2 ab = vec2(-1.04, 1.04) * t + c.zw; float rf = roof(P); vec3 A = (amb(n) * mix(vec3(0.95, 1.0, 0.62), vec3(1.0), rf) * mix(1.0, rf, 0.7) + uSunC * vec3(0.050, 0.062, 0.021) * (1.0 - rf) * (0.75 + 0.45 * n.y)) * ao; ao *= rf; vec3 E = env(R, ro) * (f0 * ab.x + ab.y * (0.12 + 0.88 * mt)) * mix(ao * ao, 1.0, nv * 0.3) * smoothstep(-0.6, 0.1, dot(R, gn)) * (leaf ? 0.25 : 1.0);
   vec3 dir = dc * d + s, am = dc * A + E; vec3 o = dir + am + em + scan(P); float L = dot(o, vec3(0.3, 0.59, 0.11)); return vec4(o, clamp(dot(am, vec3(0.3, 0.59, 0.11)) / max(L, 1e-4), 0.0, 1.0)); }`;
 // Bumps without tangents: from how the height changes along the thing to how it changes along the screen.
 export const BUMP = `vec3 bump(vec3 N, vec3 P, vec3 O, vec3 g){ vec3 px = dFdx(P), py = dFdy(P); float hx = dot(g, dFdx(O)), hy = dot(g, dFdy(O)); vec3 a = cross(py, N), b = cross(N, px); float d = dot(px, a); vec3 q = sign(d) * (hx * a + hy * b); return normalize(abs(d) * N - q + N * 1e-9); }`;
@@ -107,7 +111,8 @@ export const TRI = `
 // A picture of the stack over a thing, seen from three sides. gA: colour and height; gS: how it slopes; gR: roughness and shade.
 export const SKIN = `uniform highp sampler2DArray uMat, uRel; vec4 gA; vec3 gS; vec2 gR;
  #if defined(PHOTO)
- void skin(float L, vec3 p, vec3 w){ gA = vec4(vec3(0.44), 0.7); gS = vec3(0.0); gR = vec2(0.46, 1.0); }
+ // The studio of the panels has not got the stack of pictures: there everything is made out of noise. 5.4 and 2.6 are what kit.js multiplies by afterwards; cut wood (13) takes all its colour from here.
+ void skin(float L, vec3 p, vec3 w){ float v = tri(p * 1.3, w).r * 0.55 + tri(p * 4.1, w).b * 0.45, i = floor(L + 0.5), st = i == 5.0 || i == 7.0 || (i > 8.5 && i < 12.5) || i == 16.0 || i == 23.0 ? 1.0 : 0.0, u = max(st, i > 18.5 && i < 21.5 ? 0.45 : 0.08); vec3 c = i == 13.0 ? vec3(0.17, 0.125, 0.080) * (0.7 + 0.6 * tri(p * vec3(0.5, 9.0, 9.0), w).r) : vec3(mix(0.43, 0.20, st)); gA = vec4(c * mix(1.0, 0.52 + v * 0.98, max(u, 0.3)), 0.4 + v * 0.5); gS = (slo(p * 1.6, w) * 1.1 + slo(p * 5.2, w) * 0.7) * u; gR = vec2(0.40 + v * 0.22, mix(1.0, 0.62 + v * 0.5, u)); }
  #elif TRI3 == 1
  void skin(float L, vec3 p, vec3 w){ vec4 x = vec4(0.5), y = x, z = x, a = vec4(0.0); if (w.x > 0.02) { a += texture(uMat, vec3(p.zy, L)) * w.x; x = texture(uRel, vec3(p.zy, L)); } if (w.y > 0.02) { a += texture(uMat, vec3(p.xz, L)) * w.y; y = texture(uRel, vec3(p.xz, L)); } if (w.z > 0.02) { a += texture(uMat, vec3(p.xy, L)) * w.z; z = texture(uRel, vec3(p.xy, L)); } a /= dot(step(0.02, w) * w, vec3(1.0)); gA = vec4(a.rgb * a.rgb, a.a); gS = (vec3(0.0, x.y - 0.5, x.x - 0.5) * w.x + vec3(y.x - 0.5, 0.0, y.y - 0.5) * w.y + vec3(z.x - 0.5, z.y - 0.5, 0.0) * w.z) * 2.0; gR = x.zw * w.x + y.zw * w.y + z.zw * w.z; }
  #else
@@ -116,5 +121,7 @@ export const SKIN = `uniform highp sampler2DArray uMat, uRel; vec4 gA; vec3 gS; 
 `;
 // What is transparent needs to know how far behind it things are.
 export const BEHIND = `uniform sampler2D uDep, uCol; uniform vec4 uRes, uNF; float lin(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); } float back(){ return lin(texture2D(uDep, gl_FragCoord.xy * uRes.zw).r); }`;
+// The same air as the solid world: up to 150 m the lit one, further away the plain one.
+export const THICK = `uniform sampler2D uVol; uniform float uVon; vec3 thick(vec3 c, vec3 P){ vec3 v = P - uEye; float L = length(v), T = exp(-haze(P) * (uVon > 0.5 ? max(0.0, 1.0 - 150.0 / L) : 1.0)); vec4 a = uVon > 0.5 ? textureLod(uVol, gl_FragCoord.xy * uRes.zw, 0.0) : vec4(0.0, 0.0, 0.0, 1.0); return (c * T + air(v / L) * (1.0 - T)) * a.a + a.rgb; }`;
 export const pick = (...k) => Object.fromEntries(k.map(n => [n, GU[n]]));
-export const U_AIR = () => pick('uEye', 'uSunD', 'uSunC', 'uTop', 'uLow', 'uGlow', 'uGnd', 'uFog', 'uNight', 'uT', 'uNoi'), U_LIT = () => ({ ...U_AIR(), ...pick('uGrd', 'uPL', 'uPC', 'uPN', 'uWet', 'uScan', 'uSha', 'uCasM', 'uCasT', 'uFr', 'uCan', 'uBox') }), U_BACK = () => pick('uDep', 'uCol', 'uRes', 'uNF'), U_SKIN = () => pick('uMat', 'uRel', 'uCut', 'uCur');
+export const U_AIR = () => pick('uEye', 'uSunD', 'uSunC', 'uTop', 'uLow', 'uGlow', 'uGnd', 'uFog', 'uNight', 'uT', 'uNoi'), U_LIT = () => ({ ...U_AIR(), ...pick('uGrd', 'uPL', 'uPC', 'uPN', 'uWet', 'uScan', 'uSha', 'uCasM', 'uCasT', 'uFr', 'uCan', 'uBox') }), U_BACK = () => pick('uDep', 'uCol', 'uRes', 'uNF', 'uVol', 'uVon'), U_SKIN = () => pick('uMat', 'uRel', 'uCut', 'uCur');

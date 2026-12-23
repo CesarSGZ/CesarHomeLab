@@ -5,11 +5,11 @@ import { FARO_R, mid } from './base.js';
 
 const { clamp, BUILDS, MOBS, BEASTS, WEAPONS, NODES } = M, hyp = Math.hypot, TAU = Math.PI * 2, MAX = 64, NONE = {};
 export const wrap = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
-const bear = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+export const bear = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 // How far one gives oneself away, whether what one holds shoots, and how far from the middle of one's sight something is.
 export const loud = p => (p.act & 32 ? 1.8 : p.act & 4 ? 1.35 : p.act & 1 ? 0.9 : 0.6);
-const armed = p => { const a = p.arms[p.w], k = a && WEAPONS[a.id]?.kind; return !!k && k !== 'melee'; };
-const eyed = (p, m) => Math.abs(wrap(Math.atan2(p.x - m.x, p.z - m.z) - p.yaw));
+export const armed = p => { const a = p.arms[p.w], k = a && WEAPONS[a.id]?.kind; return !!k && k !== 'melee'; };
+export const eyed = (p, m) => Math.abs(wrap(Math.atan2(p.x - m.x, p.z - m.z) - p.yaw));
 
 // wind: warning before the blow, in seconds. lunge: how much the blow carries it. sprint: [times its speed, how long, how long between]. zig: weaves.
 // dodge: how often it steps out of one's sights. keep: [too near, near enough] of those that shoot. lead: how much they shoot ahead. sweep: hits all in front.
@@ -23,26 +23,27 @@ export const WAYS = Object.freeze({ __proto__: null,
 // Only so many strike the same person at once; the rest go round, waiting. More as the nights go by.
 const seats = n => 2 + (n > 5 ? 1 : 0) + (n > 12 ? 1 : 0) + (n > 22 ? 1 : 0);
 function seat(s, p, secs) { const me = s.own(p), l = me.seats || (me.seats = []); for (let i = l.length - 1; i >= 0; i--) if (l[i] <= s.time) l.splice(i, 1); if (l.length >= seats(s.S.n)) return false; l.push(s.time + secs); return true; }
-const tell = (s, m, w) => { m.act = w / 0.57; s.say('atk', m.id, Math.round(w * 100) / 100); };
-const after = (s, t, f) => s.pend.push({ t, f });
-const can = m => !m.dead && !(m.stun > 0);
+export const tell = (s, m, w) => { m.act = w / 0.57; s.say('atk', m.id, Math.round(w * 100) / 100); };
+export const after = (s, t, f) => s.pend.push({ t, f });
+// Whether what it had begun still goes on. quit: it has given up the fight, and with it whatever it was about to do.
+export const can = m => !m.dead && !m.quit && !(m.stun > 0);
 // Where somebody will be in t seconds if they keep on as they go.
-const ahead = (s, p, t) => { const o = s.own(p); return [p.x + (o.vx || 0) * t, p.z + (o.vz || 0) * t]; };
+export const ahead = (s, p, t) => { const o = s.own(p); return [p.x + (o.vx || 0) * t, p.z + (o.vz || 0) * t]; };
 // Whoever is in front and near enough gets it: stepping aside is enough to be missed.
 function reap(s, m, r, k, all) { let n = 0; for (const q of all) { if (q.dead) continue; const e = hyp(q.x - m.x, q.z - m.z); if (e < r && Math.abs(m.y - q.y) < 3 && (e < m.r + 0.7 || Math.abs(wrap(bear(m, q) - m.a)) < 1.15)) { s.wound(q, m.dmg * k, m); if (m.el === 'vampiro') m.hp = Math.min(m.mhp, m.hp + m.mhp * 0.08); n++; } } return n; }
-function blow(s, m, foe, w, reach, { lunge = 5, sweep = 0, k = 1, cd = 1 } = {}) { m.cd = Math.max(cd, w + 0.4) * (0.9 + s.rnd() * 0.25); tell(s, m, w); after(s, w, () => { if (!can(m)) return; const L = lunge * (m.cold > 0 ? 0.4 : 1); m.kx += Math.sin(m.a) * L; m.kz += Math.cos(m.a) * L; reap(s, m, reach + 0.9, k, sweep ? s.alive : [foe]); }); }
+export function blow(s, m, foe, w, reach, { lunge = 5, sweep = 0, k = 1, cd = 1 } = {}) { m.cd = Math.max(cd, w + 0.4) * (0.9 + s.rnd() * 0.25); tell(s, m, w); after(s, w, () => { if (!can(m)) return; const L = lunge * (m.cold > 0 ? 0.4 : 1); m.kx += Math.sin(m.a) * L; m.kz += Math.cos(m.a) * L; reap(s, m, reach + 0.9, k, sweep ? s.alive : [foe]); }); }
 // It gathers itself, jumps to where one is going to be, and bites where it lands.
-function pounce(s, m, p, w, reach, k = 1, T = 0.36) {
-  tell(s, m, w + T); after(s, w, () => { if (!can(m)) return; const [x, z] = ahead(s, p, 0.16), e = hyp(x - m.x, z - m.z) || 1, v = Math.min(14, Math.max(0, e - m.r * 0.5) / T); m.air = T; m.vx = ((x - m.x) / e) * v; m.vz = ((z - m.z) / e) * v; m.vy = 7 * T + 1.2; m.a = Math.atan2(x - m.x, z - m.z); s.say('leap', m.id); }); after(s, w + T, () => { if (can(m)) reap(s, m, reach, k, [p]); });
+export function pounce(s, m, p, w, reach, k = 1, T = 0.36) {
+  tell(s, m, w + T); after(s, w, () => { if (!can(m)) return; const [x, z] = ahead(s, p, 0.16), e = hyp(x - m.x, z - m.z) || 1, v = Math.min(14, Math.max(0, e - m.r * 0.5 - 0.35) / T); m.air = T; m.vx = ((x - m.x) / e) * v; m.vz = ((z - m.z) / e) * v; m.vy = 7 * T + 1.2; m.a = Math.atan2(x - m.x, z - m.z); s.say('leap', m.id); }); after(s, w + T, () => { if (can(m)) reap(s, m, reach, k, [p]); });
 }
-const flying = (m, dt) => { if (!(m.air > 0)) return false; m.air -= dt; m.x += m.vx * dt; m.z += m.vz * dt; return true; };
+export const flying = (m, dt) => { if (!(m.air > 0)) return false; m.air -= dt; m.x += m.vx * dt; m.z += m.vz * dt; return true; };
 // Trunks and rocks are in the way of whoever goes on foot. The big ones, running, bring the trees down.
 export function trunks(s, m, fell) {
   const r = Math.min(0.8, m.r * 0.6); for (const n of s.isle.near(m.x, m.z, 2.2)) { if (!n.r || s.S.gone[n.i]) continue; const dx = m.x - n.x, dz = m.z - n.z, k = n.r * 0.8 + r, e = dx * dx + dz * dz; if (e >= k * k || Math.abs(m.y - n.y) > 3.5) continue;
     if (fell && NODES[n.t].how === 'hacha') { s.S.gone[n.i] = s.S.day + NODES[n.t].days; s.say('node', n.i, 1, m.x, m.z); continue; } const d = Math.sqrt(e) || 0.01, side = m.id & 1 ? 1 : -1; m.x += (dx / d) * (k - d) - (dz / d) * 0.03 * side; m.z += (dz / d) * (k - d) + (dx / d) * 0.03 * side; return n; } return null;
 }
 // Whether a trunk stands between two points.
-const hidden = (s, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, e = hyp(dx, dz) || 1, n = Math.ceil(e / 1.6); for (let i = 1; i < n; i++) { const x = a.x + (dx * i) / n, z = a.z + (dz * i) / n; for (const q of s.isle.near(x, z, 0.6)) if (q.r && !s.S.gone[q.i] && hyp(q.x - x, q.z - z) < q.r * 0.7 && q.s) return true; } return false; };
+export const hidden = (s, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, e = hyp(dx, dz) || 1, n = Math.ceil(e / 1.6); for (let i = 1; i < n; i++) { const x = a.x + (dx * i) / n, z = a.z + (dz * i) / n; for (const q of s.isle.near(x, z, 0.6)) if (q.r && !s.S.gone[q.i] && hyp(q.x - x, q.z - z) < q.r * 0.7 && q.s) return true; } return false; };
 
 // ---------------- The hive ----------------
 function think(s, m, d, W, inland, fly) {
@@ -198,7 +199,7 @@ const level = (p, me) => { const q = Math.round((me.noise || 0) / 5) * 5; if ((p
 export function hush(s, p) { const me = s.own(p); if (!me.noise) return; if (s.S.phase !== 'day') me.noise = 0; else if (s.time - me.noisy > 2.5) me.noise = Math.max(0, me.noise - 2.4); if (me.noise < 30) me.heard = 0; level(p, me); }
 const POOL = (s, max, f) => { const n = s.S.n + 1; return Object.entries(MOBS).filter(([k, m]) => m.from <= n && m.cost <= max && m.go !== 'fly' && !m.boom && !m.lob && !m.jam && f(m, k)); };
 export function hunt(s, p) {
-  const S = s.S, r = s.rnd, band = s.id++; let at = null; for (let i = 0; i < 16 && !at; i++) { const a = p.yaw + (r() - 0.5) * 4.6, d = 38 + r() * 14, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (s.isle.h(x, z) > 0.6 && !s.isle.lava(x, z) && hyp(x, z) > s.R + 6) at = [x, z]; } if (!at || s.mobs.length > MAX - 6) return 0;
+  const S = s.S, r = s.rnd, band = s.id++; let at = null; if (S.nem?.on) return 0; for (let i = 0; i < 16 && !at; i++) { const a = p.yaw + (r() - 0.5) * 4.6, d = 38 + r() * 14, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (s.isle.h(x, z) > 0.6 && !s.isle.lava(x, z) && hyp(x, z) > s.R + 6) at = [x, z]; } if (!at || s.mobs.length > MAX - 6) return 0;
   let left = (2.4 + S.day * 1.3 + hyp(p.x, p.z) / 110) * s.diff.n, n = 0; while (left > 0.9 && n < 8) { const l = POOL(s, left + 0.4, () => true); if (!l.length) break; const [t, d] = l[Math.floor(r() ** 0.8 * l.length)], m = s.spawn(t, at[0] + (r() - 0.5) * 6, at[1] + (r() - 0.5) * 6, { n: S.n + 1, camp: 'hunt' }); m.hunt = p.uid; m.band = band; m.mad = 1; left -= d.cost; n++; }
   if (n) { s.hunts.set(band, { left: n, uid: p.uid, n }); s.say('hunt', p.uid, n, Math.round(at[0]), Math.round(at[1])); } return n;
 }
@@ -219,11 +220,11 @@ export function wild(s) {
   s.campOk = s.campOk || new Set(); for (const o of s.isle.pois) if (o.kind === 'camp' && !S.opened[o.id] && !s.campOk.has(o.id) && !far(o, 60)) {
     s.campOk.add(o.id); const n = Math.max(1, o.lvl * 3 - 2 + (S.isle - 1) * 20), pool = Object.entries(MOBS).filter(([k, m]) => m.from <= n + 1 && m.cost < 9 && k !== 'erizo' && m.go === 'walk'); for (let i = 0; i < 4 + o.lvl; i++) { const [t] = pool[Math.floor(r() * pool.length)], a = r() * TAU, x = o.x + Math.cos(a) * 5, z = o.z + Math.sin(a) * 5, m = s.spawn(t, x, z, { n, camp: o.id, home: [x, z], el: i === 0 && o.lvl > 1 ? Object.keys(M.ELITES)[Math.floor(r() * 5)] : null }); m.nest = m.calm = 1; }
   }
-  for (const m of [...s.mobs]) if (m.camp && m.camp !== 'hap' && far(m, 105)) { s.mobs.splice(s.mobs.indexOf(m), 1); s.say('away', m.id); s.campOk.delete(m.camp); if (m.band) s.hunts.delete(m.band); }
+  for (const m of [...s.mobs]) if (m.camp && m.camp !== 'hap' && !m.nem && far(m, 105)) { s.mobs.splice(s.mobs.indexOf(m), 1); s.say('away', m.id); s.campOk.delete(m.camp); if (m.band) s.hunts.delete(m.band); }
 }
 export function born(s, t, x, z, o = {}) { const S = s.S, b = BEASTS[t], isle = 1 + (S.isle - 1) * 0.6, k = M.hpMul(S.n + 1) ** 0.7 * isle, f = M.dmgMul(S.n + 1) ** 0.8 * isle, m = { id: s.id++, t, d: b, x, z, y: s.isle.h(x, z) + (b.fly || 0), a: s.rnd() * TAU, hp: b.hp * k * (o.k || 1), mhp: b.hp * k * (o.k || 1), dmg: (b.dmg || 0) * f * s.diff.dmg, v: b.v, r: b.r, h: b.h, cd: 1, kx: 0, kz: 0, vy: 0, act: 0, wx: x, wz: z, wt: 0, band: o.band || 0, mad: o.mad || 0, brood: o.brood || 0 }; s.beasts.push(m); return m; }
 // Something under the leaves, right where one is going. Whoever looks at the ground sees it breathe.
 export function snare(s, p, sure) {
-  const S = s.S, me = s.own(p), r = s.rnd; if (!sure && (hyp(p.x, p.z) < s.R + 24 || me.trap > s.time || !(p.act & 1) || p.act & 32 || r() > 0.03 + Math.min(0.04, S.day * 0.004))) return 0; const v = hyp(me.vx || 0, me.vz || 0), a = (v > 1 ? Math.atan2(me.vx, me.vz) : p.yaw + Math.PI) + (r() - 0.5) * 0.7, d = 13 + r() * 5, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d, h = s.isle.h(x, z); if (h < 0.7 || s.isle.lava(x, z) || s.isle.slope(x, z) > 0.8 || s.isle.pois.some(o => hyp(o.x - x, o.z - z) < 14)) return 0;
+  const S = s.S, me = s.own(p), r = s.rnd; if (!sure && (S.nem?.on || hyp(p.x, p.z) < s.R + 24 || me.trap > s.time || !(p.act & 1) || p.act & 32 || r() > 0.03 + Math.min(0.04, S.day * 0.004))) return 0; const v = hyp(me.vx || 0, me.vz || 0), a = (v > 1 ? Math.atan2(me.vx, me.vz) : p.yaw + Math.PI) + (r() - 0.5) * 0.7, d = 13 + r() * 5, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d, h = s.isle.h(x, z); if (h < 0.7 || s.isle.lava(x, z) || s.isle.slope(x, z) > 0.8 || s.isle.pois.some(o => hyp(o.x - x, o.z - z) < 14)) return 0;
   const l = POOL(s, S.day < 3 ? 1 : S.day < 8 ? 3 : 9, (m, k) => m.at === 'player' || k === 'cangrejo'), [t, b] = l[Math.floor(r() * l.length)], n = clamp(Math.round((2.2 + S.day * 0.5) / b.cost), 1, b.cost > 1 ? 3 : 4), band = s.id++; me.trap = s.time + 80; for (let i = 0; i < n; i++) { const q = s.spawn(t, x + (r() - 0.5) * 4, z + (r() - 0.5) * 4, { n: S.n + 1, camp: 'hunt' }); q.lurk = 50; q.band = band; q.under = 1; } return n;
 }

@@ -8,7 +8,7 @@ export const EVENTS = {
   // Between one and the next there is time to breathe; none starts when it is about to get dark.
   hapStep(dt) {
     const S = this.S, h = S.hap; if (S.phase !== 'day') { if (h) this.hapEnd(0); return; }
-    if (!h && S.day === 1 && !S.n && S.isle === 1) return this.firstDay(); if (!h) { if (S.day < 2 || !this.alive.length || S.played < S.hapAt) return; const left = this.dayLen() - S.t; if (S.t < 25 || this.mobs.some(m => m.boss)) return; const l = Object.entries(M.HAPS).filter(([k, d]) => d.from <= S.day && d.secs + 20 < left && k !== S.hapLast); if (!l.length) return; let r = this.rnd() * l.reduce((s, [, d]) => s + d.w, 0), id = l[0][0]; for (const [k, d] of l) { r -= d.w; if (r < 0) { id = k; break; } } this.hapNew(id); return; }
+    if (!h && S.day === 1 && !S.n && S.isle === 1) return this.firstDay(); if (!h) { if (S.day < 2 || !this.alive.length || S.played < S.hapAt || S.nem?.on) return; const left = this.dayLen() - S.t; if (S.t < 25 || this.mobs.some(m => m.boss)) return; const l = Object.entries(M.HAPS).filter(([k, d]) => d.from <= S.day && d.secs + 20 < left && k !== S.hapLast); if (!l.length) return; let r = this.rnd() * l.reduce((s, [, d]) => s + d.w, 0), id = l[0][0]; for (const [k, d] of l) { r -= d.w; if (r < 0) { id = k; break; } } this.hapNew(id); return; }
     const t = S.played - h.at; this[`hap_${h.k}`](h, t, dt); if (S.hap === h && S.played > h.end) this.hapEnd(h.k === 'eclipse' ? (S.st.kills || 0) - h.k0 >= 3 : h.k === 'iones' ? h.list.filter(q => q[2]).length >= 3 : 0);
   },
   // The first day is told in order: somebody who comes too near while one still has bare hands, and then something falls from the sky with the first gun inside.
