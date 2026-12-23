@@ -17,11 +17,11 @@ como `faro` (la baliza), `isle` (el planeta) o `madera` (polímero). **No se cam
 - `control/marea/nemesis.js`: El Rastreador, el enemigo con nombre que vuelve (ver abajo).
 - Dibujo: `stage.js` (escena y calidad), `land.js` (terreno, hierba, mar, cielo), `props.js` (plantas, rocas, baliza, paredes y suelos), `machines.js` (las 13
   torretas y las ayudas de taller: `lathe`, `cut`, `hose`, `hex`, `led`), `works.js` (el resto de piezas), `goods.js` (materiales, comida, botín y proyectiles),
-  `places.js` (los sitios del mapa, la moto y el dron), `view.js` (qué se pinta de lo que manda el motor), `guns.js` (armas y guantes), `hands.js` (cómo se mueven en la mano), `suit.js` (el traje), `fx.js` (partículas),
+  `places.js` (los sitios del mapa, la moto y el dron), `view.js` (qué se pinta de lo que manda el motor), `guns.js` (armas y herramientas), `arm.js` (el brazo del traje, esculpido), `hands.js` (cómo se mueven en la mano), `suit.js` (el traje), `fx.js` (partículas),
   `happen.js` (sucesos) y `scenes.js` (llegada, despegue, piezas que se imprimen y árboles que caen).
 - Criaturas y personas: `body.js` esculpe (volúmenes que se funden en una sola piel con huesos), `zoo.js` tiene moldes y colores, `hive.js` la colmena,
   `fauna.js` los animales, `lords.js` jefes, guardianes y colonos, `species.js` las junta (`raise`), `gait.js` las mueve (pasos con el pie clavado en el suelo,
-  golpes, caídas) y `herd.js` las dibuja. Se cultivan en segundo plano con `zoo-worker.js` al cargar (unos 5 s para las 45; las del primer día, 1,6 s).
+  golpes, caídas) y `herd.js` las dibuja. Se cultivan en segundo plano con `zoo-worker.js` (también los brazos del traje, que entran en la cola como `brazo:…`) al cargar (unos 5 s para las 45; las del primer día, 1,6 s).
   La ropa y el equipo de cada colono están en `WEAR` y `dressed` (`lords.js`).
 - `link.js` (jugar solo) y `net.js` (con otros, sobre `control/lines.js`). `functions/control/api/marea/` guarda partidas y salas.
 
@@ -82,6 +82,11 @@ que lanzan por los aires; con Espacio en el aire se planea.
   En `guns.js` las armas son perfiles recortados (`plate`) y piezas torneadas (`turn`); la boca tiene que caer donde dice `muzzle()` de `hands.js`.
 - **Máquinas y sitios.** Cada torreta gira por `L.yaw`, apunta por `L.gun` y su tambor por `L.drum`; `MUZ` dice dónde está cada boca. Sin enemigo, buscan solas.
   `CLEAR` (`land.js`) pisa el suelo alrededor de cada sitio y quita la maleza; los sitios se recortan fuera de cámara (`seen`).
+- **Brazos y golpes.** `arm.js` esculpe mano, antebrazo y brazo según cómo se agarra (`pole` un mango, `grip` una pistola, `under` por debajo). La mano gira en la
+  muñeca (`WRIST`) y `reach()` de `hands.js` la orienta sobre el mango hasta que el antebrazo queda cómodo. Al cambiar un golpe de `BLOW`, comprobar que en el impacto la
+  muñeca no se dobla más de unos 20°, que la mano se ve y que las dos manos caen sobre el mango (posiciones de `R` y `L` en `swap()`): un mango paralelo al antebrazo
+  es lo que hacía que el brazo pareciera lanzarse hacia delante.
+- **Armas.** Pintura oscura y mate (`SHELL`, `HOT`), textura fina (`FINE.tex` 4,6) y visores de cristal oscuro con su punto. Nada de cuadrados de luz ni metal claro: al sol parecen juguetes.
 - **Criaturas.** `B.f` pone carne, `B.dig` la quita, `B.close` da una malla más fina a una zona (caras, manos) y `B.near`/`B.hit` dicen dónde está la piel, para
   apoyar correas y placas. `crisp` corta los colores en la costura (ropa) y `paint` pinta petos, capas y bandas. De lejos, `coarse` junta los puntos que caen en
   la misma celda (`FOLD`, por calidad): sin eso, sombras y manadas cuestan el triple.
