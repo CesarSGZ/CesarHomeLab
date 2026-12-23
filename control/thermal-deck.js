@@ -28,7 +28,7 @@
       `<div class="dk-split"><div>${C.scatterSvg(f.coupling,lang,Math.min(w,540))}</div><div>${C.scatterKey(lang)}<p class="dk-lead small">${t('Ajustada con un montaje y puesta a prueba con otros tres. El peor fallo es de','Tuned on one build and tested on three others. The worst miss is')} ${n(p.blind_max_C)} °C.</p></div></div>`);
     const ses=f.dynamic?.sessions.find(x=>x.id==='S07');
     if(ses)add(t('En el tiempo','Over time'),t('También sigue la temperatura minuto a minuto','It also follows the temperature minute by minute'),
-      `${C.traceSvg(ses.trace,lang,w)}${C.traceKey(lang)}<p class="dk-lead small">${t('Setenta y un minutos con los dos canales. El modelo solo recibe los vatios y las vueltas de los ventiladores.','Seventy-one minutes with both ducts. The model only receives the watts and the fan speeds.')}</p>`);
+      `${C.traceSvg(ses.trace,lang,w)}${C.traceKey(lang)}<p class="dk-lead small">${t(`Setenta y un minutos con los dos canales. El modelo solo recibe los vatios y las vueltas de los ventiladores, y falla ${n(ses.gpu_rmse)} °C en la gráfica y ${n(ses.cpu_rmse)} °C en el procesador.`,`Seventy-one minutes with both ducts. The model only receives the watts and the fan speeds, and misses by ${n(ses.gpu_rmse)} °C on the GPU and ${n(ses.cpu_rmse)} °C on the CPU.`)}</p>`);
     if(s.whatif?.rows?.[0]?.values)add(t('Qué más ayudaría','What else would help'),t('Para enfriar más el procesador hay que darle más aire','To cool the CPU further, give it more air'),
       `${C.whatifHtml(s.whatif,lang,'CPU',6)}`);
     add(t('Un error corregido','A mistake fixed'),t('Creía que el ventilador de arriba iba a tope','I thought the top fan was running flat out'),
