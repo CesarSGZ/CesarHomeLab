@@ -57,7 +57,8 @@ Cuando César pida algo sobre sus tareas («añade…», «marca… como hecho»
    `{"op":"task.put","list":"<id lista>","task":{...tarea completa con su id...}}`,
    `{"op":"habit.log","id":"<id rutina>","date":"YYYY-MM-DD","done":true}`, `{"op":"task.delete","id":"..."}`.
    Para editar una tarea, léela primero y manda la tarea entera con el cambio.
-5. Cuenta a César qué has cambiado. `node --test tests/todo.test.mjs` cubre el modelo y la API.
+5. El repo es público: el contenido de las listas nunca va en el código, solo en D1 (con esta API o pegándolo en la página).
+6. Cuenta a César qué has cambiado. `node --test tests/todo.test.mjs` cubre el modelo y la API.
 
 ## Mudanza: el plan del traslado a ejemplo
 
