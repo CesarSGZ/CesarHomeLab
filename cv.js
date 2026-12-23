@@ -89,9 +89,9 @@ function hero() {
 }
 function film() {
   const d = $('[data-film]'), v = $('video', d); let from = null;
-  const src = () => { if (v.childElementCount) return; v.poster = v.dataset.poster; for (const [s, t] of [['/assets/brief/mission-brief-av1.mp4', 'video/mp4; codecs="av01.0.08M.10"'], ['/assets/brief/mission-brief.mp4', 'video/mp4']]) { const e = document.createElement('source'); e.src = `${s}?v=5`; e.type = t; v.append(e); } v.load(); };
+  const src = () => { if (v.childElementCount) return; v.poster = v.dataset.poster; for (const [s, t] of [['/assets/brief/mission-brief-av1.mp4', 'video/mp4; codecs="av01.0.08M.10"'], ['/assets/brief/mission-brief.mp4', 'video/mp4']]) { const e = document.createElement('source'); e.src = `${s}?v=6`; e.type = t; v.append(e); } v.load(); };
   // Some computers say they can play AV1 and then cannot: go on with the H.264 file from the same second.
-  v.addEventListener('error', () => { if (!v.currentSrc.includes('-av1')) return; const t = v.currentTime; v.src = '/assets/brief/mission-brief.mp4?v=5'; v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (d.open) v.play().catch(() => {}); });
+  v.addEventListener('error', () => { if (!v.currentSrc.includes('-av1')) return; const t = v.currentTime; v.src = '/assets/brief/mission-brief.mp4?v=6'; v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (d.open) v.play().catch(() => {}); });
   $$('[data-film-open]').forEach(b => b.addEventListener('click', () => { from = b; src(); d.showModal(); $('[data-hero-video]')?.pause(); v.currentTime = 0; v.play().catch(() => {}); }));
   $('[data-film-close]').addEventListener('click', () => d.close()); d.addEventListener('click', e => { if (e.target === d) d.close(); });
   d.addEventListener('close', () => { v.pause(); if (document.fullscreenElement) document.exitFullscreen(); from?.focus(); if (!still.matches && $('[data-hero-pause]')?.getAttribute('aria-pressed') !== 'true' && $('[data-hero]').getBoundingClientRect().bottom > 0) $('[data-hero-video]')?.play().catch(() => {}); });
