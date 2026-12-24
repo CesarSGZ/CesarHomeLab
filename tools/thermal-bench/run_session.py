@@ -65,7 +65,7 @@ PAIRED_DRY = [
     ('A2', 125, 170, []),
     ('B2', 170, 215, []),
     ('A3', 215, 260, []),
-    ('cool', 260, 280, []),
+    ('cool', 260, 330, []),        # nvidia-smi writes its file in ~30 s chunks: leave time for A3 to land
 ]
 GPU_FIELDS = 'timestamp,temperature.gpu,power.draw,fan.speed,clocks.sm,utilization.gpu,pstate,clocks_event_reasons.active'
 
@@ -109,6 +109,11 @@ def cpu_temp(rows):
         if row['type'] == 'temp' and row['label'].startswith('CPU (Tctl/Tdie)'):
             return row['value']
     return None
+
+
+def gpu_temp(rows):
+    """Live reading for the safety limit: gpu.csv reaches the disk up to ~40 s late."""
+    return next((r['value'] for r in rows if r['type'] == 'temp' and r['label'] == 'Temperatura de la GPU'), None)
 
 
 def main():
@@ -166,6 +171,7 @@ def main():
     try:
         while time.time() < end:
             now = time.time()
+            live_gpu = None
             while pending and pending[0]['start'] - lead <= now:
                 job = pending.pop(0)
                 running.append(start_matlab(job['kind'], job['start'], job['duration'], markers))
@@ -184,6 +190,7 @@ def main():
                     for row in rows:
                         if row['type'] in ('temp', 'fan', 'power', 'usage'):
                             hw_csv.writerow([f'{now:.3f}', row['sensor'], row['label'], row['type'], row['unit'], f"{row['value']:.3f}"])
+                    live_gpu = gpu_temp(rows)
                     t = cpu_temp(rows)
                     if t is not None and t >= LIMITS['cpu']:
                         raise RuntimeError(f'CPU {t:.1f} C >= limit')
@@ -191,7 +198,7 @@ def main():
                     raise
                 except Exception as exc:  # noqa: BLE001
                     log(f'HWiNFO read failed: {exc}')
-            gpu_t = last_gpu_temp(out / 'gpu.csv')
+            gpu_t = live_gpu if live_gpu is not None else last_gpu_temp(out / 'gpu.csv')
             if gpu_t is not None and gpu_t >= LIMITS['gpu']:
                 raise RuntimeError(f'GPU {gpu_t:.0f} C >= limit')
             time.sleep(max(0.0, 1.0 - (time.time() - now)))
