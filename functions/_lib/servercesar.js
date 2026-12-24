@@ -426,6 +426,43 @@ async function cloudCall(cloud, path, body, fetchImpl) {
   return text ? JSON.parse(text) : null;
 }
 
+/**
+ * Brings the hourly consumption Shelly Cloud kept from before our own history (up to 32 days), one day per call at its
+ * limit of one call a second. The counter is worked out backwards from our first reading on the hour. An hour Shelly
+ * has no data for gets no row, so the panel shows it as a gap. Returns the number of readings added.
+ */
+export async function importCloudEnergy(db, cloud, now = Date.now(), fetchImpl = fetch, pauseMs = 1100) {
+  const HOUR = 4 * SLOT_MS, oldest = now - 32 * 24 * HOUR;
+  const anchor = await db.prepare("SELECT slot, wh FROM servercesar_energy WHERE slot % 4 = 0 ORDER BY slot LIMIT 1").first();
+  if (!anchor) throw new Error("Aún no hay una lectura propia en punto: prueba dentro de una hora");
+  const day = async (from, to) => {
+    const query = new URLSearchParams({ id: cloud.deviceId, channel: "0", date_range: "custom", date_from: from, date_to: to, auth_key: cloud.key });
+    const response = await fetchImpl(`https://${cloud.server}/v2/statistics/power-consumption?${query}`, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`Shelly Cloud respondió ${response.status}`);
+    const body = await response.json();
+    if (body.interval !== "hour" || !Array.isArray(body.history)) throw new Error("Shelly Cloud no devolvió datos por horas");
+    return body;
+  };
+  // Shelly speaks in the account's own time zone, which only its answers tell.
+  const text = (t, timeZone) => new Date(t).toLocaleString("sv-SE", { timeZone });
+  const { timezone } = await day(text(now - 26 * HOUR, "UTC"), text(now - 3 * HOUR, "UTC"));
+  const rows = [];
+  let wh = anchor.wh;
+  for (let end = anchor.slot * SLOT_MS; end > oldest; end -= 24 * HOUR) {
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    const { history } = await day(text(end - 24 * HOUR, timezone), text(end - 1000, timezone));
+    const hours = new Map(history.map((h) => [h.datetime, h]));
+    for (let t = end - HOUR; t >= end - 24 * HOUR; t -= HOUR) {
+      const hour = hours.get(text(t, timezone)), used = hour?.missing ? null : num(hour?.consumption, 0, 4000);
+      if (used == null) continue;
+      wh -= used;
+      rows.push(db.prepare("INSERT INTO servercesar_energy (slot, at, wh, volts, temp) VALUES (?, ?, ?, ?, NULL) ON CONFLICT(slot) DO NOTHING").bind(t / SLOT_MS, t, Math.round(wh * 10) / 10, num(hour.voltage, 0, 500)));
+    }
+  }
+  if (rows.length) await db.batch(rows);
+  return rows.length;
+}
+
 /** Plug state as Shelly Cloud sees it: {online, output, apower}. */
 export async function cloudPlugStatus(cloud, fetchImpl = fetch) {
   const devices = await cloudCall(cloud, "get", { ids: [cloud.deviceId], select: ["status"] }, fetchImpl);

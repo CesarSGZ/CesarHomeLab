@@ -83,3 +83,12 @@ test('consumption adds up from the energy counter and leaves the missing hours b
   assert.equal(usage([], 1, now).month, null);
   assert.equal(usage([[now - HOUR, 500], [now, 3]], 1, now).month, 0, 'a counter reset never subtracts');
 });
+
+test('the month is projected and today is compared with yesterday at the same time', () => {
+  const rows = []; // 50 W since the 1st, 100 W today
+  for (let t = new Date(2027, 0, 1).getTime(), wh = 0; t <= now; t += HOUR) { rows.push([t, wh]); wh += t >= new Date(2027, 0, 20).getTime() ? 100 : 50; }
+  const u = usage(rows, 1, now);
+  assert.deepEqual([u.today, u.yesterday, u.peak, u.mean], [1.2, .6, 100, 75]);
+  assert.equal(Math.round(u.forecast * 10), Math.round((19 * 1.2 + 1.2) / 19.5 * 31 * 10));
+  assert.equal(usage(rows.slice(-5), 1, now).forecast, null);
+});
