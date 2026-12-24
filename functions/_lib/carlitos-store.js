@@ -34,21 +34,23 @@ async function saveLog(env, log) {
 export async function carlitosFor(env, { cesarRows, mariaRows } = {}) {
   const today = madridToday();
   if (!carlitosActivo(today)) return null;
-  const [cesar, maria, log] = await Promise.all([
+  const [cesar, maria, log, days] = await Promise.all([
     cesarRows || dataset(env, 'training-lab').then(d => readSheetRows(d?.sheet)),
     mariaRows || dataset(env, 'maria-lab').then(d => readSheetRows(d?.sheet)),
-    readLog(env, today)
+    readLog(env, today),
+    dataset(env, 'carlitos-fechas')
   ]);
   if (!cesar || !maria) return null;
   const acts = { cesar: activity(cesar, CESAR_COLUMNS), maria: activity(maria, MARIA_COLUMNS) };
-  return { acts, log, today, state: carlitosState(acts, log, today) };
+  const dates = days?.dates || [];
+  return { acts, log, dates, today, state: carlitosState(acts, { ...log, dates }, today) };
 }
 // Checked against the dog as he is now: no treat without bones, nothing bought twice, no clothes he does not have.
 export async function carlitosAction(env, who, action) {
   if (!carlitosActivo()) throw new Error('not_active');
   const now = await carlitosFor(env);
   if (!now) throw new Error('not_connected');
-  const { state, log, acts, today } = now, type = action?.type;
+  const { state, log, dates, acts, today } = now, type = action?.type;
   if (['mimo', 'jugar', 'golosina'].includes(type) && !state.left[who][type]) return state;
   if (type === 'paso' && state.left[who][action.kind] === 0) return state;
   if (type === 'golosina' && state.bones < TREAT_COST) throw new Error('bones');
@@ -60,5 +62,5 @@ export async function carlitosAction(env, who, action) {
   if (type === 'vestir' && !action.quitar && !state.wardrobe.find(x => x.id === action.item)?.owned) throw new Error('item');
   const next = applyAction(log, who, action, today);
   await saveLog(env, next);
-  return carlitosState(acts, next, today);
+  return carlitosState(acts, { ...next, dates }, today);
 }

@@ -2,7 +2,8 @@
 //   GET  /api/empleo                → everything, plus a plain-text summary (best new offers, open applications)
 //   POST /api/empleo {"ops": [...]} → any change the page can make (see control/empleo-model.js applyOps), e.g.
 //        {"op":"offers.add","offers":[...]}  {"op":"offer.put","offer":{"id":"...","letter":"Dear ..."}}
-import { readDoc, writeOps, agentAuthorised } from '../_lib/empleo-store.js';
+//   POST /api/empleo {"search": {...}} → replaces the private search settings (GET returns them as «search»)
+import { readDoc, writeOps, agentAuthorised, readSearch, saveSearch } from '../_lib/empleo-store.js';
 import { summary } from '../../control/empleo-model.js';
 import { madridToday } from '../_lib/rivalry.js';
 
@@ -13,11 +14,14 @@ export async function onRequest({ request, env }) {
   if (!['GET', 'POST'].includes(request.method)) return reply({ ok: false, error: 'method_not_allowed' }, 405);
   if (!(await agentAuthorised(request, env))) return reply({ ok: false, error: 'not_authorised' }, 401);
   const today = madridToday();
-  if (request.method === 'GET') { const { doc } = await readDoc(env); return reply({ ok: true, today, summary: summary(doc, today), ...doc }); }
+  if (request.method === 'GET') { const [{ doc }, search] = await Promise.all([readDoc(env), readSearch(env)]); return reply({ ok: true, today, summary: summary(doc, today, search), ...doc, search }); }
   const body = await request.text();
   if (body.length > MAX_BODY) return reply({ ok: false, error: 'request_too_large' }, 413);
   let parsed;
   try { parsed = JSON.parse(body); } catch { return reply({ ok: false, error: 'invalid_request' }, 400); }
+  if (parsed?.search) {
+    try { return reply({ ok: true, search: await saveSearch(env, parsed.search) }); } catch { return reply({ ok: false, error: 'invalid_search' }, 400); }
+  }
   const ops = parsed?.ops;
   if (!Array.isArray(ops) || !ops.length || ops.length > MAX_OPS) return reply({ ok: false, error: 'invalid_ops' }, 400);
   try {

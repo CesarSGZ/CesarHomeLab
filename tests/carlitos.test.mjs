@@ -53,6 +53,7 @@ test('Carlitos: levels, events and seasons are the same for both and in a fixed 
   assert.equal(levelOf(0), 1); assert.equal(levelOf(xpFor(5)), 5); assert.equal(levelOf(xpFor(5) - 1), 4);
   assert.equal(eventOf('2026-11-10').id, eventOf('2026-11-15').id);
   assert.equal(seasonOf('2026-12-24').id, 'navidad'); assert.equal(seasonOf('2027-11-10', '2026-11-10').id, 'cumple'); assert.equal(seasonOf('2026-05-05'), null);
+  assert.equal(seasonOf('2026-05-06', '', [{ md: '05-06', id: 'dia', title: 'Un día vuestro' }]).id, 'dia', 'private days come from the database');
 });
 test('Rivalry: tonnage this week against the same days of the four weeks before', () => {
   const rows = ['2026-10-13', '2026-10-20', '2026-10-27', '2026-11-03', '2026-11-10'].map(d => cesarRow(d, 100));
@@ -112,7 +113,7 @@ test('Carlitos: two weeks without a part you train regularly and he feels it the
   const cured = carlitosState(acts([...legs, ...chest, cesarRow('2026-11-16', 100, 'Sentadilla · Barra Olímpica 20kg')], []), log, '2026-11-16');
   assert.equal(cured.ailments.length, 0);
   assert.ok(cured.diary.some(d => /ha vuelto a entrenar pierna/.test(d.text)));
-  // Marialópoda never trains chest in her routine: nobody is blamed for it.
+  // María never trains chest in her routine: nobody is blamed for it.
   assert.ok(!sick.ailments.some(a => a.who === 'maria'));
   assert.equal(carlitosState(acts([], []), log, '2026-11-16').fever, true);
 });
