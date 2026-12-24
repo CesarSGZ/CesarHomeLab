@@ -11,6 +11,8 @@ Paired session (95 min), to test ONE fan change against today's build inside the
   python run_session.py --id S08 --config AB-CPU-FAN --ambient 20 --plan ab --change "Pon el ventilador del procesador al 100 por cien"
 5 idle | 25 A | 15 B | 15 A | 15 B | 15 A | 5 cool, CPU and GPU loaded from the first A to the last.
 A = as always, B = with the change. The PC says out loud when to switch. ab_analyze.py compares B with the A before and after.
+With --fans the change is made by fans.py (one administrator prompt at the start) and nobody has to be there:
+  python run_session.py --id S09 --config AB-TOP-OFF --ambient 20 --plan ab --fans top-off
 
 Outputs go to Desktop/Claude/Datos/Terra/sesiones/<id>/:
   gpu.csv (nvidia-smi), hwinfo.csv (CPU/board temps, power, fans; if HWiNFO shared
@@ -67,6 +69,7 @@ PAIRED_DRY = [
     ('A3', 215, 260, []),
     ('cool', 260, 330, []),        # nvidia-smi writes its file in ~30 s chunks: leave time for A3 to land
 ]
+FAN_PYTHON = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Cache' / 'fan-venv' / 'Scripts' / 'python.exe'   # con pythonnet
 GPU_FIELDS = 'timestamp,temperature.gpu,power.draw,fan.speed,clocks.sm,utilization.gpu,pstate,clocks_event_reasons.active'
 
 
@@ -104,6 +107,23 @@ def hwinfo_reader():
         return None
 
 
+def start_fans(wait=90):
+    """Arranca fans.py como administrador y espera a que conteste."""
+    sys.path.insert(0, str(HERE))
+    import fans
+    if not fans.state():
+        log('pidiendo permiso de administrador para mover los ventiladores')
+        subprocess.run(['powershell', '-NoProfile', '-Command',
+                        f"Start-Process '{FAN_PYTHON}' -Verb RunAs -WindowStyle Hidden -ArgumentList '\"{HERE / 'fans.py'}\" --serve'"],
+                       check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    limit = time.time() + wait
+    while not fans.state():
+        if time.time() > limit:
+            raise SystemExit('fans.py no contesta; la prueba no empieza')
+        time.sleep(0.5)
+    return fans
+
+
 def cpu_temp(rows):
     for row in rows:
         if row['type'] == 'temp' and row['label'].startswith('CPU (Tctl/Tdie)'):
@@ -126,9 +146,12 @@ def main():
     ap.add_argument('--plan', choices=['standard', 'ab'], default='standard')
     ap.add_argument('--change', default='', help='what to switch for the B blocks, said out loud')
     ap.add_argument('--back', default='Vuelve a dejar el ventilador como estaba')
+    ap.add_argument('--fans', choices=['cpu-max', 'top-off'], help='let fans.py make the change in the B blocks')
     a = ap.parse_args()
-    if a.plan == 'ab' and not a.change:
-        ap.error('--plan ab needs --change')
+    if a.fans and a.plan != 'ab':
+        ap.error('--fans needs --plan ab')
+    if a.plan == 'ab' and not (a.change or a.fans):
+        ap.error('--plan ab needs --change or --fans')
 
     plan = (PAIRED_DRY if a.dry else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
     out = DATA / a.id
@@ -136,11 +159,15 @@ def main():
     markers = out / 'markers.csv'
     markers.write_text('kind,start_epoch,end_epoch,iterations\n')
     hw = hwinfo_reader()
+    if a.fans and not hw:
+        raise SystemExit('--fans needs HWiNFO: without the CPU temperature the fans are not touched')
+    fans = start_fans() if a.fans else None
+    fan_since = time.time()
 
     lead = 45 if not a.dry else 30  # MATLAB start-up margin before t0
     t0 = time.time() + lead
     meta = {'id': a.id, 'config': a.config, 'ambient_C': a.ambient, 'ambient_source': 'user' if a.ambient else 'pending',
-            'notes': a.notes, 'plan_type': a.plan, 'change': a.change, 'dry_run': a.dry, 't0_epoch': t0,
+            'notes': a.notes, 'plan_type': a.plan, 'change': a.change or a.fans, 'fans': a.fans, 'dry_run': a.dry, 't0_epoch': t0,
             't0_local': datetime.fromtimestamp(t0).isoformat(timespec='seconds'),
             'plan': [{'phase': p, 'start_s': s, 'end_s': e, 'loads': l} for p, s, e, l in plan],
             'hwinfo': hw is not None, 'limits_C': LIMITS, 'aborted': None}
@@ -179,11 +206,20 @@ def main():
             phase = next((p for p, s, e, _ in plan if t0 + s <= now < t0 + e), None)
             if phase != current and phase:
                 log(f'phase -> {phase}')
-                if phase[0] == 'B':
+                fan_since = now
+                if fans:
+                    pass                                   # lo cambia fans.py, sin avisos
+                elif phase[0] == 'B':
                     say(a.change)
                 elif phase in ('A2', 'A3'):
                     say(a.back)
                 current = phase
+            if fans:
+                want = a.fans if phase and phase[0] == 'B' else 'normal'
+                fans.send(want)
+                got = fans.state()
+                if now - fan_since > 8 and (got is None or got['aplicada'] != want):
+                    raise RuntimeError(f"fans: wanted {want}, got {got and (got['aplicada'], got['motivo'])}")
             if hw:
                 try:
                     _, rows = hw.read_all()
@@ -210,6 +246,8 @@ def main():
             if proc.poll() is None:
                 proc.kill()
         gpu_log.terminate()
+        if fans:
+            fans.send('quit')                              # deja los ventiladores en manos de la placa
         if hw_file:
             hw_file.close()
         meta['finished_local'] = datetime.now().isoformat(timespec='seconds')
