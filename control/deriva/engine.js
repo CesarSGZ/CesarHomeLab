@@ -110,7 +110,7 @@ const QUEUE = new Int32Array(M.CELLS), TMP = new THREE.Vector3(); // scratch pap
 const dist2d = (x, z) => Math.sqrt(x * x + z * z); // Math.hypot is several times slower, and there are thousands of these in every frame
 // How far round its tile each piece is drawn (those with domes or rings reach further): out of the view by more than this, it is skipped.
 const REACH = { wall: 1.6, shield: 9, medbay: 7, beacon: 7, amplifier: 5, portal: 3 };
-const LIGHT_POOL = 6, RED_SPOTS = [[-18, 0], [-35, 0], [0, -26], [0, 26], [27, 0]];
+const RED_SPOTS = [[-18, 0], [-35, 0], [0, -26], [0, 26], [27, 0]];
 const CONTROLS = [['WASD', 'moverte (disparas solo)'], ['Espacio', 'esquivar'], ['Q · E · R', 'granada · bengala · ataque orbital'], ['1-9 · 0 · -', 'construir (0 foco, - mina)'],
   ['Clic', 'construir / seleccionar (arrastra para barricadas)'], ['Clic dcho.', 'cancelar · mandar robot a un sitio'], ['G · H', 'robots: seguidme · repartir en las brechas'], ['U · T · L · M', 'mando, robots, laboratorio, estación'],
   ['C · coma · P', 'radio · pedir refuerzos · hitos'], ['K · O · Y', 'legado · logros · ranking'], ['[ ]', 'nivel al construir'], ['Z · V · N', 'escudo · vacío · supernova (cuando se desbloquean)'], ['B · Supr', 'reparar · demoler en masa'],
@@ -4531,7 +4531,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     for (let i = -5; i <= 5; i++) { const a = base + i * 0.18; this.shoot(new THREE.Vector3(e.pos.x, 1.2, e.pos.z), new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(5.5), e.dmg * 0.4, 'enemy', 0xff6fd8, 4); }
     this.ringFx(e.pos.x, 2.2, e.pos.z, 0xff6fd8, 1.6, 0.3);
   }
-  damageStructure(s, dmg, raw = false) { if (!raw) dmg *= M.breakK(M.effWave(this.save)); if (!this.pw.blow(s, dmg)) return false; this.noteHurt(s.x, s.z, dmg, s.maxHp); s.hp -= dmg * this.shielded(s.x, s.z); s.flashT = 0.07; V.flash(s.mesh, true); if (s.hp <= 0 && !s.dead) { this.killStructure(s); return true; } return false; }
+  damageStructure(s, dmg, raw = false) { if (!raw) dmg *= M.breakK(M.effWave(this.save)); if (!this.pw.blow(s, dmg)) return false; this.noteHurt(s.x, s.z, dmg, s.maxHp); s.hp -= dmg * this.shielded(s.x, s.z); if (this.time - (s.blinkAt ?? -9) > 0.33) { s.blinkAt = this.time; s.flashT = 0.07; V.flash(s.mesh, true); } if (s.hp <= 0 && !s.dead) { this.killStructure(s); return true; } return false; }
   // Barricade abilities (wallPerks): thorns on whoever hits it, an electric shock round it, and a blast when it falls.
   wallStrikeBack(w, e) {
     const p = M.wallPerks(this.save); if (!p.thorns && !p.zap) return;
@@ -4594,8 +4594,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (source === 'player' && dealt > 0 && this.helmet?.on) { this.helmet.hit = 0.14; this.helmet.kill = e.hp <= 0;
     }
     this.pw.after(e, dealt, source, this.by); e.hitT = 0.8;
-    // Up close, whoever a dozen turrets hit at once would be a white shape all the time: there it blinks at most three times a second.
-    if (!this.helmet?.on || this.time - (e.blinkAt ?? -9) > 0.33) { e.blinkAt = this.time; e.flashT = 0.05; V.flash(e.mesh, true); } if (!(e.squash > 0)) e.squash = 0.14;
+    // Whoever a dozen turrets hit at once would be a white shape all the time: it blinks at most three times a second.
+    if (this.time - (e.blinkAt ?? -9) > 0.33) { e.blinkAt = this.time; e.flashT = 0.05; V.flash(e.mesh, true); } if (!(e.squash > 0)) e.squash = 0.14;
     if (e.def.boss && !e.sp && !e.enraged && e.hp > 0 && e.hp < e.maxHp / 2) this.enrage(e);
     if (e.hp <= 0) { if (this.zoneKills && this.phase === 'wave') { const z = this.zoneOf(e.pos.x, e.pos.z); if (z) this.zoneKills[z] = (this.zoneKills[z] || 0) + 1; } this.killEnemy(e, source); }
   }

@@ -2,7 +2,7 @@
 // hundreds of different shapes of the same thing, and the browser never settled on a fast way to read any of them: this alone takes a fifth off every step.
 // A new field that hundreds of them will carry goes here (undefined: not yet).
 export class Piece {
-  type = ''; x = 0; z = 0; lvl = 0; maxHp = 0; hp = 0; mesh = null; cool = 0; fired = 0; off = 0; dead = false; flashT = 0; aim = 0; build = 0; buildMax = 1; scaf = null; star; rank;
+  type = ''; x = 0; z = 0; lvl = 0; maxHp = 0; hp = 0; mesh = null; cool = 0; fired = 0; off = 0; dead = false; flashT = 0; aim = 0; build = 0; buildMax = 1; scaf = null; star; rank; blinkAt;
   dmg; kills; wdmg; wkills; rep; wrep; slw; wslow; boostK = 1; rateK = 1; rangeAdd = 0; stc = null; tgt = null; tgtT = 0; beam = null; rampK; hurtAt; sinkY; fixIt = null; wreckIt = null; stormed = false; volt; gustT; zapT; link; linkT; fenceT; bst; amp; raiseT; chargedT; hydraT; burrowT; prevW;
 }
 export class Foe {
