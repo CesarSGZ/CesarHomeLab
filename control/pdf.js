@@ -8,17 +8,18 @@
 
   async function open() {
     if (state === 'busy' || state === 'open') return;
-    state = 'busy'; note('Conectando con ServerCesar…', 'Un momento.');
+    state = 'busy'; note('Conectando con ServerCesar…', 'Si el navegador pregunta por la red local, dale a Permitir. Solo lo pide una vez.');
     try {
       if (!url) url = (await (await fetch(API, { credentials: 'same-origin' })).json()).url;
       if (!url) { state = ''; return setup(); }
-      await fetch(url + '/api/v1/info/status', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      app.innerHTML = `<iframe title="Herramientas PDF" src="${url}/" allow="fullscreen; clipboard-read; clipboard-write; local-network-access"></iframe>`;
       document.getElementById('pdf-apart').href = url; document.getElementById('pdf-apart').hidden = false;
+      // The browser asks before a public page may reach a private address: time enough to answer it.
+      await fetch(url + '/api/v1/info/status', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(30_000) });
+      app.innerHTML = `<iframe title="Herramientas PDF" src="${url}/" allow="fullscreen; clipboard-read; clipboard-write; local-network-access"></iframe>`;
       state = 'open';
     } catch {
       state = '';
-      note('No llego a ServerCesar', 'Activa Tailscale en este dispositivo y comprueba en Servers que el PC está encendido. Si el navegador pide permiso para acceder a la red local, acéptalo.', '<button type="button" class="module-action" data-pdf="retry">Reintentar</button>');
+      note('No llego a ServerCesar', 'Activa Tailscale en este dispositivo y comprueba en Servers que el PC está encendido. Si bloqueaste el permiso de red local, usa «Abrir en otra pestaña».', '<button type="button" class="module-action" data-pdf="retry">Reintentar</button>');
     }
   }
   function setup() {
