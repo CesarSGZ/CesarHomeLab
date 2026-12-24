@@ -7,6 +7,7 @@ import { EYE_HEIGHT } from './navigation.js';
 import { Piece, Foe, Bot, Shot } from './fichas.js';
 import { Luz, lit, luzOn, stationLights } from './luz.js';
 import { Destellos } from './destellos.js';
+import { fmt } from './cifras.js';
 import { Helmet, advanceRound } from './helmet.js';
 import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
@@ -39,12 +40,6 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => 1 - Math.pow(1 - t, 3);
-const fmt = n => {
-  n = Math.floor(n); if (!Number.isFinite(n)) return '∞'; if (n < 1e6) return n.toLocaleString('es-ES');
-  if (n >= 1e21) return n.toExponential(2).replace('e+', 'e').replace('.', ',');
-  const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi']; let i = 0; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
-  return `${n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0).replace('.', ',')}${u[i]}`;
-};
 const LOG_CATS = [['all', 'Todo'], ['new', 'Sin leer'], ['mechanic', 'Mecánicas'], ['event', 'Sucesos'], ['enemy', 'Enemigos'], ['milestone', 'Hitos'], ['research', 'Investigación'], ['radio', 'Radio y misiones'], ['station', 'Estación y reliquias']];
 const LOG_LABEL = { sector: 'RUMBO', hito: 'HITO', enemy: 'ENEMIGO', boss: 'JEFE', research: 'INVESTIGACIÓN', mutation: 'MUTACIÓN', hatch: 'BRECHA', event: 'MECÁNICA', call: 'RADIO', mission: 'MISIÓN', module: 'MÓDULO', theme: 'OLEADA TEMÁTICA', era: 'ERA', relic: 'RELIQUIA' };
 const ICON = Object.fromEntries(Object.entries(RES_COLOR).map(([k, c]) => [k, icon(k, c, 'ico')]));
@@ -1111,7 +1106,7 @@ class Game {
           c.set(a.tint).multiplyScalar(ring ? 1.35 : rim ? 0.76 : 0.92 + (h % 5) * 0.05);
           if (a.grate || (rim && kind!=='hazard')) c.lerp(trim.set(a.trim),a.grate?0.048:0.018); fl.setColorAt(i, c);
         });
-        d.rotation.set(0, 0, 0); g.add(fl);
+        d.rotation.set(0, 0, 0); fl.userData.join = true; g.add(fl);
       }
       // Thin walls on every edge that faces the outside (hatches leave a gap for their door).
       const walls = [];
@@ -1137,7 +1132,7 @@ class Game {
             && ![...hatchKeys.values()].some(h => h.tiles.some(([hx, hz]) => Math.abs(hx - ox) + Math.abs(hz - oz) <= 2))) this.hull.push({ x: ox, z: oz, nx: dx, nz: dz });
           if (!gone && (x * 3 + z * 7) % 5 === 0) { const det = V.wallDetail(id === 'conduit' ? 'pipe' : (x + z) % 2 ? 'vent' : 'light', a.trim); det.position.set(mx - dx * 0.02, 0, mz - dz * 0.02); det.rotation.y = dx !== 0 ? Math.PI / 2 : 0; g.add(det); prop(x, z, det); }
         });
-        g.add(wb, wt, wp);
+        for (const w of [wb, wt, wp]) w.userData.join = true; g.add(wb, wt, wp);
       }
       // Scenery: multi-tile pieces are built once over their footprint.
       const bigs = {};
@@ -1505,7 +1500,7 @@ class Game {
     this.frost = new Map();
     for (const [x, z] of M.frostLayout(this.saveLike())) {
       if (this.decor.has(M.tileKey(x, z)) || near.some(p => dist2d(p.x - x, p.z - z) < 1.3)) continue;
-      const mesh = V.bake(V.decor('crystal')); mesh.position.set(x, 0, z); mesh.rotation.y = ((x * 13 + z * 7) % 4) * Math.PI / 2; mesh.scale.set(1, 0.01, 1); this.scene.add(mesh);
+      const mesh = V.frost(); mesh.userData.still = true; mesh.position.set(x, 0, z); mesh.rotation.y = ((x * 13 + z * 7) % 4) * Math.PI / 2; mesh.scale.set(1, 0.01, 1); this.scene.add(mesh);
       this.frost.set(M.tileKey(x, z), { x, z, mesh, t: -Math.random() * 1.2 }); this.decor.set(M.tileKey(x, z), { x, z, kind: 'crystal', area: 'frost' });
     }
     this.fieldsDirty = true;
@@ -1516,7 +1511,7 @@ class Game {
     if (!quiet) this.burst(f.x, 0.5, f.z, 0x9ff6ff, 8, 2.5);
   }
   meltFrost(quiet = false) { for (const k of [...(this.frost?.keys() || [])]) this.breakFrost(k, quiet); }
-  updateFrost(dt) { for (const f of this.frost?.values() || []) if (f.t < 1) { f.t = Math.min(1, f.t + dt * 2); const k = Math.max(0.01, f.t), b = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1; f.mesh.scale.set(1, b, 1); } }
+  updateFrost(dt) { for (const f of this.frost?.values() || []) if (f.t < 1) { f.t = Math.min(1, f.t + dt * 2); const k = Math.max(0.01, f.t), b = k < 1 ? k * (1 + 0.35 * Math.sin(k * Math.PI)) : 1; f.mesh.scale.set(1, b, 1); f.mesh.userData.stamp = b; } }
   place(quiet = false, t = this.hoverTile()) {
     const type = this.tool, d = M.STRUCTURES[type], problem = this.placeProblem(t);
     if (problem) { if (!quiet) this.toast(`${problem}.`); return; }
@@ -4618,7 +4613,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (source === 'player' && !this.player.dead && M.marineLeech(s)) { const p = this.player, t = this.time; p.leech = Math.min(M.LEECH_PER_SEC, (p.leech ?? M.LEECH_PER_SEC) + (t - (p.leechAt ?? t)) * M.LEECH_PER_SEC); p.leechAt = t; const k = Math.min(p.leech, M.marineLeech(s)); p.leech -= k; p.hp = Math.min(this.playerMax(), p.hp + this.playerMax() * k); }
     if (scrap && this.floaters.length < 14) this.floatText(`+${fmt(scrap)}`, e.pos.x, 1, e.pos.z, 'scrap');
     const shardRaw = ((def.shard >= 1 ? def.shard : (Math.random() < (def.shard || 0) ? 1 : 0)) + (e.elite ? 1 : 0)) * M.shardScale(M.effWave(s, n)) * (e.hk || 1), shards = Math.floor(shardRaw) + (Math.random() < shardRaw % 1 ? 1 : 0);
-    if (shards) { s.shards += shards; this.floatText(`+${shards}`, e.pos.x + 0.3, 1.4, e.pos.z, 'shard'); }
+    if (shards) { s.shards += shards; this.floatText(`+${fmt(shards)}`, e.pos.x + 0.3, 1.4, e.pos.z, 'shard'); }
     const big = def.boss ? 4 : def.radius > 0.5 ? 2 : 1;
     this.burst(e.pos.x, def.air ? 0.9 : 0.4, e.pos.z, ENEMY_COLOR[e.type] || 0xffffff, 10 * big, 2.5 * big);
     this.burst(e.pos.x, def.air ? 0.9 : 0.4, e.pos.z, 0xffffff, 2 * big, 2 * big);
@@ -5120,7 +5115,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   explosionFx(x, z, size = 1, color = 0xffb060, y = 0.5) {
     this.tacticalFx?.impact(this,x,z,size,color); this.luz.flash(x, 1.2, z, 3 + size * 2.4, color, 9 + size * 9, 0.3 + size * 0.08);
     this.flashLight.position.set(x, 1.5, z); this.flashLight.color.set(color); this.flashLight.intensity = Math.max(this.flashLight.intensity, 10 + size * 12);
-    this.ringFx(x, 0.15, z, 0xffffff, 1.2 * size + 0.8, 0.35); this.ringFx(x, 0.2, z, color, 1.8 * size + 1, 0.55); this.glowFx(x, 0.5, z, color, 1.1 + size * 1.2, 0.3); this.glowFx(x, 0.6, z, 0xffffff, 0.5 + size * 0.6, 0.14);
+    this.ringFx(x, 0.15, z, 0xffffff, 1.2 * size + 0.8, 0.35); this.ringFx(x, 0.2, z, color, 1.8 * size + 1, 0.55); this.glowFx(x, 0.5, z, color, 1.1 + size * 1.2, 0.3);
     this.burst(x, y, z, color, Math.round(14 * size), 2.5 + size); this.burst(x, y, z, 0xffffff, Math.round(5 * size), 2 + size);
     this.debris(x, y, z, size > 1.5 ? 0x4a5566 : color, Math.round(5 * size), 3 + size * 1.5);
     this.addShake(0.12 + size * 0.18);
@@ -5228,17 +5223,24 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     }
     this.chunks.instanceColor.needsUpdate = true;
   }
+  // Is there already one like it, just born and in the same place? With two hundred turrets on one spot they piled up into a white stain.
+  sameFx(kind, x, z, radius) {
+    const l = this.effects; let n = 0; for (let i = l.length - 1; i >= 0 && n < 40; i--, n++) { const f = l[i]; if (f.kind === kind && f.life > f.max * 0.6 && Math.abs(f.x - x) + Math.abs(f.z - z) < 0.25 + radius * 0.3 && f.radius > radius * 0.6) return true; }
+    return false;
+  }
   ringFx(x, y, z, color, radius, life) {
-    if (this.effects.length > 260 || !this.inView(x, z, radius)) return;
+    if (this.effects.length > 260 || !this.inView(x, z, radius) || this.sameFx('ring', x, z, radius)) return;
     this.effects.push({ obj: null, life, max: life, kind: 'ring', radius, color, x, y, z, pts: null });
   }
   // A ball of light that fades: the heart of a blast, a muzzle, a hit.
   glowFx(x, y, z, color, radius, life) {
-    if (this.effects.length > 260 || !this.inView(x, z, radius)) return;
+    if (this.effects.length > 260 || !this.inView(x, z, radius) || this.sameFx('glow', x, z, radius)) return;
     this.effects.push({ obj: null, life, max: life, kind: 'glow', radius, color, x, y, z, pts: null });
   }
   lightning(points, color, wide = 1) {
     const a = points[0], b = points[points.length - 1]; if (this.effects.length > 260 || !(this.inView(a.x, a.z) || this.inView(b.x, b.z))) return;
+    // A handful of bolts on the same target tell it all: with four hundred coils on one boss there was only white.
+    { const l = this.effects; let n = 0, all = 0; for (let i = l.length - 1; i >= 0; i--) { const f = l[i]; if (f.kind !== 'line') continue; all++; if (Math.abs(f.x - b.x) + Math.abs(f.z - b.z) < 1.2) n++; } if (n > 7 || all > 60) return; }
     const pts = [];
     for (let i = 0; i < points.length - 1; i++) { const u = points[i], v = points[i + 1], n = Math.max(3, Math.min(9, Math.round(u.distanceTo(v) * 1.6))), amp = 0.12 + Math.min(0.3, u.distanceTo(v) * 0.05); for (let k = 0; k < n; k++) { const f = k / n, j = k ? amp : 0; pts.push(u.x + (v.x - u.x) * f + (Math.random() * 2 - 1) * j, u.y + (v.y - u.y) * f + (Math.random() * 2 - 1) * j, u.z + (v.z - u.z) * f + (Math.random() * 2 - 1) * j); } }
     pts.push(b.x, b.y, b.z);
@@ -5451,8 +5453,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       fx.life -= dt; const k = 1 - fx.life / fx.max, f = 1 - k; if (fx.life <= 0) { if (fx.obj) this.scene.remove(fx.obj); continue; }
       if (fx.kind === 'beam') { fx.obj.scale.set(f, 1, f); continue; }
       let { x, z } = fx; if (this.dv && fx.kind !== 'line') { this.warpVec(TMP.set(x, fx.y, z)); x = TMP.x; z = TMP.z; }
-      if (fx.kind === 'ring') { const r = 0.2 + (1 - f * f) * fx.radius; B.ring(x, fx.y, z, r, fx.color, 0.8 * f, Math.min(0.45, (0.09 + 0.22 * f) / r)); } else if (fx.kind === 'glow') B.ball(x, fx.y, z, fx.radius * (0.7 + 0.5 * k), fx.color, f * f, 0.22 * f, 0.1);
-      else { const p = fx.pts, n = p.length - 3; for (let i = 0; i < n; i += 3) B.bolt(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], fx.radius * (0.55 + f), fx.color, f); B.ball(p[n], p[n + 1], p[n + 2], fx.radius * 5, fx.color, f * 0.9, 0.2, 0.1); }
+      if (fx.kind === 'ring') { const r = 0.2 + (1 - f * f) * fx.radius; B.ring(x, fx.y, z, r, fx.color, 0.8 * f, Math.min(0.45, (0.09 + 0.22 * f) / r)); } else if (fx.kind === 'glow') B.ball(x, fx.y, z, fx.radius * (0.7 + 0.5 * k), fx.color, f * f, 0.22 * f, 0.7);
+      else { const p = fx.pts, n = p.length - 3; for (let i = 0; i < n; i += 3) B.bolt(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], fx.radius * (0.55 + f), fx.color, f); B.ball(p[n], p[n + 1], p[n + 2], fx.radius * 5, fx.color, f * 0.9, 0.2, 0.6); }
     }
     this.drawShots(B); B.end();
     this.effects = this.effects.filter(fx => fx.life > 0);
@@ -5467,8 +5469,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (b.big) { B.ball(x, p.y, z, b.shell ? 0.42 : 0.5, b.color, 0.95, 0.42, 0.75); const v = b.vel, l = 0.5 / Math.max(1, Math.hypot(v.x, v.y, v.z)); B.trail(x - v.x * l * 1.6, p.y - v.y * l * 1.6, z - v.z * l * 1.6, x, p.y, z, 0.16, b.color, 0.7, 0.2); continue; }
       const v = b.vel, l = Math.hypot(v.x, v.y, v.z) || 1, h = (b.manual ? 0.75 : b.homing ? 0.5 : 0.62) / l, w = b.manual ? 0.05 : 0.105; B.trail(x - v.x * h, p.y - v.y * h, z - v.z * h, x + v.x * h * 0.25, p.y + v.y * h * 0.25, z + v.z * h * 0.25, w, b.color, 1, 0.6);
     }
-    for (const s of this.structures) if (s.fired > 0 && !s.dead && s.aim !== undefined && this.inView(s.x, s.z)) { let x = s.x + Math.sin(s.aim) * 0.62, z = s.z + Math.cos(s.aim) * 0.62; if (this.dv) { this.warpVec(TMP.set(x, 0.7, z)); x = TMP.x; z = TMP.z; } B.ball(x, 0.7, z, 0.34, 0xffe2a8, Math.min(1, s.fired / 0.08) * 0.9, 0.24, 0.1); }
-    const p = this.player; if (!visor && p.muzzleT > 0) B.ball(p.pos.x + Math.sin(p.yaw) * 0.7, 0.62, p.pos.z + Math.cos(p.yaw) * 0.7, 0.36, 0x9ff6ff, 0.9, 0.24, 0.1);
+    for (const s of this.structures) if (s.fired > 0 && !s.dead && s.aim !== undefined && this.inView(s.x, s.z)) { let x = s.x + Math.sin(s.aim) * 0.62, z = s.z + Math.cos(s.aim) * 0.62; if (this.dv) { this.warpVec(TMP.set(x, 0.7, z)); x = TMP.x; z = TMP.z; } B.ball(x, 0.7, z, 0.34, 0xffe2a8, Math.min(1, s.fired / 0.08) * 0.8, 0.2, 0.6); }
+    const p = this.player; if (!visor && p.muzzleT > 0) B.ball(p.pos.x + Math.sin(p.yaw) * 0.7, 0.62, p.pos.z + Math.cos(p.yaw) * 0.7, 0.36, 0x9ff6ff, 0.9, 0.24, 0.5);
   }
   // Red arrows at the screen edge point at enemies you cannot see; wrenches mark whatever needs repairing.
   drawMarkers(dt) {

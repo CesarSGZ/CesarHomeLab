@@ -74,7 +74,7 @@ const BODY = {
   },
 };
 export function hero(id, scale = 1) {
-  const [g, p] = (BODY[id] || BODY.brasa)(); g.userData.parts = p; g.userData.hero = id; g.scale.setScalar(scale);
+  const [g, p] = (BODY[id] || BODY.brasa)(); g.userData.parts = p; g.userData.hero = id; V.bake(g); g.scale.setScalar(scale);
   g.traverse(o => { if (o.isMesh && o.scale.length() < 0.2) o.castShadow = false; }); return g;
 }
 // The pose of a moment. Everything is set from zero each frame, so acts never leave anything crooked.

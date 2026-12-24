@@ -22,7 +22,7 @@ const FRAG = `#include <lights_fragment_end>
     if (le > 0.0) {
       vec4 lc = texture2D(luzC, vLuz.xy), ld = texture2D(luzD, vLuz.xy);
       vec3 l = normalize(vec3(ld.x, ld.y - ld.w * min(vLuz.z, 1.3), ld.z) + vec3(0.0, 1e-4, 0.0)), wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-      reflectedLight.directDiffuse += lc.rgb * (le * clamp(dot(wn, l) * 0.8 + 0.2, 0.0, 1.0) / (1.0 + lc.a * 0.055)) * BRDF_Lambert(diffuseColor.rgb);
+      reflectedLight.directDiffuse += lc.rgb * (le * clamp(dot(wn, l) * 0.8 + 0.2, 0.0, 1.0) / (0.85 + lc.a * 0.06 + max(0.0, lc.a - 12.0) * 0.08)) * BRDF_Lambert(diffuseColor.rgb);
     } }`;
 function hook(s) {
   Object.assign(s.uniforms, U);

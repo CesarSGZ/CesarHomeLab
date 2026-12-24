@@ -4,6 +4,7 @@
 // Everything temporary lives in g.hz and in the maps cleared by waveStart/waveEnd: nothing here touches the save (except loot).
 import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
+import { fmt } from './cifras.js';
 import * as V from './models.js';
 import * as W from './wow.js';
 import { moon } from './bosses.js';
@@ -296,7 +297,7 @@ export class Powers {
   }
   kill(e, source) {
     const g = this.g; if (!this.live() || source === 'self' || source === 'god') return; this.kills++;
-    if (e.champ) { const gain = Math.round(M.waveIncome(g.save.wave + 1, g.save) * 0.5); g.save.scrap += gain; g.floatText(`+${gain.toLocaleString('es-ES')}`, e.pos.x, 2.4, e.pos.z, 'scrap'); g.cinematic({ title: `${e.champ.toUpperCase()} HA CAÍDO`, sub: 'Media oleada de chatarra por su cabeza.', kind: 'win', secs: 1.8 }); }
+    if (e.champ) { const gain = Math.round(M.waveIncome(g.save.wave + 1, g.save) * 0.5); g.save.scrap += gain; g.floatText(`+${fmt(gain)}`, e.pos.x, 2.4, e.pos.z, 'scrap'); g.cinematic({ title: `${e.champ.toUpperCase()} HA CAÍDO`, sub: 'Media oleada de chatarra por su cabeza.', kind: 'win', secs: 1.8 }); }
     if (source !== 'power' && this.spores < 6 && this.has('plaga:esporas') && Math.random() < 0.1) { this.spores++; const at = { x: e.pos.x, z: e.pos.z }; g.after(0.35, () => { this.spores--; if (!this.live()) return; g.explosionFx(at.x, at.z, 1.1, 0xb0ff40, 0.4); this.burstAt(at, 2.2, 0.3, 0.001, { size: 0 }); }); }
     // Every so much of the wave killed.
     const every = (id, share, fn) => { if (!this.has(id)) return; const m = this.marks[id] || 0; if (this.kills >= (m + 1) * Math.max(6, this.total * share)) { this.marks[id] = m + 1; this.casting = id; if (fn() !== false) this.flare(id); } };

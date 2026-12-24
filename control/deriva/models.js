@@ -71,6 +71,7 @@ function referenced(root) {
   Object.values(root.userData.parts || {}).forEach(add);
   return set;
 }
+// (The shadow of a finger-sized piece is not seen, and it cost a draw: only what is bigger casts one.)
 export function bake(root) {
   const keep = referenced(root), nodes = [];
   root.traverse(o => { if (!o.isMesh) nodes.push(o); });
@@ -91,7 +92,7 @@ export function bake(root) {
         for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
         node.remove(m);
       }
-      const mesh = new THREE.Mesh(sharedGeo(pos, col), material); if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere(); mesh.castShadow = !glowing && mesh.geometry.boundingSphere.radius > 0.2; // the shadow of a finger-sized piece is not seen, and it cost a draw mesh.receiveShadow = true; if (glowing) mesh.userData.noFlash = true;
+      const mesh = new THREE.Mesh(sharedGeo(pos, col), material); if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere(); mesh.castShadow = !glowing && mesh.geometry.boundingSphere.radius > 0.2; mesh.receiveShadow = true; if (glowing) mesh.userData.noFlash = true;
       node.add(mesh);
     }
   }
@@ -1302,6 +1303,9 @@ export function wreck() {
   const k = Math.floor(Math.random() * 6); if (!HEAPS[k]) { const h = HEAPS[k] = new THREE.Group(); for (let i = 0; i < 6; i++) box(h, 0.18 + Math.random() * 0.22, 0.1 + Math.random() * 0.14, 0.18 + Math.random() * 0.22, (Math.random() - 0.5) * 0.66, 0.06 + (i > 3 ? 0.08 : 0), (Math.random() - 0.5) * 0.66, [0x2b3038, 0x4a5566, 0x39414e][i % 3]).rotation.set(Math.random() * 0.5, Math.random() * 3, Math.random() * 0.4); box(h, 0.05, 0.3, 0.05, 0.1, 0.16, -0.08, 0x6a7688).rotation.set(0.5, 0, 0.7); bake(h); }
   const g = HEAPS[k].clone(); g.rotation.y = Math.random() * 6.283; return g;
 }
+// Escarcha: four crystals for the whole station, turned any way (each tile made its own and they were a hundred and fifty draws).
+const FROST = [];
+export function frost() { const k = Math.floor(Math.random() * 4); if (!FROST[k]) FROST[k] = bake(decor('crystal')); return FROST[k].clone(); }
 export function animateRobot(g, type, t, r) {
   const p = g.userData.parts, s = r.moving ? Math.sin(t * 12 + r.seed * 5) : 0;
   if (type === 'mechanic') { p.wheels.forEach(w => { if (r.moving) w.rotation.x += 0.3; }); p.arm.rotation.x = r.working ? Math.sin(t * 16) * 0.4 : -0.1; p.tool.visible = !r.working || Math.sin(t * 30) > 0; }

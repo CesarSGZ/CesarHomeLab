@@ -20,7 +20,7 @@ const FRAG = `in vec2 q; flat in vec4 T; flat in vec3 K; out vec4 o;
   void main() {
     float a, w, solid = K.y; vec3 c = T.rgb;
     if (K.x < 0.5) { float d = length(q); if (d > 1.0) discard; a = smoothstep(1.0 - K.z, 1.0 - K.z * 0.3, d) * (1.0 - smoothstep(0.94, 1.0, d)) + d * d * d * 0.16; w = a * a * 0.35; }
-    else if (K.x < 3.5) { float v = abs(q.y), core = 1.0 - smoothstep(0.14, 0.4, v), haze = (1.0 - v) * (1.0 - v) * 0.6; a = max(core, haze); w = core * (K.x < 1.5 ? 0.7 : 0.38); if (K.x > 1.5 && K.x < 2.5) a *= smoothstep(-1.0, 0.7, q.x); a *= 1.0 - smoothstep(0.86, 1.0, abs(q.x)) * 0.8; }
+    else if (K.x < 3.5) { float v = abs(q.y), core = 1.0 - smoothstep(0.14, 0.4, v), haze = (1.0 - v) * (1.0 - v) * 0.6; a = max(core, haze); w = core * (K.x < 1.5 ? 0.5 : 0.34); if (K.x > 1.5 && K.x < 2.5) a *= smoothstep(-1.0, 0.7, q.x); a *= 1.0 - smoothstep(0.86, 1.0, abs(q.x)) * 0.8; }
     else { float d = length(q); if (d > 1.0) discard; float h = 1.0 - d, core = K.z > 0.0 ? 1.0 - smoothstep(K.z * 0.7, K.z, d) : 0.0; a = max(h * h * 0.75, core); w = max(core * 0.6, h * h * h * 0.4); }
     o = vec4(mix(c, vec3(1.0), clamp(w, 0.0, 1.0)), 1.0); o = linearToOutputTexel(o); a = clamp(a * T.a, 0.0, 1.0); o = vec4(o.rgb * a, a * solid);
   }`;
@@ -40,7 +40,7 @@ export class Destellos {
   }
   // solid: 0 only adds light, up to 1 it also covers what is behind (so that it reads on a bright floor).
   ring(x, y, z, r, hex, alpha, edge = 0.18, solid = 0.4) { this.put(x, y, z, r, edge, 0, 0, 0, solid, hex, alpha); }
-  bolt(ax, ay, az, bx, by, bz, w, hex, alpha, solid = 0.3) { this.put(ax, ay, az, w, bx, by, bz, 1, solid, hex, alpha); }
+  bolt(ax, ay, az, bx, by, bz, w, hex, alpha, solid = 0.5) { this.put(ax, ay, az, w, bx, by, bz, 1, solid, hex, alpha); }
   trail(ax, ay, az, bx, by, bz, w, hex, alpha, solid = 0.3) { this.put(ax, ay, az, w, bx, by, bz, 2, solid, hex, alpha); }
   bar(ax, ay, az, bx, by, bz, w, hex, alpha, solid = 0.6) { this.put(ax, ay, az, w, bx, by, bz, 3, solid, hex, alpha); }
   ball(x, y, z, r, hex, alpha, heart = 0, solid = 0.2) { this.put(x, y, z, r, heart, 0, 0, 4, solid, hex, alpha); }
