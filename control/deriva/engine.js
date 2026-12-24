@@ -18,6 +18,7 @@ import * as SP from './setpieces.js';
 import * as GR from './grand.js';
 import { EncounterRun } from './encounters.js';
 import * as FR from './freaks.js';
+import * as LE from './lejos.js';
 import { SpaceFx } from './space.js';
 import * as W from './wow.js';
 import { animateEvo, evolve } from './turrets.js';
@@ -48,10 +49,10 @@ const LOG_CATS = [['all', 'Todo'], ['new', 'Sin leer'], ['mechanic', 'Mecánicas
 const LOG_LABEL = { sector: 'RUMBO', hito: 'HITO', enemy: 'ENEMIGO', boss: 'JEFE', research: 'INVESTIGACIÓN', mutation: 'MUTACIÓN', hatch: 'BRECHA', event: 'MECÁNICA', call: 'RADIO', mission: 'MISIÓN', module: 'MÓDULO', theme: 'OLEADA TEMÁTICA', era: 'ERA', relic: 'RELIQUIA' };
 const ICON = Object.fromEntries(Object.entries(RES_COLOR).map(([k, c]) => [k, icon(k, c, 'ico')]));
 const cost = (scrap, shards = 0, power = 0) => [scrap ? `<span class="cost">${ICON.scrap}${fmt(scrap)}</span>` : '', shards ? `<span class="cost">${ICON.shard}${fmt(shards)}</span>` : '', power ? `<span class="cost">${ICON.power}${power}</span>` : ''].join('');
-const ENEMY_COLOR = { crystaltrain: 0x55e0ff, huntress: 0xff3a6a, twinsun: 0xffb04a, twinmoon: 0x9fdcff, puppeteer: 0xd06aff, clockmaker: 0xe8c060, dreadnought: 0xff6a3a, otheryou: 0x9fd8ff, sp_wagon: 0x55e0ff, sp_knot: 0xd06aff, sp_cannon: 0xff6a3a, sp_mirror: 0x9fe0ff, goldling: 0xffd84a, turretthief: 0x4fd0c0, bellringer: 0xffe08a, scrapgolem: 0xff9a4a, cometball: 0xff7a2a, darklighthouse: 0x9a4aff, matryoshka: 0xff5a8a, kingcolossus: 0xffb040, garraking: 0xff5a3a, tyrantking: 0xffb020, hivemother: 0xb0ff40, hydraqueen: 0x6dffb0, firstborn: 0x8a50ff, choirmaster: 0xff70d0, greatram: 0xff7a2a, gravelord: 0x40ff8a, skyherald: 0xffe066, greatmaw: 0x8a50ff, shatterprism: 0xe8f1ff, echoking: 0xb8c4ff, pilgrim: 0xffc860, kamikaze: 0xffb030, quartz: 0x9ff6ff, mimic: 0xff3b3b, splitter: 0xff9aff, harpooner: 0x55c8ff, shieldbearer: 0x9fe8ff, voidhopper: 0x7a40ff, frostwing: 0xd0faff, crystaltitan: 0x9ff6ff, blacksiren: 0xd070ff, hullworm: 0xffb020, lesserhydra: 0x6dffb0, plasmaghost: 0x9ff6ff, voidcolossus: 0x7a40ff, crystalangel: 0xffffff, starcaller: 0xffe066, nullmaw: 0xffb060, anomaly: 0xff6fd8, scavenger: 0xb0ff40, jammer: 0xb07aff, sp_egg: 0xff6fd8, sp_pylon: 0x9ff6ff, sp_crystal: 0xb0ff40, tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
+const ENEMY_COLOR = { stormeye: 0x7fd0ff, archon: 0x9fe8ff, hermit: 0xff9a50, greytide: 0xff6a4a, dealer: 0xffd060, cetus: 0x6fe8ff, vault: 0xffc040, pendulum: 0xff8a40, player2: 0x9fffc8, lazarus: 0x5af0e0, sp_draft: 0x9fe8ff, crystaltrain: 0x55e0ff, huntress: 0xff3a6a, twinsun: 0xffb04a, twinmoon: 0x9fdcff, puppeteer: 0xd06aff, clockmaker: 0xe8c060, dreadnought: 0xff6a3a, otheryou: 0x9fd8ff, sp_wagon: 0x55e0ff, sp_knot: 0xd06aff, sp_cannon: 0xff6a3a, sp_mirror: 0x9fe0ff, goldling: 0xffd84a, turretthief: 0x4fd0c0, bellringer: 0xffe08a, scrapgolem: 0xff9a4a, cometball: 0xff7a2a, darklighthouse: 0x9a4aff, matryoshka: 0xff5a8a, kingcolossus: 0xffb040, garraking: 0xff5a3a, tyrantking: 0xffb020, hivemother: 0xb0ff40, hydraqueen: 0x6dffb0, firstborn: 0x8a50ff, choirmaster: 0xff70d0, greatram: 0xff7a2a, gravelord: 0x40ff8a, skyherald: 0xffe066, greatmaw: 0x8a50ff, shatterprism: 0xe8f1ff, echoking: 0xb8c4ff, pilgrim: 0xffc860, kamikaze: 0xffb030, quartz: 0x9ff6ff, mimic: 0xff3b3b, splitter: 0xff9aff, harpooner: 0x55c8ff, shieldbearer: 0x9fe8ff, voidhopper: 0x7a40ff, frostwing: 0xd0faff, crystaltitan: 0x9ff6ff, blacksiren: 0xd070ff, hullworm: 0xffb020, lesserhydra: 0x6dffb0, plasmaghost: 0x9ff6ff, voidcolossus: 0x7a40ff, crystalangel: 0xffffff, starcaller: 0xffe066, nullmaw: 0xffb060, anomaly: 0xff6fd8, scavenger: 0xb0ff40, jammer: 0xb07aff, sp_egg: 0xff6fd8, sp_pylon: 0x9ff6ff, sp_crystal: 0xb0ff40, tidecaller: 0x40c8ff, frostgiant: 0xd0faff, shardstorm: 0x9ff6ff, lightmaw: 0xffb060, voidsinger: 0xb07aff, bulwark: 0xc8d8e8, hivelord: 0xff9aff, heretic: 0xfff0c0, tide: 0x40c8ff, judge: 0xffe066, origin: 0xffffff, stormcaller: 0x9fe8ff, leech: 0xff2060, carapace: 0x9aa6b4, swarmqueen: 0xff9aff, voidling: 0x7a40ff, siren: 0xd070ff, ram: 0xff7a2a, necro: 0x6dff9c, prism: 0xe8f1ff, abyssal: 0x3a6aff, hydrahead: 0x6dffb0, hydra: 0x6dffb0, starmaw: 0x7a40ff, crystalgod: 0xffffff, frigate: 0xff4a4a, sentry: 0xff4a4a, pirate: 0xff4a4a, raider: 0xff6a3a, captain: 0xff2a2a, zealot: 0xfff0c0, acolyte: 0xffe066, inquisitor: 0xd0a040, swarmer: 0xff9aff, brute: 0xff5a5a, spitter: 0xd0ff40, shade: 0xff3b3b, bomber: 0xffe066, warden: 0x6dff9c, colossling: 0xb07aff, phantom: 0x9fe8ff, parasite: 0xb0ff40, disruptor: 0x7a40ff, devourer: 0xff2060, mirror: 0xe8f1ff, shredder: 0xff7a2a, saboteur: 0x9fffd0, tyrant: 0xd0a040, architect: 0x9fe8ff, void: 0x7a40ff, hunter: 0xff4040, sapper: 0xffd040, lancer: 0x55c8ff, moth: 0xb07aff, brood: 0xff7ad6, roller: 0x6ff3ff, jelly: 0x49e0d0, glutton: 0xff9a3c, weaver: 0xff4fd8, herald: 0x9ff6ff, drill: 0xffb020, stalker: 0xff3b3b, bloater: 0xd7ff5a, leaper: 0x9ff6c8, webber: 0xf0eaff, colossus: 0xb07aff,
   wasp: 0xf2a020, wraith: 0x9ff6ff, juggernaut: 0xc9d3e6, nest: 0xff6fd8, crystallizer: 0xd0faff, eclipse: 0xffb060, worldeater: 0xff5a2a, nightmaw: 0xffb060, blacksun: 0x9a5cff, chorister: 0xd070ff, mother: 0xf2a020, leviathan: 0x3f8aa0, choir: 0xd070ff, echo: 0xff80ff };
 const MUT_COLOR = Object.fromEntries(M.MUTATIONS.map(m => [m.id, m.color]));
-const OWN_MATS = new Set(['stalker', 'eclipse']);
+const OWN_MATS = new Set(['stalker', 'eclipse', 'greytide']);
 const PLAYER = { hp: 140, speed: 6.5, rate: 6.5, range: 7.5, dashSpeed: 14, dashTime: 0.18, dashCool: 1.8, respawn: 5 };
 const TYPE_COLOR = { medbay: '#6dff9c', beacon: '#f2c14e', portal: '#c98bff', pulse: '#55f0ff', flame: '#ff8a2a', arc: '#b7a6ff', mortar: '#d0a060', laser: '#ff6a9a', rail: '#8fdfff', rocket: '#ff5a5a', shield: '#7fa8ff', amplifier: '#f2c14e', robot: '#ff9a3c' };
 // How each research line shows in the lab: category, icon, what it improves and its total effect at a level.
@@ -2418,7 +2419,7 @@ class Game {
     if (!this.mission && !def.frigate && !item.sp) { const kh = M.alertHp(this.save); e.hp *= kh; e.maxHp *= kh; e.dmg *= M.alertDmg(this.save); }
     if (def.boss) { const k = M.bossK(ne), kh = M.bossHpK(ne, type); e.hp *= kh; e.maxHp *= kh; e.dmg *= k; e.evo = this.mission ? 0 : M.bossTier(type, n); e.shT = 8; e.prT = 6; e.onT = 9; }
     if (item.lead) { e.lead = true; e.dmg *= Math.min(3, Math.sqrt(e.hk)) / e.hk; e.scale = 1.75; e.tag = M.leadTag(def); V.eliteAura(mesh, def.radius + 0.3, 0xffd24a); V.bossCrown(mesh, 0xffd24a, (def.radius || 0.4) * 1.5); }
-    if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]);
+    if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]); if (mut === 'chained') this.chained = true;
     mesh.scale.setScalar(e.scale * (type === 'colossus' ? 1.3 : type === 'weaver' ? 1.25 : type === 'captain' ? 1.3 : type === 'inquisitor' ? 1.4 : type === 'raider' ? 1.15 : 1));
     if (!def.boss && !item.lead && !item.sp && !this.mission) { const t = 1 + 0.22 * M.thinned(n); e.scale *= t; mesh.scale.multiplyScalar(t); }
     e.meshScale = mesh.scale.x; e.popT = item.sp || def.static ? 0 : 0.35;
@@ -2518,8 +2519,8 @@ class Game {
     this.gunner.exit(); if (this.phase !== 'wave' || this.coreHp <= 0) this.rules.end(false);
     FR.cleanup(this); this.meltFrost(); this.pw?.waveEnd(); this.evNow = [];
     this.sound.setBoss(false); // the boss theme lasts until the wave is over
-    this.wideT = 0; this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
-    this.frenzy = null; this._hz?.clear(); this.spRun = null;
+    LE.unchain(this); this.truce = false; this.wideT = 0; this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
+    this.frenzy = null; this._hz?.clear(); this.spRun?.refund?.(); this.spRun = null;
     for (const fr of this.frigates) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     for (const a of this.allies) if (!a.merc) { this.scene.remove(a.mesh); this.burst(a.pos.x, 0.6, a.pos.z, 0x55c8ff, 8, 2); }
     this.allies = []; this.mercs?.waveEnd(); this.late?.clear(); this.marines?.clear(); this.mono?.clear(); this.barrier = 0;
@@ -3626,7 +3627,7 @@ class Game {
     this.boostMap();
     this.beacons = this.structures.filter(s => s.type === 'beacon');
     this.buildGrid();
-    this.rules.tick(dt); this.updateEnemies(dt);
+    this.rules.tick(dt); this.updateEnemies(dt); if (this.chained) LE.chains(this);
     this.updateCoreSiege(dt);
     this.tickBurn(dt);
     this.updateStructures(dt); this.by = null;
@@ -3800,7 +3801,7 @@ class Game {
     if (target) want = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z); else if (!visor && p.moving) want = Math.atan2(dir.x, dir.z);
     let diff = want - p.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); p.yaw += diff * Math.min(1, dt * 14);
     p.mesh.rotation.y = p.yaw; p.mesh.position.copy(p.pos);
-    p.fireCool -= dt; p.firing = visor ? visor.think() : Boolean(target) && Math.abs(diff) < 0.5;
+    p.fireCool -= dt; p.firing = visor ? visor.think() : Boolean(target) && Math.abs(diff) < 0.5 && !this.truce;
     if (p.firing && p.fireCool <= 0 && !this.noAir) {
       const rf = this.rifleNow = M.rifle(this.save); p.fireCool = 1 / (PLAYER.rate * rf.rate); p.shots = (p.shots || 0) + 1;
       const line = visor?.shotAt(), a = (line ? line.yaw : p.yaw) + (Math.random() - 0.5) * (visor?.focus ? 0.006 : 0.05) * rf.scatter, dmg = M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1) * rf.dmgK * (this.giant ? 2.5 : 1);
@@ -4611,6 +4612,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     // Electrified (arco), marked (pulso): everything else bites deeper. Never to what their own kind does.
     if (e.brittleT > 0 && this.by?.type !== 'arc') dmg *= 1 + M.EVOLUTIONS.arc.vuln; if (e.markT > 0 && this.by?.type !== 'pulse') dmg *= 1.15;
     if (!e.def.shieldaura && this.auras?.length && this.auras.some(a => a !== e && dist2d(a.pos.x - e.pos.x, a.pos.z - e.pos.z) < 3)) { dmg *= 0.5; if (Math.random() < 0.04) this.burst(e.pos.x, 0.9, e.pos.z, 0x9fe8ff, 2, 1.2); }
+    if (e.mut === 'chained' && source !== 'chain' && source !== 'god' && source !== 'self') { const o = LE.bondOf(this, e); if (o) { this.hitEnemy(o, dmg * 0.45, 'chain'); dmg *= 0.55; if (e.hp <= 0) return; } }
     if ((e.mut === 'turretproof' && source === 'turret') || (e.mut === 'botproof' && source === 'robot')) { dmg *= 0.2; if (Math.random() < 0.08) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR[e.mut], 2, 1.5); }
     // What a milestone boss is protected by (pillars, dome), weak to (stunned) or counting (drain, feast). Until December 2026
     // nobody called this: pillars and domes did nothing and the drain could not be broken.
@@ -4783,7 +4785,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (s.star) { st.dmg *= M.MASTER.dmg; st.range += M.MASTER.range; }
       st.dmg *= s.boostK || 1; st.rate *= s.rateK || 1; st.range += s.rangeAdd || 0; this.pw.struct(s, st); if (s.volt > 0) { s.volt -= dt; st.rate *= 1.4; } if (s.gustT > 0) { s.gustT -= dt; st.rate *= 0.45; }
       const evo = s.stc.evo;
-      if (s.type === 'arc' && evo) this.fence(s, st, evo, dt);
+      // Its fence may kill one that blows up and takes the turret with it.
+      if (s.type === 'arc' && evo) { this.fence(s, st, evo, dt); if (s.dead) continue; }
       // The laser hunts tanks: the one it already burns if it still can, then any tank in range, then the nearest of the rest.
       // Whom it shoots at is chosen again just before every shot, when the last one is gone, and a few times a second in between (not every step).
       const held = s.tgt, laser = s.type === 'laser'; let target = held && this.alive(held) && this.targetable(held, from, st.range) ? held : null;

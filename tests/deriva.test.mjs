@@ -453,7 +453,7 @@ test('trophies: one of three for each boss your record has gone past, also for w
   assert.ok(!M.swapTrophy(s, 'colosorey', 'piel', 'puno')); s.reforge = 1; assert.ok(M.swapTrophy(s, 'colosorey', 'piel', 'puno') && !s.reforge && M.hasPower(s, 'colosorey:puno'));
   const back = M.normaliseSave(JSON.parse(JSON.stringify(s))); assert.deepEqual(back.trophies, s.trophies); assert.equal(back.sealFree, 2);
   assert.deepEqual(M.normaliseSave({ ...s, best: 40, wave: 40, trophies: { leviatan: ['canon'], colosorey: ['puno'] } }).trophies, {}, 'never for a boss you have not beaten');
-  assert.equal(M.trophySlots({ best: 1150 }).filter(x => x.boss === 'colosorey').length, 2, 'when it comes back, a second one');
+  assert.equal(M.trophySlots({ best: 50 + M.MILESTONE_CYCLE }).filter(x => x.boss === 'colosorey').length, 2, 'when it comes back, a second one');
 });
 
 test('pacts: one at a time, near the record, kept to a boss they leave their seal for ever', () => {
@@ -713,8 +713,8 @@ test('the squeeze and the milestones: harder from 20, a boss every 50 waves, and
   assert.deepEqual(M.ramp(20), { hp: 1, dmg: 1 }, 'the first 20 waves are as they were'); assert.ok(M.ramp(80).hp > 1.1 && M.ramp(80).hp < 1.3);
   assert.ok(Math.abs(M.ramp(262).dmg - 55) < 1e-6 && Math.abs(M.ramp(284).hp - 9.8) < 1e-6 && Math.abs(M.ramp(300).hp - 10.6) < 1e-6, 'the knots measured on the engine with a real save');
   assert.ok(M.coreRampK(262) > 7 && M.coreRampK(262) < 8, 'the reactor only feels the square root of the squeeze');
-  for (let n = 50; n <= 1100; n += 50) { if (M.soloBossFor(n)) continue; const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
-  assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(1400).name.includes('Retorno'), 'after 1100 they come back stronger');
+  for (let n = 50; n <= M.MILESTONE_CYCLE; n += 50) { if (M.soloBossFor(n)) continue; const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
+  assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(M.MILESTONE_CYCLE + 100).name.includes('Retorno'), 'after 1500 they come back stronger'); assert.equal(new Set(M.SETPIECES.map(x => x.base)).size, M.SETPIECES.length, 'thirty bosses, thirty bodies');
   assert.ok(M.setPieceFor(1400).life > M.setPieceFor(300).life); assert.equal(M.nextSetPiece(401).id, 'peregrino');
   for (const t of ['sp_egg', 'sp_pylon', 'sp_crystal']) assert.ok(M.ENEMIES[t] && !M.ENEMIES[t].weight && !M.ENEMIES[t].from, `${t} never comes in a normal wave`);
   for (let n = 1; n < 400; n++) assert.ok(M.waveSchedule(n, M.normaliseSave({})).every(e => !M.ENEMIES[e.type].spRole));
@@ -808,7 +808,7 @@ test('something new all the way to 1000, and forever after', () => {
   // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
   for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
   for (let n = 205; n < 1200; n++) if (n % 50 === 0) assert.equal(M.stationEventsFor(n).length, 0, `no event on milestone ${n}`);
-  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)  ) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
+  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)) assert.equal(M.stationEventsFor(n).length, M.STATION_EVENTS.some(e => e.from === n) ? 1 : n % M.RULE_EVERY === M.RULE_SLOT ? 0 : 2, `two events after 1000, but for the debuts and the waves kept for a rule (${n})`);
   // A new creature every few dozen waves between 200 and 1000, each with its text and a weight in the waves.
   const late = Object.entries(M.ENEMIES).filter(([, e]) => e.from >= 200 && e.from <= 1000 && e.weight && !e.boss);
   assert.ok(late.length >= 25, `plenty of new creatures between 200 and 1000 (${late.length})`);
@@ -823,10 +823,10 @@ test('something new all the way to 1000, and forever after', () => {
 function DETACH() { return M.DETACH_WAVE + 15; }
 
 test('El Tragamundos: the boss of wave 250; it eats floor, the save keeps it and paying puts it back', async () => {
-  assert.ok(M.isEaterWave(250) && M.isEaterWave(1350) && !M.isEaterWave(240)); const sp = M.setPieceFor(250); assert.ok(sp.eater && sp.id === 'tragamundos'); assert.equal(M.irruptionFor(250), null); assert.equal(M.stationEventsFor(250).length, 0);
+  assert.ok(M.isEaterWave(250) && M.isEaterWave(250 + M.MILESTONE_CYCLE) && !M.isEaterWave(240)); const sp = M.setPieceFor(250); assert.ok(sp.eater && sp.id === 'tragamundos'); assert.equal(M.irruptionFor(250), null); assert.equal(M.stationEventsFor(250).length, 0);
   assert.equal(M.nextSetPiece(231).n, 250); for (const a of sp.phases.flat()) assert.ok(M.SP_ATTACKS[a], a); assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_tragamundos'));
   // Whatever modules you have there is a side to grab, never the reactor nor the purifier's zone, with plenty to eat.
-  for (const modules of [{}, { taller: 1 }, { lab: 2 }, { radio: 1 }, { taller: 5, lab: 5, refineria: 5, radio: 5 }]) for (const n of [250, 1350, 2450]) {
+  for (const modules of [{}, { taller: 1 }, { lab: 2 }, { radio: 1 }, { taller: 5, lab: 5, refineria: 5, radio: 5 }]) for (const n of [250, 250 + M.MILESTONE_CYCLE, 250 + 2 * M.MILESTONE_CYCLE]) {
     const s = { ...M.newSave(), wave: n - 1, modules }, at = M.eaterSide(n, s); assert.ok(at && M.AREAS[at.zone].wide && at.zone !== 'garden' && at.z === M.AREAS[at.zone].z0);
     const near = M.eatable(s, at.zone).filter(t => Math.abs(t.x - at.x) <= 7 && t.z - at.z < 9), foot = M.machineFootprint(s); assert.ok(near.length > 50, `${at.zone}: ${near.length}`); assert.ok(near.every(t => !foot.has(M.tileKey(t.x, t.z))));
   }
@@ -852,7 +852,7 @@ test('repairing one piece never costs more than a small share of a wave', () => 
 });
 
 test('El Peregrino: the boss of wave 450, alone in it; only chill slows it', () => {
-  assert.equal(M.soloBossFor(280), null); for (const n of [450, 1550, 2650]) assert.ok(M.soloBossFor(n), `solo boss on ${n}`);
+  assert.equal(M.soloBossFor(280), null); for (const n of [450, 450 + M.MILESTONE_CYCLE, 450 + 2 * M.MILESTONE_CYCLE]) assert.ok(M.soloBossFor(n), `solo boss on ${n}`);
   for (let n = 1; n < 3000; n++) if (M.soloBossFor(n)) {
     assert.equal(M.setPieceFor(n), null); assert.equal(M.bossesFor(n).length, 0);
     assert.equal(M.waveSchedule(n, M.newSave()).length, 0, 'nothing else in the wave'); assert.ok(M.waveSchedule(n, { ...M.newSave(), noSolo: true }).length > 0);

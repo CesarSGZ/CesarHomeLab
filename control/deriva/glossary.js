@@ -34,6 +34,10 @@ export const TIPS = {
     orbital: 'La línea roja dice por dónde pasa. Saca a los robots de ahí.',
     paso: 'La línea azul dice dónde va a rozar. Saca de ahí a los robots; lo que quede, se rompe.', horizonte: 'Camina contra las flechas. Los Vítreos que van a favor llegan antes: refuerza ese lado.', silencio: 'Quédate cerca de la luz y del reactor. Cada siete segundos grita uno y apaga las torretas de alrededor.', gemela: 'Aparta a los robots del círculo. Después, protege a los tres supervivientes: pelean contigo.',
     avalancha: 'Daño en área en todas las entradas, y las compuertas enteras antes de empezar.',
+    estatuas: 'El abanico blanco es tu mirada: lo que entra en él no se mueve. Colócate de cara a la puerta más llena y no le des la espalda.', publico: 'Lee lo que piden arriba y hazlo antes de que se acabe la barra. Con tres aciertos, propina.', quema: 'Súbete a una casilla azul antes de que el suelo se ponga blanco. Puedes esquivar de una a otra.',
+    flor: 'Quédate dentro del círculo, o manda robots: en verde, cura lo tuyo. Nueve segundos en total y da fruto.', frente: 'Remata en el lado azul, que apenas se mueven. En el dorado disparan más tus torretas, pero ellos corren.', mentira: 'Deja que piquen y dispara alrededor de los reactores falsos: ahí se quedan clavados.',
+    tregua: 'Si vas bien, no toques nada y deja que acaben la canción. Si vas mal, rómpela con una granada o con lo que tengas (en primera persona, también disparando).', huida: 'Ve a buscarlos y limpia el camino hasta el reactor. Con cuatro a salvo, tus torretas disparan más rápido.', trilero: 'No persigas a las torretas: vuelven solas. Cubre tú el hueco que dejan.',
+    cable: 'Entra en el círculo amarillo para cogerlo y apunta: electrocuta hasta a siete a la vez. No te alejes más de diecisiete pasos.', guardado: 'Gástalo todo: lo que te rompan vuelve. Lo que cobres por matarlos no se deshace.', creditos: 'Ponte entre línea y línea. Deja que las letras les pasen por encima.',
   },
   theme: {
     chatarra: 'La buena: doble de chatarra. Gasta antes en defensa y recoge.', enjambre: 'Lanzallamas, arco y mortero. El láser y el raíl, casi de adorno.', acorazada: 'Láser (hace el triple a los blindados), raíl y tiradores.',
@@ -44,7 +48,7 @@ export const TIPS = {
   },
   mut: {
     turretproof: 'Robots, marines o tu rifle.', botproof: 'Torretas o tu rifle.', armored: 'Láser y raíl.', fast: 'Bobinas de arco y barricadas.', regen: 'Concentra el fuego para que no les dé tiempo.', shielded: 'Más daño por golpe: raíl, láser, mortero.',
-    splitter: 'Daño en área para limpiar las dos mitades.', vampire: 'Que no lleguen a tocar nada: frénalos lejos.', phasing: 'Muchas armas a la vez: alguna los pilla sólidos.', unstoppable: 'Nada los frena: daño puro.', volatile: 'Mátalos lejos de tus torretas.',
+    splitter: 'Daño en área para limpiar las dos mitades.', vampire: 'Que no lleguen a tocar nada: frénalos lejos.', phasing: 'Muchas armas a la vez: alguna los pilla sólidos.', unstoppable: 'Nada los frena: daño puro.', chained: 'Daño en área, o mata primero al más débil de la pareja.', volatile: 'Mátalos lejos de tus torretas.',
   },
 };
 const ATTACKS = {

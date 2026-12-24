@@ -113,7 +113,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   Solo es dibujo: vida, daño y alcance no cambian. Fotos: `Temporal/deriva-dev/model.html` y `levshot.js`.
 - **Jefes solo cada 50 oleadas, y que sean muros** (lo pidió César, 14 de diciembre de 2026; manda sobre lo que digan los puntos de abajo): ni jefes normales, ni
   Peregrino, ni Tragamundos en el resto (`bossesFor`, `setPieceFor`, `soloBossFor`; el test «no bosses on…» lo vigila). El Tragamundos es el de la 250
-  (`EATER_AT`) y El Peregrino el de la 450 (`SOLO_AT`); la Tormenta y la Arquitecta pasan a la 1050 y la 1100, y todos vuelven cada `MILESTONE_CYCLE` (1100).
+  (`EATER_AT`) y El Peregrino el de la 450 (`SOLO_AT`); de la 1050 a la 1500 hay diez más (ver «De la 1000 a la 1500»), y todos vuelven cada `MILESTONE_CYCLE` (1500).
   (El escolta se distingue del grande, lo pidió César el 17 de diciembre de 2026: `escort` en el plan de la oleada, cuerpo azul acero con escudos girando
   (`escortLook`), rótulo «ESCOLTA DE…» con su vida encima, presentación propia y su aviso en la tarjeta de la próxima oleada.)
   Con el jefe viene un jefe normal de escolta y solo el 40 % de la horda (`MILESTONE_HORDE`; el botín que falta lo suelta él). **Carrera**: mientras vive, el
@@ -519,7 +519,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   el récord convertido en legado y tres pactos a elegir. «Empezar de cero» conserva logros, récord, trofeos y sellos. Con el simulador: habilidad 0,93 → 255, 298, 332, 356, 374, 388, 406.
   La veteranía bajó (`VET_WAVES` 13, se gasta media oleada por cada una nueva): con la de antes la 303 era un paseo y la 332 se lo llevaba todo.
 - **Trofeos de jefe** (`control/deriva-powers.js` datos, `control/deriva/powers.js` lo que hacen, `hall.js` pantallas): cada hito vencido da a elegir **uno de tres poderes** para siempre
-  (66 en total, `TROPHIES`, id `jefe:poder`). Son retroactivos: `trophiesPending` mira el récord, así que quien ya iba lejos elige los suyos al entrar. Cuando el jefe vuelve (1100 después), un
+  (90 en total, `TROPHIES`, id `jefe:poder`). Son retroactivos: `trophiesPending` mira el récord, así que quien ya iba lejos elige los suyos al entrar. Cuando el jefe vuelve (1500 después), un
   segundo de los tres. Además cada trofeo da +10 % de daño a los hitos (`TROPHY_EDGE`) y −6 % de sus golpes (`TROPHY_GUARD`): están para vencer al siguiente jefe. Los que son un simple
   multiplicador van en `mods` y los aplica el modelo (`powK`, también en los paneles); el resto, en `powers.js`: los de reloj en `CLOCK` y los demás en los ganchos que llama el motor (`hit`, `after`,
   `kill`, `struct`, `blow`, `lost`, `robotDown`, `hatchDown`, `saveCore`…). Hacen daño como **parte de la vida** de cada Vítreo (`dmgOf`), no con tu economía: valen igual en cualquier oleada.
@@ -580,7 +580,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
 - **Tu marine** (`control/deriva/hero.js`): ocho armaduras según la media de sus investigaciones (`marineTier`); se ve en el panel Equipo.
 - **Marines de la flota** (`control/deriva/marines.js`): seis oficios (fusilero, granadero, médica, tirador, escudera, zapador) que caen por parejas en cápsulas, cada una en la zona que más falta hace. Si no avanzan en 1,4 s saltan con el propulsor.
 - **Trece jefes con cuerpo propio** (`control/deriva/titans.js`: Coloso Rey, Garra, Tirano, Colmena Madre, Hidra, Primigenio, Coro, Gran Ariete, Nigromante, Heraldo, Fauces, Prisma y Eco), cada uno con un ataque que no tiene nadie más
-  (`installTitans`). Ya no queda ninguno que sea una criatura normal agrandada, salvo la Tormenta y la Arquitecta (1050 y 1100). `Temporal/deriva-dev/titans.html` los retrata y `titest.js` fuerza sus ataques y apunta los errores que `Hazards` se traga.
+  (`installTitans`). Ya no queda ninguno que sea una criatura normal agrandada, ni pasada la 1000 (`eones.js`). `Temporal/deriva-dev/titans.html` los retrata y `titest.js` fuerza sus ataques y apunta los errores que `Hazards` se traga.
 - **Escombros**: lo que había debajo queda roto y se repara al despejar (antes desaparecía por la mitad de su precio).
 - **La interfaz se mide sola** (`--tools`, `--tl`, `--abil` en `.dv-stage`): barra, habilidades, tarjeta, avisos y paneles se colocan con las alturas de verdad. Las llaves de reparar se juntan en una con número y no tapan el HUD.
 - **God mode**: solo la cuenta con la capacidad `deriva:god` (CesarVapor). **Escondido** (lo pidió César): sin botón hasta pulsar F9 (en el móvil,
@@ -772,3 +772,26 @@ y quien empieza, a su hora (`opensAt`). Las pruebas están en `tests/deriva-nove
 
 Para comprobar partidas enteras: `node tools/deriva-sim/partida.mjs <partida.json> --oleadas 3 --manos 0.7 [--motor <otra carpeta control>]` juega con alguien al mando y compara
 dos versiones. La partida de quien no toca nada no sirve para medir la dificultad (regla de César: medir con alguien jugando).
+
+## De la 1000 a la 1500 (20270127a)
+
+Segundo lote de lo que pidió César el 24-12-2026: «por lo menos hasta la oleada 1500 tiene que haber muchísimo contenido». Entre la 1000 y la 1500 nunca pasan 26
+oleadas sin algo que no se haya visto (lo vigila `tests/deriva-lejos.test.mjs`).
+
+- **Diez jefes, uno cada 50 oleadas** (`control/deriva/eones.js`; las piezas para montar cuerpos, en `cuerpos.js`, que comparte con `titans.js`). Cada uno tiene su cuerpo, su
+  forma de moverse, un ataque que no usa nadie más y tres trofeos: el Ojo de la Tormenta (1050, solo se está a salvo dentro del ojo), la Arquitecta (1100, dibuja cañones que
+  se borran pisándolos), el Ermitaño (1150, se pone tus mejores torretas de concha y te las devuelve), la Marea Gris (1200, 360 cubos que comen barricadas y se vuelven
+  martillo), el Tahúr (1250, tres cartas en el suelo y eliges tú), Cetus (1300, bucea bajo la estación y salta), el Recaudador (1350, aspira tu chatarra), el Péndulo (1400,
+  nunca se para), el Otro Jugador (1450, un cursor gigante que selecciona tu base) y LÁZARO, la primera (1500, la estación original en pie).
+  `SetPieceRun.live` es lo que hace cada uno en cada paso y `SetPieceRun.fell`, al caer. Lo que se lleva el Recaudador se guarda en `run.gold` y `save.vault`: vuelve siempre,
+  también si pierdes, abandonas o cierras la página (`refund`, `normaliseSave`). Las torretas prestadas llevan `s.lent`.
+- **Doce sucesos** (`control/deriva/lejos.js`), y cada uno cambia lo que haces durante medio minuto: No parpadees (1015, los que miras son de piedra), El Público (1035, ojos que
+  piden cosas), El suelo quema (1065), La flor (1085, cura a quien controla su círculo), Frente de tiempo (1125), Reactores de mentira (1165), Tregua (1215, cantan «Noche de
+  paz»; una habilidad la rompe), Los que quedaban (1315, seis personas corren al reactor), El trilero (1365, cambia tus torretas de sitio y las devuelve), Cable suelto (1385,
+  se coge y es una manguera de rayos), Punto de guardado (1435, a los veinte segundos vuelve todo como estaba menos el dinero) y Títulos de crédito (1465, las letras aplastan).
+  Lo que cambian (velocidad, posición, `g.truce`) se deshace en el `end` de su efecto, que `hz.clear()` llama siempre.
+- **Encadenados** (mutación, 1285): van de dos en dos y casi la mitad del golpe se lo lleva el otro (`bondOf`, `chains`).
+- Pasada la 1000 había dos sucesos en cada oleada y por eso las **oleadas con regla** no salían nunca: ahora una de cada ocho queda libre para ellas (`stationEventsFor`).
+
+Medido con la partida de César crecida hasta cada jefe y todo fusionado, con alguien jugando (`partida.mjs --manos 0.7`): duran de 170 a 230 segundos; dos se pierden por poco
+y las demás se ganan con el reactor entre el 21 y el 78 %.
