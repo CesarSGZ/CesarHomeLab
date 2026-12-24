@@ -301,9 +301,9 @@
       const p = S.preview;
       const tabs = `<div class="tk-seg" role="tablist"><button type="button" role="tab" data-ctab="paste" aria-selected="${S.claudeTab === 'paste'}">Pegar de un chat</button><button type="button" role="tab" data-ctab="connect" aria-selected="${S.claudeTab === 'connect'}">Que Claude lo actualice</button></div>`;
       inner = `<h2>${icon('spark')}Desde Claude</h2>${tabs}` + (S.claudeTab === 'paste'
-        ? `<p class="tk-p">Pide a Claude la checklist con este formato (por ejemplo en el chat «Mudanza») y pega aquí la respuesta. Se crea un proyecto con secciones; si luego pegas una versión nueva, solo añade lo que falte y marca lo que venga hecho.</p>
+        ? `<p class="tk-p">Pide a Claude la checklist con este formato y pega aquí la respuesta. Se crea un proyecto con secciones; si luego pegas una versión nueva, solo añade lo que falte y marca lo que venga hecho.</p>
           <button type="button" class="tk-btn" data-act="copy-prompt">${icon('copy')}<span>Copiar la instrucción para Claude</span></button>
-          <textarea id="tk-f-claude" rows="9" placeholder="# 🇩🇪 Mudanza a ejemplo\n## Papeles\n- [x] Contrato firmado\n- [ ] Anmeldung antes del 15/01">${E(S.claudeText)}</textarea>
+          <textarea id="tk-f-claude" rows="9" placeholder="# 📦 Mudanza\n## Papeles\n- [x] Contrato firmado\n- [ ] Anmeldung antes del 15/01">${E(S.claudeText)}</textarea>
           ${p?.error ? `<p class="tk-err">${E(p.error)}</p>` : ''}${p?.lists ? `<div class="tk-preview">${p.lists.map(l => `<p>${icon('flag')}<b>${E(l.name)}</b> · ${plural(l.tasks.length, 'cosa', 'cosas')}${model.sections(l).filter(s => s.name).length ? ` en ${model.sections(l).filter(s => s.name).length} secciones` : ''}</p>`).join('')}</div>` : ''}
           <div class="tk-foot"><span></span><span><button type="button" class="tk-btn" data-act="close">Cerrar</button><button type="button" class="tk-btn primary" data-act="claude-create" ${p?.lists ? '' : 'disabled'}>Crear proyecto</button></span></div>`
         : `<p class="tk-p">Con una llave, Claude (en Claude Code) puede leer tus listas y cambiarlas por ti: «añade a la mudanza lo del seguro», «marca el Anmeldung», «crea una rutina de vitamina D».</p>

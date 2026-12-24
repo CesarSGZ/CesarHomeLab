@@ -1,5 +1,5 @@
 'use strict';
-// Carlitos, the dachshund César and Marialópoda look after together while they live apart, until she joins César in Germany.
+// Carlitos, the dachshund César and María look after together while they live apart, until she joins César in Germany.
 // He lives in their future flat there, carries notes from one to the other and gets the flat ready. The same file runs in Mission Control (training) and in
 // Marialópoda (app/carlitos.js is a copy): the server works out how he is, this file draws him and sends what you do.
 // Carlitos.montar(nodo, { estado, viewer: 'cesar' | 'maria', enviar(accion) → Promise<estado> }) paints his page;
@@ -129,7 +129,7 @@
     if (e.visit) l.push(e.visit.days === 0 ? '¡Hoy os veis! Carlitos ha preparado la casa entera.' : e.visit.days <= 7 ? `Faltan ${e.visit.days === 1 ? 'un día' : `${e.visit.days} días`} para veros. Carlitos ya tiene la maleta hecha.` : `Carlitos tacha los días en el calendario: os veis el ${fecha(e.visit.fecha)}.`);
     const [en, de] = palabra(e.today);
     l.push(`Palabra del día de Carlitos: «${en}». En alemán, «${de}». Guau.`);
-    l.push(...(v === 'maria' ? ['Carlitos te guarda tu lado del sofá en Alemania. No deja que nadie se siente.', 'Carlitos ha olido la almohada y se ha acordado de ti. Te echa de menos.', 'Cada entreno, cada palabra de inglés y cada candidatura os acerca un poco más.', 'Carlitos dice que vas a encontrar un trabajo genial. Lo dice moviendo la cola, así que es verdad.']
+    l.push(...(v === 'maria' ? ['Carlitos te guarda tu lado del sofá en Alemania. No deja que nadie se siente.', 'Carlitos ha olido la almohada y se ha acordado de ti. Te echa de menos.', 'Cada entreno y cada palabra de inglés os acerca un poco más.', 'Carlitos dice que todo va a salir genial. Lo dice moviendo la cola, así que es verdad.']
       : ['Carlitos vigila la casa de Alemania hasta que llegue Marialópoda.', 'Carlitos ha dormido en el lado de la cama de Marialópoda. Dice que así huele a ella.', 'Carlitos pregunta cuándo viene Marialópoda. Cada día.']));
     l.push(...(e.mood === 'triste' ? ['Carlitos os echa de menos. Un entreno y unos mimos lo arreglan todo.'] : [
       'Guau. Eso significa “sois los mejores”.', 'Carlitos ha decidido que hoy es buen día para un récord.',
@@ -218,13 +218,13 @@
 
   // What each one does that brings them closer, once a day each.
   const PASOS = {
-    maria: [['ingles', '🇬🇧 He practicado inglés'], ['trabajo', '💼 He avanzado con el trabajo'], ['entrevista', '🤝 Tengo una entrevista']],
+    maria: [['ingles', '🇬🇧 He practicado inglés'], ['trabajo', '💼 He avanzado con mis planes'], ['entrevista', '🤝 Tengo un día importante']],
     cesar: [['aleman', '🇩🇪 He practicado alemán'], ['casa', '🏠 He avanzado con la casa']]
   };
   function pasos(e, v) {
     const o = otro(v), suyos = (e.diary || []).filter((d) => d.fecha === e.today && d.text.includes(NOMBRE[o]) && ['🇬🇧', '💼', '🤝', '🇩🇪', '🏠'].includes(d.icon));
     return `<section class="cx-tarjeta"><h3>Lo que os acerca</h3>
-      <p class="cx-suave">${v === 'maria' ? 'Cada paso hacia Alemania cuenta: el inglés, la búsqueda de trabajo, las entrevistas. Apúntalo y Carlitos se lo cuenta a Cesarlópodo.' : 'Tu parte: el alemán y la casa. Apúntalo y Carlitos se lo cuenta a Marialópoda.'}</p>
+      <p class="cx-suave">${v === 'maria' ? 'Cada paso hacia Alemania cuenta: el inglés, los planes, los días importantes. Apúntalo y Carlitos se lo cuenta a Cesarlópodo.' : 'Tu parte: el alemán y la casa. Apúntalo y Carlitos se lo cuenta a Marialópoda.'}</p>
       <div class="cx-rejilla">${PASOS[v].map(([k, t]) => (e.left?.[v]?.[k] === 0 ? `<span class="cx-bloq cx-hecho">${t}<small>Hecho hoy ✓</small></span>` : `<button type="button" class="cx-boton" data-cx="paso" data-kind="${k}">${t}</button>`)).join('')}</div>
       ${suyos.length ? `<p class="cx-suave">Hoy ${NOMBRE[o]}: ${suyos.map((d) => d.icon).join(' ')}. Mándale una nota con Carlitos.</p>` : ''}</section>`;
   }
@@ -251,7 +251,7 @@
     const entrevista = (e.diary || []).find((d) => d.icon === '🤝' && d.fecha >= shiftIso(e.today, -1));
     if (nota) texto = `Carlitos trae una nota de ${NOMBRE[o]} en el collar. 💌`;
     else if (e.visit && e.visit.days === 0) texto = '¡Hoy os veis! Carlitos no puede más de la emoción. 🫶';
-    else if (entrevista && v === 'cesar' && visto !== entrevista.fecha + entrevista.text) texto = '¡Marialópoda tiene un día importante! Mándale ánimo con Carlitos. 🤝';
+    else if (entrevista && v === 'cesar' && visto !== entrevista.fecha + entrevista.text) texto = '¡Marialópoda tiene una entrevista! Mándale ánimo con Carlitos. 🤝';
     else if (e.visit && e.visit.days <= 7) texto = `Faltan ${e.visit.days === 1 ? 'un día' : `${e.visit.days} días`} para veros. Carlitos ya tiene la maleta hecha. 🧳`;
     else if (e.season?.id === 'cumple') texto = '¡Hoy es el cumpleaños de Carlitos! 🎂';
     else if (e.fever) texto = 'Carlitos tiene fiebre de sofá: nadie entrena desde hace una semana. 🤒';

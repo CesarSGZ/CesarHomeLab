@@ -1,4 +1,4 @@
-// Carlitos, the dachshund César and Marialópoda look after together while they live apart: he lives in the flat in Germany
+// Carlitos, the dachshund César and María look after together while they live apart: he lives in the flat in Germany
 // where they will live together for the first time, gets it ready for them and carries notes from one to the other. Nothing about him is stored but what the two of them
 // do with him (cuddles, treats, purchases, notes): everything else (how fed he is, his level, his tricks, the
 // weekly event, the surprises) is worked out again from both training logs, so both apps always see the same dog.
@@ -47,7 +47,7 @@ const LIMITS = { mimo: 3, golosina: 2, jugar: 2 };
 // ---------- What brings them closer: one tap a day for each thing done ----------
 export const STEPS = {
   ingles: { who: 'maria', points: 1, icon: '🇬🇧', text: '{n} ha practicado inglés. Carlitos dice «good girl» con acento salchicha.' },
-  trabajo: { who: 'maria', points: 1, icon: '💼', text: '{n} ha dado un paso más en su camino. Carlitos le guarda el sitio en el sofá.' },
+  trabajo: { who: 'maria', points: 1, icon: '💼', text: '{n} ha dado un paso más hacia sus planes. Carlitos le guarda el sitio en el sofá.' },
   entrevista: { who: 'maria', points: 3, icon: '🤝', text: '¡{n} tiene un día importante! Carlitos ha cruzado las patas (las cuatro, que para eso son cortas).' },
   aleman: { who: 'cesar', points: 1, icon: '🇩🇪', text: '{n} ha practicado alemán. Carlitos ya sabe decir «Wurst».' },
   casa: { who: 'cesar', points: 1, icon: '🏠', text: '{n} ha avanzado con la casa de Alemania. Carlitos lo ha supervisado todo.' }
@@ -80,8 +80,10 @@ const weekIndex = iso => Math.round((Date.parse(`${monday(iso)}T12:00:00Z`) - Da
 export const eventOf = iso => EVENTS[((weekIndex(iso) % EVENTS.length) + EVENTS.length) % EVENTS.length];
 
 // ---------- Seasons ----------
-export function seasonOf(iso, born) {
-  const md = iso.slice(5);
+// dates: private days ({ md: 'MM-DD', id, title }) that come from D1, never from this public code.
+export function seasonOf(iso, born, dates = []) {
+  const md = iso.slice(5), own = (dates || []).find(d => d.md === md);
+  if (own) return { id: own.id, title: own.title };
   if (born && md === born.slice(5) && iso > born) return { id: 'cumple', title: 'Cumpleaños de Carlitos', gift: 'fiesta' };
   if (md >= '12-15' || md <= '01-06') return { id: 'navidad', title: 'Navidad', gift: 'jersey' };
   if (md >= '10-24' && md <= '11-01') return { id: 'halloween', title: 'Halloween', gift: 'mago' };
@@ -199,7 +201,7 @@ export function carlitosState(acts, log, today) {
       }
     }
     hunger = Math.max(10, hunger - 25); love = Math.max(0, love - 10);
-    const season = seasonOf(day, born), gold = goldenDay(day);
+    const season = seasonOf(day, born, log.dates), gold = goldenDay(day);
     for (const who of WHO) {
       const d = is[who];
       if (trained(d)) {
@@ -242,7 +244,7 @@ export function carlitosState(acts, log, today) {
         if (a.type === 'golosina' && bones >= TREAT_COST) { bones -= TREAT_COST; love = Math.min(100, love + 12); hunger = Math.min(100, hunger + 10); }
       } else if (a.type === 'comprar') {
         const item = WARDROBE.find(x => x.id === a.item);
-        if (item && !owned.has(item.id) && item.price !== undefined && bones >= item.price && (!item.season || seasonOf(day, born)?.id === item.season)) {
+        if (item && !owned.has(item.id) && item.price !== undefined && bones >= item.price && (!item.season || seasonOf(day, born, log.dates)?.id === item.season)) {
           bones -= item.price; owned.add(item.id); diary(day, '🛍️', `${NAMES[a.who]} le ha comprado a Carlitos: ${item.name.toLowerCase()}.`);
         }
       } else if (a.type === 'paso' && STEPS[a.kind]) {
@@ -288,7 +290,7 @@ export function carlitosState(acts, log, today) {
     level, stage: stageOf(level), stageName: STAGE_NAMES[stageOf(level)], progress: (xp - xpFor(level)) / (xpFor(level + 1) - xpFor(level)),
     hunger: Math.round(hunger), love: Math.round(love), bones, ailments: ailments.slice(0, 6), fever, mood: mood >= 75 ? 'feliz' : mood >= 50 ? 'contento' : mood >= 30 ? 'echa' : 'triste',
     week: { cesar: week.each.cesar > 0, maria: week.each.maria > 0 }, streak, bestStreak: Math.max(best, streak),
-    tonnage: Math.round(tonnage), golden: goldenDay(today), season: seasonOf(today, born),
+    tonnage: Math.round(tonnage), golden: goldenDay(today), season: seasonOf(today, born, log.dates),
     event: { id: ev.id, title: ev.title, text: ev.text, progress: Math.min(1, have / need), done: have >= need, left: Math.max(0, Math.ceil(need - have)), unit, toy: ev.toy && !owned.has(ev.toy) ? ev.toy : null },
     tricks: TRICKS.map(t => ({ ...t, learned: level >= t.level })),
     wardrobe: WARDROBE.map(x => ({ ...x, owned: owned.has(x.id), worn: worn.includes(x.id), buyable: !owned.has(x.id) && x.price !== undefined && (!x.season || out.season?.id === x.season) })),

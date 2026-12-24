@@ -8,6 +8,16 @@ Web pública, Mission Control (Training, Backtest Lab, Galaxy, ServerCesar) y su
 - Si existe `ESTADO.md` en la carpeta, léelo: es una nota local con lo pendiente. No se sube: el repo es público.
 - Mira `git status` y `git log -10` antes de tocar nada. Cada IA trabaja en su propia rama; nunca dos en los mismos ficheros.
 
+## Datos sensibles: nunca en el repo
+
+Regla de César: este repo es público, y los datos sensibles se guardan de otra forma. Nada de nombres de familiares o contactos ligados a su vida,
+direcciones, teléfonos, fechas personales, dinero, salud, contratos, mudanza, búsqueda de trabajo ni claves. Tampoco en pruebas, ejemplos, comentarios,
+`AGENTS.md`, mensajes de commit, textos de PR, nombres de rama, registros de Actions ni artefactos: todo eso también es público.
+
+- Los datos van en D1 (`personal_datasets`), que Cloudflare guarda cifrada, y se leen por la API con sesión o llave. Las claves, en secretos de Cloudflare o GitHub.
+- Los ejemplos y las pruebas usan datos inventados. Las notas privadas, en `Claude\Documentos` del PC.
+- Antes de cada commit y cada PR, repasa el diff y el texto con esta regla. Lo que se sube queda en el historial aunque luego se borre.
+
 ## Carpetas (regla de César para todas las sesiones)
 
 Todo lo que Claude genere o use como entrada vive bajo la carpeta `Claude` del Escritorio de cada PC
@@ -43,7 +53,7 @@ se añade `meas` a cada pieza y `status: "done"`, acierte o falle. Cada vez que 
 
 Tareas (`/control/#todo` y la app `/control/tareas/`) sustituye a Microsoft To Do, con el estilo de Mission Control.
 Tres pestañas: Hoy (rutinas, lo que toca, próximos 14 días, proyectos), Listas (tareas, compra, ideas y proyectos:
-checklists con secciones, como la mudanza a ejemplo) y Rutinas (cosas diarias con racha). Una sola barra añade
+checklists con secciones, como una mudanza) y Rutinas (cosas diarias con racha). Una sola barra añade
 todo: una fecha al final la pone en el calendario y `#lista` la manda a esa lista. Los pasos se abren en la fila.
 El modelo y todas las operaciones están en `control/todo-model.js` (`applyOps`); la página y la API usan el mismo.
 
@@ -62,16 +72,32 @@ Cuando César pida algo sobre sus tareas («añade…», «marca… como hecho»
 5. El repo es público: el contenido de las listas nunca va en el código, solo en D1 (con esta API o pegándolo en la página).
 6. Cuenta a César qué has cambiado. `node --test tests/todo.test.mjs` cubre el modelo y la API.
 
-## Mudanza: el plan del traslado a ejemplo
+## Mudanza: el plan del traslado
 
 Sección `/control/#mudanza` (`control/mudanza.js`, `mudanza.css`, `mudanza-model.js`; API `functions/control/api/mudanza/status.js`).
 El repo es público: **el plan nunca va en el código**. Vive en D1 (`personal_datasets` 'mudanza': `{plan, ticks}`) y se carga
 desde la propia sección con «Actualizar el plan» (fichero `mudanza-plan.json`). Ese JSON lo genera
-`Claude\Documentos\Mudanza\mudanza-plan.py`: para cambiar el plan, edita los `ITEMS` de ese script, ejecútalo
+`mudanza-plan.py`, en la carpeta de la mudanza de `Claude\Documentos`: para cambiar el plan, edita los `ITEMS` de ese script, ejecútalo
 y pide a César que lo cargue. Lo que él marca (`ticks`) se guarda aparte y sobrevive a un plan nuevo; usa ids estables.
 Cada tarea: `id`, `section`, `title`, `due`, `approx` (fecha aproximada, sale con ≈), `deadline` (plazo de verdad, se pone en
 rojo al pasar), `state` (done, doing, wait, todo, optional), `who`, `how`, `doneOn`. `node --test tests/mudanza.test.mjs`.
 
+## Empleo: la búsqueda de trabajo
+
+Empleo (`/control/#empleo`) tiene cuatro pestañas: Ofertas (con nota de encaje y sus motivos), Candidaturas, Resultados y Ajustes.
+El modelo y todas las operaciones están en `control/empleo-model.js` (`applyOps`, `scoreOffer`, `stats`); la página, la API y el robot usan el mismo.
+
+- **Privado:** quién busca, qué, dónde y cómo se puntúa no está en el código. Son los ajustes de búsqueda (`search`), en D1
+  (`personal_datasets` 'empleo-search'). `compile()` los convierte en reglas y las pruebas usan unos inventados.
+  Las instrucciones con detalle y la copia de los ajustes están en el PC de César, en la carpeta de Empleo de `Claude\Documentos`
+  (`INSTRUCCIONES-IA.md`, `empleo-ajustes.json`): léelas antes de trabajar en Empleo. Si no las tienes, pídeselas.
+- **Robot** (`scripts/empleo-buscar.mjs`, `.github/workflows/empleo-buscar.yml`): lee los ajustes con el secreto `EMPLEO_KEY`, sube lo que encaja,
+  quita lo suyo que ya no pasa las reglas y cierra lo que lleva un mes sin respuesta. Sin ajustes no hace nada. Los registros de GitHub son públicos:
+  solo recuentos, nunca ofertas ni empresas. En local: `EMPLEO_AJUSTES=<fichero> node scripts/empleo-buscar.mjs`.
+- **CVs**: cada versión en su propia fila de D1 (`empleo-cv:<id>`), nunca en el repo.
+- **API** (`https://cesar-solla.pages.dev/api/empleo`, llave `empleo_` pedida con `request_credential`, nunca en el chat): `GET` devuelve `summary`,
+  el documento y `search`; `POST` acepta `{"ops":[...]}` (`offers.add`, `offer.put`, `app.put`…) o `{"search":{...}}` para cambiar los ajustes.
+- Claude no envía candidaturas ni usa cuentas de otras personas. `node --test tests/empleo.test.mjs` cubre el modelo, el robot y la API.
 
 ## CV: la página pública y el vídeo
 
