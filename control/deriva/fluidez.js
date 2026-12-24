@@ -7,7 +7,7 @@
 export const SYSTEMS = {
   nitidez: { name: 'Nitidez', levels: ['Suave', 'Media', 'Alta', 'Total'], text: 'Cuántos puntos se dibujan. Lo que más alivia a una gráfica justa.' },
   sombras: { name: 'Sombras', levels: ['Sin sombras', 'Ligeras', 'Medias', 'Completas'], text: 'Cada cuánto se calculan y con qué detalle.' },
-  luces: { name: 'Luces', levels: ['Solo las tuyas', 'Pocas', 'Bastantes', 'Todas'], text: 'Cuántos focos iluminan de verdad a la vez.' },
+  luces: { name: 'Luces', levels: ['Focos', 'Con disparos', 'Con paredes', 'Completas'], text: 'Si los disparos y las explosiones iluminan, y si las paredes paran la luz.' },
   efectos: { name: 'Chispas', levels: ['Mínimas', 'Pocas', 'Bastantes', 'Todas'], text: 'Chispas, escombros, brillos y números de daño.' },
   multitud: { name: 'Multitud', levels: ['Cristales', 'Cercanos', 'Muchos', 'Todos'], text: 'Cuántos Vítreos se ven enteros cuando hay cientos. Los demás se ven como cristales.' },
 };
@@ -15,7 +15,7 @@ export const IDS = Object.keys(SYSTEMS);
 export const VALUES = {
   nitidez: [0.5, 0.67, 0.84, 1], // share of the size of the screen
   sombras: [{ on: false, every: 0, size: 1024 }, { on: true, every: 4, size: 1024 }, { on: true, every: 2, size: 1024 }, { on: true, every: 1, size: 2048 }],
-  luces: [{ lamps: 0, red: 0 }, { lamps: 2, red: 1 }, { lamps: 4, red: 2 }, { lamps: 6, red: 2 }],
+  luces: [{ size: 96, shots: false, walls: 0 }, { size: 160, shots: true, walls: 0 }, { size: 256, shots: true, walls: 5 }, { size: 384, shots: true, walls: 9 }], // the picture of light (luz.js): its size, whether shots light up, how well the walls stop it
   efectos: [0.25, 0.5, 0.8, 1], // share of the sparks
   multitud: [30, 65, 100, 140], // Vítreos in full detail at once
 };

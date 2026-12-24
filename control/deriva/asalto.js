@@ -31,9 +31,9 @@ export class Assault {
   constructor(g, base) { this.g = g; this.base = base; this.t = 0; this.phase = 'dock'; this.done = false; this.hold = false; this.units = []; this.foes = []; this.shots = []; this.squads = []; this.sel = 0; this.broke = 0; this.fx = []; this.waves = 0; this.cool = { q: 0, e: 0 }; this.armed = null; }
   // ---------------- In and out ----------------
   start() {
-    const g = this.g; for (const fx of g.effects) g.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = [];
+    const g = this.g; for (const fx of g.effects) if (fx.obj) g.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = [];
     this.home = { scene: g.scene, timers: g.timers, pos: g.player.pos.clone(), cam: g.camTarget.clone(), zoom: g.zoom }; g.timers = []; g.phase = 'raid'; g.paused = false; g.raid = this;
-    const s = this.scene = new THREE.Scene(); s.background = new THREE.Color(0x05070f); g.scene = s; for (const o of [g.parts, g.chunks, g.flashLight]) s.add(o); g.player.mesh.visible = false;
+    const s = this.scene = new THREE.Scene(); s.background = new THREE.Color(0x05070f); g.scene = s; for (const o of [g.chunks, g.flashLight]) s.add(o); g.player.mesh.visible = false;
     s.add(new THREE.HemisphereLight(0xc8d8ff, 0x2a2440, 1.5)); const sun = new THREE.DirectionalLight(0xfff0dc, 1.6); sun.position.set(14, 30, 18); s.add(sun);
     this.devK = clamp(Math.pow(Math.max(1, this.base.best) / Math.max(1, g.save.best), 0.8), 0.45, 2.5);
     this.build(); this.army(); this.hud(); g.stage.classList.add('is-raid', 'is-assault'); g.zoom = g.touch ? 30 : 36; g.lastZoom = 0; g.camTarget.set(0, 0, 0);
@@ -44,8 +44,8 @@ export class Assault {
   }
   leave() {
     if (this.left) return; this.left = true; const g = this.g, h = this.home; g.canvas.removeEventListener('pointerdown', this.onDown); g.stage.removeEventListener('wheel', this.onWheel, { capture: true });
-    for (const fx of g.effects) this.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = []; for (const q of [...g.pData, ...g.dData]) q.life = Math.min(q.life, 0.01);
-    g.timers = h.timers; g.scene = h.scene; for (const o of [g.parts, g.chunks, g.flashLight, g.player.mesh]) h.scene.add(o); this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
+    for (const fx of g.effects) if (fx.obj) this.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = []; for (const q of [...g.pData, ...g.dData]) q.life = Math.min(q.life, 0.01);
+    g.timers = h.timers; g.scene = h.scene; for (const o of [g.chunks, g.player.mesh]) h.scene.add(o); g.flashLight.removeFromParent(); this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
     this.el?.remove(); g.stage.classList.remove('is-raid', 'is-assault'); g.raid = null; g.player.mesh.visible = true; g.camTarget.copy(h.cam); g.zoom = h.zoom; g.lastZoom = 0; g.phase = 'build'; g.overlay('');
     g.sound.setTension(0); g.sound.setWave(g.save.wave + 1); g.renderAbilities(); g.renderTools(); g.renderNext(); g.updateHud(true); g.flashScreen('#e8fbff', 0.6);
   }

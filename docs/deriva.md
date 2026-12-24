@@ -195,6 +195,20 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   · Medido a 1080p en una gráfica integrada, oleada 348 de CesarVapor con toda la calidad: de 20-21 a 29-55 imágenes por segundo (según lo cargado que esté el PC), y 61 en automático. Órdenes de dibujo: de 4087 a unas 500-700.
   · Medirlo: `perf.js` (por partes), `live.js` (fotogramas enteros) y `soak.js` (oleadas seguidas: errores, memoria, cosas que se quedan ocultas), en `Temporal/deriva-dev`. Con el panel del navegador oculto
     `requestAnimationFrame` va frenado y esa cifra no vale: hay que llamar a `frame()` a mano.
+- **Fluidez, segunda vuelta** (24 de diciembre de 2026, `20270125a`; César: «ultra optimizado para que no haya lag en ordenadores de bajo rendimiento»). Medido por turnos contra lo publicado, en la misma máquina
+  y con toda la calidad en una gráfica integrada (1600×900): oleada 366, de 27 a 19 ms por fotograma; con el procesador cuatro veces más lento, la 1000 pasa de 229 a 109 ms y la simulación, de 128 a 38.
+  · **La simulación gasta la mitad**: los campos del suelo (`walkMap`, `walkable`, `chaseStep`, `robotGoalStep`…) son listas planas, no `Map`; y cada Vítreo, torreta, robot y disparo nace con todos sus campos en el
+    mismo orden (`fichas.js`: `Foe`, `Piece`, `Bot`, `Shot`). **Un campo nuevo por objeto se declara ahí**: si aparece a mitad de partida, el navegador deja de saber qué forma tiene y va mucho más lento.
+  · **La luz es una foto** (`luz.js`, `Luz`): cada foco, disparo, explosión y Vítreo grande pinta un disco de luz en una foto de la estación vista desde arriba, y toda superficie la consulta (`lit(material)`, lo pone el Batcher).
+    Antes cada luz de verdad encarecía todos los píxeles. Caben 1400, las paredes las paran y no recompilan nada. Solo quedan de verdad el cielo, el sol y la linterna. Una luz nueva se añade en `stationLights` o con `luz.flash(…)`.
+  · **Los efectos van en un solo dibujo** (`destellos.js`, `Destellos`): disparos, rayos, ondas, chispas y fogonazos son datos (`ringFx`, `glowFx`, `lightning`, `drawShots`), sin mallas propias. Dos iguales en el mismo sitio se quedan en uno
+    (`sameFx`) y a un mismo blanco le caen como mucho ocho rayos a la vista: con cientos de torretas todo era una mancha blanca. Solo toca lo que se ve, no el daño.
+  · **El Batcher junta más cosas**: lo transparente con color propio (`Veil`: las losas y ondas de los jefes, que llegaban a 450 dibujos), los suelos y muros de todas las zonas (`Joint`, `userData.join`) y lo que no se mueve
+    (`userData.still`: barricadas, focos, minas, restos, escarcha) solo se recorre de verdad una vez cada 24 fotogramas. Si cambias algo que está quieto, sube `userData.stamp`.
+  · Lo repetido se comparte: restos (`V.wreck`), cristales de escarcha (`V.frost`), puntos de nivel (`pips`). Los cuerpos pasan por `V.bake`.
+  · Las cifras enormes salen de `cifras.js` (`fmt`: K, M, B, T, Qa… hasta Vg). Nunca `toLocaleString` para dinero.
+  · **Jugar partidas enteras sin navegador**: `tests/helpers/sin-pantalla.mjs` monta el motor de verdad en Node (`station(save)` → `{ g, M, pass }`) y `tools/deriva-sim/partida.mjs` juega una carrera con un robot que construye, mejora, cae y
+    vuelve (`career.js`): `node tools/deriva-sim/partida.mjs <partida.json|nueva> --oleadas 8 --manos 0.7 --semilla 1`. Con `--motor <carpeta control de otra copia>` compara dos versiones.
 - **IA sin atascos**: quien persigue algo concreto va recto si la línea está libre y, si no, por los pasillos (`clearLine`,
   `chaseStep`: mapa de distancias desde el objetivo, compartido 1,5 s); 4 s sin avanzar y suelta el objetivo (`noChase`). Medido con
   `watchStuck` (`Temporal/deriva-dev/runner.js`): de 19 bichos atascados por oleada a 0 en tres partidas reales.

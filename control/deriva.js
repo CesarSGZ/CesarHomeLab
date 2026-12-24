@@ -1,6 +1,6 @@
 // Click Noiz: the door to the games. Choosing costs nothing: each game (Three.js, ~1 MB with its engine) is only downloaded when it is picked.
 (() => {
-  const VERSION = '20270122a';
+  const VERSION = '20270125a';
   let game = null, marea = null, at = '', loading = null, csrf = '', user = null, ready = false, all = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {

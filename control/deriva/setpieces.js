@@ -8,6 +8,7 @@
 //   bossSkill: the same attacks for every ordinary boss, two of them by what the creature is (half as strong).
 import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
+import { fmt } from './cifras.js';
 import * as V from './models.js';
 import * as W from './wow.js';
 import { deepStatic, installDeep } from './deep.js';
@@ -454,10 +455,10 @@ export class SetPieceRun {
       g.explosionFx(x, z, 5, this.color, 1.2); g.flashScreen('#ffffff', 1); g.addShake(1.6); g.sound.boom(); W.bossDeath(g, x, z, this.color, true);
       g.debris(x, 1.2, z, this.color, 60, 10); for (let i = 0; i < 5; i++) g.ringFx(x, 0.2, z, i % 2 ? 0xffffff : this.color, 4 + i * 3, 1);
       const r = M.waveReward(this.n, g.save), shards = Math.round(r.shards * 0.6);
-      g.save.shards += shards; g.floatText(`+${shards}`, x, 2, z, 'shard');
-      const loot = sp.solo ? 0 : Math.round(M.killLoot(this.n, g.save).scrap * (sp.hunt ? 1 / M.ENCOUNTER_HORDE - 0.6 : 1 / M.MILESTONE_HORDE - 1)); if (loot) { g.save.scrap += loot; g.after(0.5, () => g.floatText(`+${loot.toLocaleString('es-ES')}`, x, 2.8, z, 'scrap')); }
+      g.save.shards += shards; g.floatText(`+${fmt(shards)}`, x, 2, z, 'shard');
+      const loot = sp.solo ? 0 : Math.round(M.killLoot(this.n, g.save).scrap * (sp.hunt ? 1 / M.ENCOUNTER_HORDE - 0.6 : 1 / M.MILESTONE_HORDE - 1)); if (loot) { g.save.scrap += loot; g.after(0.5, () => g.floatText(`+${fmt(loot)}`, x, 2.8, z, 'scrap')); }
       g.sound.stinger?.('victory');
-      g.cinematic({ eyebrow: `${this.label} · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${shards.toLocaleString('es-ES')} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
+      g.cinematic({ eyebrow: `${this.label} · OLEADA ${this.n} SUPERADO`, title: `${sp.name.toUpperCase()} HA CAÍDO`, sub: `+${fmt(shards)} esquirlas del botín`, kind: 'win hito', secs: 3.2 });
       g.unlock?.(`${sp.hunt ? 'caza' : 'hito'}_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
     });
   }
@@ -554,7 +555,7 @@ export class SoloRun extends SetPieceRun {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.4, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); beam.position.set(x, 20, z); g.scene.add(beam);
     g.hz.custom((h) => { const k = Math.min(1, h.t / 2.2); orb.position.y = 2 + k * 5; orb.scale.setScalar(0.5 + k * 1.4 + Math.sin(h.t * 20) * 0.1); beam.material.opacity = 0.6 * Math.sin(k * Math.PI); if (k >= 1) { h.done = true; g.explosionFx(x, z, 4, 0xfff0c0, 7); g.debris(x, 7, z, this.color, 50, 9); g.flashScreen('#fff4d0', 0.9); } }, [orb, beam]);
     const loot = M.soloLoot(this.n, g.save); g.save.scrap += loot.scrap; g.save.shards += loot.shards;
-    g.after(2.4, () => { g.floatText(`+${Math.round(loot.scrap).toLocaleString('es-ES')}`, x, 2.4, z, 'scrap'); g.toast(`El Peregrino deja ${Math.round(loot.scrap).toLocaleString('es-ES')} de chatarra y ${Math.round(loot.shards).toLocaleString('es-ES')} esquirlas.`); });
+    g.after(2.4, () => { g.floatText(`+${fmt(loot.scrap)}`, x, 2.4, z, 'scrap'); g.toast(`El Peregrino deja ${fmt(loot.scrap)} de chatarra y ${fmt(loot.shards)} esquirlas.`); });
     if (!this.touched) g.after(3.4, () => { g.unlock?.('peregrino_lejos'); g.banner('NI UN PASO MÁS', 'No ha llegado a tocar el reactor.', 'good'); });
   }
 }

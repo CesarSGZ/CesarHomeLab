@@ -5,10 +5,11 @@
 //   amplifier a tuning fork · medbay a capsule with arms · beacon a mast with a dish.
 // parts.head turns towards the target; parts.l10/l25/l50 are armour that appears with the level (setLevel). One tile wide, +z is forward.
 import * as THREE from '../vendor/three.module.min.js';
-import { box, shape, pivot, mat } from './models.js';
+import { box, shape, pivot, mat, geom, glowMat } from './models.js';
 
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 10), OCT = new THREE.CylinderGeometry(1, 1, 1, 8), HEX = new THREE.CylinderGeometry(1, 1, 1, 6), CONE = new THREE.CylinderGeometry(0.02, 1, 1, 7), FLARE = new THREE.CylinderGeometry(1, 0.5, 1, 10, 1), TAPER = new THREE.CylinderGeometry(0.62, 1, 1, 8);
 const BALL = new THREE.IcosahedronGeometry(1, 1), OCTA = new THREE.OctahedronGeometry(1, 0), TORUS = new THREE.TorusGeometry(1, 0.16, 6, 18), THIN = new THREE.TorusGeometry(1, 0.07, 5, 24);
+const DOME = new THREE.IcosahedronGeometry(1, 1), DOME_MAT = new THREE.MeshBasicMaterial({ color: 0x6a9aff, transparent: true, opacity: 0.07, depthWrite: false, wireframe: true }); DOME_MAT.userData.shared = true;
 export const TURRET_COLOR = Object.freeze({ pulse: 0x55f0ff, flame: 0xff8a2a, arc: 0xb79aff, mortar: 0xe8b860, laser: 0xff5a96, rail: 0x5ab0ff, rocket: 0xff4a4a, shield: 0x6a9aff, amplifier: 0xd7ff5a, medbay: 0x5affa0, beacon: 0xffd24a, portal: 0xc98bff, wall: 0xf2c14e, lamp: 0xfff1c0, mine: 0xff3a3a });
 const DARK = 0x1c222e, IRON = 0x39445a, STEEL = 0x66758e, PALE = 0xaab8cc, WHITE = 0xe6eef8;
 const dim = (c, k = 0.5) => new THREE.Color(c).multiplyScalar(k).getHex();
@@ -77,7 +78,7 @@ const B = {
   shield(g, p, c) {
     shape(g, TAPER, [0.14, 0.5, 0.14], 0, 0.46, 0, STEEL); p.head = pivot(g, 0, 0.92, 0); p.core = glow(p.head, OCTA, [0.15, 0.24, 0.15], 0, 0, 0, 0xffffff); p.core.userData.keep = true; p.hoop = pivot(p.head, 0, 0, 0); hoop(p.hoop, THIN, 0.38, 0, 0, 0, c);
     for (let i = 0; i < 6; i++) { const w = pivot(p.hoop, 0, 0, 0); w.rotation.y = i * 1.047; const q = shape(w, HEX, [0.17, 0.03, 0.17], 0, 0, 0.4, 0x2a4a8a, 0x10204a); q.rotation.x = Math.PI / 2 - 0.25; const e = glow(w, HEX, [0.1, 0.035, 0.1], 0, 0, 0.405, c); e.rotation.x = Math.PI / 2 - 0.25; }
-    p.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.07, depthWrite: false, wireframe: true })); p.dome.scale.setScalar(3.5); p.dome.userData.noFlash = true; g.add(p.dome); dress(p, g, c, 0.26, 0.38, 0);
+    p.dome = new THREE.Mesh(DOME, DOME_MAT); p.dome.scale.setScalar(3.5); p.dome.userData.noFlash = true; g.add(p.dome); dress(p, g, c, 0.26, 0.38, 0);
   },
   amplifier(g, p, c) {
     shape(g, CYL, [0.22, 0.2, 0.22], 0, 0.34, 0, 0x3a4a34); for (const s of [-1, 1]) { const a = box(g, 0.11, 0.3, 0.14, s * 0.17, 0.52, 0, STEEL); a.rotation.z = -s * 0.5; box(g, 0.11, 0.66, 0.14, s * 0.27, 0.94, 0, PALE); gbox(g, 0.03, 0.6, 0.05, s * 0.21, 0.94, 0, c); glow(g, OCTA, [0.06, 0.12, 0.06], s * 0.27, 1.36, 0, c); }
@@ -126,11 +127,10 @@ export function animate(g, type, t, s = {}) {
   else if (type === 'medbay') { p.head.rotation.y = t * 1.5; p.head.position.y = 0.95 + Math.sin(t * 2) * 0.04; p.arms.forEach((a, i) => { a.rotation.z = Math.sin(t * 3 + i * 2) * 0.35; }); rel(p.ring, 1 + (t * 0.8 % 1) * 1.5); }
   else if (type === 'beacon') { p.head.rotation.y = t * 2.4; p.light.visible = Math.sin(t * 7) > -0.2; }
   else if (type === 'portal') { p.ring.rotation.z = t * 2; p.disc.material.opacity = 0.25 + Math.sin(t * 4) * 0.12; }
-  else if (type === 'lamp') rel(p.bulb, 1 + Math.sin(t * 3) * 0.06);
-  else if (type === 'mine') p.led.visible = Math.sin(t * 6) > 0;
+  else if (type === 'mine') { const on = Math.sin(t * 6) > 0; if (p.led.visible !== on) { p.led.visible = on; g.userData.stamp = on; } }
 }
 // The second life of two of them (M.EVOLUTIONS): what is added to the model when its research is done.
-const halo = (g, c, r, y) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.025, 5, 28), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85 })); m.rotation.x = Math.PI / 2; m.position.y = y; m.userData.noFlash = m.userData.keep = true; g.add(m); return m; };
+const halo = (g, c, r, y) => { const m = new THREE.Mesh(geom('TorusGeometry', r, 0.025, 5, 28), glowMat(c, 0.85)); m.rotation.x = Math.PI / 2; m.position.y = y; m.userData.noFlash = m.userData.keep = true; g.add(m); return m; };
 export function evolve(g, type) {
   const p = g.userData.parts, c = TURRET_COLOR[type]; if (p.evo) return; const e = p.evo = new THREE.Group(); e.userData.keep = true; g.add(e);
   if (type === 'arc') { p.evoA = halo(e, c, 0.5, 0.72); p.evoB = halo(e, 0xffffff, 0.34, 1.12); for (let i = 0; i < 3; i++) { const a = i * 2.094; box(e, 0.06, 0.5, 0.06, Math.sin(a) * 0.46, 0.5, Math.cos(a) * 0.46, 0x3a3258); shape(e, OCTA, [0.07, 0.14, 0.07], Math.sin(a) * 0.46, 0.84, Math.cos(a) * 0.46, 0xffffff, c).userData.noFlash = true; } }

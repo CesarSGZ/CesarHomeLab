@@ -61,9 +61,9 @@ export class Raid {
   }
   // ---------------- In and out ----------------
   start() {
-    const g = this.g; for (const fx of g.effects) g.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = []; for (const d of g.dying || []) g.scene.remove(d.m); g.dying = [];
+    const g = this.g; for (const fx of g.effects) if (fx.obj) g.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = []; for (const d of g.dying || []) g.scene.remove(d.m); g.dying = [];
     this.home = { scene: g.scene, hz: g._hz, timers: g.timers, pos: g.player.pos.clone(), cam: g.camTarget.clone(), zoom: g.zoom, cool: { ...g.cool }, yaw: g.player.yaw }; g.timers = []; g.phase = 'raid'; g.paused = false; g.raid = this;
-    const s = this.scene = new THREE.Scene(); s.background = new THREE.Color(this.d.sky); s.fog = null; g.scene = s; this.hz = g._hz = new Hazards(g); for (const o of [g.parts, g.chunks, g.flashLight, g.player.mesh]) s.add(o);
+    const s = this.scene = new THREE.Scene(); s.background = new THREE.Color(this.d.sky); s.fog = null; g.scene = s; this.hz = g._hz = new Hazards(g); for (const o of [g.chunks, g.flashLight, g.player.mesh]) s.add(o);
     this.hemi = new THREE.HemisphereLight(this.d.light, this.d.sky, 1.15); this.sun = new THREE.DirectionalLight(this.d.light, 1.7); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); Object.assign(this.sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 }); this.sun.shadow.bias = -0.0015; s.add(this.hemi, this.sun, this.sun.target);
     this.lamps = [0, 1, 2].map(() => { const l = new THREE.PointLight(this.d.glow, 0, 13, 1.5); s.add(l); return l; }); this.you = new THREE.PointLight(0xd8f0ff, 12, 7, 1.6); s.add(this.you);
     this.build(); this.party(); this.hud(); g.stage.classList.add('is-raid'); g.zoom = g.touch ? 14 : 17; g.lastZoom = 0; g.renderAbilities(); for (const k of Object.keys(g.cool)) g.cool[k] = 0;
@@ -71,8 +71,8 @@ export class Raid {
     g.sound.start(); g.sound.setWave(this.n + 3); g.sound.setTension(0.75); this.intro();
   }
   leave() {
-    if (this.left) return; this.left = true; const g = this.g, h = this.home; this.hz.clear(); g.timers = h.timers; g._hz = h.hz; for (const fx of g.effects) this.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = [];
-    for (const q of [...g.pData, ...g.dData]) q.life = Math.min(q.life, 0.01); g.scene = h.scene; for (const o of [g.parts, g.chunks, g.flashLight, g.player.mesh]) h.scene.add(o); this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); this.deepTex?.dispose();
+    if (this.left) return; this.left = true; const g = this.g, h = this.home; this.hz.clear(); g.timers = h.timers; g._hz = h.hz; for (const fx of g.effects) if (fx.obj) this.scene.remove(fx.obj); g.effects = []; for (const f of g.floaters) f.el.remove(); g.floaters = [];
+    for (const q of [...g.pData, ...g.dData]) q.life = Math.min(q.life, 0.01); g.scene = h.scene; for (const o of [g.chunks, g.player.mesh]) h.scene.add(o); g.flashLight.removeFromParent(); this.scene.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); this.deepTex?.dispose();
     this.el?.remove(); g.stage.classList.remove('is-raid'); g.raid = null; g.player.pos.copy(h.pos); g.player.mesh.visible = true; g.player.mesh.rotation.x = 0; g.player.hp = g.playerMax(); g.camTarget.copy(h.cam); g.zoom = h.zoom; g.lastZoom = 0; g.cool = h.cool; g.phase = 'build'; g.slowT = 0; g.overlay(''); g.sound.setBoss(false); g.sound.setTension(0); g.sound.setWave(g.save.wave + 1);
     g.mercs.sync(); g.renderAbilities(); g.renderTools(); g.renderNext(); g.updateHud(true); g.flashScreen('#e8fbff', 0.9);
     if (this.won) { const d = this.merc, u = g.mercs.units.find(x => x.id === this.st.merc); if (u) { u.pos.set(0, 0, 4); g.lookAt(0, 4); } g.ringFx(0, 0.3, 4, d.color, 6, 1); g.burst(0, 1.4, 4, d.color, 60, 6); g.cinematic({ eyebrow: this.prize.again ? `ESTRELLA ${this.prize.star}` : 'NUEVA MERCENARIA', title: d.name.toUpperCase(), sub: `${d.title}. ${this.prize.again ? 'Vuelve más fuerte.' : 'Desde ahora defiende la Lázaro contigo.'}`, kind: 'win hito', secs: 4 }); }

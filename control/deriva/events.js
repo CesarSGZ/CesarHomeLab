@@ -8,6 +8,7 @@
 // powers and seals that protect from them (powK event). The engine's flags (gravK, magnet…) are cleared with the wave.
 import * as THREE from '../vendor/three.module.min.js';
 import * as M from '../deriva-model.js';
+import { fmt } from './cifras.js';
 import * as V from './models.js';
 import * as W from './wow.js';
 import { ATTACKS, area, boom, densest, spread, wideTiles } from './setpieces.js';
@@ -133,7 +134,7 @@ const RUN = {
   }],
   chatarra: [14, (g, T) => {
     const tiles = wideTiles(g), reward = Math.round(M.waveReward(g.save.wave + 1, g.save).scrap * 0.04), wreck = () => { const o = new THREE.Group(); for (let i = 0; i < 6; i++) V.box(o, rnd(0.3, 1.2), rnd(0.2, 0.6), rnd(0.3, 1), rnd(-0.6, 0.6), rnd(0, 0.5), rnd(-0.6, 0.6), pick([0x66758e, 0x39445a, 0x8a5a3a]), 0).rotation.set(Math.random(), Math.random() * 3, Math.random()); V.box(o, 0.5, 0.08, 0.5, 0, 0.6, 0, 0xf2c14e, 0xb08020); return o; }; tint(g, '242,193,78', T, { alpha: 0.28 }); weather(g, { color: 0xf2c14e, n: 120, size: 0.09, long: 1, vel: [1, -7, 1], secs: T, spin: 6 });
-    for (let i = 0; i < 12 && tiles.length; i++) { const t = pick(tiles); g.after(i * 0.85, () => { if (alive(g)) drop(g, t.x, t.z, { color: 0xf2c14e, r: 1.8, delay: 2, dmg: 1.5, size: 2, mesh: wreck, stay: wreck, land: () => { g.save.scrap += reward; g.floatText(`+${reward.toLocaleString('es-ES')}`, t.x, 1.8, t.z, 'scrap'); g.burst(t.x, 0.8, t.z, 0xffe08a, 26, 5); g.addShake(0.35); } }); }); }
+    for (let i = 0; i < 12 && tiles.length; i++) { const t = pick(tiles); g.after(i * 0.85, () => { if (alive(g)) drop(g, t.x, t.z, { color: 0xf2c14e, r: 1.8, delay: 2, dmg: 1.5, size: 2, mesh: wreck, stay: wreck, land: () => { g.save.scrap += reward; g.floatText(`+${fmt(reward)}`, t.x, 1.8, t.z, 'scrap'); g.burst(t.x, 0.8, t.z, 0xffe08a, 26, 5); g.addShake(0.35); } }); }); }
   }],
   magnetico: [23, (g, T) => {
     g.magnet = true; tint(g, '170,110,255', T, { alpha: 0.36 }); const c = densest(g, null, 6, 99), arcs = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(4 + i * 1.5, 0.05, 4, 48), addM(i % 2 ? 0x6ad0ff : 0xc08aff, 0.6)); m.position.set(c.x, 0, c.z); m.rotation.y = i * 0.35; g.scene.add(m); return m; }), bits = Array.from({ length: 26 }, (_, i) => { const m = new THREE.Mesh(V.BOX, V.mat(0x8796a8)); m.scale.set(rnd(0.1, 0.4), 0.08, rnd(0.1, 0.4)); m.userData.a = i * 0.7; m.userData.r = 2 + (i % 9) * 1.3; g.scene.add(m); return m; });
