@@ -606,6 +606,11 @@ export const STRUCTURES = Object.freeze({
   portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
   shield: { name: 'Escudo', key: '', cost: 450, power: 3, hp: 220, range: 4.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño, y aguanta las irrupciones: lo que cubre queda tocado en vez de destrozado. Desde la oleada 50.' },
   amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Desde la oleada 500.' },
+  // Four pieces that do what no gun does (piezas.js). `max`: how many you can have, [at first, one more every so many waves]; `flat`: trodden on.
+  belt: { name: 'Cinta', key: '', cost: 90, power: 0, hp: 260, flat: true, open: 'belt', max: [8, 25], text: 'Una cinta en el suelo que corre hacia fuera: los Vítreos que la pisan avanzan a la mitad. Tú y tus robots vais más deprisa a favor. No cierra el paso.' },
+  trap: { name: 'Escotilla al vacío', key: '', cost: 700, power: 2, hp: 500, flat: true, rate: 1 / 18, open: 'trap', max: [1, 90], text: 'Espera a tener Vítreos encima, se abre y los tira al espacio. No puede con jefes ni gigantes, y lo que cae se lleva su botín.' },
+  crane: { name: 'Grúa', key: '', cost: 2600, power: 4, hp: 380, range: 6.5, dmg: 620, splash: 2.4, rate: 1 / 10, open: 'crane', max: [1, 120], text: 'Agarra al Vítreo más duro que alcanza, lo levanta y lo estampa donde más hay. A los jefes no los levanta.' },
+  speaker: { name: 'Altavoz', key: '', cost: 1900, power: 3, hp: 300, range: 4.6, dmg: 26, rate: 1, open: 'speaker', max: [1, 150], text: 'Golpea al ritmo de la música: cada medio compás lanza una onda que daña, empuja y frena. Si dos tocan a la vez en el mismo sitio, pega un 60 % más.' },
   wall: { name: 'Barricada', key: '9', cost: 15, power: 0, hp: 300, text: 'Cierra el paso a los Vítreos; tú y tus robots la atravesáis.' },
   lamp: { name: 'Foco', key: '0', cost: 8, power: 0, free: true, range: 4.2, text: 'Ilumina y deja ver a los acechadores. No ocupa sitio: puedes andar por encima.' },
   mine: { name: 'Mina', key: '-', cost: 12, power: 0, free: true, dmg: 90, splash: 1.8, research: 'minas', text: 'Explota cuando pasa algo por encima. Se gasta. Desde la oleada 10.' },
@@ -624,6 +629,22 @@ export const evolved = (type, research) => (EVOLUTIONS[type] && research?.[EVOLU
 // Your masterpieces (research «Obra maestra»): as many as its level, only turrets that shoot.
 export const MASTER = Object.freeze({ dmg: 3, range: 2, types: ['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'rocket'] });
 export const masterSlots = save => save?.research?.obramaestra || 0;
+export const pieceMax = (save, type) => { const m = STRUCTURES[type]?.max; return m ? m[0] + Math.floor((save?.wave || 0) / m[1]) : Infinity; };
+export const beltPush = lvl => Math.min(0.62, 0.42 + 0.004 * lvl), trapRoom = lvl => 3 + Math.min(5, Math.floor((lvl || 1) / 12));
+// Fusion (piezas.js): four equal turrets become one that does what the four did (and 10 % more), uses the energy of the four and costs four times as much
+// to upgrade: the balance is the same, with a quarter of the pieces on the floor and in the frame. `fu`: 0 as built, 1 Mk II, 2 Mk III, 3 Mk IV.
+export const FUSABLE = Object.freeze(['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'rocket', 'medbay', 'beacon', 'shield', 'amplifier']);
+export const MK = Object.freeze(['', 'Mk II', 'Mk III', 'Mk IV']), FUSE_AT = Object.freeze([0, 260, 500]);
+export const fuseN = fu => 4 ** (fu || 0);
+export const fuseMax = save => (save && !save.mission && isOpen(save, 'fusion') ? FUSE_AT.filter(w => Math.max(save.best || 0, (save.wave || 0) + 1) >= w).length : 0);
+export const pieceName = s => `${STRUCTURES[s.type]?.name || s.type}${s.fu ? ` ${MK[s.fu]}` : ''}`;
+function fuseStats(st, type, fu) {
+  if (!fu) return st; const n = fuseN(fu); st.hp = Math.round(st.hp * n); st.dmg *= n * 1.1 ** fu;
+  // What helps the pieces around it reaches as much floor as the four did; a gun reaches a bit further and shares its fire between several.
+  if (['medbay', 'beacon', 'shield', 'amplifier'].includes(type)) st.range *= 2 ** fu; else st.range += 0.7 * fu;
+  if (type === 'pulse' || type === 'laser') { st.multi = 1 + fu; st.dmg /= st.multi; } if (type === 'arc') { st.dmg *= st.chain / (st.chain + 2 * fu); st.chain += 2 * fu; } if (type === 'rocket') { st.dmg *= st.missiles / (st.missiles + 2 * fu); st.missiles += 2 * fu; } if (st.splash) st.splash *= 1 + 0.15 * fu;
+  return st;
+}
 export const BUILD_TIME = 2;
 export const UPGRADE_TIME = 3;
 
@@ -1050,6 +1071,8 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'salto40', name: 'Cuarenta muros', text: 'Supera el salto de amenaza 40 (oleada 1000).' },
   { id: 'oleada2000', name: 'Más allá del borde', text: 'Supera la oleada 2000.' },
   { id: 'oleada5000', name: 'El cristal te teme', text: 'Supera la oleada 5000.' },
+  { id: 'fusion', name: 'Cuatro en uno', text: 'Funde cuatro torretas iguales en una Mk II.' },
+  { id: 'fusion_mk4', name: 'Sesenta y cuatro en uno', text: 'Crea una torreta Mk IV.' },
   { id: 'sintorretas', name: 'Solo máquinas', text: 'Supera una oleada de la 50 en adelante sin ninguna torreta (las barricadas no cuentan).' },
   { id: 'granadero', name: 'Granadero', text: 'Elimina a 8 Vítreos con una sola granada.' },
   { id: 'orbital', name: 'Desde el cielo', text: 'Elimina a 20 Vítreos con un solo ataque orbital.' },
@@ -1246,20 +1269,20 @@ export function wallAbilities(save) {
   if (p.boom) out.push({ name: 'Barricada trampa', text: `al caer explota con el ${Math.round(p.boom * 100)} % de su vida` });
   return out;
 }
-export const upgradeCost = (type, level) => Math.round(STRUCTURES[type].cost * 1.2 * Math.pow(1.7, level - 1));
+export const upgradeCost = (type, level, fu = 0) => fuseN(fu) * Math.round(STRUCTURES[type].cost * 1.2 * Math.pow(1.7, level - 1));
 export const retiredWorth = (type, level) => { let t = RETIRED[type].cost; for (let l = 1; l < level; l++) t += Math.round(RETIRED[type].cost * 1.2 * Math.pow(1.7, l - 1)); return t; };
-export const invested = (type, level) => { let t = STRUCTURES[type].cost; for (let l = 1; l < level; l++) t += upgradeCost(type, l); return t; };
+export const invested = (type, level, fu = 0) => { let t = STRUCTURES[type].cost; for (let l = 1; l < level; l++) t += upgradeCost(type, l); return t * fuseN(fu); };
 // Selling or moving never loses money: you get everything back, minus whatever is still broken.
 // Moving costs a little (8 % of what it is worth), so rearranging is a choice and not a free trick.
-export const moveCost = (type, level, save = null) => (STRUCTURES[type].free || freeSell(save) ? 0 : Math.max(5, Math.round(invested(type, level) * 0.08)));
+export const moveCost = (type, level, save = null, fu = 0) => (STRUCTURES[type].free || freeSell(save) ? 0 : Math.max(5, Math.round(invested(type, level, fu) * 0.08)));
 // Building straight at a level costs exactly what building it and upgrading would.
-export const buyCost = (type, level) => invested(type, level);
+export const buyCost = (type, level, fu = 0) => invested(type, level, fu);
 // During the free-sell window after a rebirth (freeSell) selling gives back everything, broken or not, and moving is free.
-export const sellValue = (s, save = null) => Math.floor(invested(s.type, s.lvl) * (freeSell(save) ? 1 : Math.max(0, Math.min(1, s.hp))));
+export const sellValue = (s, save = null) => Math.floor(invested(s.type, s.lvl, s.fu) * (freeSell(save) ? 1 : Math.max(0, Math.min(1, s.hp))));
 // Repairing costs 40 % of what the piece is worth, but never more than `cap` (REPAIR_CAP of what a wave of yours gives): levels cost
 // ×1.7 each, so one rocket launcher of level 45 asked for 14 billion (Spanish billions) while a barricade asked for 6, and after a
 // rebirth with the station kept that single launcher was worth 600 waves of income.
-export const repairCost = (s, cap = Infinity) => Math.ceil(Math.min(invested(s.type, s.lvl) * 0.4, cap) * (1 - Math.max(0, Math.min(1, s.hp))));
+export const repairCost = (s, cap = Infinity) => Math.ceil(fuseN(s.fu) * Math.min(invested(s.type, s.lvl) * 0.4, cap) * (1 - Math.max(0, Math.min(1, s.hp))));
 export const REPAIR_CAP = 0.04;
 export const waveIncome = (n, save) => waveReward(n, save).scrap + killLoot(n, save).scrap;
 // And all together never more than REPAIR_ALL of a wave's income, even with everything in ruins: each piece costs its share of that. With the
@@ -1274,14 +1297,14 @@ const R = (save, id) => Math.pow(MULT[id], save.research[id] || 0);
 export const globalDamage = save => R(save, 'sobrecarga') * R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco');
 export const globalHp = save => R(save, 'trascendencia') * R(save, 'omega') * R(save, 'eco') * legacyK('casco', P(save, 'casco'));
 export const opticsK = research => 1 + 2 * (1 - Math.pow(0.88, research.optica || 0)); // ever closer to ×3
-export function structureStats(type, level = 1, research = {}, save = null) {
+export function structureStats(type, level = 1, research = {}, save = null, fu = 0) {
   const s = STRUCTURES[type], l = level - 1, g = (save ? globalDamage(save) : 1) * (evolved(type, research)?.dmg || 1), far = evolved(type, research)?.range || 1;
-  const explosive = ['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
-  return { ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp * powK(save, type === 'wall' ? 'wallHp' : 'turretHp')),
+  const explosive = ['mortar', 'mine', 'rocket', 'crane'].includes(type) ? Math.pow(MULT.explosivos, research.explosivos || 0) : 1;
+  return fuseStats({ ...s, hp: Math.round(s.hp * Math.pow(1.4, l) * Math.pow(MULT.blindaje, research.blindaje || 0) * (save ? globalHp(save) : 1) * relicK(save, 'turretHp') * momentum(save).hp * powK(save, type === 'wall' ? 'wallHp' : 'turretHp')),
     dmg: (s.dmg || 0) * Math.pow(1.45, l) * (!['mortar', 'mine', 'rocket'].includes(type) ? Math.pow(MULT.balistica, research.balistica || 0) : 1) * Math.pow(MULT.resonancia, research.resonancia || 0) * familyK(type, research) * harmonyK(type, research) * g * explosive * relicK(save, 'turretDmg') * momentum(save).dmg * powK(save, 'turretDmg'),
     range: ((s.range || 0) * far * (type === 'lamp' ? opticsK(research) : 1) + (['lamp', 'mine', 'shield', 'amplifier'].includes(type) ? 0 : Math.min(4, 0.25 * l))) * (['lamp', 'mine', 'shield', 'amplifier', 'medbay', 'beacon'].includes(type) ? 1 : powK(save, 'turretRange')),
     rate: (s.rate || 0) * (1 + Math.min(1, 0.05 * l)) * (1 + 0.06 * (research.servos || 0)) * powK(save, 'turretRate'), boost: type === 'amplifier' ? 0.4 + 0.05 * l : 0,
-    heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 };
+    heal: type === 'medbay' ? Math.min(0.07, 0.045 * (1 + 0.08 * l)) : 0, rateBoost: type === 'beacon' ? Math.min(0.6, 0.2 + 0.02 * l) : 0, rangeBoost: type === 'beacon' ? Math.min(2, 0.5 + 0.05 * l) : 0 }, type, fu);
 }
 // Robots that pull their weight (César, 21-12-2026: «en la 365 [...] apenas hacen daño y tengo un montón»). Measured on his game at wave 366:
 // they were fighting 87 % of the time, but a level-62 soldier did a third of the real damage of a level-60 pulse turret: robots grew
@@ -1459,12 +1482,12 @@ export const moduleEnergy = save => { let t = 0; for (const [id, p] of Object.en
 // level (PARITY_FULL at full Armonía; a pulse turret was a fifth of a rocket launcher, which cost five).
 export const PARITY_WAVE = 400;
 export const parityOn = save => Boolean(save && !save.mission && (save.wave || 0) + 1 >= PARITY_WAVE);
-export const structPower = (type, save) => { const p = STRUCTURES[type]?.power || 0; return p > 0 && parityOn(save) ? 1 : p; };
+export const structPower = (type, save, fu = 0) => { const p = STRUCTURES[type]?.power || 0; return (p > 0 && parityOn(save) ? 1 : p) * fuseN(fu); };
 export const PARITY_FULL = Object.freeze({ pulse: 5, flame: 3.5, arc: 2.6, mortar: 1.6, laser: 1.6, rail: 1.3, rocket: 1 });
 export const harmonyK = (type, research) => { const L = research?.armonia || 0, f = PARITY_FULL[type]; return L && f ? 1 + (f - 1) * (1 - Math.pow(0.86, L)) : 1; };
 export const powerParts = save => save.mission ? { reactor: 10 + 5 * (save.reactor - 1), record: 0, jumps: 0, modules: 0 } : { reactor: 10 + 5 * (save.reactor - 1), record: wavePower(Math.max(save.best || 0, save.wave || 0)), jumps: energyJumps(Math.max(save.best || 0, save.wave || 0)), modules: moduleEnergy(save) };
 export const powerCap = save => { const p = powerParts(save); return p.reactor + p.record + p.jumps + p.modules; };
-export const powerUsed = save => save.structures.reduce((t, s) => t + structPower(s.type, save), 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
+export const powerUsed = save => save.structures.reduce((t, s) => t + structPower(s.type, save, s.fu), 0) + save.robots.reduce((t, r) => t + ROBOTS[r.type].power, 0);
 export const coreMaxHp = save => Math.round(CORE_HP * Math.pow(1.3, save.reactor - 1) * R(save, 'nucleo') * globalHp(save) * relicK(save, 'core') * momentum(save).hp * powK(save, 'core'));
 export const reactorCost = lvl => ({ scrap: Math.round(200 * Math.pow(1.6, lvl - 1)), shards: lvl >= 4 ? Math.ceil(Math.pow(1.35, lvl - 3)) : 0 });
 export const moduleCost = (id, lvl) => ({ scrap: Math.round(MODULES[id].cost * Math.pow(1.7, lvl)), shards: lvl >= 2 ? Math.ceil(Math.pow(1.45, lvl)) : 0 });
@@ -1925,7 +1948,7 @@ export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, gk: 1, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
     stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0, assaults: 0, assaultsWon: 0 }, memory: 0, perks: { ...perks },
-    favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, updatedAt: 0 };
+    favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, drip2: 0, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, mortero: 1 });
   return save;
@@ -2014,22 +2037,22 @@ export function normaliseSave(input) {
   // Nothing a player built is ever dropped: over SAVE_CAPS (far more than fits in the station) it goes back as scrap. Until
   // December 2026 only the first 400 were kept and the rest vanished on reload (Sepress had 400).
   const inStructs = Array.isArray(input.structures) ? input.structures : [];
-  for (const s of inStructs.slice(SAVE_CAPS.structures)) if (s && STRUCTURES[s.type] && !STRUCTURES[s.type].free) refund += invested(s.type, int(s.lvl, 1, 1e6, 1)) * frac(s.hp);
+  for (const s of inStructs.slice(SAVE_CAPS.structures)) if (s && STRUCTURES[s.type] && !STRUCTURES[s.type].free) refund += invested(s.type, int(s.lvl, 1, 1e6, 1), FUSABLE.includes(s.type) ? int(s.fu, 0, 3, 0) : 0) * frac(s.hp);
   for (const s of inStructs.slice(0, SAVE_CAPS.structures)) {
     if (!s || !STRUCTURES[s.type] || STRUCTURES[s.type].free) continue;
-    const x = int(s.x, -GRID, GRID), z = int(s.z, -GRID, GRID), key = tileKey(x, z), lvl = int(s.lvl, 1, 1e6, 1), hp = frac(s.hp);
+    const x = int(s.x, -GRID, GRID), z = int(s.z, -GRID, GRID), key = tileKey(x, z), lvl = int(s.lvl, 1, 1e6, 1), hp = frac(s.hp), fu = FUSABLE.includes(s.type) ? int(s.fu, 0, 3, 0) : 0, d = STRUCTURES[s.type].flat ? int(s.d, 0, 3, 0) : 0, own = { ...(fu ? { fu } : {}), ...(d ? { d } : {}), ...record(s) };
     // On top of scenery (only in very old saves): it goes back as scrap, nothing is ever lost.
     if (!floor.has(key) || isCoreTile(x, z)) continue;
-    if (deco.has(key)) { refund += invested(s.type, lvl) * hp; continue; }
-    if (foot.has(key)) { moved.push({ type: s.type, lvl, hp, rec: record(s), x, z }); continue; }
+    if (deco.has(key)) { refund += invested(s.type, lvl, fu) * hp; continue; }
+    if (foot.has(key)) { moved.push({ type: s.type, lvl, hp, rec: own, x, z }); continue; }
     if (taken.has(key)) continue;
     // Under the rubble of a meteor it stays, broken: clear the rubble and repair it (until December 2026 it was lost for half its price).
     taken.add(key);
     const star = s.star === true && MASTER.types.includes(s.type) && save.structures.filter(o => o.star).length < masterSlots(save);
-    save.structures.push({ type: s.type, x, z, lvl, hp: rubbleKeys.has(key) ? 0 : hp, ...(star ? { star } : {}), ...record(s) });
+    save.structures.push({ type: s.type, x, z, lvl, hp: rubbleKeys.has(key) ? 0 : hp, ...(star ? { star } : {}), ...own });
   }
   // Under a machine (a facility that came later): moved to the nearest free tile, or paid back in full.
-  for (const m of moved) { const t = freeTileNear(save, m.x, m.z, taken); if (t) { taken.add(tileKey(t.x, t.z)); save.structures.push({ type: m.type, x: t.x, z: t.z, lvl: m.lvl, hp: m.hp, ...m.rec }); } else refund += invested(m.type, m.lvl); }
+  for (const m of moved) { const t = freeTileNear(save, m.x, m.z, taken); if (t) { taken.add(tileKey(t.x, t.z)); save.structures.push({ type: m.type, x: t.x, z: t.z, lvl: m.lvl, hp: m.hp, ...m.rec }); } else refund += invested(m.type, m.lvl, m.rec.fu); }
   save.lamps = pts(input.lamps, STRUCTURES.lamp.cost);
   { const taken2 = new Set(save.structures.map(s => tileKey(s.x, s.z))); save.mines = pts(input.mines, STRUCTURES.mine.cost).filter(([x, z]) => !taken2.has(tileKey(x, z))); }
   save.scrap += Math.floor(refund);
@@ -2070,6 +2093,7 @@ export function normaliseSave(input) {
   Object.assign(save, cleanRaidFields(input));
   { const owe = num(input.debt, 0, BIG, 0); if (owe > 0) save.debt = owe; }
   { const d = input.drip === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip, 0, 1e7, 0); save.drip = d; }
+  { const d = input.drip2 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip2, 0, 1e7, 0); save.drip2 = d; }
   if (input.tutOff) save.tutOff = true;
   if (Array.isArray(input.bread)) save.bread = [...new Set(input.bread.filter(t => ENEMIES[t]))];
   if (Array.isArray(input.logSeen)) save.logSeen = [...new Set(input.logSeen.filter(x => typeof x === 'string' && x.length < 60))].slice(-6000);
@@ -2209,9 +2233,15 @@ export const DRIP = Object.freeze([
   { id: 'orbital', from: 30, after: 9, name: 'Equipo: el ataque orbital', text: 'El orbital también se mejora en Equipo. Desde el nivel 5, barrido (recorre una línea) o salva triple.' },
   { id: 'flare', from: 22, after: 14, name: 'Equipo: la bengala', text: 'La bengala se mejora en Equipo. Desde el nivel 5, napalm (quema) o reclamo (atrae a todos los que la ven).' },
   { id: 'voidbomb', from: 305, after: 19, name: 'Equipo: la bomba de vacío', text: 'La bomba de vacío se mejora en Equipo. Desde el nivel 5, horizonte (más grande) o colapso (explota al cerrarse).' },
+  // Christmas of 2026 (`gen` 2 counts from save.drip2, the wave a game had when they arrived).
+  { id: 'belt', gen: 2, from: 36, after: 1, name: 'Pieza nueva: la cinta', text: 'Una cinta en el suelo que corre hacia fuera: los Vítreos que la pisan avanzan a la mitad. Ponla donde más disparan tus torretas. Arrastra para poner varias; en su panel la giras.' },
+  { id: 'trap', gen: 2, from: 72, after: 7, name: 'Pieza nueva: la escotilla al vacío', text: 'Espera a tener Vítreos encima, se abre y los tira al espacio. Lo que cae se lleva su botín.' },
+  { id: 'crane', gen: 2, from: 95, after: 12, name: 'Pieza nueva: la grúa', text: 'Agarra al Vítreo más duro que alcanza y lo estampa donde más hay. Puedes tener pocas: elige bien el sitio.' },
+  { id: 'fusion', gen: 2, from: 110, after: 4, name: 'Fusión de torretas', text: 'Cuatro torretas iguales se funden en una Mk II: pega como las cuatro y un 10 % más, ocupa una sola casilla y gasta la misma energía. Se separan cuando quieras. Toca una torreta, o «Fusionar todo» en Estación.' },
+  { id: 'speaker', gen: 2, from: 130, after: 18, name: 'Pieza nueva: el altavoz', text: 'Golpea al ritmo de la música: cada medio compás, una onda que daña, empuja y frena. Dos que tocan a la vez en el mismo sitio pegan un 60 % más.' },
 ]);
 const DRIP_BY = Object.fromEntries(DRIP.map(d => [d.id, d]));
-export const opensAt = (save, id) => { const d = DRIP_BY[id]; return !d ? 0 : Math.max(d.from, save?.drip ? save.drip + d.after : 0); };
+export const opensAt = (save, id) => { const d = DRIP_BY[id]; const at = d?.gen === 2 ? save?.drip2 : save?.drip; return !d ? 0 : Math.max(d.from, at ? at + d.after : 0); };
 export const isOpen = (save, id, n = (save?.wave || 0) + 1) => Math.max(n, 0) >= opensAt(save, id);
 
 // Things that change how the game works and had no card of their own (now they get one, and they stay in the logbook).
