@@ -2996,8 +2996,8 @@
           "en": "Predict, then measure"
         },
         "detail": {
-          "es": "Las predicciones de tres cambios están escritas; falta medirlos.",
-          "en": "The predictions for three changes are written; measuring them is still to do."
+          "es": "Falta medir tres cambios que quitan ruido. La predicción se escribe antes.",
+          "en": "Three changes that cut noise are still to be measured. The prediction is written first."
         }
       }
     ],
@@ -3211,6 +3211,12 @@
         "kind": "page",
         "title": "Un supuesto corregido y predicciones escritas antes de medir",
         "detail": "El ventilador de arriba se simulaba a 2.200 rpm y su señal apunta a unas 1.400: se repiten todas las simulaciones y se retira el consejo de bajarlo. El error a ciegas pasa de 1,5 a 1,9 °C, y queda por medir a cuánto gira de verdad. También se corrige un error al simular los ventiladores del revés: recibían más presión de la que pueden dar. Se publican tres predicciones con su margen y la regla para darlas por buenas. Página y presentación rehechas."
+      },
+      {
+        "date": "2026-12-24",
+        "kind": "page",
+        "title": "Se retira una mejora que no existía",
+        "detail": "El ventilador del procesador al máximo prometía 2 °C menos contando con 2.200 rpm. Al moverlo por programa se ve que da unas 1.900 y que a plena carga ya va ahí. Se cambia el plan: una sola sesión con tres cambios que quitan ruido, hechos por programa y sin abrir el PC."
       }
     ],
     "next_steps": [
@@ -3330,20 +3336,20 @@
           "en": "Correct the top fan and rerun the simulations"
         },
         "detail": {
-          "es": "Se había supuesto a 2.200 rpm. Su señal sigue a la del de abajo, así que lo lógico es que gire a unas 1.400, pero falta medirlo. El paso «bajarlo a 1.500 rpm» se retira. Con el valor nuevo el modelo falla algo más: 1,9 °C en vez de 1,5.",
-          "en": "It had been assumed at 2,200 rpm. Its signal follows the bottom fan, so about 1,400 is the logical speed, but it still has to be measured. The step “slow it to 1,500 rpm” is withdrawn. With the new value the model misses by a bit more: 1.9 °C instead of 1.5."
+          "es": "Se había supuesto a 2.200 rpm. Su señal sigue a la del de abajo, así que lo lógico es que gire a unas 1.400, pero no está medido. El paso «bajarlo a 1.500 rpm» se retira. Con el valor nuevo el modelo falla algo más: 1,9 °C en vez de 1,5.",
+          "en": "It had been assumed at 2,200 rpm. Its signal follows the bottom fan, so about 1,400 is the logical speed, but it has not been measured. The step “slow it to 1,500 rpm” is withdrawn. With the new value the model misses by a bit more: 1.9 °C instead of 1.5."
         }
       },
       {
         "status": "next",
-        "date": "2026-12-23",
+        "date": "2026-12-24",
         "title": {
-          "es": "Medir el ventilador del procesador al máximo y el de arriba parado",
-          "en": "Measure the CPU fan flat out and the top fan stopped"
+          "es": "Medir tres cambios que quitan ruido",
+          "en": "Measure three changes that cut noise"
         },
         "detail": {
-          "es": "Dos sesiones de 95 minutos que alternan normal y cambio. Antes, cinco minutos con el ventilador de arriba en el conector del de abajo, para leer por fin sus vueltas. La predicción y la regla para darla por buena ya están publicadas.",
-          "en": "Two 95-minute sessions alternating as-is and changed. First, five minutes with the top fan on the bottom fan’s connector, to read its speed at last. The prediction and the pass rule are already published."
+          "es": "Una sesión de unas dos horas y media que alterna el PC normal con tres cambios, cada uno dos veces: el ventilador de arriba parado, los dos de la caja parados y el del procesador a unas 1.400 rpm. Los cambia un programa, sin abrir el PC. Las predicciones se escriben antes de medir.",
+          "en": "One session of about two and a half hours alternating the PC as it is with three changes, twice each: top fan off, both case fans off, and the CPU fan at about 1,400 rpm. A program makes the changes, without opening the PC. The predictions are written before measuring."
         }
       }
     ],
@@ -3422,7 +3428,7 @@
       {
         "tone": "info",
         "title": "Pocos grados, pero reales",
-        "detail": "Con los dos canales, los chips respiran de fuera y los ventiladores de la caja solo cuidan placa y memoria: darles la vuelta no gana nada. Lo que queda por probar es gratis: el del procesador al máximo (algo más de ruido) y el de arriba parado (un ruido menos).",
+        "detail": "Con los dos canales, los chips respiran de fuera y los ventiladores de la caja solo cuidan placa y memoria: darles la vuelta no gana nada. El del procesador ya va a tope con carga. Lo que queda por probar es si se puede quitar ruido sin perder temperatura.",
         "metric": "best_saving"
       },
       {
@@ -3622,15 +3628,15 @@
         },
         {
           "id": "CPU fan curve",
-          "verdict": "try",
+          "verdict": "skip",
           "title_es": "Ventilador del procesador al máximo",
           "title_en": "CPU fan flat out",
-          "expect_es": "Gratis y reversible: unos 2 °C menos en el procesador a igual potencia (entre 1,1 y 2,8), a cambio de algo de ruido.",
-          "expect_en": "Free and reversible: about 2 °C less on the CPU at equal power (between 1.1 and 2.8), for a bit more noise.",
-          "why_es": "El NF-A9x14 del disipador va a unas 1.950 rpm con carga y su máximo es 2.200. La placa y la memoria también bajan casi 2 °C, porque ese aire de fuera acaba sobre ellas. Unos 3 dB más.",
-          "why_en": "The cooler’s NF-A9x14 runs at about 1,950 rpm under load and tops out at 2,200. The board and RAM also drop almost 2 °C, because that outside air ends up over them. About 3 dB louder.",
-          "effort_es": "BIOS y una sesión de 95 min",
-          "effort_en": "BIOS and one 95-minute session"
+          "expect_es": "Nada: a plena carga ya va a tope.",
+          "expect_en": "Nothing: at full load it already runs flat out.",
+          "why_es": "Se anunciaban 2 °C contando con 2.200 rpm. Medido por programa el 24 de diciembre: a tope da 1.885, y en la S07 ya iba a 1.906.",
+          "why_en": "2 °C were announced assuming 2,200 rpm. Measured by software on 24 December: flat out it gives 1,885, and in S07 it was already at 1,906.",
+          "effort_es": "Descartado al medirlo",
+          "effort_en": "Ruled out by measuring it"
         },
         {
           "id": "CPU undervolt",
@@ -3701,10 +3707,10 @@
           "verdict": "skip",
           "title_es": "Segundo ventilador en el procesador",
           "title_en": "Second CPU fan",
-          "expect_es": "Entre 0,8 y 1,8 °C menos en el procesador: no más que el ventilador actual al máximo, que es gratis. Los −2,6 °C que se publicaron eran el caso ideal.",
-          "expect_en": "Between 0.8 and 1.8 °C less on the CPU: no more than the current fan flat out, which is free. The −2.6 °C published earlier was the ideal case.",
-          "why_es": "Dos ventiladores pegados rinden menos que la suma: con un 25-50 % más de presión, el disipador recibe entre un 6 y un 14 % más de aire. Tiene sentido solo si el ruido del actual a tope molesta.",
-          "why_en": "Two fans back to back give less than the sum: with 25-50 % more pressure, the cooler gets 6 to 14 % more air. It only makes sense if the noise of the current one flat out is a nuisance.",
+          "expect_es": "Entre 0,8 y 1,8 °C menos en el procesador. Los −2,6 °C que se publicaron eran el caso ideal.",
+          "expect_en": "Between 0.8 and 1.8 °C less on the CPU. The −2.6 °C published earlier was the ideal case.",
+          "why_es": "Dos ventiladores pegados rinden menos que la suma: con un 25-50 % más de presión, el disipador recibe entre un 6 y un 14 % más de aire. Obliga a abrir el PC, y eso ya no se va a hacer.",
+          "why_en": "Two fans back to back give less than the sum: with 25-50 % more pressure, the cooler gets 6 to 14 % more air. It means opening the PC, which is not happening again.",
           "effort_es": "Imprimir soporte + ventilador",
           "effort_en": "Print a mount + buy a fan"
         },
@@ -15503,39 +15509,9 @@
     },
     "whatif": {
       "cell_mm": 2.5,
-      "recommendation_es": "Con los dos canales, la gráfica y el procesador ya respiran aire de fuera, así que los ventiladores de la caja solo cuidan la placa y la memoria. Darles la vuelta no compensa: lo que gana una pieza lo pierde otra. Lo que merece la pena probar: el del procesador al máximo, que es gratis, y el de arriba parado, que quitaría un ruido. El de abajo se queda como está, porque es el que enfría la memoria.",
-      "recommendation_en": "With both ducts, the GPU and CPU already breathe outside air, so the case fans only look after the board and RAM. Reversing them does not pay: what one part gains another loses. Worth testing: the CPU fan flat out, which is free, and the top fan stopped, which would remove one noise. The bottom fan stays as it is, because it is the one that cools the RAM.",
+      "recommendation_es": "Con los dos canales, la gráfica y el procesador ya respiran aire de fuera, así que los ventiladores de la caja solo cuidan la placa y la memoria. Darles la vuelta no compensa: lo que gana una pieza lo pierde otra. El del procesador ya va a tope con carga. Lo que merece la pena probar es quitar ruido: parar el de arriba, parar los dos de la caja o bajar el del procesador.",
+      "recommendation_en": "With both ducts, the GPU and CPU already breathe outside air, so the case fans only look after the board and RAM. Reversing them does not pay: what one part gains another loses. The CPU fan already runs flat out under load. What is worth testing is less noise: top fan off, both case fans off, or a slower CPU fan.",
       "rows": [
-        {
-          "id": "S08_comb",
-          "free": true,
-          "es": "Ventilador del procesador al máximo",
-          "en": "CPU fan flat out",
-          "note_es": "De unas 1.950 a 2.200 rpm, su tope. Más aire en el disipador y también sobre la placa, a cambio de unos 3 dB más de ese ventilador. A plena carga se nota en vatios, no en grados.",
-          "note_en": "From about 1,950 to 2,200 rpm, its limit. More air through the cooler and over the board, for about 3 dB more from that fan. At full load it shows up as watts, not degrees.",
-          "values": {
-            "CPU": {
-              "mid": -2.0,
-              "lo": -2.8,
-              "hi": -1.1
-            },
-            "GPU": {
-              "mid": 0.0,
-              "lo": -0.1,
-              "hi": 0.1
-            },
-            "RAM": {
-              "mid": -1.9,
-              "lo": -2.6,
-              "hi": -1.1
-            },
-            "BOARD": {
-              "mid": -1.9,
-              "lo": -2.6,
-              "hi": -1.1
-            }
-          }
-        },
         {
           "id": "pp125",
           "es": "Segundo ventilador en el procesador, caso prudente",
@@ -15809,36 +15785,6 @@
       },
       "tests": [
         {
-          "id": "S08",
-          "es": "Ventilador del procesador al máximo",
-          "en": "CPU fan flat out",
-          "why_es": "De unas 1.950 a 2.200 rpm. Es el único cambio gratis que debería enfriar el procesador.",
-          "why_en": "From about 1,950 to 2,200 rpm. It is the only free change that should cool the CPU.",
-          "see_es": "A plena carga el termómetro casi no se moverá: el procesador gasta la mejora en subir unos 2 W. La bajada se calcula a igual potencia.",
-          "see_en": "At full load the reading will barely move: the CPU spends the gain on about 2 W more. The drop is worked out at equal power.",
-          "status": "pending",
-          "parts": [
-            {
-              "id": "CPU",
-              "mid": -2.0,
-              "lo": -2.8,
-              "hi": -1.1
-            },
-            {
-              "id": "BOARD",
-              "mid": -1.9,
-              "lo": -2.6,
-              "hi": -1.1
-            },
-            {
-              "id": "GPU",
-              "mid": 0.0,
-              "lo": -0.1,
-              "hi": 0.1
-            }
-          ]
-        },
-        {
           "id": "S09",
           "es": "Ventilador de arriba parado",
           "en": "Top fan stopped",
@@ -15869,6 +15815,38 @@
           ]
         },
         {
+          "id": "S08",
+          "es": "Ventilador del procesador al máximo",
+          "en": "CPU fan flat out",
+          "why_es": "De unas 1.950 a 2.200 rpm. Es el único cambio gratis que debería enfriar el procesador.",
+          "why_en": "From about 1,950 to 2,200 rpm. It is the only free change that should cool the CPU.",
+          "see_es": "A plena carga el termómetro casi no se moverá: el procesador gasta la mejora en subir unos 2 W. La bajada se calcula a igual potencia.",
+          "see_en": "At full load the reading will barely move: the CPU spends the gain on about 2 W more. The drop is worked out at equal power.",
+          "status": "dropped",
+          "parts": [
+            {
+              "id": "CPU",
+              "mid": -2.0,
+              "lo": -2.8,
+              "hi": -1.1
+            },
+            {
+              "id": "BOARD",
+              "mid": -1.9,
+              "lo": -2.6,
+              "hi": -1.1
+            },
+            {
+              "id": "GPU",
+              "mid": 0.0,
+              "lo": -0.1,
+              "hi": 0.1
+            }
+          ],
+          "drop_es": "Este ventilador da unas 1.900 rpm a tope, no 2.200, y a plena carga ya va ahí él solo. No hay nada que subir: la mejora de 2 °C que se anunciaba aquí no existe.",
+          "drop_en": "This fan reaches about 1,900 rpm flat out, not 2,200, and at full load it already gets there by itself. There is nothing to raise: the 2 °C gain announced here does not exist."
+        },
+        {
           "id": "S10",
           "optional": true,
           "es": "Ventilador de arriba metiendo aire",
@@ -15877,7 +15855,7 @@
           "why_en": "The model says the GPU goes up a little and the RAM comes down a little. The fan has to be turned round by hand.",
           "see_es": "No enfría el PC y los cambios son pequeños: es la que menos enseña de las tres.",
           "see_en": "It does not cool the PC and the changes are small: the least telling of the three.",
-          "status": "pending",
+          "status": "dropped",
           "parts": [
             {
               "id": "GPU",
@@ -15897,7 +15875,9 @@
               "lo": -0.9,
               "hi": 0.0
             }
-          ]
+          ],
+          "drop_es": "Había que darle la vuelta a mano y el PC ya no se abre más. Se queda en simulación.",
+          "drop_en": "It meant turning the fan round by hand, and the PC is not being opened again. It stays as a simulation."
         }
       ],
       "locked": true

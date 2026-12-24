@@ -10,7 +10,8 @@ ventilador de abajo (correlación 0,77-0,99 en S01-S07) y no a la del procesador
 Con la misma señal, dos Noctua PWM giran a la misma fracción de su máximo: arriba = abajo · 2200 / 1850 (~1.400 rpm).
 
 Cada prueba nueva cambia UNA cosa sobre el montaje de hoy (S07, los dos canales), con las tres fases de siempre:
-  S08  ventilador del procesador al 100 % (2.200 rpm)
+  S08  ventilador del procesador al 100 % (2.200 rpm). RETIRADA el 24-12: el de este PC da unas 1.900 a tope y a plena
+       carga ya va ahí solo, así que no hay nada que cambiar
   S09  ventilador de arriba parado
   S10  ventilador de arriba metiendo aire
 Segundo ventilador en el procesador: presión ×1,25 y ×1,5 además del ×2 ideal (pegados rinden menos que la suma).
@@ -45,7 +46,9 @@ def two_fans(factor, rpm=None):
 
 EXTRA = {'pp150': two_fans(1.5), 'pp125': two_fans(1.25), 'pp150-1650': two_fans(1.5, 1650),
          'bottom-out': ['--flip', 'BOTTOM_FAN'], 'both-flipped': ['--flip', 'TOP_FAN', '--flip', 'BOTTOM_FAN'],
-         'bottom-slow': ['--rpm', 'BOTTOM_FAN=800']}
+         'bottom-slow': ['--rpm', 'BOTTOM_FAN=800'],
+         # Los otros dos cambios de la sesión de tres (run_session.py --plan three), que se hacen por programa
+         'both-off': ['--rpm', 'TOP_FAN=1', '--rpm', 'BOTTOM_FAN=1'], 'cpu-slow': ['--rpm', 'CPU_FAN=1400']}
 
 # Las vueltas del ventilador de arriba se deducen, no se miden. La misma prueba con él a tope (2.200 rpm, lo supuesto en
 # noviembre) da el otro extremo: el margen publicado cubre los dos. S08 y S09 a tope ya existen de noviembre; la S10 no

@@ -138,6 +138,7 @@ def widen_top_rpm(pred, meas, n):
     base, tests, extra = load_all(old=True)
     c10 = R.folder('S07', 'comb', 'S10-top2200')
     cases = {'S08_comb': tests['S08', 'comb'], 'S09_comb': tests['S09', 'comb'], 'bottom-slow': extra['bottom-slow'],
+             'both-off': extra['both-off'],          # con los dos parados da igual: solo cambia el punto de partida
              'S10_comb': compare.load(c10) if (c10 / 'results.json').exists() else None}
     b = blind(base, meas)
     print(f"arriba a 2.200 rpm: a ciegas rms={b['blind_rms_C']}")
@@ -182,6 +183,8 @@ def main():
                   'top_out': round(base[f'S07_{x}']['raw']['zone_T_C']['topFan'], 1)} for x in PH}
     print('sondas', probes)
     if a.json:
+        if Path(a.json).exists():        # lo ya escrito no cambia: solo se añaden casos nuevos
+            pred.update(json.loads(Path(a.json).read_text(encoding='utf-8'))['predictions'])
         out = dict(b, tolerance_C=TOL, predictions=pred, s07=base_abs, probes=probes,
                    air_in={k: {q: round(c[q][0], 1) for q in ('GPU', 'CPU')} for k, c in base.items()}, top_rpm={k: R.top_rpm(k[:3], k[4:]) for k in base})
         Path(a.json).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')
