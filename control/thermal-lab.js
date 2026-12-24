@@ -97,20 +97,21 @@
   // ---------- Predicciones escritas antes de medir ----------
   function predictionHtml(p,l){
     const {n,sg,t,L}=kit(l);
-    const all=p.tests.flatMap(s=>s.parts.flatMap(q=>[q.lo-p.tolerance_C,q.hi+p.tolerance_C,q.meas??0]));
+    const live=p.tests.filter(s=>s.status!=='dropped'),gone=p.tests.filter(s=>s.status==='dropped');
+    const all=live.flatMap(s=>s.parts.flatMap(q=>[q.lo-p.tolerance_C,q.hi+p.tolerance_C,q.meas??0]));
     const max=rangeScale(all);
     const pc=v=>50+Math.max(-max,Math.min(max,v))/max*50;
-    return `<div class="lab-tests">${p.tests.map(s=>`<article class="lab-test ${esc(s.status)}">
+    return `<div class="lab-tests">${live.map(s=>`<article class="lab-test ${esc(s.status)}">
       <header><h4>${esc(L(s))}</h4><span>${s.status==='done'?t('Medida','Measured'):s.optional?t('Opcional','Optional'):t('Sin medir','Not measured yet')}</span></header>
       <p>${esc(t(s.why_es,s.why_en))}</p>
       <ul>${s.parts.map(q=>`<li><span class="name">${L(PART[q.id])}</span><b>${sg(q.mid)} °C</b><div class="lab-range ${PART[q.id].c}"><i class="accept" style="left:${pc(q.lo-p.tolerance_C)}%;width:${pc(q.hi+p.tolerance_C)-pc(q.lo-p.tolerance_C)}%"></i><i class="g zero" style="left:50%"></i><i class="bar" style="left:${pc(q.lo)}%;width:${pc(q.hi)-pc(q.lo)}%"></i><i class="dot" style="left:${pc(q.mid)}%"></i>${q.meas!=null?`<i class="meas" style="left:${pc(q.meas)}%"></i>`:''}</div><small>${t('acierta entre','right if between')} ${sg(q.lo-p.tolerance_C)} ${t('y','and')} ${sg(q.hi+p.tolerance_C)}</small></li>`).join('')}</ul>
       <p class="see">${esc(t(s.see_es,s.see_en))}</p>
-    </article>`).join('')}</div>`;
+    </article>`).join('')}</div>${gone.length?`<ul class="lab-facts lab-gone">${gone.map(s=>`<li><b>${t('Descartada','Dropped')}: ${esc(L(s).toLowerCase())}.</b> ${esc(t(s.drop_es,s.drop_en))}</li>`).join('')}</ul>`:''}`;
   }
   function protocolHtml(l){
     const {t}=kit(l);
-    const b=[['idle',5,t('reposo','idle')],['A',25,t('normal','as is')],['B',15,t('cambio','change')],['A',15,t('normal','as is')],['B',15,t('cambio','change')],['A',15,t('normal','as is')],['idle',5,'']];
-    return `<div class="lab-protocol" role="img" aria-label="${t('Sesión de 95 minutos: normal, cambio, normal, cambio, normal','95-minute session: as is, change, as is, change, as is')}">${b.map(([k,m,s])=>`<div class="${k}" style="flex:${m}"><b>${s}</b><small>${m} min</small></div>`).join('')}</div>`;
+    const b=[['A',25,t('normal','as is')],...[1,2,3].map(i=>['B',15,i]),['A',15,t('normal','as is')],...[3,2,1].map(i=>['B',15,i]),['A',15,t('normal','as is')]];
+    return `<div class="lab-protocol" role="img" aria-label="${t('Sesión de 145 minutos: normal, cambios 1, 2 y 3, normal, cambios 3, 2 y 1, normal','145-minute session: as is, changes 1, 2 and 3, as is, changes 3, 2 and 1, as is')}">${b.map(([k,m,s])=>`<div class="${k}" style="flex:${m}"><b>${s}</b><small>${m} min</small></div>`).join('')}</div><p class="lab-note">${t('1: el de arriba parado. 2: los dos de la caja parados. 3: el del procesador a unas 1.400 rpm.','1: top fan off. 2: both case fans off. 3: CPU fan at about 1,400 rpm.')}</p>`;
   }
 
   window.ThermalCharts={kit,buildsHtml,scatterSvg,scatterKey,traceSvg,traceKey,whatifHtml,predictionHtml,protocolHtml,PART,BUILD};
@@ -181,7 +182,7 @@
       fill('lab-trust',`<li><b>${t(`${n(p.blind_rms_C)} °C de error típico`,`${n(p.blind_rms_C)} °C typical error`)}</b><p>${t(`En ${p.blind_n} comparaciones de tres montajes que no se usaron para calibrar. El ${n(p.blind_within_2C*100,0)} % cae dentro de ±2 °C.`,`Over ${p.blind_n} comparisons from three builds that were not used to calibrate. ${n(p.blind_within_2C*100,0)} % fall within ±2 °C.`)}</p></li>
         <li><b>${t('La gráfica es lo que peor predice','The GPU is the hardest to predict')}</b><p>${t(`Falla ${n(p.rms_by_part.GPU)} °C de media. El peor caso suelto de todas las piezas es de ${n(p.blind_max_C)} °C. Sirve para comparar cambios, no para dar la temperatura exacta.`,`It misses by ${n(p.rms_by_part.GPU)} °C on average. The worst single miss on any part is ${n(p.blind_max_C)} °C. Good for comparing changes, not for quoting exact temperatures.`)}</p></li>
         <li><b>${t('No todo es igual de ciego','Not everything is equally blind')}</b><p>${t(`Con el canal del procesador hicieron falta dos constantes más, decididas después de ver una de esas pruebas. Sin ellas el error de S06 y S07 sería de ${n(g.sin_canal)} °C. La S05, que no lleva ninguna, falla ${n(g.S05)} °C.`,`The CPU duct needed two extra constants, chosen after seeing one of those tests. Without them the error on S06 and S07 would be ${n(g.sin_canal)} °C. S05, which uses none, misses by ${n(g.S05)} °C.`)}</p></li>
-        <li><b>${t('Hay un dato sin medir','One input is not measured')}</b><p>${t(`El ventilador de arriba no da sus vueltas. Su señal apunta a unas 1.400, pero con 2.200 el modelo fallaría menos: ${n(p.blind_rms_top_max_C)} °C. Hasta medirlo, el margen de las tres pruebas cubre los dos casos.`,`The top fan does not report its speed. Its signal points to about 1,400 rpm, yet at 2,200 the model would miss by less: ${n(p.blind_rms_top_max_C)} °C. Until it is measured, the margin of the three tests covers both cases.`)}</p></li>`);
+        <li><b>${t('Hay un dato sin medir','One input is not measured')}</b><p>${t(`El ventilador de arriba no da sus vueltas. Su señal apunta a unas 1.400, pero con 2.200 el modelo fallaría menos: ${n(p.blind_rms_top_max_C)} °C. El margen de la predicción cubre los dos casos.`,`The top fan does not report its speed. Its signal points to about 1,400 rpm, yet at 2,200 the model would miss by less: ${n(p.blind_rms_top_max_C)} °C. The margin of the prediction covers both cases.`)}</p></li>`);
       fill('lab-tests',predictionHtml(p,lang));
       fill('lab-protocol',protocolHtml(lang));
       fill('lab-sealed',t(`Escritas el ${date(p.written)}, antes de medir. No se tocan después.`,`Written on ${date(p.written)}, before measuring. They stay as they are.`));

@@ -4,7 +4,8 @@ Usa la LibreHardwareMonitorLib que trae FanControl y el controlador PawnIO. Va c
   <python con pythonnet> fans.py --probe           lista los controles y prueba cada orden unos segundos
   <python con pythonnet> fans.py --serve           obedece a run_session.py hasta que este termina
 
-Órdenes: 'normal' (manda la placa), 'cpu-max' (procesador al 100 %), 'top-off' (el de arriba parado), 'quit'.
+Órdenes: 'normal' (manda la placa), 'top-off' (el de arriba parado), 'both-off' (arriba y abajo parados),
+'cpu-slow' (procesador a unas 1.400 rpm), 'cpu-max' (procesador al 100 %) y 'quit'.
 Seguridad: vuelve a 'normal' si nadie renueva la orden en 10 s, si el procesador llega a 90 °C, si deja de
 leerse su temperatura y al salir. Si el proceso se mata a la fuerza, el último valor se queda puesto hasta reiniciar.
 """
@@ -18,7 +19,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LINK = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Datos' / 'Terra' / 'ventiladores'
 LIB = Path(os.environ['ProgramFiles(x86)']) / 'FanControl'
-ORDERS = {'normal': None, 'cpu-max': (0, 100.0), 'top-off': (2, 0.0)}   # orden -> (control de la placa, %)
+# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 arriba. 76 % ≈ 1.400 rpm (70 % ≈ 1.200, 80 % ≈ 1.500)
+ORDERS = {'normal': {}, 'cpu-max': {0: 100.0}, 'cpu-slow': {0: 76.0}, 'top-off': {2: 0.0}, 'both-off': {1: 0.0, 2: 0.0}}
 STALE_S = 10
 CPU_LIMIT = 90.0
 
@@ -84,8 +86,8 @@ class Board:
     def apply(self, order):
         want = ORDERS[order]
         for i, x in enumerate(self.controls):
-            if want and i == want[0]:
-                x.Control.SetSoftware(want[1])
+            if i in want:
+                x.Control.SetSoftware(want[i])
             else:
                 x.Control.SetDefault()
         self.update()
@@ -113,7 +115,7 @@ def cpu_now():
 def probe(out):
     board = Board()
     try:
-        for order, secs in (('normal', 8), ('cpu-max', 10), ('normal', 10), ('top-off', 8), ('normal', 10)):
+        for order, secs in (('normal', 4), ('cpu-slow', 14), ('both-off', 14), ('normal', 14)):
             order, why = decide(order, 0, cpu_now())
             board.apply(order)
             for _ in range(secs // 2):

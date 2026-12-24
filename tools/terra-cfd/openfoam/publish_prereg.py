@@ -34,10 +34,21 @@ TESTS = [
          see_en='It does not cool the PC and the changes are small: the least telling of the three.'),
 ]
 
+# Pruebas que se añaden a una predicción ya publicada, antes de medirlas y sin tocar las demás: --add both-off cpu-slow
+LATER = [
+    dict(id='both-off', parts=('RAM', 'BOARD', 'GPU'), es='Los dos ventiladores de la caja parados', en='Both case fans stopped',
+         why_es='Es lo más silencioso que admite este montaje sin tocar los chips.',
+         why_en='The quietest this build can get without touching the chips.',
+         see_es='El de abajo es el que enfría la memoria: aquí se ve cuánto.',
+         see_en='The bottom fan is the one cooling the RAM: this shows by how much.'),
+    dict(id='cpu-slow', parts=('CPU', 'BOARD', 'RAM'), es='Ventilador del procesador a 1.400 rpm', en='CPU fan at 1,400 rpm',
+         why_es='A plena carga va a unas 1.900. Es el cambio que más debería notarse, así que es el que más exige al modelo.',
+         why_en='At full load it runs at about 1,900. It should be the clearest change, so it asks the most of the model.',
+         see_es='El procesador ya va pegado a su límite: perderá vatios, no ganará grados. La diferencia se calcula a igual potencia.',
+         see_en='The CPU already sits at its limit: it will lose watts, not gain degrees. The difference is worked out at equal power.'),
+]
+
 WHATIF = [
-    ('S08_comb', dict(free=True, es='Ventilador del procesador al máximo', en='CPU fan flat out',
-     note_es='De unas 1.950 a 2.200 rpm, su tope. Más aire en el disipador y también sobre la placa, a cambio de unos 3 dB más de ese ventilador. A plena carga se nota en vatios, no en grados.',
-     note_en='From about 1,950 to 2,200 rpm, its limit. More air through the cooler and over the board, for about 3 dB more from that fan. At full load it shows up as watts, not degrees.')),
     ('pp125', dict(es='Segundo ventilador en el procesador, caso prudente', en='Second CPU fan, cautious case',
      note_es='Otro NF-A9x14 detrás del primero. Dos ventiladores pegados rinden menos que la suma: aquí se cuenta un 25 % más de presión. Falta ver si cabe en el canal.',
      note_en='Another NF-A9x14 behind the first. Two fans back to back give less than the sum: this counts 25 % more pressure. Whether it fits in the duct is still open.')),
@@ -68,6 +79,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('json', nargs='?', default=str(DATA / 'modelo' / 'prediccion.json'))
     ap.add_argument('--written')
+    ap.add_argument('--add', nargs='+', choices=[t['id'] for t in LATER], help='añade pruebas nuevas a la predicción publicada')
     ap.add_argument('--dyn', help='salida de dynfit.py --v5 --json: cambia las curvas minuto a minuto')
     a = ap.parse_args()
     v = json.loads(Path(a.json).read_text(encoding='utf-8'))
@@ -76,6 +88,15 @@ def main():
     P = v['predictions']
     q = lambda k, part: {x: round(P[k][part][x], 1) for x in ('mid', 'lo', 'hi')}
 
+    if a.add:
+        have = {t['id'] for t in s['prediction']['tests']}
+        if have & set(a.add) or not a.written:
+            raise SystemExit(f'ya publicadas: {sorted(have & set(a.add))}; hace falta --written')
+        s['prediction']['tests'][1:1] = [{**{k: x for k, x in t.items() if k != 'parts'}, 'status': 'pending', 'written': a.written,
+                                          'parts': [{'id': k, **q(t['id'], k)} for k in t['parts']]} for t in LATER if t['id'] in a.add]
+        SUMMARY.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        print('añadidas', a.add)
+        return
     if s.get('prediction', {}).get('locked'):
         raise SystemExit('la predicción publicada está cerrada: no se cambia después de escribirla')
     tests = [{**{k: x for k, x in t.items() if k != 'parts'}, 'status': 'pending',

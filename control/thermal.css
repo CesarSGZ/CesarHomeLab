@@ -173,6 +173,7 @@ html[data-theme=day] :is(.thermal-view,.tl-deck){--gpu:var(--mc-orange);--cpu:va
 .lab-test li>:is(small,.lab-range){grid-column:1/-1}
 .lab-test .accept{top:7px;height:16px;border-radius:5px;background:currentColor;opacity:.22}
 .lab-test .meas{top:0;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:var(--tl-ink)}
+.thermal-view .lab-gone{margin:20px 0 0!important}
 .lab-test .see{margin-top:auto;color:var(--tl-ink)}
 .lab-protocol{display:flex;gap:2px;max-width:900px}
 .lab-protocol div{min-width:0;padding:12px 8px;background:var(--tl-soft);line-height:1.25}
