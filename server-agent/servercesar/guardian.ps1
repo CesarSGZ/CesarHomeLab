@@ -31,8 +31,8 @@ function Write-Log([string]$Message) {
 
 $apps = [ordered]@{
     claude = @{
-        Name = 'claude'; Match = '\\AnthropicClaude\\app-'
-        Launch = { Start-Process -FilePath "$env:LOCALAPPDATA\AnthropicClaude\claude.exe" }
+        Name = 'claude'; Match = '\\WindowsApps\\Claude_'
+        Launch = { Start-Process -FilePath 'explorer.exe' -ArgumentList 'shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude' }
     }
     chatgpt = @{
         Name = 'ChatGPT'; Match = '\\OpenAI\.Codex_'
@@ -68,25 +68,6 @@ function Get-SignedIn([string]$key) {
     return $null
 }
 
-# Live Remote Control state, written every 10 min by the Claude Desktop scheduled task
-# "remote-control-keeper" (it re-enables Remote Control on every session that had it and records
-# what the app reports). Only that task can ask the app, so a stale file means "not checked".
-function Get-RemoteControlState {
-    try {
-        $file = Get-Item -LiteralPath (Join-Path $StateDir 'remote-control.json') -ErrorAction Stop
-        $rc = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
-        # The task rewrites the file on every run, so its modification time is the "last checked" time.
-        $age = ((Get-Date) - $file.LastWriteTime).TotalMilliseconds
-        if ($age -gt 25 * 60000) { return @{ On = $null; Detail = 'RC sin comprobar desde hace ' + [int]($age / 60000) + ' min' } }
-        $sessions = @($rc.sessions)
-        $on = @($sessions | Where-Object { $_.state -eq 'on' }).Count
-        if ($sessions.Count -eq 0) { return @{ On = $false; Detail = 'ninguna sesion con RC' } }
-        return @{ On = ($on -eq $sessions.Count); Detail = "RC $on/$($sessions.Count) sesiones" }
-    } catch {
-        return @{ On = $null; Detail = 'RC sin comprobar' }
-    }
-}
-
 function Get-TailscaleStatus {
     try {
         $raw = & "$env:ProgramFiles\Tailscale\tailscale.exe" status --json 2>$null | Out-String
@@ -110,17 +91,16 @@ function Start-App([string]$key, [string]$reason) {
     try { & $apps[$key].Launch } catch { Write-Log "launch $key failed: $($_.Exception.Message)" }
 }
 
-# Staged updates: Claude (Squirrel) applies its download on the next launch; a Store update of
-# ChatGPT installs a new package version while the old one keeps running. Restart both at night.
+# Staged updates: Claude and ChatGPT are packaged apps; an update installs a new package version
+# while the old one keeps running. Restart both at night.
 function Update-StagedApps {
     $day = (Get-Date).ToString('yyyy-MM-dd')
     if ((Get-Date).Hour -ne $UpdateHour -or $day -eq $script:lastUpdateDay) { return }
     $script:lastUpdateDay = $day
     try {
-        $cfg = Get-Content -Raw "$env:APPDATA\Claude\config.json" | ConvertFrom-Json
-        $staged = $cfg.updaterBannerStagedAt.version
-        $running = (Get-AppProcesses $apps.claude | Select-Object -First 1).Path -replace '.*\\app-([^\\]+)\\.*', '$1'
-        if ($staged -and $running -and $staged -ne $running) { Write-Log "claude update $running -> $staged"; Restart-App 'claude' 'update' }
+        $installed = (Get-AppxPackage Claude).Version
+        $proc = Get-AppProcesses $apps.claude | Select-Object -First 1
+        if ($proc -and $installed -and $proc.Path -notmatch [regex]::Escape("_$installed`_")) { Write-Log "claude update -> $installed"; Restart-App 'claude' 'update' }
     } catch { }
     try {
         $installed = (Get-AppxPackage OpenAI.Codex).Version
@@ -149,10 +129,7 @@ while ($true) {
         switch ($key) {
             'claude' {
                 $entry.signedIn = Get-SignedIn 'claude'
-                $rc = Get-RemoteControlState
-                $entry.remoteControl = $rc.On
-                $entry.detail = $rc.Detail
-                if ($procs) { $entry.version = $procs[0].Path -replace '.*\\app-([^\\]+)\\.*', '$1' }
+                $entry.version = [string](Get-AppxPackage Claude -ErrorAction SilentlyContinue).Version
             }
             'chatgpt' {
                 $entry.signedIn = Get-SignedIn 'chatgpt'

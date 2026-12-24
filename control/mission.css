@@ -199,22 +199,69 @@ html[data-theme] [data-workspace] :is(.module-action,.galaxy-syncbar button){bac
 [data-workspace] :is(.training-view,.finance-view) :is(.tl-primary,.tl-tabs [aria-selected=true],.tl-chips [aria-pressed=true]){background:var(--mc-blue-fill);border-color:var(--mc-blue-fill);color:var(--mc-on-fill)}
 .finance-view .fin-chart :is(rect.in){fill:var(--mc-blue-fill)}.finance-view .fin-chart figcaption i.in{background:var(--mc-blue-fill)}
 
-/* Servers: four dials */
-.sc-gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 24px;border-bottom:1px solid var(--mc-line)}
+/* Servers: the power button tells the state (steady on, still off, turning while it works, blinking without signal) */
+.servercesar-card{overflow:hidden}
+.sc-hero{--c:var(--mc-muted);display:flex;align-items:center;flex-wrap:wrap;gap:18px 24px;padding:26px 24px}
+.sc-hero[data-state=on]{--c:var(--mc-ok)}.sc-hero[data-state=busy]{--c:var(--mc-blue)}.sc-hero[data-state=lost]{--c:var(--mc-orange)}
+.sc-hero svg{width:112px;flex:none;border-radius:50%;fill:none;stroke:var(--c);stroke-width:7;stroke-linecap:round}
+.sc-hero .track{stroke:var(--mc-3)}
+.sc-hero .ring{transform-origin:center}
+.sc-hero[data-state=off] .ring{opacity:0}
+.sc-hero[data-state=on] svg{animation:sc-breathe 3.2s ease-in-out infinite}
+.sc-hero[data-state=busy] .ring{stroke-dasharray:28 72;animation:sc-turn 1.2s linear infinite}
+.sc-hero[data-state=lost] .ring{stroke-dasharray:4 6;animation:sc-blink 1.8s ease-in-out infinite}
+@keyframes sc-breathe{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--c) 20%,transparent)}}
+@keyframes sc-turn{to{transform:rotate(360deg)}}
+@keyframes sc-blink{50%{opacity:.25}}
+.sc-hero>div:not(.sc-buttons){flex:1 1 200px}
+.sc-hero strong{font:700 clamp(26px,3vw,36px)/1.15 var(--mc-font)}
+.sc-hero p{margin:6px 0 0;color:var(--mc-muted);font-size:15px}
+.sc-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1 1 330px;max-width:520px}
+.sc-buttons[hidden]{display:none}
+.sc-buttons button{--b:var(--mc-ok);min-height:56px;padding:8px;border:1px solid var(--b);border-radius:12px;background:color-mix(in srgb,var(--b) 12%,var(--mc-1));color:var(--mc-ink);font:700 15px var(--mc-font);cursor:pointer}
+.sc-buttons #sc-reboot{--b:var(--mc-orange)}.sc-buttons #sc-shutdown{--b:var(--mc-late)}
+.sc-buttons button:hover{background:color-mix(in srgb,var(--b) 24%,var(--mc-1))}
+.sc-buttons button:disabled{opacity:.45;cursor:not-allowed}
+.sc-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0;padding:0 24px 20px;list-style:none;color:var(--mc-muted);font-size:13px}
+.sc-steps[hidden]{display:none}
+.sc-steps li{padding-top:8px;border-top:4px solid var(--mc-3)}
+.sc-steps .done{border-color:var(--mc-ok);color:var(--mc-ink)}
+.sc-steps .now{border-color:var(--mc-blue);color:var(--mc-ink);font-weight:700;animation:sc-blink 1.8s ease-in-out infinite}
+.sc-feedback{margin:0;padding:0 24px 20px;color:var(--mc-muted);font-size:14px}.sc-feedback.error{color:var(--mc-late)}
+.sc-gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 24px;border-top:1px solid var(--mc-line)}
 .sc-gauge{display:grid;justify-items:center;text-align:center}
 .sc-gauge svg{width:min(150px,100%);border-radius:0}
 .sc-gauge path{fill:none;stroke:var(--mc-3);stroke-width:9;stroke-linecap:round}
 .sc-gauge .v{stroke:var(--mc-green-fill);stroke-dasharray:calc(var(--v,0)*1px) 200;transition:stroke-dasharray .4s}
 .sc-gauge:not([style]) .v,.sc-gauge[style*="--v: 0;"] .v,.sc-gauge[style="--v:0"] .v{opacity:0}
 .sc-gauge b{margin-top:-24px;font:700 18px var(--mc-font)}.sc-gauge small{margin-top:6px;color:var(--mc-muted);font-size:13px}
-.sc-apps li{background:var(--mc-2);border:0}.sc-apps li[data-health=ok] i{background:var(--mc-ok);box-shadow:none}.sc-apps li[data-health=warn] :is(i){background:var(--mc-orange)}.sc-apps li[data-health=down] i{background:var(--mc-late)}
-.sc-apps li:is([data-health=warn],[data-health=down]) small{color:var(--mc-orange)}
-.server-readout strong{color:var(--mc-ink)}
-[data-workspace] .connection-pill{border-radius:99px}
-html[data-theme] [data-workspace] .connection-pill.online{border-color:var(--mc-ok);background:none;color:var(--mc-ok)}
-
-html[data-theme] [data-workspace] :is(.shutdown-button,.command-feedback.error){--acid:var(--mc-late);color:var(--mc-late)}
-html[data-theme] [data-workspace] .reboot-button{--acid:var(--mc-orange);color:var(--mc-orange)}
+.sc-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0;padding:0 24px 22px;list-style:none}
+.sc-apps li{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;padding:12px 14px;border-radius:10px;background:var(--mc-2)}
+.sc-apps i{width:10px;height:10px;border-radius:50%;background:var(--mc-muted)}
+.sc-apps strong{font-size:14px}.sc-apps small{grid-column:2;color:var(--mc-muted);font-size:13px}
+.sc-apps [data-health=ok] i{background:var(--mc-ok)}.sc-apps [data-health=warn] i{background:var(--mc-orange)}.sc-apps [data-health=down] i{background:var(--mc-late)}
+.sc-energy{padding:22px 24px;border-top:1px solid var(--mc-line)}
+.sc-energy header,.sc-energy footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px}
+.sc-energy h3{margin:0;font:700 20px var(--mc-font)}
+.sc-range{display:flex;gap:4px}
+.sc-range button{min-height:40px;padding:6px 14px;border:1px solid var(--mc-line);border-radius:9px;background:none;color:var(--mc-ink);font:400 14px var(--mc-font);cursor:pointer}
+.sc-range [aria-pressed=true]{background:var(--mc-green-fill);border-color:var(--mc-green-fill);color:var(--mc-on-fill)}
+.sc-totals{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.sc-totals p{margin:0;color:var(--mc-muted);font-size:13px}.sc-totals b{display:block;color:var(--mc-ink);font:700 24px var(--mc-font)}
+.sc-energy output{display:block;min-height:20px;color:var(--mc-ink);font-size:14px}
+.sc-chart{min-height:220px;touch-action:pan-y;cursor:crosshair}.sc-chart svg{display:block;width:100%;border-radius:0}
+.sc-chart text{fill:var(--mc-muted);font:400 12px var(--mc-font)}
+.sc-chart path{fill:none}.sc-chart .grid{stroke:var(--mc-line)}.sc-chart .cursor{stroke:var(--mc-muted)}
+.sc-chart .line{stroke:var(--mc-green);stroke-width:2;stroke-linejoin:round}.sc-chart .area{fill:color-mix(in srgb,var(--mc-green-fill) 22%,transparent)}.sc-chart .bar{fill:var(--mc-green-fill)}
+.sc-energy footer{margin-top:10px;color:var(--mc-muted);font-size:13px}.sc-energy footer small{flex:1 1 260px;font-size:13px}
+.sc-energy input,.sc-config input{min-height:44px;padding:8px 12px;border:1px solid var(--mc-line);border-radius:9px;background:var(--mc-field);color:var(--mc-ink);font:400 16px var(--mc-font)}
+.sc-energy input{width:96px;margin:0 4px}
+.sc-config{border-top:1px solid var(--mc-line)}
+.sc-config summary{padding:16px 24px;color:var(--mc-muted);font-size:14px;cursor:pointer}
+.sc-config dl,.sc-config form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:0;padding:4px 24px 24px}
+.sc-config dt,.sc-config label,.sc-config form p{color:var(--mc-muted);font-size:13px}.sc-config dd{margin:3px 0 0;font-size:14px}
+.sc-config label{display:grid;gap:6px}.sc-config input{width:100%}
+.sc-config form p{grid-column:1/-1;margin:0}.sc-config form button{justify-self:start}
 
 /* Galaxy */
 [data-workspace] .github-view{--gx-line:var(--mc-line);--gx-muted:var(--mc-muted);--gx-card:var(--mc-1);--gx-card-2:var(--mc-2)}
@@ -268,11 +315,12 @@ html[data-theme] [data-workspace] .thermal-panel{background:var(--mc-1);border-c
   .topbar .fc-jump{width:40px;padding:0;justify-content:center;font-size:0}.topbar .fc-jump kbd{display:none}
   .hb.w4{grid-column:span 12}.hb-split{grid-template-columns:1fr;gap:12px}.hb-split>div{max-width:none}
   .hb-days{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .sc-gauges{grid-template-columns:1fr 1fr;padding:18px 14px}
+  .sc-gauges,.sc-apps,.sc-totals{grid-template-columns:1fr 1fr}.sc-config :is(dl,form){grid-template-columns:1fr}
+  .sc-hero svg{width:84px}.sc-hero>div:not(.sc-buttons){flex-basis:150px}.sc-hero,.sc-gauges,.sc-energy{padding-inline:16px}.sc-apps,.sc-steps,.sc-feedback{padding-inline:16px}
   .em-funnel{grid-template-columns:1fr 1fr}
   .em .em-offer-acts{grid-column:1/-1}
 }
-@media(prefers-reduced-motion:reduce){.hb,.sc-gauge .v{transition:none}}
+@media(prefers-reduced-motion:reduce){.hb,.sc-gauge .v{transition:none}.sc-hero :is(svg,.ring),.sc-hero svg,.sc-steps .now{animation:none!important}}
 
 /* Guests' own card */
 [data-workspace] .standard-welcome{min-height:0;margin-bottom:14px;padding:20px 22px}

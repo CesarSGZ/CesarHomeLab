@@ -59,7 +59,7 @@
     infrastructure(d) {
       const on = d.power?.state === 'online', a = d.agent?.fresh ? d.agent : null, watts = d.plug?.fresh ? d.plug.apower : null;
       const bar = (l, v, max, unit) => `<li><span>${l}</span><i><i style="width:${v == null ? 0 : Math.min(100, v / max * 100)}%"></i></i><b>${v == null ? '–' : N(v) + unit}</b></li>`;
-      return `<p class="hb-state ${on ? 'on' : ''}"><i></i>${on ? 'Encendido' : d.power?.state === 'unconfigured' ? 'Sin configurar' : 'Sin respuesta'}</p>
+      return `<p class="hb-state ${on ? 'on' : ''}"><i></i>${on ? 'Encendido' : d.power?.state === 'off' ? 'Apagado' : d.power?.state === 'unconfigured' ? 'Sin configurar' : 'Sin respuesta'}</p>
         <ol class="hb-funnel">${bar('Procesador', a?.cpu, 100, ' %')}${bar('Memoria', a?.ram, 100, ' %')}${bar('Consumo', watts, 300, ' W')}</ol>
         <p class="hb-apps">${Object.entries({ claude: 'Claude', chatgpt: 'ChatGPT', parsec: 'Parsec', tailscale: 'Tailscale' }).map(([k, l]) => `<span class="${a ? d.apps?.[k]?.health || '' : ''}"><i></i>${l}</span>`).join('')}</p>`;
     },
