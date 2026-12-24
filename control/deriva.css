@@ -1272,3 +1272,36 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 @media (max-width:900px){.cn{min-height:0;gap:16px;padding:18px 14px 26px}.cn-games{grid-template-columns:minmax(0,1fr)}.cn-pic img{aspect-ratio:2/1}.cn-game>div{padding:14px 16px 16px}.cn-game .mark{min-height:0;padding-top:0}.cn-game .mark:empty{display:none}}
 @media (max-width:900px) and (orientation:landscape){.cn-games{grid-template-columns:repeat(3,minmax(0,1fr))}.cn-game p:not(.kind):not(.mark){display:none}}
 @media (prefers-reduced-motion:reduce){.cn-game{animation:none}.cn-game,.cn-pic img{transition:none}}
+
+/* Between bosses: the challenge of the wave, the controls of a turret and the score of the arcade wave */
+.dv-reto{display:grid;grid-template-columns:1fr auto;gap:1px 8px;margin-top:7px;padding:5px 8px;max-width:250px;background:rgba(20,40,52,.6);border-left:3px solid #55f0ff;border-radius:3px;pointer-events:none}
+.dv-reto[hidden]{display:none}
+.dv-reto b{font:700 12px var(--dv-font);color:#9ff6ff}
+.dv-reto i{font:700 13px var(--dv-font);font-style:normal;color:#ffe08a;white-space:nowrap}
+.dv-reto span{grid-column:1/-1;font-size:12px;line-height:1.25;color:#c8d6e6}
+.dv-reto em{grid-column:1/-1;font-style:normal;font-size:12px;color:#ffb84a}
+.dv-reto[data-state=ok]{border-left-color:#6dff9c}.dv-reto[data-state=ok] b{color:#6dff9c}
+.dv-reto[data-state=no]{border-left-color:#ff5a5a;opacity:.75}.dv-reto[data-state=no] b{color:#ff8a8a}
+.dv-dare{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin:8px 0;padding:6px 10px;background:rgba(20,40,52,.6);border-left:3px solid #55f0ff;border-radius:3px;font-size:12px}
+.dv-dare small{grid-column:1/-1;font-size:12px;letter-spacing:.06em;color:#7fd8e8}
+.dv-dare b{color:#eaf6ff}.dv-dare em{grid-row:2/4;grid-column:2;align-self:center;font-style:normal;color:#ffd0f0;white-space:nowrap}
+.dv-dare span{color:#b8c6d8}
+.dv-mandos{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 14px;background:rgba(6,12,24,.9);border:1px solid #3a5a78;border-radius:5px;z-index:4}
+.dv-mandos[hidden]{display:none}
+.dv-mandos div{display:grid;gap:2px;min-width:300px}
+.dv-mandos b{font:700 14px var(--dv-font);color:#ffe08a}
+.dv-mandos span{font-size:12px;color:#c0cede}
+.dv-mandos i{display:block;height:7px;margin-top:3px;background:#101a2c;border:1px solid #31445e;border-radius:3px;overflow:hidden}
+.dv-mandos u{display:block;height:100%;width:0;background:#55f0ff;text-decoration:none}
+.dv-mandos[data-hot=now] u{background:#fff}.dv-mandos[data-hot=now] i{border-color:#fff}
+.dv-mandos[data-hot=jam] u{background:#ff5a3a}
+.dv-stage.is-manning .dv-canvas{cursor:crosshair}
+.dv-stage.is-manning .dv-tools{visibility:hidden}
+.dv-stage.in-helmet .dv-mandos{bottom:28px}.dv-stage.in-helmet .dv-mandos button{display:none}
+.dv-stage.is-touch .dv-mandos div{min-width:0}.dv-stage.is-touch .dv-reto{max-width:180px}
+.dv-score{position:absolute;left:50%;top:164px;transform:translateX(-50%);display:flex;gap:16px;align-items:baseline;padding:4px 14px;background:#000;border:2px solid #ffd23a;font:700 22px "Courier New",monospace;color:#ffd23a;letter-spacing:.08em;pointer-events:none;z-index:3}
+.dv-score span{color:#ff5a8a;font-size:18px}
+.dv-tools.many{gap:3px}.dv-tools.many .dv-tool{min-width:48px;padding-inline:2px}.dv-tools.many .dv-tool.mass{min-width:66px}.dv-tools.many .dv-tool.mass span{font-size:10px;letter-spacing:0}
+.dv-tool kbd.n{color:#ffe08a}
+.dv-stage.in-helmet .dv-reto{position:absolute;left:10px;top:118px;width:230px}
+.dv-stage.in-helmet .dv-mandos{bottom:74px}

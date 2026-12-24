@@ -6,7 +6,7 @@ export class Piece {
   dmg; kills; wdmg; wkills; rep; wrep; slw; wslow; boostK = 1; rateK = 1; rangeAdd = 0; stc = null; tgt = null; tgtT = 0; beam = null; rampK; hurtAt; sinkY; fixIt = null; wreckIt = null; stormed = false; volt; gustT; zapT; link; linkT; fenceT; bst; amp; raiseT; chargedT; hydraT; burrowT; prevW;
 }
 export class Foe {
-  beatAt; noLoot;
+  beatAt; noLoot; rush = false; lineAt = 0;
   type = ''; def = null; hp = 0; maxHp = 0; dmg = 0; hk = 1; elite = false; mut = null; mesh = null; pos = null; state = ''; cool = 0; slow = 0; seed = 0; roll = 0; unfold = 0; flashT = 0; attacking = false; drilling = false; special = 0; dir = null; think = 0; target = null; summoned = false;
   vis = 1; hitT = 0; scale = 1; eaten = 0; through = false; leapT = 0; leapCool = 0; jumpY = 0; speedK = 1; armor = 0; gridN = 0; rad = 0; meshScale; baseScale; popT; sung = 0; entry; goal; hatch; hull; litK; blinkAt; squash; stuckT = 0; anchor; offT = 0; holdT; noChase = 0; coreT; mendB; mendAt; mended = 0; markT = 0; brittleT = 0;
   float; tag; lead; gift; giftT; pulseT; chill; solo; speedNow; phaseT; sp; spBoss; intro; inv; under; shielded; domeT; room; escort; variant; decoy; split; evo; shT; prT; onT; healedN; enraged; furious; castT; kit; skT; skN; fists; twinned; vuln; eat; bx; bz; rise; blinkT = 0; leapFrom; leapTo; burnT; burnDps; burnAcc; t1; t2; t3; t4; t5; t6; t7; t8; t9; t10; t11; t12; t13;

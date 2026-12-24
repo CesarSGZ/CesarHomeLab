@@ -1071,6 +1071,12 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'salto40', name: 'Cuarenta muros', text: 'Supera el salto de amenaza 40 (oleada 1000).' },
   { id: 'oleada2000', name: 'Más allá del borde', text: 'Supera la oleada 2000.' },
   { id: 'oleada5000', name: 'El cristal te teme', text: 'Supera la oleada 5000.' },
+  { id: 'mandos1', name: 'Artillero', text: 'Ponte a los mandos de una torreta.' },
+  { id: 'reto1', name: 'Reto aceptado', text: 'Cumple el reto de una oleada.' },
+  { id: 'reto10', name: 'En racha', text: 'Cumple diez retos seguidos.' },
+  { id: 'reto25', name: 'Imparable', text: 'Cumple veinticinco retos seguidos.' },
+  { id: 'gigante', name: 'Me he venido arriba', text: 'Tómate el suero gigante.' },
+  { id: 'bucle5', name: 'Yo, yo y yo', text: 'Llega a tener cinco ecos tuyos en el Bucle temporal.' },
   { id: 'fusion', name: 'Cuatro en uno', text: 'Funde cuatro torretas iguales en una Mk II.' },
   { id: 'fusion_mk4', name: 'Sesenta y cuatro en uno', text: 'Crea una torreta Mk IV.' },
   { id: 'sintorretas', name: 'Solo máquinas', text: 'Supera una oleada de la 50 en adelante sin ninguna torreta (las barricadas no cuentan).' },
@@ -1562,7 +1568,7 @@ export const MEND = Object.freeze({ rate: 0.025, life: 0.5, bossRate: 0.004, bos
 // The end of a wave: measured on his 372, five tough Vítreos and four turrets left went on for ten minutes without either side winning. `after`
 // seconds since the last one came in (an ordinary wave is over by then) those left stop healing, everything bites them deeper each second,
 // they crumble by themselves and they bite the reactor harder. Bosses crumble much later and only by being hit.
-export const WEAR = Object.freeze({ after: 110, boss: 170 });
+export const WEAR = Object.freeze({ after: 110, rush: 26, boss: 170 });
 export const wearK = t => (t > 0 ? 1 + (t / 12) ** 1.5 : 1), wearShare = t => Math.max(0, t) * 0.0004, wearBite = t => 1 + Math.min(2, Math.max(0, t) / 35);
 export const CORE_HEAL_CAP = 0.006, SIEGE_SECS = 1.5;
 export const coreCrowdK = n => 1 + Math.min(2, 0.08 * Math.max(0, n - 2));
@@ -2094,6 +2100,8 @@ export function normaliseSave(input) {
   { const owe = num(input.debt, 0, BIG, 0); if (owe > 0) save.debt = owe; }
   { const d = input.drip === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip, 0, 1e7, 0); save.drip = d; }
   { const d = input.drip2 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip2, 0, 1e7, 0); save.drip2 = d; }
+  if (input.reto && typeof input.reto === 'object') save.reto = { s: int(input.reto.s, 0, 1e6, 0), best: int(input.reto.best, 0, 1e6, 0), won: int(input.reto.won, 0, 1e7, 0) };
+  if (input.rules && typeof input.rules === 'object') { save.rules = {}; for (const id of [...RULE_IDS, 'score']) if (input.rules[id] > 0) save.rules[id] = int(input.rules[id], 0, 1e12, 0); }
   if (input.tutOff) save.tutOff = true;
   if (Array.isArray(input.bread)) save.bread = [...new Set(input.bread.filter(t => ENEMIES[t]))];
   if (Array.isArray(input.logSeen)) save.logSeen = [...new Set(input.logSeen.filter(x => typeof x === 'string' && x.length < 60))].slice(-6000);
@@ -2234,6 +2242,14 @@ export const DRIP = Object.freeze([
   { id: 'flare', from: 22, after: 14, name: 'Equipo: la bengala', text: 'La bengala se mejora en Equipo. Desde el nivel 5, napalm (quema) o reclamo (atrae a todos los que la ven).' },
   { id: 'voidbomb', from: 305, after: 19, name: 'Equipo: la bomba de vacío', text: 'La bomba de vacío se mejora en Equipo. Desde el nivel 5, horizonte (más grande) o colapso (explota al cerrarse).' },
   // Christmas of 2026 (`gen` 2 counts from save.drip2, the wave a game had when they arrived).
+  { id: 'mandos', gen: 2, from: 18, after: 0, name: 'A los mandos de una torreta', text: 'En plena oleada, pon el ratón encima de una torreta y pulsa Intro (o su botón «Manejar»): te metes dentro y la disparas tú, desde arriba o en primera persona. Cada una se maneja a su manera y pega con tu fuerza y la suya. Intro otra vez para salir.' },
+  { id: 'carga', gen: 2, from: 22, after: 0, name: 'La última carga', text: 'Cuando ya no entra nadie y quedan pocos, se acabó buscarlos por la estación: los que quedan se lanzan todos a la vez a por el reactor. Corren más, pero les duele más todo.' },
+  { id: 'retos', gen: 2, from: 25, after: 1, name: 'Un reto por oleada', text: 'Cada oleada sin jefe trae un reto pequeño: lo ves en «Próxima oleada» y arriba mientras juegas. Cumplirlo da esquirlas, y seguir la racha, más. Cada cinco seguidos cae una cápsula con regalo. Fallar solo te cuesta la racha.' },
+  { id: 'r_concierto', gen: 2, from: 61, after: 2, name: 'Oleadas con regla: Concierto', text: 'Alguna oleada cambia las reglas durante un rato; te avisa antes en «Próxima oleada». En el Concierto todos se mueven al ritmo de la música, y lo que dispares justo en el golpe pega el triple.' },
+  { id: 'r_suero', gen: 2, from: 77, after: 10, name: 'Oleadas con regla: Suero gigante', text: 'Caen cápsulas de suero: cógelas y crece como una casa durante veinte segundos. Pisa todo lo que encuentres.' },
+  { id: 'r_bola', gen: 2, from: 93, after: 16, name: 'Oleadas con regla: La bola', text: 'Una bola de demolición en mitad de la estación. Dispárale, empújala o embístela con la esquiva.' },
+  { id: 'r_bucle', gen: 2, from: 117, after: 24, name: 'Oleadas con regla: Bucle temporal', text: 'Cada dieciséis segundos queda un eco tuyo que repite lo que hiciste, disparos incluidos.' },
+  { id: 'r_arcade', gen: 2, from: 141, after: 32, name: 'Oleadas con regla: Fallo de simulación', text: 'La estación se rompe a ocho bits. Coge las monedas que sueltan: los puntos se pagan.' },
   { id: 'belt', gen: 2, from: 36, after: 1, name: 'Pieza nueva: la cinta', text: 'Una cinta en el suelo que corre hacia fuera: los Vítreos que la pisan avanzan a la mitad. Ponla donde más disparan tus torretas. Arrastra para poner varias; en su panel la giras.' },
   { id: 'trap', gen: 2, from: 72, after: 7, name: 'Pieza nueva: la escotilla al vacío', text: 'Espera a tener Vítreos encima, se abre y los tira al espacio. Lo que cae se lleva su botín.' },
   { id: 'crane', gen: 2, from: 95, after: 12, name: 'Pieza nueva: la grúa', text: 'Agarra al Vítreo más duro que alcanza y lo estampa donde más hay. Puedes tener pocas: elige bien el sitio.' },
@@ -2590,4 +2606,52 @@ function normaliseUnits(u, num) {
     allies: { landed: int(u.allies?.landed, 1e6), squads: int(u.allies?.squads, 1e6), dmg: int(u.allies?.dmg) },
     player: { dmg: int(u.player?.dmg), dead: u.player?.dead ? 1 : 0 },
   };
+}
+
+// ---------- Between bosses: challenges, the last charge and waves with a rule of their own (retos.js, reglas.js) ----------
+export const CHALLENGES = Object.freeze({
+  limpio: { name: 'Ni un rasguño', text: () => 'Que nadie toque el reactor.' },
+  mano: { name: 'A mano', text: k => `Mata tú a ${k}: con tu arma, una habilidad o a los mandos.` },
+  rapido: { name: 'A contrarreloj', text: k => `Acaba en menos de ${k} segundos.` },
+  lejos: { name: 'Ni acercarse', text: () => 'Que ninguno llegue junto al reactor.' },
+  racha: { name: 'Carnicería', text: k => `Que caigan ${k} en cinco segundos.` },
+  entero: { name: 'Sin roturas', text: k => `Pierde como mucho ${k} piezas.` },
+  pie: { name: 'En pie', text: () => 'No caigas ni una vez.' },
+  compuertas: { name: 'Puertas enteras', text: () => 'Que no caiga ninguna compuerta.' },
+  manos: { name: 'Manos limpias', text: () => 'Gana sin usar habilidades.' },
+});
+const CH_IDS = Object.keys(CHALLENGES);
+export const plainWave = n => !(bossesFor(n).length || setPieceFor(n) || soloBossFor(n) || encounterFor(n) || isEaterWave(n));
+export function challengeFor(n, save, sched = null) {
+  if (!save || save.mission || !isOpen(save, 'retos', n) || !plainWave(n)) return null;
+  const id = CH_IDS[(n * 5 + Math.floor(n / 9)) % CH_IDS.length], l = sched || waveSchedule(n, save), c = l.length, lim = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  const k = id === 'rapido' ? Math.ceil(((l[c - 1]?.t || 60) + 38) / 5) * 5 : id === 'entero' ? lim(save.structures.length * 0.02, 2, 40) : id === 'mano' ? lim(c * 0.08, 5, 40) : id === 'racha' ? lim(c * 0.1, 8, 40) : 0;
+  return { id, k, name: CHALLENGES[id].name, text: CHALLENGES[id].text(k) };
+}
+export const challengeK = streak => Math.min(2.5, 0.75 + 0.25 * Math.max(1, streak));
+export const challengePay = (n, save, streak) => Math.max(3, Math.round(waveReward(n, save).shards * 0.45 * challengeK(streak)));
+export const CAPSULE_EVERY = 5;
+// What is inside a capsule: three of your turrets up a level (if any has room), everything repaired, or the loot of a whole wave.
+export function openCapsule(save, structures, rnd = Math.random) {
+  const cap = maxLevel(save), room = structures.filter(s => !s.dead && !(s.build > 0) && !STRUCTURES[s.type].free && s.type !== 'wall' && s.lvl < cap).sort((a, b) => b.lvl - a.lvl), r = rnd();
+  if (room.length && r < 0.4) { const ups = room.slice(0, 3); return { ups, text: `${ups.length === 1 ? 'una torreta sube' : `${ups.length} torretas suben`} un nivel, gratis.` }; }
+  if (r > 0.75 && structures.some(s => !s.dead && s.hp < s.maxHp * 0.7)) return { fix: true, text: 'todo lo que tienes en pie queda como nuevo.' };
+  const w = waveReward(save.wave, save), k = killLoot(save.wave, save), scrap = w.scrap + k.scrap, shards = w.shards + k.shards; save.scrap += scrap; save.shards += shards; return { scrap, shards, text: 'el botín de una oleada entera.' };
+}
+// The last charge: how few are left (a share of the wave and never more than `cap`; after `late` seconds without anybody new, however many), how long
+// nobody has come in, how fast they run (at least `speed` times as fast, at most `top` tiles a second, enough to be there in `secs`) how much more
+// everything hurts them and how hard they bite (running, they do not aim).
+export const CHARGE = Object.freeze({ wait: 4, late: 38, share: 0.25, cap: 90, speed: 1.55, top: 4.2, secs: 18, hurt: 2, bite: 0.55 });
+export const RULES = Object.freeze({
+  concierto: { name: 'Concierto', text: 'Toda la oleada se mueve al ritmo de la música: avanzan en cada golpe y se paran entre medias. Lo que dispares justo en el golpe pega el triple.', todo: 'Dispara justo en el golpe: pega el triple' },
+  suero: { name: 'Suero gigante', text: 'Caen tres cápsulas de suero. Quien las coge crece como una casa durante veinte segundos y pisa todo lo que encuentra.', todo: 'Coge el suero y písalos' },
+  bola: { name: 'La bola', text: 'Cae una bola de demolición en el centro. Dispárale, empújala o embístela con la esquiva: aplasta a quien pilla y rebota en paredes y torretas.', todo: 'Empújala, dispárale o embístela' },
+  bucle: { name: 'Bucle temporal', text: 'Cada dieciséis segundos queda un eco tuyo que repite para siempre lo que acabas de hacer, disparos incluidos. Hasta cinco.', todo: 'Lo que hagas ahora se repetirá hasta el final' },
+  arcade: { name: 'Fallo de simulación', text: 'La simulación se rompe a ocho bits. Los Vítreos sueltan monedas: cógelas seguidas para multiplicar. Los puntos se pagan en esquirlas.', todo: 'Coge monedas seguidas: multiplican' },
+});
+const RULE_IDS = Object.keys(RULES);
+export const RULE_EVERY = 8, RULE_SLOT = 5; // 5: never on a wave that already has a theme (n % 4 === 3)
+export function ruleFor(n, save) {
+  if (!save || save.mission || n % RULE_EVERY !== RULE_SLOT || waveTheme(n) || !plainWave(n) || stationEventsFor(n).length || detachFor(n, save) || irruptionFor(n)) return null; const open = RULE_IDS.filter(id => isOpen(save, `r_${id}`, n)); if (!open.length) return null;
+  const id = open.find(x => !save.rules?.[x]) || open[Math.floor(n / RULE_EVERY) % open.length]; return { id, ...RULES[id] };
 }

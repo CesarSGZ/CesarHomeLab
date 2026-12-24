@@ -26,7 +26,10 @@ export class Node_ {
 }
 let ready = false;
 export function page() {
-  if (ready) return; ready = true; const store = new Map(), G = globalThis, set = (k, v) => Object.defineProperty(G, k, { value: v, configurable: true, writable: true });
+  if (ready) return; ready = true;
+  // The game's clocks (autosave, version check) must not keep a test alive once it is over.
+  for (const k of ['setInterval', 'setTimeout']) { const old = globalThis[k]; globalThis[k] = (f, ms, ...a) => { const t = old(f, ms, ...a); if (k === 'setInterval' || ms > 400) t.unref?.(); return t; }; }
+  const store = new Map(), G = globalThis, set = (k, v) => Object.defineProperty(G, k, { value: v, configurable: true, writable: true });
   const doc = new Node_('document'); Object.assign(doc, { body: new Node_('body'), head: new Node_('head'), documentElement: new Node_('html'), hidden: false, visibilityState: 'visible', fullscreenElement: null, pointerLockElement: null, activeElement: null, fonts: { load: async () => [], ready: Promise.resolve(), add: noop }, createElement: t => new Node_(t), createElementNS: (n, t) => new Node_(t), createDocumentFragment: () => new Node_('fragment'), createTextNode: () => new Node_('text'), getElementById: () => new Node_(), exitFullscreen: async () => {}, exitPointerLock: noop, hasFocus: () => true });
   set('document', doc); set('window', G); set('self', G); set('localStorage', { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() }); set('sessionStorage', G.localStorage);
   set('requestAnimationFrame', () => 0); set('cancelAnimationFrame', noop); set('matchMedia', () => ({ matches: false, addEventListener: noop, removeEventListener: noop, addListener: noop })); set('getComputedStyle', () => loose({ getPropertyValue: () => '' }, () => '')); set('devicePixelRatio', 1); set('innerWidth', 1280); set('innerHeight', 720); set('screen', { width: 1280, height: 720, orientation: {} });

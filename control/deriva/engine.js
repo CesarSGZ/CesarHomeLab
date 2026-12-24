@@ -9,6 +9,9 @@ import { Luz, lit, luzOn, stationLights } from './luz.js';
 import { Destellos } from './destellos.js';
 import { fmt } from './cifras.js';
 import * as PZ from './piezas.js';
+import { Retos } from './retos.js';
+import { Gunner, KINDS as MANNED } from './mandos.js';
+import { Reglas } from './reglas.js';
 import { Helmet, advanceRound } from './helmet.js';
 import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
@@ -100,6 +103,7 @@ function labUi(id) {
   return { cat: 'unlock', icon: OPENS[id] ? thumb(OPENS[id]) : fromEmoji(UNLOCK_ICON[id] || '🔓', color('unlock')), what: r.text.replace(/\.$/, '').replace(/ Desde la oleada \d+$/, ''), fx: () => '' };
 }
 const SEC_ICON = { crystal: ['snow', '#9fe8ff'], event: ['warn', '#f2c14e'], theme: ['flag', '#ffe066'], threat: ['skull', '#ff5a5a'], mutation: ['dna', '#b0ff40'], attack: ['fist', '#ff9a3c'], station: ['station', '#9fb4ff'] };
+const pieceOf = id => { const k = id.startsWith('gear:') && id.slice(5); return M.STRUCTURES[k] ? k : null; }; // the new pieces show themselves
 const glossIcon = e => { const k = entryIcon({ id: e.id, kind: '' }); return k[0] !== 'warn' ? k : SEC_ICON[e.sec] || k; };
 const MANDO_TILE = [-4, -4]; // one of the reactor room consoles
 // The breakaway film: how long the meteor falls and how far the module drifts (tiles). Only what you see moves.
@@ -273,7 +277,7 @@ class Game {
     this.player = { pos: new THREE.Vector3(0, 0, 3), hp: PLAYER.hp, dead: 0, dashT: 0, dashCool: 0, dashDir: new THREE.Vector3(), fireCool: 0, hurt: 0, mesh: V.bake(marineBody(0)), moving: false, firing: false, flashT: 0, yaw: 0, target: null, muzzleT: 0, webbed: 0 };
     scene.add(this.player.mesh);
     this.tacticalFx = new TacticalFx(scene);
-    this.lasers = new LaserBank(scene);
+    this.lasers = new LaserBank(scene); this.retos = new Retos(this); this.gunner = new Gunner(this); this.rules = new Reglas(this); this.beatSpeed = 1; this.hopY = 0; this.giant = null; this.pixel = 1;
     this.reactor = V.reactor(); scene.add(this.reactor);
     this.ghost = new THREE.Group(); scene.add(this.ghost); this.ghost.visible = false;
     this.ghostBox = V.box(this.ghost, 0.9, 0.1, 0.9, 0, 0.06, 0, 0x55f0ff, 0x2fb8d8, 0.5);
@@ -308,8 +312,8 @@ class Game {
     const w = Math.max(1, this.stage.clientWidth), h = Math.max(1, this.stage.clientHeight);
     // The «Núcleo gráfico» can draw fewer dots and let the screen stretch them (never on top of the retro look, which is already small).
     const px = this.helmet?.on ? 1 : this.px;
-    const k = (px > 1 ? 1 : this.nucleo.value('nitidez')) / px;
-    this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = px === 1 && k < 1 ? 'auto' : '';
+    const k = (px > 1 ? 1 : this.nucleo.value('nitidez')) / px / (this.pixel || 1);
+    this.renderer.setSize(Math.ceil(w * k), Math.ceil(h * k), false); this.canvas.style.imageRendering = this.pixel > 1 ? 'pixelated' : px === 1 && k < 1 ? 'auto' : '';
     this.aspect = w / h; this.viewW = w; this.viewH = h; this.updateCamera();
   }
   // ---------------- Núcleo gráfico (fluidez.js): what each system's level means here ----------------
@@ -373,6 +377,7 @@ class Game {
         this.helmet.exit(); if (this.phase === 'wave') this.togglePause(true);
         return;
       }
+      if (k === 'enter' && this.phase === 'wave' && !this.raid && this.playing()) { e.preventDefault(); if (!e.repeat) this.gunner.toggle(); return; }
       if (this.helmet.on) {
         if (this.helmet.key(k, e.repeat)) return; if (TOOL_KEYS[k]) { this.setTool(this.tool === TOOL_KEYS[k] ? null : TOOL_KEYS[k]); return; }
         if (PANEL_KEYS[k] || ['delete', 'backspace'].includes(k)) { e.preventDefault(); return; }
@@ -411,6 +416,7 @@ class Game {
     const groundAt = (cx, cy) => { const r = this.canvas.getBoundingClientRect(); this.raycaster.setFromCamera(new THREE.Vector2((cx / r.width) * 2 - 1, -(cy / r.height) * 2 + 1), this.camera); const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(this.ground, p) ? p : null; };
     this.canvas.addEventListener('pointermove', e => {
       if (this.helmet.on) return this.helmet.look(e);
+      if (this.gunner.on) { move(e); this.mouse.inside = true; return; }
       if (e.pointerType === 'touch') { if (this.dragBuild?.id === e.pointerId && this.tool && this.playing()) { move(e); const t = this.hoverTile(); if (t) this.dragTo(t); } return; } move(e); this.lastInput = performance.now(); this.spaceFx?.pointer(this.mouse.x, this.mouse.y);
       if (this.pan) { const a = groundAt(this.pan.cx, this.pan.cy), b = groundAt(this.mouse.cx, this.mouse.cy); if (a && b) { const c = this.camFree || { x: this.camTarget.x, z: this.camTarget.z }; this.camFree = { x: c.x - (b.x - a.x), z: c.z - (b.z - a.z) }; this.camTarget.set(this.camFree.x, 0, this.camFree.z); } if (dist2d(this.mouse.cx - this.pan.x0, this.mouse.cy - this.pan.y0) > 5) this.pan.moved = true; this.pan.cx = this.mouse.cx; this.pan.cy = this.mouse.cy; return; }
       // Dozer: drag and everything you sweep over is taken down (a line between samples, so fast drags skip nothing).
@@ -422,7 +428,9 @@ class Game {
     this.canvas.addEventListener('pointerleave', () => { this.mouse.inside = false; this.el.tip.hidden = true; });
     let longPress = null;
     this.canvas.addEventListener('pointerdown', e => {
+      if (this.gunner.on && e.button === 2) { e.preventDefault(); this.gunner.exit(); return; }
       if (this.helmet.on) { e.preventDefault(); this.helmet.press(e); return; }
+      if (this.gunner.on && e.button === 0) { e.preventDefault(); move(e); this.mouse.inside = true; this.gunner.down = true; return; }
       move(e); this.mouse.inside = e.pointerType !== 'touch'; this.stage.focus({ preventScroll: true });
       this.lastInput = performance.now();
       if (e.button === 1 || (e.button === 0 && e.altKey)) { e.preventDefault(); this.pan = { x0: this.mouse.cx, y0: this.mouse.cy, cx: this.mouse.cx, cy: this.mouse.cy, moved: false }; return; }
@@ -437,6 +445,7 @@ class Game {
     });
     window.addEventListener('pointercancel', e => { if (this.dragBuild?.id === e.pointerId) this.endDrag(false); });
     window.addEventListener('pointerup', e => {
+      if (this.gunner.on) this.gunner.down = false;
       if (this.pan) { if (!this.pan.moved) this.recenter(); this.pan = null; }
       if (longPress && longPress !== 'fired') clearTimeout(longPress); longPress = null;
       if (this.dozing) this.endDoze();
@@ -476,6 +485,7 @@ class Game {
   }
   setZoom(z) { this.zoom = clamp(z, 9, 34); this.updateCamera(); }
   tap() {
+    if (this.retos.cap) { const t = this.hoverTile(); if (t && this.retos.tapped(t.point.x, t.point.z)) return; }
     if (this.moving) { this.dropMoving(); return; }
     if (this.dozer) { if (!this.dozing) { const t = this.hoverTile(); this.dozing = { n: 0, value: 0, last: null }; if (t) this.dozeTo(t); this.endDoze(); } return; }
     if (this.tool) {
@@ -568,6 +578,7 @@ class Game {
       wlog: () => { this.enterGame(); this.openPanel('bitacora'); },
       logcat: () => { this.logCat = arg || 'all'; this.openPanel('bitacora'); this.el.panel.scrollTo({ top: 0 }); },
       bpick: () => { if (arg && M.ENEMIES[arg]) { this.bestPick = arg; this.markBeast(arg, true); } this.openPanel('bestiario'); this.el.panel.scrollTo({ top: 0, behavior: 'smooth' }); },
+      man: () => this.gunner.enter(this.selected?.ref),
       fuse: () => PZ.fuse(this, this.selected?.ref), unfuse: () => PZ.split(this, this.selected?.ref), fuseall: () => PZ.fuseAll(this), turn: () => { const r = this.selected?.ref; if (r?.type !== 'belt') return; r.dir = (r.dir + 1) % 4; r.mesh.rotation.y = r.dir * Math.PI / 2; this.sound.build(); this.persist(); },
       upgrade: () => this.upgradeSelected(), repair: () => this.repairSelected(), sell: () => this.sellSelected(), dup: () => this.duplicate(), star: () => this.toggleStar(), move: () => this.startMove(),
       dock: () => this.dock(arg), modup: () => this.upgradeModule(arg), reactor: () => this.upgradeReactor(), research: () => this.research(arg),
@@ -2140,7 +2151,7 @@ class Game {
       for (const e of [...this.enemies]) if (e.state !== 'approach' && dist2d(e.pos.x - p.x, e.pos.z - p.z) < 18) this.hitEnemy(e, dmgBase * 400, 'nova');
       if (this.novaKills >= 100) this.unlock('nova');
     }
-    this.cool[id] = this.abilityCool(id); this.renderAbilities();
+    this.cool[id] = this.abilityCool(id); this.retos.used1(); this.renderAbilities();
   }
   // ---------------- Fleet, radio and missions ----------------
   landingPoint() {
@@ -2377,7 +2388,7 @@ class Game {
     this.newsDone(this.newsQ.length); const fresh = M.newEnemiesIn(n, this.save);
     if (!this.mission) { const ls = [...new Set(this.schedule.filter(x => x.lead).map(x => x.type))]; if (ls.length) this.after(2.4, () => this.whisper(`VERA: Cabecillas: ${ls.map(t => `${M.ENEMIES[t].name} (${M.leadTag(M.ENEMIES[t]).toLowerCase()})`).join(', ')}.`)); }
     fresh.forEach((t, i) => { this.save.seen.push(t); if (M.WHISPERS.newEnemy[t]) setTimeout(() => this.whisper(M.WHISPERS.newEnemy[t]), 1500 + i * 6500); });
-    this.phase = 'wave'; this.nucleo.waveStart(); this.pw.waveStart(); if (!this.mission) { this.mercs.waveStart(); this.late.waveStart(); if (M.isOpen(this.save, 'monolith', n)) this.mono.start(n); else this.mono.clear(); } this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
+    this.phase = 'wave'; this.nucleo.waveStart(); this.pw.waveStart(); this.retos.start(n); this.rules.start(n); if (!this.mission) { this.mercs.waveStart(); this.late.waveStart(); if (M.isOpen(this.save, 'monolith', n)) this.mono.start(n); else this.mono.clear(); } this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
     if (!this.mission) {
       for (let i = 0; i < ev.nests; i++) { const tiles = [...this.floor.values()].filter(t => M.AREAS[t.area]?.wide && !this.decor.has(M.tileKey(t.x, t.z)) && !this.structAt?.has(M.tileKey(t.x, t.z))); const t = tiles[Math.floor(Math.random() * tiles.length)]; if (t) { this.spawn({ type: 'nest' }, new THREE.Vector3(t.x, 0, t.z)); this.burst(t.x, 0.5, t.z, 0xff6fd8, 30, 3); } }
       if (ev.allies) setTimeout(() => { if (this.phase === 'wave') this.sendShip(false); }, 12000);
@@ -2486,7 +2497,7 @@ class Game {
     for (const f of this.flares) { this.scene.remove(f.pool); this.scene.remove(f.obj); } this.flares = [];
     for (const k of Object.keys(this.cool)) this.cool[k] = 0;
     if (!this.mission) { const a0 = M.alertLevel(s), a1 = M.isOpen(s, 'alert', n) ? M.alertAfter(s, n, { won: true, minCore: this.waveStats.minCore }) : a0; if (a1) s.alert = a1; else delete s.alert; if (a1 > a0) this.after(4.4, () => this.toast(`Alerta ${a1}: lo has ganado sin despeinarte. Vendrán algo más fuertes (+${Math.round((M.alertHp(s) - 1) * 100)} % de vida, +${Math.round((M.alertDmg(s) - 1) * 100)} % de daño) y dejarán más.`)); else if (a1 < a0) this.after(4.4, () => this.toast(`La alerta baja a ${a1}: el Cristal te ve tocado.`)); }
-    this.recordWave(true); this.undoDetach(); this.phase = 'build'; if (!this.mission) this.afterWave(n, best0); this.sound.setTension(0); this.lastZoneHurt = this.zoneHurt || {}; this.lastZoneKills = this.zoneKills || {}; this.persist(true);
+    this.recordWave(true); this.undoDetach(); this.phase = 'build'; if (!this.mission) { this.retos.won(n); this.rules.end(true); } if (!this.mission) this.afterWave(n, best0); this.sound.setTension(0); this.lastZoneHurt = this.zoneHurt || {}; this.lastZoneKills = this.zoneKills || {}; this.persist(true);
     for (let i = 0; i < 4; i++) this.after(0.18 * i, () => { this.ringFx(0, 0.3, 0, i % 2 ? 0xffffff : 0x3ff0d0, 3 + i * 3, 0.9); this.burst(0, 2.4, 0, 0x3ff0d0, 24, 5); });
     this.flashLight.position.set(0, 3, 0); this.flashLight.color.set(0x3ff0d0); this.flashLight.intensity = 40;
     this.banner(`OLEADA ${n} SUPERADA`, `+${fmt(reward.scrap)} chatarra · +${fmt(reward.shards)} esquirlas${quick ? ' · CONTRARRELOJ: EL DOBLE' : ''}`);
@@ -2504,6 +2515,7 @@ class Game {
   chooseBack() { if (this.phase !== 'build' || this.mission || this.choosing || !this.save.back?.pick) return false; this.choosing = true; this.openPanel(null); this.overlay(HL.backHtml(this.save)); return true; }
   pickBack(id) { if (!M.takeBack(this.save, id)) return; const b = M.BACK_BOONS[id]; this.powersChanged(); this.endChoosing(); this.persist(true); this.sound.build(); this.burst(0, 2.2, 0, b.color, 50, 5); for (let i = 0; i < 3; i++) this.after(i * 0.14, () => this.ringFx(0, 0.3, 0, b.color, 3 + i * 3, 0.7)); }
   cleanupWave() {
+    this.gunner.exit(); if (this.phase !== 'wave' || this.coreHp <= 0) this.rules.end(false);
     FR.cleanup(this); this.meltFrost(); this.pw?.waveEnd(); this.evNow = [];
     this.sound.setBoss(false); // the boss theme lasts until the wave is over
     this.wideT = 0; this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
@@ -2725,7 +2737,7 @@ class Game {
   }
   fail() {
     this.recordWave(false); this.undoDetach(); this.resolveRaids(true); this._hz?.clear(); // the wave's effects end with it (and put back what they had tilted)
-    this.phase = 'failed'; this.save.stats.fails++; this.shake = 1; this.sound.boom(); this.sound.setTension(0); this.sound.setBoss(false);
+    this.retos.failed(); this.rules.end(false); this.phase = 'failed'; this.save.stats.fails++; this.shake = 1; this.sound.boom(); this.sound.setTension(0); this.sound.setBoss(false);
     this.burst(0, 1.5, 0, 0x3ff0d0, 120, 6);
     if (this.triesLeft() <= 0) { this.restoreSnapshot(); this.save.alert = M.alertAfter(this.save, this.save.wave + 1, { won: false }); this.save.lost = true; this.phase = 'build'; this.persist(true); this.phase = 'failed'; this.gameOver(); return; }
     this.overlay(`<div class="dv-card"><small>OLEADA ${this.save.wave + 1}</small><h2>El reactor ha caído</h2><p>VERA guardó una copia de la estación de antes de la oleada. Puedes repetirla <b>una sola vez</b>: si vuelves a perderla, retrocedes a la oleada ${M.fallWave(this.save.wave) + 1} con toda tu estación y eliges un pacto.</p>
@@ -2785,7 +2797,7 @@ class Game {
   // A wave left halfway (menu, retry, the last defeat): nothing of it may carry on into the next one — its timers (events,
   // milestone warnings), its flags (gravity, solar storm, interference…), the breakaway, the slow motion and the effects.
   abortWave() {
-    this.timers = []; this.cleanupWave(); this.detachPlan = null; this.detach = null; this.detachKeys = null; this.clearDetachVis?.();
+    this.timers = []; this.rules.end(false); this.retos.stop(); this.cleanupWave(); this.detachPlan = null; this.detach = null; this.detachKeys = null; this.clearDetachVis?.();
     for (const e of this.enemies) e.float = false;
     this.slowT = 0; this.canvas.style.filter = ''; this.sound.setTension(0); this.sound.setBoss(false); this.fieldsDirty = true;
   }
@@ -2814,10 +2826,11 @@ class Game {
     // The two mass tools go first and stand out: demolish (red) and repair (green), each «hold and drag».
     const mass = `<button type="button" class="dv-tool mass dozer ${dozeOn ? 'on' : ''}" data-act="dozer" data-arg="${this.dozerPick || 'walls'}" title="Demoler en masa (Supr): mantén pulsado y arrastra por encima de lo que quieras quitar; te devuelve la chatarra"><kbd>Supr</kbd>${icon('dozer', '#ff8a6a', 'dv-ti')}<span>Demoler</span><b>${dozeOn ? 'Activo · Esc' : 'Mantén y arrastra'}</b></button>`
       + `<button type="button" class="dv-tool mass fixer ${fixOn ? 'on' : ''}" data-act="dozer" data-arg="${this.fixPick || 'fix-all'}" title="Reparar en masa (B): mantén pulsado y arrastra por encima de lo dañado; pagas lo que cueste"><kbd>B</kbd>${icon('fixer', '#6dff9c', 'dv-ti')}<span>Reparar</span><b>${fixOn ? 'Activo · Esc' : broken ? `${broken} dañadas` : 'Mantén y arrastra'}</b></button><span class="dv-toolsep"></span>`;
-    this.el.tools.innerHTML = mass + this.toolsShown().map(([t, d]) => {
+    const shown = this.toolsShown(), have = {}; for (const x of this.structures) if (M.STRUCTURES[x.type].max) have[x.type] = (have[x.type] || 0) + 1; this.el.tools.classList.toggle('many', shown.length > 15);
+    this.el.tools.innerHTML = mass + shown.map(([t, d]) => {
       const lock = this.locked(t), r = d.research && M.RESEARCH[d.research], soon = lock && r?.wave && n < r.wave, needLab = lock && !soon && (r.lab || 1) > M.moduleLevel(s, 'lab');
       return `<button type="button" class="dv-tool ${this.tool === t ? 'on' : ''} ${lock ? 'locked' : ''} ${s.scrap < d.cost ? 'poor' : ''}" data-act="tool" data-arg="${t}" title="${esc(d.name)}: ${esc(d.text)}">
-        <kbd>${d.key}</kbd>${thumb(`turret:${t}`, 'dv-ti')}<span>${esc(d.name)}</span><b>${soon ? `Oleada ${r.wave}` : needLab ? `Lab. ${r.lab || 1}` : lock ? 'Investigar' : cost(d.cost, 0, M.structPower(t, s))}</b></button>`;
+        <kbd${d.max ? ' class="n"' : ''}>${d.max ? `${have[t] || 0}/${M.pieceMax(s, t)}` : d.key}</kbd>${thumb(`turret:${t}`, 'dv-ti')}<span>${esc(d.name)}</span><b>${soon ? `Oleada ${r.wave}` : needLab ? `Lab. ${r.lab || 1}` : lock ? 'Investigar' : cost(d.cost, 0, M.structPower(t, s))}</b></button>`;
     }).join('');
     // Panels live in their own column on the left, so the bottom bar is only for building.
     this.el.rail.innerHTML = panels.map(([p, k, name]) =>
@@ -3162,9 +3175,11 @@ class Game {
     // Short alert chips (the full explanation is in the tooltip and in «Más detalles»).
     const ne = M.effWave(s, n), th = this.mission ? null : M.waveTheme(n), tp = sched.filter(e => e.mutation === 'turretproof').length, bp = sched.filter(e => e.mutation === 'botproof').length;
     const learned = Object.keys(s.learn || {}).filter(t => M.learnResist(s, t, n) < 0.85);
+    const ruled = this.mission ? null : M.ruleFor(n, s), dare = this.mission ? null : M.challengeFor(n, s, sched);
     const chips = [
       !this.mission && M.setPieceFor(n) && !M.isEaterWave(n) && ['bad', M.setPieceFor(n).name, `El jefe grande de esta oleada. ${M.setPieceFor(n).title || ''}`],
       M.bossesFor(n).length && ['bad', M.setPieceFor(n) && !this.mission ? `Escolta: ${M.bossesFor(n).map(b => M.ENEMIES[b].name).join(', ')}` : M.bossesFor(n).some(b => M.bossTier(b, n)) ? 'Jefe evolucionado' : 'Jefe', `${M.setPieceFor(n) && !this.mission ? 'Un jefe normal que entra antes que el grande. Lo reconocerás por el color azul acero y los escudos que giran a su alrededor. ' : ''}${M.bossesFor(n).map(b => `${M.bossTitle(b, n)}${M.bossTier(b, n) ? `: ${M.BOSS_EVO.filter(x => x.tier <= M.bossTier(b, n)).map(x => x.name).join(', ')}` : ''}`).join(' · ')}`],
+      ruled && ['ok', `${icon('sparkle', '#ffd24a')}${esc(ruled.name)}`, ruled.text, `rule:${ruled.id}`, true],
       !this.mission && M.detachFor(n, s) && ['bad', 'Desacople', `A mitad de oleada ${M.machineName(M.detachFor(n, s).module)} se suelta de la estación: solo llegarás con portales. Defiéndelo desde dentro.`, 'detach'],
       !this.mission && s.debt > 0 && ['warn', `Debes ${fmt(s.debt)}`, 'La flota te fió la reparación. Se cobra sola al superar la oleada.'],
       !this.mission && M.alertLevel(s) > 0 && ['warn', `Alerta ${M.alertLevel(s)}`, `Llevas varias oleadas ganando sin que toquen el reactor: los Vítreos vienen con un ${Math.round((M.alertHp(s) - 1) * 100)} % más de vida y un ${Math.round((M.alertDmg(s) - 1) * 100)} % más de daño, y dejan un ${Math.round((M.alertLoot(s) - 1) * 100)} % más de chatarra.`, 'mech:alert'],
@@ -3191,6 +3206,7 @@ class Game {
       ${this.touch?'':approachChart(sched)}
       ${brief}
       ${chipHtml ? `<div class="dv-chips">${chipHtml}</div>` : ''}
+      ${dare ? `<div class="dv-dare"><small>RETO${s.reto?.s ? ` · racha ${s.reto.s}` : ''}</small><b>${esc(dare.name)}</b><span>${esc(dare.text)}</span><em>+${fmt(M.challengePay(n, s, (s.reto?.s || 0) + 1))} ${icon('shard', '#ff6fd8')}</em></div>` : ''}
       <div class="dv-foes">${shown.map(([t, c]) => `<span class="dv-foe" title="${esc(M.ENEMIES[t].text || '')}">${thumb(`enemy:${t}`)}${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}${foes.length > shown.length ? `<span class="dv-foe more">+${foes.length - shown.length} tipos</span>` : ''}</div>
       ${(ls => (ls.length ? `<div class="dv-leads"><small>CABECILLAS</small>${ls.map(t => `<button type="button" data-act="bpick" data-arg="${t}" title="${esc(M.ENEMIES[t].text || '')}">${thumb(`enemy:${t}`)}<span><b>${esc(M.ENEMIES[t].name)}</b>${esc(M.leadTag(M.ENEMIES[t]))}</span></button>`).join('')}</div>` : ''))([...new Set(sched.filter(x => x.lead).map(x => x.type))])}
       <details class="dv-more" ${this.nextMore ? 'open' : ''}><summary>Más detalles</summary>
@@ -3236,7 +3252,7 @@ class Game {
         el.innerHTML = head(M.pieceName(ref), ref.type === 'wall' ? `BARRICADA · NIVEL ${ref.lvl} DE ${max}` : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
           ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
           <p class="dv-meta">Energía ${M.structPower(ref.type, s, ref.fu)} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
-          <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${PZ.fuseHtml(this, ref, btn, cost)}${ref.type === 'belt' && !ref.dead ? btn('turn', 'Girar', '', true) : ''}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl, this.save, ref.fu)), s.scrap >= M.moveCost(ref.type, ref.lvl, this.save, ref.fu)) : ''}
+          <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${PZ.fuseHtml(this, ref, btn, cost)}${MANNED[ref.type] && this.phase === 'wave' && this.gunner.can(ref) ? btn('man', 'Manejar (Intro)', '', true, 'primary') : ''}${ref.type === 'belt' && !ref.dead ? btn('turn', 'Girar', '', true) : ''}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl, this.save, ref.fu)), s.scrap >= M.moveCost(ref.type, ref.lvl, this.save, ref.fu)) : ''}
           ${!this.mission && M.masterSlots(s) && M.MASTER.types.includes(ref.type) ? btn('star', ref.star ? 'Deja de ser tu obra maestra' : `Hacerla tu obra maestra · ${this.structures.filter(x => x.star).length} de ${M.masterSlots(s)}`, ref.star ? '' : 'daño ×3, +2 de alcance', true, ref.star ? '' : 'primary') : ''}
           ${(l => btn('dup', `Duplicar (nivel ${l})`, cost(M.buyCost(ref.type, l, ref.fu), 0, M.structPower(ref.type, s, ref.fu)), s.scrap >= M.buyCost(ref.type, l, ref.fu) && (!d.power || M.structPower(ref.type, s, ref.fu) <= this.powerFree())))(Math.min(ref.lvl, max))}
           ${btn('sell', ref.dead ? 'Retirar los restos' : 'Vender', value ? `+${cost(value)}` : '', true, 'danger')}</div>
@@ -3410,7 +3426,7 @@ class Game {
         const act = foe && s.seen.includes(e.type) && !e.id.startsWith('var:') ? `<button type="button" class="dv-btn small" data-act="bpick" data-arg="${e.type}">${icon('skull', '#ff6fd8')} En el bestiario</button>` : e.kind === 'research' ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="lab">${icon('flask', '#6dff9c')} Laboratorio</button>` : '';
         const mark = `<button type="button" class="dv-btn small dv-logmark" data-act="logmark" data-arg="${esc(e.id)}">${isNew(e) ? '✓ Marcar como leída' : '↺ Marcar como no leída'}</button>`;
         // A picture for everything: the creature itself, the machine of a module, or the icon of what it is about.
-        const mod = e.id.startsWith('module:') || e.id.startsWith('wreck:') ? e.id.split(':')[1] : null, [pic, color] = entryIcon(e), pict = (foe || e.kind === 'hito') && M.ENEMIES[e.type] ? thumb(`enemy:${e.type}`) : mod && M.MODULES[mod] ? thumb(`machine:${mod}`) : icon(pic, color);
+        const mod = e.id.startsWith('module:') || e.id.startsWith('wreck:') ? e.id.split(':')[1] : null, [pic, color] = entryIcon(e), pict = (foe || e.kind === 'hito') && M.ENEMIES[e.type] ? thumb(`enemy:${e.type}`) : mod && M.MODULES[mod] ? thumb(`machine:${mod}`) : pieceOf(e.id) ? thumb(`turret:${pieceOf(e.id)}`) : icon(pic, color);
         return `<article class="dv-log k-${e.kind} ${isNew(e) ? 'new' : ''}"><div class="dv-log-head"><span class="dv-logpic" style="--c:${color}">${pict}</span><div><small>${e.cat === 'event' ? 'SUCESO' : LOG_LABEL[e.kind] || 'NOVEDAD'}${isNew(e) ? ' · <b>SIN LEER</b>' : ''}${e.beaten ? ' · VENCIDO' : ''}</small><h4>${esc(e.title)}</h4>${e.sub ? `<p class="dv-hsub">«${esc(e.sub)}»</p>` : ''}</div></div>${e.text ? `<p>${esc(e.text)}</p>` : ''}${extra}<div class="dv-actions">${act}${mark}</div></article>`;
       };
       el.innerHTML = head('Bitácora', `${all.length} ENTRADAS${fresh ? ` · ${fresh} SIN LEER` : ''}`) + this.logTabs(fresh) +
@@ -3610,7 +3626,7 @@ class Game {
     this.boostMap();
     this.beacons = this.structures.filter(s => s.type === 'beacon');
     this.buildGrid();
-    this.updateEnemies(dt);
+    this.rules.tick(dt); this.updateEnemies(dt);
     this.updateCoreSiege(dt);
     this.tickBurn(dt);
     this.updateStructures(dt); this.by = null;
@@ -3626,7 +3642,7 @@ class Game {
     if (!(this.stopT > 0 && this.spRun?.boss && FR.stopped(this, this.spRun.boss))) this.spRun?.update(dt);
     if (this.stopT > 0) this.stopT = Math.max(0, this.stopT - dt);
     FR.updateMecha(this, dt);
-    this.pw.tick(dt);
+    this.pw.tick(dt); this.retos.tick(dt);
     this.sound.setBoss(Boolean(this.spRun?.boss && this.enemies.includes(this.spRun.boss)));
     this.updateBuiltInGuns(dt);
     this.updateFalling(dt);
@@ -3650,6 +3666,7 @@ class Game {
   }
   dash() {
     if (this.raid) { this.raid.dash(); return; }
+    if (this.gunner.on) this.gunner.exit();
     const p = this.player; if (p.dead || p.dashCool > 0 || !this.playing()) return;
     const dir = this.moveDir(); if (dir.lengthSq() === 0) dir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
     p.dashDir.copy(dir); p.dashT = PLAYER.dashTime; p.dashCool = this.godFlag('flash') ? 0.15 : PLAYER.dashCool;
@@ -3755,15 +3772,19 @@ class Game {
     const p = this.player, t = marineTier(this.save); if (p.mesh.userData.tier === t) return; const old = p.mesh, up = t > (old.userData.tier ?? -1); p.mesh = V.bake(marineBody(t)); p.mesh.position.copy(old.position); p.mesh.rotation.y = p.yaw; p.mesh.visible = old.visible; old.parent?.add(p.mesh); old.parent?.remove(old);
     if (loud && up && this.phase === 'build' && !this.raid) { this.ringFx(p.pos.x, 0.2, p.pos.z, 0xffe066, 3, 0.8); this.burst(p.pos.x, 0.8, p.pos.z, 0xffe066, 40, 4); this.sound.stinger?.('victory'); this.cinematic({ eyebrow: 'TU MARINE ASCIENDE', title: TIERS[t][0].toUpperCase(), sub: 'Armadura nueva. Sigue subiendo con la investigación de Marine.', kind: 'win hito', secs: 3 }); }
   }
+  // Damage per second of your weapon, one barrel, without luck: what a turret at your controls, a giant's step or the wrecking ball are measured by.
+  rifleDps() { const rf = M.rifle(this.save); return M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * rf.dmgK * PLAYER.rate * rf.rate; }
+  // A free tile that they walk through, about `d` from a point: for what falls from the sky.
+  flowTileNear(x, z, d = 3) { let best = null, bs = Infinity; for (const [k, t] of this.floor) { if (M.isCoreTile(t.x, t.z) || this.structAt?.has(k) || this.decor?.has(k) || !this.groundField?.has(k) || this.solidAround(t.x, t.z, 0.28)) continue; const q = Math.abs(dist2d(t.x - x, t.z - z) - d) + Math.random() * 0.8; if (q < bs) { bs = q; best = { x: t.x, z: t.z }; } } return best; }
   updatePlayer(dt) {
-    const p = this.player;
+    const p = this.player; if (this.gunner.on) { this.gunner.tick(dt); return; }
     p.dashCool = Math.max(0, p.dashCool - dt); p.hurt += dt; p.webbed = Math.max(0, p.webbed - dt); p.confused = Math.max(0, (p.confused || 0) - dt);
     if (p.dead) {
       p.dead -= dt; p.mesh.visible = false;
       if (p.dead <= 0) { p.dead = 0; p.hp = this.playerMax(); p.pos.set(0, 0, 3); p.mesh.visible = true; this.burst(0, 0.5, 3, 0x55f0ff, 20, 3); }
       return;
     }
-    const dir = p.dashT > 0 ? p.dashDir : this.moveDir(), speed = (this.gravK || 1) * (p.dashT > 0 ? PLAYER.dashSpeed : PLAYER.speed) * M.playerSpeedK(this.save) * (this.godFlag('flash') ? 2.5 : 1) * (p.webbed > 0 ? 0.5 : 1);
+    const dir = p.dashT > 0 ? p.dashDir : this.moveDir(), speed = (this.gravK || 1) * (p.dashT > 0 ? PLAYER.dashSpeed : PLAYER.speed) * M.playerSpeedK(this.save) * (this.godFlag('flash') ? 2.5 : 1) * (p.webbed > 0 ? 0.5 : 1) * (this.giant ? 1.2 : 1);
     p.dashT = Math.max(0, p.dashT - dt);
     const nx = p.pos.x + dir.x * speed * dt, nz = p.pos.z + dir.z * speed * dt;
     if (!this.solidAround(nx, p.pos.z, 0.28)) p.pos.x = nx;
@@ -3782,13 +3803,13 @@ class Game {
     p.fireCool -= dt; p.firing = visor ? visor.think() : Boolean(target) && Math.abs(diff) < 0.5;
     if (p.firing && p.fireCool <= 0 && !this.noAir) {
       const rf = this.rifleNow = M.rifle(this.save); p.fireCool = 1 / (PLAYER.rate * rf.rate); p.shots = (p.shots || 0) + 1;
-      const line = visor?.shotAt(), a = (line ? line.yaw : p.yaw) + (Math.random() - 0.5) * (visor?.focus ? 0.006 : 0.05) * rf.scatter, dmg = M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1) * rf.dmgK;
+      const line = visor?.shotAt(), a = (line ? line.yaw : p.yaw) + (Math.random() - 0.5) * (visor?.focus ? 0.006 : 0.05) * rf.scatter, dmg = M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1) * rf.dmgK * (this.giant ? 2.5 : 1);
       const from = new THREE.Vector3(p.pos.x + Math.sin(p.yaw) * 0.6 + Math.cos(p.yaw) * 0.06, 0.66, p.pos.z + Math.cos(p.yaw) * 0.6 - Math.sin(p.yaw) * 0.06);
       // Charged shot every few: pierces a whole row and blows up at the end. Otherwise a fan of bullets with the rifle's mods.
       const charged = rf.chargeEvery && p.shots % rf.chargeEvery === 0, mods = { pierceLeft: rf.pierce, boom: rf.splash ? { r: rf.splash, k: rf.splashK } : null, bounce: rf.bounce, rf: true, chill: rf.chill, burn: rf.burn, frag: rf.frag, crit: rf.crit, critK: rf.critK, hidden: rf.hidden }, sp = 26 * rf.speed, life = 0.45 * (PLAYER.range + rf.range) / PLAYER.range / rf.speed;
       if (visor) {
         visor.shot(charged);
-        from.set(p.pos.x,EYE_HEIGHT,p.pos.z); visor.slope = line.slope;
+        from.set(p.pos.x,visor.eyeY,p.pos.z); visor.slope = line.slope;
       }
       if (charged) { this.shoot(from, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(30), dmg * rf.chargeK, 'player', 0xffe066, 0.6, { pierceLeft: 999, nova: true, boom: { r: 2.5, k: 1 } }); this.flashLight.intensity = 14; }
       else for (let i = -rf.spread; i <= rf.spread; i++) for (let t = 0; t <= rf.twin; t++) { const off = rf.twin ? (t ? 0.09 : -0.09) : 0, o = from.clone(); o.x += Math.cos(a) * off; o.z -= Math.sin(a) * off; this.shoot(o, new THREE.Vector3(Math.sin(a + i * 0.11), 0, Math.cos(a + i * 0.11)).multiplyScalar(sp), dmg * (i ? rf.sideK : 1), 'player', rf.splash ? 0xffb06a : rf.chill ? 0x9fe8ff : rf.burn ? 0xff7a3a : 0x9ff6ff, life, { ...mods }); }
@@ -3799,7 +3820,7 @@ class Game {
   }
   hurtPlayer(dmg, e = null) {
     if (this.godFlag('invincible')) return;
-    const p = this.player; if (p.dead || p.dashT > 0 || this.mech) return; if (e) dmg *= M.youK(e); const n = this.save.wave + 1, max = this.playerMax();
+    const p = this.player; if (p.dead || p.dashT > 0 || this.mech) return; if (this.gunner.on) { this.damageStructure(this.gunner.s, dmg * 0.12); return; } if (this.giant) dmg *= 0.3; if (e) dmg *= M.youK(e); const n = this.save.wave + 1, max = this.playerMax();
     const aegis = this.robots.find(r => r.type === 'aegis' && r.off <= 0 && dist2d(r.pos.x - p.pos.x, r.pos.z - p.pos.z) < 3);
     if (aegis) { dmg *= 0.5; aegis.absorbT = 0.2; this.damageRobot(aegis, dmg, true); }
     dmg *= M.marineArmor(this.save);
@@ -3879,6 +3900,7 @@ class Game {
   pickTarget(e) {
     if (e.noChase > 0) return null;
     const p = this.player, def = e.def, reach = def.range + def.radius * e.scale;
+    if (e.rush) return this.coreDistance(e.pos) < reach ? { kind: 'core' } : null; // the last charge: nothing else matters to it
     if (!def.boss) for (const r of this.robots) { const taunt = M.ROBOTS[r.type].taunt && (r.stc?.st || this.robotStatsOf(r)).taunt; if (taunt && dist2d(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < taunt) return { kind: 'robot', ref: r, chase: true }; }
     const lure = this.lured(e); if (lure) return { kind: 'lure', at: lure };
     if (def.corerunner) return this.coreDistance(e.pos) < reach ? { kind: 'core' } : null;
@@ -3953,7 +3975,7 @@ class Game {
   }
   // Nobody else is coming and it drags on: those left fall apart (M.WEAR).
   wearOut(dt) {
-    if (this.phase !== 'wave' || this.spawnIdx < this.schedule.length) { this.outT = null; this.wearT = 0; return; } this.outT ??= this.waveT; const was = this.wearT || 0, t = this.wearT = Math.max(0, this.waveT - this.outT - M.WEAR.after); if (!t || !this.enemies.length) return;
+    if (this.phase !== 'wave' || this.spawnIdx < this.schedule.length) { this.outT = null; this.wearT = 0; return; } this.outT ??= this.waveT; const was = this.wearT || 0, r = this.retos.rush, t = this.wearT = Math.max(0, this.waveT - (r ? Math.min(this.outT + M.WEAR.after, r.at + M.WEAR.rush) : this.outT + M.WEAR.after)); if (!t || !this.enemies.length) return;
     if (!was) { this.note('Los que quedan se desgastan'); this.whisper('VERA: Sin más refuerzos, el cristal se les agrieta. Ya no se curan y les entra todo.'); }
     if ((this.wearCd = (this.wearCd || 0) - dt) > 0) return; this.wearCd = 0.5; for (const e of [...this.enemies]) if (!e.def.boss && !e.def.spRole && e.hp > 0) { this.hitEnemy(e, e.maxHp * M.wearShare(t) * 0.5 / M.wearK(t) / (1 - Math.min(0.8, e.armor || 0)), 'wear'); if (Math.random() < 0.3) this.burst(e.pos.x, 0.8, e.pos.z, 0x9ff6ff, 3, 1.6); }
   }
@@ -3983,7 +4005,7 @@ class Game {
       if (e.brittleT > 0) e.brittleT -= dt; if (e.markT > 0) e.markT -= dt;
       if (e.holdT > 0) { e.holdT -= dt; if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false); continue; }
       const fz = this.frenzy && dist2d(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1;
-      let speed = (this.gravK || 1) * this.cryptNow * fz * def.speed * e.speedK * (def.solo ? e.speedNow ?? 1 : e.slow > 0 && !def.noslow && e.mut !== 'unstoppable' ? 0.5 : 1) * (e.sung > 0 ? 1.3 : 1), goal = null; e.attacking = false; e.drilling = false; e.sung = Math.max(0, (e.sung || 0) - dt);
+      let speed = (this.gravK || 1) * this.beatSpeed * this.cryptNow * fz * def.speed * e.speedK * (def.solo ? e.speedNow ?? 1 : e.slow > 0 && !def.noslow && e.mut !== 'unstoppable' ? 0.5 : 1) * (e.sung > 0 ? 1.3 : 1), goal = null; e.attacking = false; e.drilling = false; e.sung = Math.max(0, (e.sung || 0) - dt);
       if (e.blinkT > 0) e.blinkT -= dt;
       if (e.mut === 'regen') this.cureFoe(e, 0.02 * dt);
       if (e.mut === 'phasing') { e.phaseT = ((e.phaseT ?? e.seed * 4) + dt) % 4; if (!def.stalker && !e.offscreen) e.mesh.visible = e.phaseT >= 1.2 || Math.floor(e.phaseT * 16) % 2 === 0; }
@@ -4103,7 +4125,7 @@ class Game {
     if ((e.cool -= dt) > 0) return;
     e.cool = 1 / e.def.rate;
     if (e.def.bloat) { this.explode(e); return; }
-    const dmg = (this.frenzy && dist2d(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1) * e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.mechhunter && ((t.kind === 'robot' && t.ref.type === 'mechanic') || (t.kind === 'structure' && t.ref.type === 'medbay')) ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
+    const dmg = (this.frenzy && dist2d(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1) * (e.rush ? M.CHARGE.bite : 1) * e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.mechhunter && ((t.kind === 'robot' && t.ref.type === 'mechanic') || (t.kind === 'structure' && t.ref.type === 'medbay')) ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
     if (t.kind === 'player') this.hurtPlayer(dmg, e);
     else if (t.kind === 'core') { e.coreT = this.waveT; this.coreBlame = e.type; this.hurtCore(dmg * M.coreCrowdK(this.coreFoes.length) * M.wearBite(this.wearT), e.pos); }
     else if (t.kind === 'structure') { const w = t.ref.type === 'wall' && !t.ref.dead ? t.ref : null; if (this.damageStructure(t.ref, dmg)) this.feed(e); if (w) this.wallStrikeBack(w, e); }
@@ -4338,7 +4360,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         ${mini ? `<p class="dv-meta">Acaba de aparecer.</p><button type="button" class="dv-btn small" data-act="bpick" data-arg="${c.type}">${icon('skull', '#ff6fd8')} Verlo en el bestiario (I)</button>` : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Se queda en el bestiario (tecla I) y en la Bitácora.</p>`}`
       : c.kind === 'hito' ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="news" data-pv="enemy:${c.type || M.setPieceFor(this.save.wave + 1)?.base || 'colossus'}"></div><div><h3>${esc(c.title)}</h3><p class="dv-hsub">«${esc(c.sub)}»</p></div></div><p>${esc(c.text)}</p><ul class="dv-traits">${c.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>`
       : c.kind === 'research' ? `<h3>${esc(c.title)}</h3><ul class="dv-newsres pics">${c.items.slice(0, 6).map(r => `<li><i>${labUi(r.id).icon}</i><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>${c.items.length > 6 ? `<p class="dv-meta">y ${c.items.length - 6} más en el laboratorio.</p>` : ''}`
-      : `<div class="dv-news-main"><span class="dv-logpic big">${c.kind === 'module' && M.MODULES[c.id.split(':')[1]] ? thumb(`machine:${c.id.split(':')[1]}`) : icon(...entryIcon(c))}</span><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`;
+      : `<div class="dv-news-main"><span class="dv-logpic big">${c.kind === 'module' && M.MODULES[c.id.split(':')[1]] ? thumb(`machine:${c.id.split(':')[1]}`) : pieceOf(c.id) ? thumb(`turret:${pieceOf(c.id)}`) : icon(...entryIcon(c))}</span><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`;
     const acts = mini ? '<button type="button" class="dv-btn small primary" data-act="newsclose">Entendido</button>'
       : `<button type="button" class="dv-btn small primary" data-act="newsok">${i + 1 < total ? 'Siguiente' : 'Entendido'}</button>${c.kind === 'research' ? '<button type="button" class="dv-btn small" data-act="panel" data-arg="lab">Abrir el laboratorio (L)</button>' : ''}${total > 1 ? `<button type="button" class="dv-btn small" data-act="newsall">Cerrar todo (${total})</button>` : ''}`;
     return `<header><small>${LABEL[c.kind] || 'NOVEDAD'}</small>${total > 1 ? `<span>${i + 1} / ${total}</span>` : ''}</header>${body}${!mini && !foe ? '<p class="dv-meta">Se guarda en la Bitácora (en la columna de la izquierda).</p>' : ''}<div class="dv-actions">${acts}</div>`;
@@ -4580,8 +4602,9 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (e.mut === 'phasing' && e.phaseT < 1.2 && source !== 'god') { if (Math.random() < 0.05) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR.phasing, 2, 1.5); return; }
     if (this.godFlag('oneshot') && source !== 'self' && source !== 'god') dmg = e.hp * 10 / (1 - Math.min(0.8, e.armor));
     if (this.wearT > 0) dmg *= M.wearK(this.wearT - (e.def.boss ? M.WEAR.boss : 0));
+    if (e.rush) dmg *= M.CHARGE.hurt; if (this.rules.run) dmg *= this.rules.hit(source);
     if (e.def.human || e.def.frigate) dmg *= 1 + 0.25 * (this.save.research.antiabordaje || 0);
-    if (this.bb) { const k = source === 'turret' ? 'turret' : source === 'robot' ? 'robot' : source === 'ally' ? 'ally' : ['player', 'grenade', 'orbital', 'nova'].includes(source) ? 'player' : null; if (k) this.bb.dmg[k] += Math.min(dmg, e.hp); }
+    if (this.bb) { const k = source === 'turret' ? 'turret' : source === 'robot' ? 'robot' : source === 'ally' ? 'ally' : ['player', 'grenade', 'orbital', 'nova', 'giant', 'ball'].includes(source) ? 'player' : null; if (k) this.bb.dmg[k] += Math.min(dmg, e.hp); }
     dmg *= this.pw.hit(e, source, this.by) * (e.def.freak ? FR.hitK(e) : 1);
     const ad = this.save.adapt; if (ad && ad.wave === this.save.wave + 1 && !this.mission) { if (source === 'turret' && ad.turret) dmg *= ad.turret; if (source === 'robot' && ad.robot) dmg *= ad.robot; }
     if ((source === 'turret' || source === 'robot') && this.by?.type && !this.mission) dmg *= M.learnResist(this.save, this.by.type);
@@ -4608,7 +4631,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   killEnemy(e, source) {
     if (!this.enemies.includes(e)) return;
     if (this.phase === 'wave' && source !== 'god' && source !== 'self') this.streakAdd(e.def.boss ? 10 : 1);
-    this.enemies = this.enemies.filter(x => x !== e); this.dieFx(e); this.pw.kill(e, source); deepDown(this, e); if (e.def.freak) FR.down(this, e, source); if (e.gift && source !== 'self') DN.die(this, e);
+    this.enemies = this.enemies.filter(x => x !== e); this.dieFx(e); if (this.phase === 'wave' && source !== 'self' && source !== 'god') { this.retos.killed(e, source); this.rules.killed(e, source); } this.pw.kill(e, source); deepDown(this, e); if (e.def.freak) FR.down(this, e, source); if (e.gift && source !== 'self') DN.die(this, e);
     const s = this.save, def = e.def, n = s.wave + 1, scrap = e.noLoot ? 0 : e.hk < 1 ? Math.round(M.killScrap(e.type, n, s, e.elite) * e.hk) : M.killScrap(e.type, n, s, e.elite);
     if (e.type === 'mirror') s.stats.mirrors++; if (e.type === 'devourer' && source !== 'self') s.stats.devourers++;
     if (def.frigate && e.run) { e.run.shotDown = true; const bounty = Math.round(e.raid.cost || 0); if (bounty) { s.scrap += bounty; this.floatText(`+${fmt(bounty)}`, e.pos.x, 1.6, e.pos.z, 'scrap'); this.toast(`Te quedas con la carga de la fragata: +${fmt(bounty)} de chatarra.`); } this.cinematic({ title: 'FRAGATA DERRIBADA', sub: `La carga de ${e.raid.from} no llega a tocar tu estación.`, kind: 'win', secs: 2.2 }); this.note(`Derribas la fragata de ${e.raid.from}`, ''); this.unlock('antiaerea'); if (e.fr) { this.scene.add(e.mesh); e.fr.phase = 'crash'; e.fr.t = 0; e.fr.e = null; } }
@@ -4670,7 +4693,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         if (b.life <= 0) {
           hit = true; this.explosionFx(b.pos.x, b.pos.z, b.source === 'grenade' ? 1.6 : 0.8, b.color, 0.3);
           if (b.source === 'grenade') { this.blastKills = 0; this.sound.boom(); }
-          for (const e of this.foesIn(b.pos.x, b.pos.z, b.splash)) this.hitEnemy(e, b.dmg, b.source === 'grenade' ? 'grenade' : b.source === 'ally' ? 'ally' : 'turret');
+          for (const e of this.foesIn(b.pos.x, b.pos.z, b.splash)) this.hitEnemy(e, b.dmg, ['grenade', 'ally', 'player'].includes(b.source) ? b.source : 'turret');
           if (b.source === 'grenade' && this.blastKills >= 8) this.unlock('granadero');
         }
       } else {
@@ -4755,6 +4778,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (s.off > 0) { s.off -= dt; if (Math.random() < dt * 8) this.burst(s.x, 0.9, s.z, 0xf0eaff, 1, 1); continue; }
       if (s.stormed) { if (this.phase !== 'wave') s.stormed = false; else { if (Math.random() < dt * 3) this.burst(s.x, 1.1, s.z, 0x9fe8ff, 1, 1.2); continue; } }
       const act = PZ.ACT[s.type]; if (act) { act(this, s, dt); continue; }
+      if (s === this.gunner.s) continue;
       const st = this.statsNow(s), from = s;
       if (s.star) { st.dmg *= M.MASTER.dmg; st.range += M.MASTER.range; }
       st.dmg *= s.boostK || 1; st.rate *= s.rateK || 1; st.range += s.rangeAdd || 0; this.pw.struct(s, st); if (s.volt > 0) { s.volt -= dt; st.rate *= 1.4; } if (s.gustT > 0) { s.gustT -= dt; st.rate *= 0.45; }
@@ -5358,7 +5382,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         if (e.popT > 0) { e.popT = Math.max(0, e.popT - dt); const k = 1 - e.popT / 0.35; e.mesh.scale.setScalar(s0 * (k < 0.7 ? 0.3 + k : 1 + Math.sin(((k - 0.7) / 0.3) * Math.PI) * 0.12)); }
         else if (e.squash > 0 && !(e.pulseT > 0)) { e.squash = Math.max(0, e.squash - dt); const q = e.squash / 0.14; e.mesh.scale.set(s0 * (1 + 0.14 * q), s0 * (1 - 0.18 * q), s0 * (1 + 0.14 * q)); }
         const mv = dist2d(e.pos.x - (e.lx ?? e.pos.x), e.pos.z - (e.lz ?? e.pos.z)); e.lx = e.pos.x; e.lz = e.pos.z;
-        if (!e.rise && !e.def.air && !e.def.static && mv > 0.002) e.mesh.position.y = Math.abs(Math.sin(t * 11 + e.seed * 7)) * 0.05 * s0;
+        if (!e.rise && !e.def.air && !e.def.static && mv > 0.002) e.mesh.position.y = Math.abs(Math.sin(t * 11 + e.seed * 7)) * 0.05 * s0; if (this.hopY && !e.rise && !e.def.static) e.mesh.position.y += this.hopY;
         // The blow (21-12-2026: most of them hit without moving): it leans back while it winds up and lunges at the hit, from the clock of its attack.
         const left = e.attacking && !e.def.static && !e.jumpY ? clamp(e.cool * (e.def.rate || 1), 0, 1) : -1, wind = left >= 0 && left < 0.45 ? 1 - left / 0.45 : 0, hitK = left > 0.75 ? (left - 0.75) / 0.25 : 0;
         if (!e.def.static) e.mesh.rotation.x += ((hitK ? 0.34 * hitK : wind ? -0.2 * wind : e.attacking ? 0.1 : mv > 0.002 && !e.def.air ? 0.07 : 0) - e.mesh.rotation.x) * Math.min(1, dt * (hitK ? 22 : 9));
@@ -5384,7 +5408,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     }
     this.lasers.begin(t);
     for (const s of this.structures) if (s.type==='laser' && s.beam) { this.lasers.add(this,s); if (s.beams) for (const e of s.beams) this.lasers.add(this,s,e); }
-    this.lasers.end();
+    if (this.gunner.beam) { const b = this.gunner.beam; this.lasers.targets.add(b); this.lasers.add(this, this.gunner.s, b); }
+    this.lasers.end(); this.gunner.draw();
     for (const r of this.robots) {
       r.mesh.position.set(r.pos.x, 0, r.pos.z);
       const want = Math.atan2(r.dir.x, r.dir.z); let diff = want - r.mesh.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.mesh.rotation.y += diff * Math.min(1, dt * 10);
