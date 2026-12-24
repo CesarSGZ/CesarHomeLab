@@ -15815,6 +15815,68 @@
           ]
         },
         {
+          "id": "both-off",
+          "es": "Los dos ventiladores de la caja parados",
+          "en": "Both case fans stopped",
+          "why_es": "Es lo más silencioso que admite este montaje sin tocar los chips.",
+          "why_en": "The quietest this build can get without touching the chips.",
+          "see_es": "El de abajo es el que enfría la memoria: aquí se ve cuánto.",
+          "see_en": "The bottom fan is the one cooling the RAM: this shows by how much.",
+          "status": "pending",
+          "written": "2026-12-24",
+          "parts": [
+            {
+              "id": "RAM",
+              "mid": 1.6,
+              "lo": 0.9,
+              "hi": 2.8
+            },
+            {
+              "id": "BOARD",
+              "mid": 1.0,
+              "lo": 0.5,
+              "hi": 1.6
+            },
+            {
+              "id": "GPU",
+              "mid": -0.2,
+              "lo": -0.3,
+              "hi": -0.0
+            }
+          ]
+        },
+        {
+          "id": "cpu-slow",
+          "es": "Ventilador del procesador a 1.400 rpm",
+          "en": "CPU fan at 1,400 rpm",
+          "why_es": "A plena carga va a unas 1.900. Es el cambio que más debería notarse, así que es el que más exige al modelo.",
+          "why_en": "At full load it runs at about 1,900. It should be the clearest change, so it asks the most of the model.",
+          "see_es": "El procesador ya va pegado a su límite: perderá vatios, no ganará grados. La diferencia se calcula a igual potencia.",
+          "see_en": "The CPU already sits at its limit: it will lose watts, not gain degrees. The difference is worked out at equal power.",
+          "status": "pending",
+          "written": "2026-12-24",
+          "parts": [
+            {
+              "id": "CPU",
+              "mid": 5.1,
+              "lo": 2.8,
+              "hi": 7.5
+            },
+            {
+              "id": "BOARD",
+              "mid": 5.3,
+              "lo": 3.5,
+              "hi": 7.3
+            },
+            {
+              "id": "RAM",
+              "mid": 5.6,
+              "lo": 3.6,
+              "hi": 7.6
+            }
+          ]
+        },
+        {
           "id": "S08",
           "es": "Ventilador del procesador al máximo",
           "en": "CPU fan flat out",
