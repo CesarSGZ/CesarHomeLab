@@ -1,17 +1,18 @@
 // What the training rows say about him: coverage by muscle, how each lift is going and what to do next, when he performs
 // best, and which old records look wrong. Pure logic; a pattern is only called one with enough sessions on both sides.
 import { F, num, e1rm, isWalk, muscleOf, MUSCLES, sessionMeasures, setRoles, sessionDurations, splitName, nameParts, clean } from './training-model.js';
-import { addDays, daysBetween, mean, median } from './health-model.js';
+import { addDays, daysBetween, mean, median, readiness } from './health-model.js';
+import { loadsOf } from './training-coach.js';
 
 // ---------- Muscles worked: directly, and as helpers (half a set each) ----------
 const HELPERS = [
-  [/^(bench press|chest press|dumbbell chest)/i, ['triceps', 'deltAnt']], [/^overhead press/i, ['triceps', 'deltLat']], [/^(dominadas|lat pulldown)/i, ['biceps', 'espalda']],
+  [/^(bench press|chest press|dumbbell chest|fondos|flexiones)/i, ['triceps', 'deltAnt']], [/press cerrado/i, ['pecho']], [/^prensa/i, ['gluteo']], [/^hiperext/i, ['gluteo', 'femoral']], [/^(zancadas)/i, ['gluteo']], [/^overhead press/i, ['triceps', 'deltLat']], [/^(dominadas|lat pulldown)/i, ['biceps', 'espalda']],
   [/face pull/i, ['espalda']], [/^remo|row/i, ['biceps', 'dorsal', 'deltPost']], [/^(sentadilla|hacka|belt squat)/i, ['gluteo']], [/romanian/i, ['gluteo', 'cadena']], [/^deadlift/i, ['gluteo', 'femoral', 'espalda']], [/hip thrust/i, ['femoral']]
 ];
 export const helpersOf = name => HELPERS.find(([re]) => re.test(nameParts(name).base))?.[1] || [];
 // Ten hard sets a week per muscle: the usual reference for growing; more helps less and less.
 export const WEEK_SETS = 10;
-const CORE = ['pecho', 'deltAnt', 'deltLat', 'deltPost', 'dorsal', 'espalda', 'biceps', 'triceps', 'cuadriceps', 'femoral', 'gluteo', 'gemelo', 'abdomen'];
+export const CORE = ['pecho', 'deltAnt', 'deltLat', 'deltPost', 'dorsal', 'espalda', 'biceps', 'triceps', 'cuadriceps', 'femoral', 'gluteo', 'gemelo', 'abdomen'];
 const hard = rows => rows.filter(r => r[F.ORIGEN] === 'app' && !isWalk(r) && !(num(r[F.RPE]) !== null && num(r[F.RPE]) < 6));
 export function coverage(rows, today, days = 7) {
   const from = addDays(today, 1 - days), out = new Map(MUSCLES.map(m => [m.id, { id: m.id, name: m.name, direct: 0, helped: 0, last: null, core: CORE.includes(m.id) }])), groups = new Map();
@@ -52,7 +53,8 @@ export function fillers(rows, today, count = 3) {
 
 // ---------- One lift: how it goes, what to expect and what to try ----------
 const STEP = 2.5;
-export function liftReport(rows, name, today, { step = STEP, reps: planned = 8, included = false } = {}) {
+export function liftReport(rows, name, today, { step: given = STEP, reps: planned = 8, included = false } = {}) {
+  const { step, snap } = loadsOf(rows, name, given);
   const all = sessionMeasures(rows, name).filter(s => s.rm > 0 && s.fecha <= today), past = included ? all : all.filter(s => s.fecha < today);
   if (!past.length) return null;
   const last = past.at(-1), away = daysBetween(last.fecha, today), recent = past.filter(s => s.fecha >= addDays(today, -200)), best = Math.max(...past.map(s => s.rm));
@@ -68,8 +70,8 @@ export function liftReport(rows, name, today, { step = STEP, reps: planned = 8, 
   const reps = Math.round(median(atTop.map(r => num(r[F.REPS]) || planned))), rpes = work.map(r => num(r[F.RPE])).filter(Boolean), hardest = rpes.length ? Math.max(...rpes) : null;
   const heavyStep = step / topKg > 0.06, roof = Math.max(12, planned + 2);
   let next;
-  if (state === 'parado') next = { kind: 'vuelta', kg: Math.max(step, Math.round(topKg * 0.9 / step) * step), reps, why: `Llevas ${away} días sin hacerlo: empieza un 10 % más suave.` };
-  else if (state === 'estancado' && (hardest === null || hardest >= 9.5)) next = { kind: 'descarga', kg: Math.max(step, Math.round(topKg * 0.9 / step) * step), reps: reps + 3, why: `${since} sesiones sin superar tu marca y al límite: baja un 10 %, haz más repes y vuelve a subir.` };
+  if (state === 'parado') next = { kind: 'vuelta', kg: snap(topKg * 0.9), reps, why: `Llevas ${away} días sin hacerlo: empieza un 10 % más suave.` };
+  else if (state === 'estancado' && (hardest === null || hardest >= 9.5)) next = { kind: 'descarga', kg: snap(topKg * 0.9), reps: reps + 3, why: `${since} sesiones sin superar tu marca y al límite: baja un 10 %, haz más repes y vuelve a subir.` };
   else if (hardest !== null && hardest <= 8 && !(heavyStep && reps < roof)) next = { kind: 'kilos', kg: topKg + step, reps, why: `La última fue @${String(hardest).replace('.', ',')}: hay margen para más peso.` };
   else if (hardest !== null && hardest >= 9.5) next = { kind: 'repite', kg: topKg, reps, why: 'La última fue al límite: repite y que cueste menos.' };
   else if (reps >= roof) next = { kind: 'kilos', kg: topKg + step, reps: Math.max(planned, reps - 3), why: `Ya haces ${reps} repes: toca subir peso y bajar repes.` };
@@ -115,7 +117,7 @@ export function workouts(rows, doc, today) {
     });
     const t = lasted.get(fecha), yesterday = addDays(fecha, -1), hours = mine.map(r => startHour(r[F.ID])).filter(h => h !== null);
     return { fecha, lifts, force: lifts.length >= 2 ? mean(lifts.map(l => l.ratio)) * 100 : null, sets: mine.length, pace: t && t.sets >= 6 ? t.minutes / t.sets : null,
-      sleep: day(fecha, 'sleep'), hrv: day(fecha, 'hrv'), rhr: day(fecha, 'rhr'), energy: day(fecha, 'energy'), steps: day(yesterday, 'steps'), kcal: day(yesterday, 'kcal'), prot: day(yesterday, 'prot'),
+      sleep: day(fecha, 'sleep'), hrv: day(fecha, 'hrv'), rhr: day(fecha, 'rhr'), energy: doc?.days ? readiness(doc, fecha)?.score ?? null : null, steps: day(yesterday, 'steps'), kcal: day(yesterday, 'kcal'), prot: day(yesterday, 'prot'),
       rest: i ? Math.min(14, daysBetween(dates[i - 1], fecha)) : null, hour: hours.length ? Math.min(...hours) : null, walk: walks.has(fecha) ? 1 : 0 };
   });
 }
@@ -156,12 +158,14 @@ const pairIn = text => [...String(text || '').matchAll(/(\d{1,2}) ?x ?(\d+(?:[.,
 export function audit(rows, today, reviewed = []) {
   const out = [], names = [...new Set(rows.filter(r => !isWalk(r)).map(r => r[F.EJ]))].filter(Boolean), done = new Set(reviewed);
   for (const name of names) {
+    if (muscleOf(name) === 'gemelo') continue; // Calves change a lot with the machine and the range: a big jump there means nothing.
     const l = sessionMeasures(rows, name).filter(s => s.rm && s.fecha >= '2022');
     l.forEach((s, i) => {
       const near = [...l.slice(Math.max(0, i - 4), i), ...l.slice(i + 1, i + 5)].map(x => x.rm);
       if (near.length < 4) return;
       const usual = median(near), ratio = s.rm / usual;
       if (ratio < 1.4 && ratio > 0.62) return;
+      if (s.series.some(r => /^corregido|· corregido/i.test(String(r[F.NOTA] || '')))) return; // Already looked at.
       const series = s.series, note = series.find(r => r[F.NOTA])?.[F.NOTA] || '', now = { reps: num(series[0][F.REPS]), kg: num(series[0][F.KG]) };
       // His own note often has the right figure in brackets; or the same set is under the sister machine that day.
       const alt = pairIn(note).find(p => (p.kg !== now.kg || p.reps !== now.reps) && Math.abs((e1rm(p.kg, p.reps, '') || 0) / usual - 1) < 0.25);
@@ -169,7 +173,7 @@ export function audit(rows, today, reviewed = []) {
       out.push({ kind: 'raro', name, fecha: s.fecha, ratio, usual, now, note, ids: series.map(r => r[F.ID]), fix: alt || null, twin, seconds: /\d ?(s|seg|segundos|")\b/i.test(note) });
     });
   }
-  for (const r of rows) if (!isWalk(r) && num(r[F.REPS]) > 30 && num(r[F.KG]) !== null && num(r[F.KG]) <= 2 && !out.some(f => f.kind === 'cambiado' && f.name === r[F.EJ] && f.fecha === r[F.FECHA])) {
+  for (const r of rows) if (!isWalk(r) && num(r[F.REPS]) > 30 && num(r[F.KG]) !== null && num(r[F.KG]) <= 2 && num(r[F.KG]) > 0 && !out.some(f => f.kind === 'cambiado' && f.name === r[F.EJ] && f.fecha === r[F.FECHA])) {
     const series = rows.filter(x => x[F.EJ] === r[F.EJ] && x[F.FECHA] === r[F.FECHA]);
     out.push({ kind: 'cambiado', name: r[F.EJ], fecha: r[F.FECHA], now: { reps: num(r[F.REPS]), kg: num(r[F.KG]) }, note: r[F.NOTA] || '', ids: series.map(x => x[F.ID]), fix: null });
   }

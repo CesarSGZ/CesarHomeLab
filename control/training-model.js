@@ -243,21 +243,21 @@ export const walkNote = (vel, inc) => `${String(vel).replace('.', ',')} km/h, ${
 // ---------- Muscles: the Músculo column is too coarse (Hombros mixed press, raises and face pulls) ----------
 // Read from the exercise name, so every row since 2018 lands in the same group.
 export const MUSCLES = [
-  { id: 'pecho', name: 'Pecho', test: /^(bench press|chest press|dumbbell chest|pecho|aperturas$)/i },
+  { id: 'pecho', name: 'Pecho', test: /^(bench press|chest press|dumbbell chest|pecho|aperturas$|pec deck|cruces de pecho|fondos|flexiones)/i },
   { id: 'deltAnt', name: 'Hombro frontal', test: /^(overhead press|aperturas frontales|hombro anterior)/i },
   { id: 'deltLat', name: 'Hombro lateral', test: /^(lateral raise|delts)/i },
-  { id: 'deltPost', name: 'Hombro posterior', test: /face pull/i },
+  { id: 'deltPost', name: 'Hombro posterior', test: /face pull|reverse pec deck|^p[aá]jaros/i },
   { id: 'dorsal', name: 'Dorsal', test: /^(lat pulldown|dominadas|straight arm)/i },
-  { id: 'espalda', name: 'Espalda media', test: /row|^remo/i },
+  { id: 'espalda', name: 'Espalda media', test: /row|^remo|^encogimientos/i },
   { id: 'biceps', name: 'Bíceps', test: /^(b[ií]ceps|ballesyan)/i },
   { id: 'triceps', name: 'Tríceps', test: /^(tr[ií]ceps|french press|cable extension|pjr)/i },
-  { id: 'cuadriceps', name: 'Cuádriceps', test: /^(sentadilla|hacka|leg extension|belt squat|step down|wall sit)/i },
-  { id: 'femoral', name: 'Femoral', test: /leg curl|romanian/i },
-  { id: 'cadena', name: 'Peso muerto', test: /^deadlift/i },
-  { id: 'gluteo', name: 'Glúteo', test: /hip thrust/i },
+  { id: 'cuadriceps', name: 'Cuádriceps', test: /^(sentadilla|hacka|leg extension|belt squat|step down|wall sit|prensa|zancadas)/i },
+  { id: 'femoral', name: 'Femoral', test: /leg curl|romanian|nordic/i },
+  { id: 'cadena', name: 'Peso muerto', test: /^(deadlift|hiperext)/i },
+  { id: 'gluteo', name: 'Glúteo', test: /hip thrust|patada de gl/i },
   { id: 'abductores', name: 'Abductores', test: /^abductor/i },
   { id: 'gemelo', name: 'Gemelos', test: /^gemelos/i },
-  { id: 'abdomen', name: 'Abdomen', test: /abs|crunch|leg raise|wood chopper/i }
+  { id: 'abdomen', name: 'Abdomen', test: /abs|crunch|leg raise|wood chopper|^plancha|^rueda abdominal/i }
 ];
 export function muscleOf(name, column = '') {
   const base = nameParts(name).base;
