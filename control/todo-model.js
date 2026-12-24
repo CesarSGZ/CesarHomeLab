@@ -121,7 +121,7 @@ function importLists(doc, lists, update = false) {
   if (!Array.isArray(lists)) throw new Error('invalid_import');
   for (const incoming of lists) {
     const name = str(incoming?.name, 120).trim() || 'Importada';
-    // "Mudanza a Ingolstadt" finds "🇩🇪 Mudanza a Ingolstadt": the emoji is decoration.
+    // "Mudanza" finds "📦 Mudanza": the emoji is decoration.
     const key = n => normal(splitEmoji(n).name);
     let list = doc.lists.find(l => l.name.toLowerCase() === name.toLowerCase()) || doc.lists.find(l => key(l.name) === key(name));
     if (!list) {

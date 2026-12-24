@@ -1,6 +1,6 @@
 import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, methodNotAllowed } from '../../../_lib/http.js';
-import { readDoc, writeOps, newAgentKey, agentKeyInfo, revokeAgentKey } from '../../../_lib/empleo-store.js';
+import { readDoc, writeOps, newAgentKey, agentKeyInfo, revokeAgentKey, readSearch } from '../../../_lib/empleo-store.js';
 
 // Empleo for the signed-in owner. A POST sends changes (ops), never the whole document. It also makes and retires
 // the key that Claude and the offer robot use (see /api/empleo), and keeps the file of each CV version:
@@ -48,8 +48,8 @@ export async function onRequest({ request, env, data }) {
   if (request.method === 'GET') {
     const cv = new URL(request.url).searchParams.get('cv');
     if (cv !== null) return download(env, cv);
-    const [{ doc }, agent] = await Promise.all([readDoc(env), agentKeyInfo(env)]);
-    return json({ ok: true, ...doc, agent: agent ? { created: agent.created } : null });
+    const [{ doc }, agent, search] = await Promise.all([readDoc(env), agentKeyInfo(env), readSearch(env)]);
+    return json({ ok: true, ...doc, agent: agent ? { created: agent.created } : null, search });
   }
   if (!validCsrf(request, data.session)) return json({ ok: false, error: 'invalid_csrf' }, { status: 403 });
   const body = await request.text();

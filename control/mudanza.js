@@ -62,7 +62,7 @@
     if (!S.plan) {
       app.innerHTML = `<div class="mz"><header class="mz-head"><h1>Sin plan todavía</h1></header>
         ${S.error ? `<p class="mz-err">${E(S.error)}</p>` : ''}
-        <div class="mz-empty"><p>El plan es privado: no está en el código. Cárgalo desde el fichero <code>mudanza-plan.json</code> que te prepara Claude (Documentos → Relocation Ingolstadt).</p>
+        <div class="mz-empty"><p>El plan es privado: no está en el código. Cárgalo desde el fichero <code>mudanza-plan.json</code> que te prepara Claude (en tu carpeta Documentos).</p>
         <button type="button" class="mz-btn primary" data-act="import">Cargar el plan</button></div></div>`;
       return;
     }
@@ -125,7 +125,7 @@
     app.innerHTML = `<div class="mz"><header class="mz-head"><div><h1>Cargar el plan</h1></div></header>
       <section class="mz-card"><p>Elige o arrastra <code>mudanza-plan.json</code>, o pega su contenido. Sustituye el plan; lo que ya marcaste se queda.</p>
         <input type="file" id="mz-file" accept="application/json,.json">
-        <textarea id="mz-text" rows="8" placeholder='{"title": "Mudanza a Ingolstadt", "items": [...]}'></textarea>
+        <textarea id="mz-text" rows="8" placeholder='{"title": "Mudanza", "items": [...]}'></textarea>
         ${pv?.error ? `<p class="mz-err">${E(pv.error)}</p>` : pv?.plan ? `<p class="mz-ok">${E(pv.plan.title)} · ${pv.plan.items.length} tareas en ${pv.plan.sections.length} áreas${pv.plan.updated ? ` · actualizado ${E(short(pv.plan.updated))}` : ''}</p>` : ''}
         <div class="mz-actions"><button type="button" class="mz-btn" data-act="cancel">Cancelar</button><button type="button" class="mz-btn primary" data-act="do-import" ${pv?.plan && !S.busy ? '' : 'disabled'}>Cargar</button></div>
       </section></div>`;

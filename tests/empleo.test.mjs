@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyOps, emptyDoc, scoreOffer, language, stats, followUp, summary, insights, groupBy, DIMENSIONS, closeGhosted, fits, isReply} from '../control/empleo-model.js';
+import {applyOps, emptyDoc, scoreOffer, language, stats, followUp, summary, insights, groupBy, DIMENSIONS, closeGhosted, fits, isReply, compile} from '../control/empleo-model.js';
 import {onRequest as page} from '../functions/control/api/empleo/status.js';
 import {onRequest as door} from '../functions/api/empleo.js';
 import {accessForUser} from '../functions/_lib/auth.js';
@@ -21,49 +21,87 @@ function fakeEnv() {
 const owner = {session: {user: {username: 'cesarvapor'}, csrfToken: 'tok'}};
 const post = body => new Request('https://x/control/api/empleo/status', {method: 'POST', headers: {'x-csrf-token': 'tok'}, body: JSON.stringify(body)});
 
-const EN_TA = 'You will own full-cycle recruiting for our engineering teams. We are an international team and our working language is English. Experience with LinkedIn Recruiter and your skills in sourcing are key.';
-const DE_REQ = 'We are looking for you. Your profile: fluent German and English, experience in recruiting for our teams in Munich.';
+// The repository is public: these search settings are invented. The real ones live only in D1 (row empleo-search).
+const SEARCH = {
+  title: 'Jardinería en Villa Ejemplo', tracks: {A: 'Parques', B: 'Viveros'}, locations: {villa: 'Villa Ejemplo'}, location: 'villa',
+  minScore: 40, base: 10, queries: ['Gardener'], places: [{wo: 'Villa Ejemplo', umkreis: 10}], near: 'villa ejemplo', skip: {lang: ['de'], german: ['required']},
+  rules: {
+    title: 'gardener|florist', out: 'internship',
+    titles: [{re: 'gardener', score: 40, reason: 'Jardinería'}, {re: '', score: 15, reason: 'Flores'}],
+    langs: {en: {score: 20, reason: 'En inglés'}, de: {score: -20, reason: 'En alemán'}},
+    required: {re: 'fluent german', score: -30, reason: 'Pide alemán'}, plus: {re: 'german is a plus', score: -3, reason: 'Alemán: un plus'},
+    text: [{re: 'cactus', score: 10, reason: 'Cactus', field: 'spanish'}, {re: 'head of', score: -10, reason: 'Jefatura', where: 'title'}],
+    remote: {score: 4, reason: 'Remoto'}, track: 'A', tracks: [{all: ['nursery'], company: true, track: 'B', score: 5, reason: 'Vivero'}],
+  },
+};
+const RULES = compile(SEARCH);
+const EN = 'You will look after our roses. We are a small team and you work in English with the park and our volunteers.';
+const DE = 'Wir suchen dich für unser Team und die Pflege der Rosen mit einer tollen Aussicht und der besten Erde.';
 
-test('the score reads the title and the text, and says why', () => {
-  const ta = scoreOffer({title: 'Talent Acquisition Specialist (m/f/d)', description: EN_TA});
-  assert.ok(ta.score >= 80, `got ${ta.score}`);
-  assert.deepEqual(ta.reasons.slice(0, 2), ['Selección / TA', 'Oferta en inglés']);
-  assert.ok(ta.reasons.includes('Ingeniería / tech'));
-  const german = scoreOffer({title: 'Recruiter (m/w/d)', description: DE_REQ});
-  assert.equal(german.german, 'required');
-  assert.ok(german.score < ta.score - 25);
-  const spanish = scoreOffer({title: 'Payroll Specialist Spain', description: 'You will run payroll for our Spanish entities. Spanish and English required, with our team.'});
-  assert.equal(spanish.track, 'C'); assert.ok(spanish.spanish);
-  assert.equal(scoreOffer({title: 'Agency recruiter', description: 'Hays is a recruitment agency and you will work with our team.'}).track, 'B');
-  // Not HR, students and procurement "sourcing" are not offers for her.
-  assert.equal(scoreOffer({title: 'Java Backend Developer'}), null);
-  assert.equal(scoreOffer({title: 'Werkstudent Recruiting (m/w/d)'}), null);
-  assert.equal(scoreOffer({title: 'Senior IT-Consultant Service & Sourcing Management'}), null);
-  assert.equal(language('Wir suchen dich für unser Team und die Personalabteilung mit einer tollen Kultur und der besten'), 'de');
-  assert.equal(language(EN_TA), 'en');
+test('the score reads the title and the text with the private rules, and says why', () => {
+  const good = scoreOffer({title: 'Gardener', description: `${EN} Cactus knowledge helps.`, remote: true}, RULES);
+  assert.deepEqual([good.score, good.lang, good.german, good.spanish, good.track], [84, 'en', 'none', true, 'A']);
+  assert.deepEqual(good.reasons, ['Jardinería', 'En inglés', 'Cactus', 'Remoto']);
+  assert.equal(scoreOffer({title: 'Head of florist team', description: EN}, RULES).score, 35);
+  assert.equal(scoreOffer({title: 'Gardener', company: 'Green Nursery', description: EN}, RULES).track, 'B');
+  assert.equal(scoreOffer({title: 'Gardener', description: `${EN} Fluent German needed.`}, RULES).german, 'required');
+  // A language that is a plus in one sentence is not a requirement.
+  assert.equal(scoreOffer({title: 'Gardener', description: `${EN} Fluent English, german is a plus.`}, RULES).german, 'plus');
+  assert.equal(scoreOffer({title: 'Java developer'}, RULES), null);
+  assert.equal(scoreOffer({title: 'Gardener internship'}, RULES), null);
+  assert.equal(scoreOffer({title: 'Gardener'}, null), null, 'no settings, no score');
+  assert.equal(compile(null), null); assert.throws(() => compile({rules: {title: '('}}));
+  assert.equal(language(DE), 'de'); assert.equal(language(EN), 'en');
 });
 
 test('the robot turns both sources into offers and drops what does not fit', () => {
   const now = new Date('2026-11-25T08:00:00Z');
-  const ba = fromBA({refnr: '10001-1', stellenangebotsTitel: 'Talent Acquisition Partner (m/w/d)', firma: 'Isar GmbH', stellenlokationen: [{adresse: {ort: 'München', region: 'BAYERN'}}], datumErsteVeroeffentlichung: '2026-11-24', homeofficemoeglich: true}, {stellenangebotsBeschreibung: `**About us** ${EN_TA}`}, now);
-  assert.equal(ba.source, 'ba'); assert.equal(ba.ext, '10001-1'); assert.equal(ba.location, 'München'); assert.equal(ba.posted, '2026-11-24');
+  const item = {refnr: '10001-1', stellenangebotsTitel: 'Gardener (m/w/d)', firma: 'Parque', stellenlokationen: [{adresse: {ort: 'Villa Ejemplo', region: 'BAYERN'}}], datumErsteVeroeffentlichung: '2026-11-24', homeofficemoeglich: true};
+  const ba = fromBA(item, {stellenangebotsBeschreibung: `**About us** ${EN}`}, RULES, now);
+  assert.equal(ba.source, 'ba'); assert.equal(ba.ext, '10001-1'); assert.equal(ba.location, 'Villa Ejemplo'); assert.equal(ba.posted, '2026-11-24');
   assert.match(ba.url, /arbeitsagentur\.de\/jobsuche\/jobdetail\/10001-1$/);
-  assert.ok(ba.remote && ba.score >= 80 && !ba.snippet.includes('**'));
-  assert.equal(fromBA({refnr: '2', stellenangebotsTitel: 'Lagerist'}, {}, now), null);
-  const an = fromArbeitnow({slug: 'ta-munich', title: 'Recruiter', company_name: 'Flix', location: 'Munich', remote: false, url: 'https://www.arbeitnow.com/jobs/x', description: `<p>${EN_TA}</p>`, created_at: 1764000000}, now);
-  assert.equal(an.source, 'arbeitnow'); assert.equal(an.posted, '2025-11-24'); assert.ok(an.score >= 70);
-  assert.equal(fromArbeitnow({slug: 'b', title: 'Recruiter', location: 'Berlin', remote: false, description: EN_TA}, now), null, 'far away and not remote');
+  assert.ok(ba.remote && ba.score >= 70 && !ba.snippet.includes('**'));
+  assert.equal(fromBA({refnr: '2', stellenangebotsTitel: 'Lagerist'}, undefined, RULES, now), null);
+  assert.equal(fromBA(item, {stellenangebotsBeschreibung: DE}, RULES, now), null, 'a language the settings skip');
+  const job = {slug: 'g', title: 'Gardener', company_name: 'Parque', location: 'Villa Ejemplo', remote: false, url: 'https://www.arbeitnow.com/jobs/x', description: `<p>${EN}</p>`, created_at: 1764000000};
+  const an = fromArbeitnow(job, RULES, now);
+  assert.equal(an.source, 'arbeitnow'); assert.equal(an.posted, '2025-11-24');
+  assert.equal(fromArbeitnow({...job, location: 'Lejos'}, RULES, now), null); assert.equal(fromArbeitnow({...job, location: 'Remote job', remote: true}, RULES, now), null);
+});
+
+test('robot offers that no longer pass are cleaned up; the ones added by hand stay', () => {
+  assert.equal(fits({lang: 'en', german: 'plus'}, RULES), true);
+  assert.equal(fits({lang: 'de'}, RULES), false);
+  assert.equal(fits({lang: 'en', german: 'required'}, RULES), false);
+  assert.equal(stillFits({source: 'ba', title: 'Gardener', lang: 'de'}, RULES), false);
+  assert.equal(stillFits({source: 'arbeitnow', title: 'Gardener', lang: 'en', location: 'Remote job'}, RULES), false);
+  assert.equal(stillFits({source: 'ba', title: 'Gardener', lang: 'en'}, RULES), true);
+  assert.equal(stillFits({source: 'claude', title: 'Lo que sea', lang: 'de'}, RULES), true);
+});
+
+test('the search settings: only with the key or the owner session, and broken ones are refused', async () => {
+  const env = fakeEnv();
+  const {key} = await (await page({request: post({action: 'agent-key'}), env, data: owner})).json();
+  const ask = (body, k = key) => door({request: new Request('https://x/api/empleo', {method: body ? 'POST' : 'GET', headers: {authorization: 'Bearer ' + k}, ...(body ? {body: JSON.stringify(body)} : {})}), env});
+  assert.equal((await ask({search: SEARCH}, 'empleo_nope')).status, 401);
+  assert.equal((await ask({search: {rules: {title: '('}}})).status, 400);
+  assert.equal((await ask({search: SEARCH})).status, 200);
+  assert.deepEqual((await (await ask()).json()).search, SEARCH);
+  assert.equal((await (await page({request: new Request('https://x/'), env, data: owner})).json()).search.title, SEARCH.title);
+  assert.equal((await page({request: new Request('https://x/'), env, data: {session: {user: {username: 'supersanti86'}}}})).status, 403);
+  const rows = stats({apps: [{date: '2026-11-02', track: 'A', location: 'villa', phase: 'sent'}]}, '2026-11-25', SEARCH).groups;
+  assert.equal(rows.find(g => g.key === 'track').rows[0].key, 'A · Parques'); assert.equal(rows.find(g => g.key === 'location').rows[0].key, 'Villa Ejemplo');
 });
 
 test('offers: the robot sends them again and again, what was done with them stays', () => {
-  let doc = applyOps(emptyDoc(), [{op: 'offers.add', offers: [{source: 'ba', ext: '1', title: 'Recruiter', score: 60}, {source: 'ba', ext: '2', title: 'HR Generalist', score: 40}]}]);
+  let doc = applyOps(emptyDoc(), [{op: 'offers.add', offers: [{source: 'ba', ext: '1', title: 'Gardener', score: 60}, {source: 'ba', ext: '2', title: 'Florist', score: 40}]}]);
   assert.equal(doc.offers.length, 2);
   const id = doc.offers.find(o => o.ext === '1').id;
   doc = applyOps(doc, [{op: 'offer.put', offer: {id, status: 'saved', letter: 'Dear team'}}]);
-  doc = applyOps(doc, [{op: 'offers.add', offers: [{source: 'ba', ext: '1', title: 'Recruiter (m/w/d)', score: 65}]}]);
+  doc = applyOps(doc, [{op: 'offers.add', offers: [{source: 'ba', ext: '1', title: 'Gardener (m/w/d)', score: 65}]}]);
   const o = doc.offers.find(o => o.id === id);
   assert.equal(doc.offers.length, 2);
-  assert.deepEqual([o.title, o.score, o.status, o.letter], ['Recruiter (m/w/d)', 65, 'saved', 'Dear team']);
+  assert.deepEqual([o.title, o.score, o.status, o.letter], ['Gardener (m/w/d)', 65, 'saved', 'Dear team']);
   // An application made from an offer marks it as applied.
   doc = applyOps(doc, [{op: 'app.put', app: {id: 'a1', offer: id, company: 'Isar', date: '2026-11-20'}}]);
   assert.equal(doc.offers.find(o => o.id === id).status, 'applied');
@@ -121,16 +159,16 @@ test('API: only the owner, CSRF on writes; the door needs its own key', async ()
   assert.equal((await page({request: new Request('https://x/', {method: 'POST', body: '{"ops":[]}'}), env, data: owner})).status, 403);
   const empty = await (await page({request: new Request('https://x/'), env, data: owner})).json();
   assert.deepEqual(empty.cvs.map(c => c.id), ['CV-A']);
-  let r = await page({request: post({ops: [{op: 'app.put', app: {id: 'a1', company: 'Airbus', date: '2026-11-24'}}]}), env, data: owner});
-  assert.equal((await r.json()).apps[0].company, 'Airbus');
+  let r = await page({request: post({ops: [{op: 'app.put', app: {id: 'a1', company: 'Ejemplo', date: '2026-11-24'}}]}), env, data: owner});
+  assert.equal((await r.json()).apps[0].company, 'Ejemplo');
   const ask = (body, key) => door({request: new Request('https://x/api/empleo', {method: body ? 'POST' : 'GET', headers: key ? {authorization: 'Bearer ' + key} : {}, ...(body ? {body: JSON.stringify(body)} : {})}), env});
   assert.equal((await ask(null, 'empleo_nope')).status, 401);
   const {key} = await (await page({request: post({action: 'agent-key'}), env, data: owner})).json();
   assert.match(key, /^empleo_[\w-]{40,}$/);
   assert.equal((await ask(null, key.replace('empleo_', 'tareas_'))).status, 401, 'a Tareas-looking key does not open Empleo');
-  r = await ask({ops: [{op: 'offers.add', offers: [{source: 'ba', ext: '9', title: 'Recruiter', score: 70}]}, {op: 'run.log', run: {at: '2026-11-25T07:15:00Z', source: 'ba', seen: 120, added: 1}}]}, key);
+  r = await ask({ops: [{op: 'offers.add', offers: [{source: 'ba', ext: '9', title: 'Gardener', score: 70}]}, {op: 'run.log', run: {at: '2026-11-25T07:15:00Z', source: 'ba', seen: 120, added: 1}}]}, key);
   const out = await r.json();
-  assert.equal(out.added, 1); assert.match(out.summary, /\[70\] Recruiter/);
+  assert.equal(out.added, 1); assert.match(out.summary, /\[70\] Gardener/);
   const read = await (await ask(null, key)).json();
   assert.equal(read.runs[0].seen, 120); assert.equal(read.apps.length, 1);
   await page({request: post({action: 'agent-revoke'}), env, data: owner});
@@ -138,59 +176,34 @@ test('API: only the owner, CSRF on writes; the door needs its own key', async ()
   assert.ok(!env.rows.has('todo'), 'Empleo never touches Tareas');
 });
 
-test('after the first real run: no talent pools, no remote jobs abroad, and shared careers links stay separate offers', () => {
-  const now = new Date('2026-11-25T08:00:00Z');
-  assert.equal(scoreOffer({title: 'Senior UI/ UX Artist Freelance Talent Pool (2027)', description: EN_TA}), null);
-  assert.equal(scoreOffer({title: 'Senior Rendering Engineer - Talent Network'}), null);
-  const job = {slug: 'x', title: 'Talent Acquisition Partner', company_name: 'A', remote: true, url: 'https://www.arbeitnow.com/jobs/x', description: EN_TA};
-  assert.equal(fromArbeitnow({...job, location: 'Netherlands'}, now), null);
-  // Only the Munich area and around Ingolstadt, remote or not.
-  assert.equal(fromArbeitnow({...job, location: 'Remote job'}, now), null);
-  assert.equal(fromArbeitnow({...job, location: 'Berlin'}, now), null);
-  assert.ok(fromArbeitnow({...job, location: 'Munich'}, now));
-  assert.ok(fromArbeitnow({...job, location: 'Ingolstadt'}, now));
-  const careers = 'https://jobs.korian.de/';
+test('shared careers links stay separate offers', () => {
+  const careers = 'https://empleo.ejemplo.org/';
   const doc = applyOps(emptyDoc(), [{op: 'offers.add', offers: [
-    {source: 'ba', ext: 'n', title: 'Regional Recruiting Manager Nord', url: careers},
-    {source: 'ba', ext: 'w', title: 'Regional Recruiting Manager West', url: careers},
+    {source: 'ba', ext: 'n', title: 'Regional Manager Nord', url: careers},
+    {source: 'ba', ext: 'w', title: 'Regional Manager West', url: careers},
   ]}]);
   assert.equal(doc.offers.length, 2);
   // Without an id (added by hand), the same link is the same offer.
   const link = 'https://www.linkedin.com/jobs/view/1';
-  assert.equal(applyOps(emptyDoc(), [{op: 'offers.add', offers: [{source: 'manual', title: 'Recruiter', url: link}, {source: 'claude', title: 'Recruiter', url: link}]}]).offers.length, 1);
-});
-
-test('nothing that asks for German or is written in German; old ones are cleaned up', () => {
-  const now = new Date('2026-11-25T08:00:00Z');
-  assert.equal(fits({lang: 'en', german: 'plus'}), true);
-  assert.equal(fits({lang: 'de'}), false);
-  assert.equal(fits({lang: 'en', german: 'required'}), false);
-  const item = {refnr: 'r1', stellenangebotsTitel: 'Recruiter (m/w/d)', firma: 'X', stellenlokationen: [{adresse: {ort: 'München'}}]};
-  assert.equal(fromBA(item, {stellenangebotsBeschreibung: 'Wir suchen dich für unser Team und die Personalabteilung mit einer tollen Kultur und der besten Zukunft.'}, now), null);
-  assert.equal(fromBA({...item, stellenangebotsTitel: 'People Operations Specialist'}, {stellenangebotsBeschreibung: DE_REQ}, now), null);
-  assert.ok(fromBA({...item, stellenangebotsTitel: 'Talent Acquisition Partner'}, {stellenangebotsBeschreibung: EN_TA}, now));
-  assert.equal(stillFits({source: 'ba', title: 'Recruiter', lang: 'de'}), false);
-  assert.equal(stillFits({source: 'arbeitnow', title: 'Recruiter', lang: 'en', location: 'Remote job'}), false);
-  assert.equal(stillFits({source: 'ba', title: 'Recruiter', lang: 'en'}), true);
-  assert.equal(stillFits({source: 'claude', title: 'Lo que sea', lang: 'de'}), true, 'what Claude or César added is never removed');
+  assert.equal(applyOps(emptyDoc(), [{op: 'offers.add', offers: [{source: 'manual', title: 'Gardener', url: link}, {source: 'claude', title: 'Gardener', url: link}]}]).offers.length, 1);
 });
 
 test('each CV version keeps its file: upload, download, replace and delete', async () => {
   const env = fakeEnv();
   const pdf = Buffer.from('%PDF-1.4 cv de prueba').toString('base64');
-  let r = await page({request: post({action: 'cv-upload', id: 'CV-A', name: 'CV María.pdf', type: 'application/pdf', data: pdf}), env, data: owner});
+  let r = await page({request: post({action: 'cv-upload', id: 'CV-A', name: 'CV Canción.pdf', type: 'application/pdf', data: pdf}), env, data: owner});
   assert.equal(r.status, 200);
   const cv = (await r.json()).cvs.find(c => c.id === 'CV-A');
-  assert.equal(cv.what, 'Versión base en inglés', 'uploading keeps the description');
-  assert.deepEqual([cv.file.name, cv.file.size, cv.file.type], ['CV María.pdf', 21, 'application/pdf']);
+  assert.equal(cv.what, 'Versión base', 'uploading keeps the description');
+  assert.deepEqual([cv.file.name, cv.file.size, cv.file.type], ['CV Canción.pdf', 21, 'application/pdf']);
   assert.ok(!env.rows.get('empleo').payload.includes(pdf), 'the file is not inside the document');
   const down = await page({request: new Request('https://x/control/api/empleo/status?cv=CV-A'), env, data: owner});
   assert.equal(down.headers.get('content-type'), 'application/pdf');
-  assert.match(down.headers.get('content-disposition'), /attachment; filename\*=UTF-8''CV%20Mar%C3%ADa\.pdf/);
+  assert.match(down.headers.get('content-disposition'), /attachment; filename\*=UTF-8''CV%20Canci%C3%B3n\.pdf/);
   assert.equal(Buffer.from(await down.arrayBuffer()).toString(), '%PDF-1.4 cv de prueba');
   // Editing the description keeps the file.
   r = await page({request: post({ops: [{op: 'cv.put', cv: {id: 'CV-A', what: 'Base'}}]}), env, data: owner});
-  assert.equal((await r.json()).cvs[0].file.name, 'CV María.pdf');
+  assert.equal((await r.json()).cvs[0].file.name, 'CV Canción.pdf');
   assert.equal((await page({request: post({action: 'cv-upload', id: 'CV-A', name: 'x.exe', type: 'application/x-msdownload', data: pdf}), env, data: owner})).status, 400);
   assert.equal((await page({request: post({action: 'cv-upload', id: '../x', name: 'a.pdf', type: 'application/pdf', data: pdf}), env, data: owner})).status, 400);
   const big = Buffer.alloc(1_300_001).toString('base64');
@@ -199,18 +212,4 @@ test('each CV version keeps its file: upload, download, replace and delete', asy
   await page({request: post({ops: [{op: 'cv.delete', id: 'CV-A'}]}), env, data: owner});
   assert.ok(!env.rows.has('empleo-cv:CV-A'));
   assert.equal((await page({request: new Request('https://x/?cv=CV-A'), env, data: owner})).status, 404);
-});
-
-test('German asked for after the language name still counts («German and English … are excellent»)', () => {
-  for (const text of ['Your German and English language skills are excellent, both spoken and written.', 'English and German at a business level are required.', 'Full professional English and German']) {
-    assert.equal(scoreOffer({title: 'Associate, Recruiting', description: `We are an international team. ${text}`}).german, 'required', text);
-  }
-  assert.notEqual(scoreOffer({title: 'Recruiter', description: 'Our team works in English. German and English speakers welcome.'}).german, 'required');
-});
-
-test('German as a plus is not German required, even next to «fluent English»', () => {
-  for (const text of ['Business fluent English, german is a plus', 'Fluent English and professionnal proficiency (B2) German is highly desirable', 'Fluent English; B2 German is highly desirable but not mandatory']) {
-    assert.equal(scoreOffer({title: 'HR Business Partner', description: `We work in English with you and our team. ${text}.`}).german, 'plus', text);
-  }
-  assert.equal(scoreOffer({title: 'HR Business Partner', description: 'We work in English with you and our team. Fluent German (mandatory). Italian is a plus.'}).german, 'required');
 });

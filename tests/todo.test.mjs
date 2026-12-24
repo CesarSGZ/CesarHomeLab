@@ -188,10 +188,10 @@ test('the To Do export opens with a double click and keeps its window open', asy
 
 test('a checklist written by Claude becomes a project with sections and deadlines', async () => {
   const {sections, progress, splitEmoji} = await import('../control/todo-model.js');
-  const text = '# 🇩🇪 Mudanza a Ingolstadt\n## Papeles\n- [x] Contrato firmado\n- Anmeldung antes del 15/01\n## Casa\n- Buscar piso\n  - WG-Gesucht\n- Contratar internet 20 de diciembre';
+  const text = '# 📦 Mudanza de ejemplo\n## Papeles\n- [x] Contrato firmado\n- Anmeldung antes del 15/01\n## Casa\n- Buscar piso\n  - WG-Gesucht\n- Contratar internet 20 de diciembre';
   const [list] = fromText(text, '2026-11-23');
   assert.equal(list.kind, 'project');
-  assert.deepEqual(splitEmoji(list.name), {emoji: '🇩🇪', name: 'Mudanza a Ingolstadt'});
+  assert.deepEqual(splitEmoji(list.name), {emoji: '📦', name: 'Mudanza de ejemplo'});
   const doc = applyOps(emptyDoc(), [{op: 'import', lists: [list]}]);
   const project = doc.lists[1];
   assert.deepEqual(sections(project).map(s => [s.name, s.tasks.map(t => t.title)]), [['Papeles', ['Contrato firmado', 'Anmeldung']], ['Casa', ['Buscar piso', 'Contratar internet']]]);
