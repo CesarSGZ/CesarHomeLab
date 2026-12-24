@@ -232,6 +232,10 @@ export function followUp(a, today) {
   if (daysBetween(last, today) > GIVE_UP_DAYS) return 'lost';
   return !a.followed && daysBetween(a.date, today) >= 7 ? 'follow' : '';
 }
+// What really needs César: only processes where the company has answered and it is still open. Waiting is not a task.
+const NEXT = { screen: 'Contestar al recruiter y preparar la llamada', interview: 'Preparar la entrevista', final: 'Preparar la entrevista final', offer: 'Leer la oferta y contestar' };
+export const linkOf = (doc, a) => a.url || (doc.offers || []).find(o => o.id === a.offer)?.url || '';
+export const toDo = doc => (doc.apps || []).filter(a => a.open && NEXT[a.phase]).map(a => ({ app: a, what: NEXT[a.phase], url: linkOf(doc, a) }));
 export const closeGhosted = (doc, today) => (doc.apps || []).filter(a => followUp(a, today) === 'lost')
   .map(a => ({ op: 'app.put', app: { id: a.id, phase: 'ghosted', open: false } }));
 

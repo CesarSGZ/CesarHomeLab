@@ -54,9 +54,9 @@
         + columns(weeks, 0, 'Peso movido en las últimas 10 semanas');
     },
     empleo({ doc, st, model }) {
-      const fresh = doc.offers.filter(o => o.status === 'new').length, offers = doc.apps.filter(a => a.phase === 'offer').length;
+      const fresh = doc.offers.filter(o => o.status === 'new').length, offers = doc.apps.filter(a => a.phase === 'offer').length, todo = model.toDo(doc).length;
       const steps = [['Enviadas', st.n], ['Con respuesta', doc.apps.filter(model.isReply).length], ['Entrevista', st.interviews], ['Oferta', offers]], top = Math.max(1, st.n);
-      return big(fresh, fresh === 1 ? 'oferta nueva' : 'ofertas nuevas', st.followUps ? `${plural(st.followUps, 'candidatura espera', 'candidaturas esperan')} un seguimiento` : '')
+      return big(fresh, fresh === 1 ? 'oferta nueva' : 'ofertas nuevas', todo ? `${plural(todo, 'candidatura necesita', 'candidaturas necesitan')} algo de ti` : '')
         + `<ol class="hb-funnel">${steps.map(([l, v]) => `<li><span>${l}</span><i><i style="width:${(v / top * 100).toFixed(1)}%"></i></i><b>${N(v)}</b></li>`).join('')}</ol>`;
     },
     infrastructure(d) {
@@ -86,7 +86,7 @@
   };
 
   // ---- The assistant ----
-  // say: what each section has to tell, as [level, sentence]. 0 all well, 1 worth a look, 2 late or broken. Nothing to tell: null.
+  // say: what each section has to tell, as [level, sentence, things to do with their link (optional)]. 0 all well, 1 worth a look, 2 late or broken. Nothing to tell: null.
   const say = {
     todo({ doc, model, now, today }) {
       const late = now.filter(r => r.task.due && r.task.due < today), routines = model.routinesToday(doc, today).filter(r => !model.doneOn(r.task, today)).length;
@@ -100,6 +100,8 @@
       const next = model.deadlines(plan, ticks)[0], prog = model.progress(plan, ticks), n = next && gap(today, next.due);
       if (next && n < 0) return [2, `El plazo de «${next.title}» venció ${when(n)}.`];
       if (next && n <= 7) return [1, `«${next.title}» vence ${when(n)}.`];
+      const near = plan.items.filter(i => i.due && gap(today, i.due) <= 3 && !['wait', 'optional', 'done'].includes(model.stateOf(i, ticks)));
+      if (near.length) return [1, `Para estos días: «${near[0].title}»${near.length > 1 ? ` y ${plural(near.length - 1, 'cosa', 'cosas')} más` : ''}.`];
       return [0, `La mudanza va por ${prog.done} de ${prog.total}${next ? ` y el próximo plazo es ${when(n)}` : ''}.`];
     },
     finance({ movimientos, model, today }) {
@@ -113,9 +115,10 @@
       const n = gap(last, today);
       return n >= 4 ? [1, `Llevas ${n} días sin entrenar.`] : [0, n ? `Entrenaste ${n === 1 ? 'ayer' : `hace ${n} días`}.` : 'Hoy ya has entrenado, bien hecho.'];
     },
-    empleo({ doc, st }) {
-      const fresh = doc.offers.filter(o => o.status === 'new').length, parts = [fresh && plural(fresh, 'oferta nueva', 'ofertas nuevas'), st.followUps && plural(st.followUps, 'candidatura por seguir', 'candidaturas por seguir')].filter(Boolean);
-      return parts.length ? [1, `Hay ${parts.join(' y ')}.`] : [0, 'No hay ofertas nuevas.'];
+    empleo({ doc, model }) {
+      const fresh = doc.offers.filter(o => o.status === 'new').length, todo = model.toDo(doc);
+      if (todo.length) return [1, `${plural(todo.length, 'candidatura necesita', 'candidaturas necesitan')} algo de ti.`, todo.map(({ app, what, url }) => ({ title: `${app.company} · ${app.title}`, what, url }))];
+      return [0, `${fresh ? `Hay ${plural(fresh, 'oferta nueva', 'ofertas nuevas')}` : 'No hay ofertas nuevas'} y ninguna candidatura necesita nada de ti.`];
     },
     infrastructure(d) {
       const state = d.power?.state, watts = d.plug?.fresh ? d.plug.apower : null, down = Object.entries(APPS).filter(([k]) => ['down', 'warn'].includes(d.apps?.[k]?.health)).map(([, l]) => l);
@@ -124,7 +127,6 @@
       if (state !== 'online') return [2, 'ServerCesar no responde.'];
       return down.length && d.agent?.fresh ? [1, `ServerCesar está encendido, pero ${down.join(' y ')} no ${down.length === 1 ? 'va' : 'van'} bien.`] : [0, `ServerCesar está encendido${watts == null ? '' : ` y gasta ${N(watts)} vatios`}.`];
     },
-    thermal(data) { const next = data.story?.next_steps?.find(s => s.status === 'next')?.title?.es; return next ? [0, `En el Thermal Lab ahora toca: ${next}.`] : null; },
     backtest: d => (d?.title ? [0, `Tu última estrategia, ${d.name}: ${d.title}.`] : null),
     github({ runs }) {
       const bad = runs.filter(r => r.state === 'bad').map(r => r.name), busy = runs.some(r => r.state === 'run');
@@ -144,7 +146,7 @@
     const lead = !told.length ? 'Todavía no he podido leer nada.' : !look.length ? 'Todo está en orden. No tienes que hacer nada.' : look.length === 1 ? 'Solo hay una cosa que mirar.' : `Hay ${look.length} cosas que mirar.`;
     const rest = [...calm.map(s => said[s.id][1]), ...(missing.length ? [`No he podido leer ${missing.map(s => s.name).join(', ')}.`] : [])].join(' ');
     $('jv-lead').textContent = lead;
-    $('jv-look').innerHTML = look.map(s => `<li data-group="${s.group}"><button type="button" data-go="${s.id}" class="${said[s.id][0] === 2 ? 'late' : ''}">${icon(s)}<span><b>${E(s.name)}</b>${E(said[s.id][1])}</span></button></li>`).join('');
+    $('jv-look').innerHTML = look.map(s => `<li data-group="${s.group}"><button type="button" data-go="${s.id}" class="${said[s.id][0] === 2 ? 'late' : ''}">${icon(s)}<span><b>${E(s.name)}</b>${E(said[s.id][1])}</span></button>${said[s.id][2] ? `<ul class="jv-todo">${said[s.id][2].slice(0, 4).map(t => `<li>${t.url ? `<a href="${E(t.url)}" target="_blank" rel="noopener noreferrer">${E(t.title)}</a>` : E(t.title)}<small>${E(t.what)}</small></li>`).join('')}</ul>` : ''}</li>`).join('');
     $('jv-rest').textContent = rest;
     $('jv-core').dataset.level = level; $('jv-count').textContent = look.length || '✓'; $('jv-word').textContent = !look.length ? 'en orden' : look.length === 1 ? 'aviso' : 'avisos';
     ring.innerHTML = all.map((s, i) => { const l = said[s.id]?.[0]; return `<button type="button" data-go="${s.id}" data-group="${s.group}" data-level="${l ?? ''}" style="--a:${(i / all.length * 360).toFixed(1)}deg" title="${E(s.name)}" aria-label="${E(s.name)}${l == null ? '' : ': ' + LEVEL[l]}">${icon(s)}</button>`; }).join('');

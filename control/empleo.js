@@ -86,13 +86,13 @@
   }
 
   function paintHead(st) {
-    const fresh = S.doc.offers.filter(o => o.status === 'new').length;
+    const fresh = S.doc.offers.filter(o => o.status === 'new').length, todo = model.toDo(S.doc).length;
     const tab = (id, label, count) => `<button role="tab" data-act="tab" data-id="${id}" aria-selected="${S.tab === id}">${label}${count ? `<b>${count}</b>` : ''}</button>`;
     return `<div class="em-top">
         <div>${S.search?.title ? `<p class="em-eyebrow">${E(S.search.title)}</p>` : ''}<h1>Candidaturas</h1></div>
         <div class="em-kpis">
           <div><strong>${st.week}</strong><small>esta semana</small></div>
-          <div class="${st.followUps ? 'hot' : ''}"><strong>${st.followUps}</strong><small>follow-ups</small></div>
+          <div class="${todo ? 'hot' : ''}"><strong>${todo}</strong><small>por hacer</small></div>
         </div>
       </div>
       ${st.n ? `<ol class="em-funnel" aria-label="Hasta dónde llegan las candidaturas">${[['Enviadas', st.n], ['Con respuesta', S.doc.apps.filter(model.isReply).length], ['Entrevista', st.interviews], ['Oferta', S.doc.apps.filter(a => a.phase === 'offer').length]].map(([l, v]) => `<li style="--w:${(v / st.n * 100).toFixed(1)}%"><b>${v}</b><span>${l}</span></li>`).join('')}</ol>` : ''}
@@ -144,20 +144,22 @@
     const apps = S.doc.apps.filter(a => S.appFilter === 'all' || (a.open && a.phase !== 'rejected' && model.followUp(a, t) !== 'lost'))
       .sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
     const follow = S.doc.apps.filter(a => model.followUp(a, t) === 'follow');
+    const todo = model.toDo(S.doc), link = url => (url ? `<a class="em-link" href="${E(url)}" target="_blank" rel="noopener noreferrer">Ver oferta</a>` : '');
     const phaseSelect = a => `<select data-act="phase" data-id="${a.id}" aria-label="Fase de ${E(a.company)}">${Object.entries(model.PHASES).map(([k, v]) => `<option value="${k}"${a.phase === k ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
     return `<div class="em-toolbar">
         <div class="em-chips"><button data-act="app-filter" data-id="open" aria-pressed="${S.appFilter === 'open'}">En marcha</button><button data-act="app-filter" data-id="all" aria-pressed="${S.appFilter === 'all'}">Todas <b>${S.doc.apps.length}</b></button></div>
         <div class="em-actions"><button class="em-btn" data-act="new-app">+ Candidatura</button></div>
       </div>
-      ${follow.length ? `<div class="em-alert"><b>Toca follow-up (${follow.length})</b><p>Una semana sin respuesta: un mensaje corto al recruiter por LinkedIn reactiva muchas. Si en un mes nadie la toca ni contestan, se cierra sola como «Sin respuesta».</p><ul>${follow.map(a => `<li><button class="em-link" data-act="edit-app" data-id="${a.id}">${E(a.company)} · ${E(a.title)}</button><small>${ago(a.date)}</small><button class="em-link" data-act="followed" data-id="${a.id}">Hecho</button></li>`).join('')}</ul></div>` : ''}
+      ${todo.length ? `<div class="em-alert"><b>Por hacer (${todo.length})</b><ul>${todo.map(({ app: a, what, url }) => `<li><div><button class="em-link" data-act="edit-app" data-id="${a.id}">${E(a.company)} · ${E(a.title)}</button><p>${what}${a.notes ? `<br>${E(a.notes)}` : ''}</p></div>${link(url)}</li>`).join('')}</ul></div>` : ''}
+      ${follow.length ? `<details class="em-alert calm"><summary>Una semana sin respuesta (${follow.length}), opcional</summary><p>No hay nada pendiente: toca esperar. Si quieres insistir, un mensaje corto al recruiter por LinkedIn reactiva muchas. Si en un mes nadie la toca ni contestan, se cierra sola como «Sin respuesta».</p><ul>${follow.map(a => `<li><button class="em-link" data-act="edit-app" data-id="${a.id}">${E(a.company)} · ${E(a.title)}</button><small>${ago(a.date)}</small>${link(model.linkOf(S.doc, a))}<button class="em-link" data-act="followed" data-id="${a.id}">Ya insistí</button></li>`).join('')}</ul></details>` : ''}
       ${apps.length ? `<div class="em-apps">${apps.map(a => {
         const f = model.followUp(a, t);
         return `<article class="em-app ${model.isInterview(a) ? 'win' : ''} ${a.open ? '' : 'closed'}">
           <button class="em-app-main" data-act="edit-app" data-id="${a.id}">
             <strong>${E(a.company)}</strong><span>${E(a.title)}</span>
-            <small>${short(a.date)}${a.time ? ` ${a.time}` : ''}${a.cv ? ` · ${E(a.cv)}` : ''}${a.channel ? ` · ${E(a.channel)}` : ''}${a.message ? ' · con mensaje' : ''}${f === 'follow' ? ' · <b class="hot">follow-up</b>' : f === 'lost' ? ' · más de un mes sin respuesta' : ''}</small>
+            <small>${short(a.date)}${a.time ? ` ${a.time}` : ''}${a.cv ? ` · ${E(a.cv)}` : ''}${a.channel ? ` · ${E(a.channel)}` : ''}${a.message ? ' · con mensaje' : ''}${f === 'lost' ? ' · más de un mes sin respuesta' : ''}</small>
           </button>
-          ${phaseSelect(a)}
+          <div class="em-app-side">${link(model.linkOf(S.doc, a))}${phaseSelect(a)}</div>
         </article>`;
       }).join('')}</div>` : `<p class="em-empty">${S.doc.apps.length ? 'Ninguna en marcha.' : 'Todavía no hay candidaturas. Marca una oferta como «Ya aplicada» o añade una a mano.'}</p>`}`;
   }
@@ -343,7 +345,7 @@
   // Mission Control's home card.
   window.EmpleoLab = { async initialise(token) {
     csrf = token;
-    model = await import('/control/empleo-model.js?v=20270116a');
+    model = await import('/control/empleo-model.js?v=20270123a');
     if (!['ofertas', 'candidaturas', 'resultados', 'ajustes'].includes(S.tab)) S.tab = 'ofertas';
     await refresh();
     if (!S.doc) { S.doc = model.emptyDoc(); paint(); }

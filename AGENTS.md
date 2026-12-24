@@ -80,7 +80,7 @@ Sección `/control/#mudanza` (`control/mudanza.js`, `mudanza.css`, `mudanza-mode
 El repo es público: **el plan nunca va en el código**. Vive en D1 (`personal_datasets` 'mudanza': `{plan, ticks}`) y se carga
 desde la propia sección con «Actualizar el plan» (fichero `mudanza-plan.json`). Ese JSON lo genera
 `mudanza-plan.py`, en la carpeta de la mudanza de `Claude\Documentos`: para cambiar el plan, edita los `ITEMS` de ese script, ejecútalo
-y pide a César que lo cargue. Lo que él marca (`ticks`) se guarda aparte y sobrevive a un plan nuevo; usa ids estables.
+y pide a César que lo cargue. Lo que él marca (`ticks`) se guarda aparte y sobrevive a un plan nuevo; usa ids estables. Una tarea con `own: true` se añadió en la web: tampoco se pierde al cargar un plan nuevo (`keepOwn`).
 Cada tarea: `id`, `section`, `title`, `due`, `approx` (fecha aproximada, sale con ≈), `deadline` (plazo de verdad, se pone en
 rojo al pasar), `state` (done, doing, wait, todo, optional), `who`, `how`, `doneOn`. `node --test tests/mudanza.test.mjs`.
 
@@ -96,6 +96,8 @@ El modelo y todas las operaciones están en `control/empleo-model.js` (`applyOps
 - **Robot** (`scripts/empleo-buscar.mjs`, `.github/workflows/empleo-buscar.yml`): lee los ajustes con el secreto `EMPLEO_KEY`, sube lo que encaja,
   quita lo suyo que ya no pasa las reglas y cierra lo que lleva un mes sin respuesta. Sin ajustes no hace nada. Los registros de GitHub son públicos:
   solo recuentos, nunca ofertas ni empresas. En local: `EMPLEO_AJUSTES=<fichero> node scripts/empleo-buscar.mjs`.
+- **Pendiente de verdad** (`toDo`): solo lo que la empresa ya ha contestado y sigue abierto (llamada, entrevista, oferta). Es lo único que avisa en Home,
+  con qué hacer y el enlace. Llevar una semana sin respuesta no es una tarea: sale plegado y opcional.
 - **CVs**: cada versión en su propia fila de D1 (`empleo-cv:<id>`), nunca en el repo.
 - **API** (`https://cesar-solla.pages.dev/api/empleo`, llave `empleo_` pedida con `request_credential`, nunca en el chat): `GET` devuelve `summary`,
   el documento y `search`; `POST` acepta `{"ops":[...]}` (`offers.add`, `offer.put`, `app.put`…) o `{"search":{...}}` para cambiar los ajustes.
