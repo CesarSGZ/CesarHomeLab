@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LINK = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Datos' / 'Terra' / 'ventiladores'
 LIB = Path(os.environ['ProgramFiles(x86)']) / 'FanControl'
-# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 arriba. 69 % ≈ 1.400 rpm (medido: 60 % 1.194, 70 % 1.430, 76 % 1.567)
+# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 arriba. 69 %: ~1.400 rpm en el ensayo sin carga, 1.541 en la S11 a plena carga
 ORDERS = {'normal': {}, 'cpu-max': {0: 100.0}, 'cpu-slow': {0: 69.0}, 'top-off': {2: 0.0}, 'both-off': {1: 0.0, 2: 0.0}}
 STALE_S = 10
 CPU_LIMIT = 90.0
@@ -129,13 +129,15 @@ def probe(out):
 def serve():
     send('normal')
     board, applied, latched = Board(), None, None
+    order, stamp = 'normal', time.time()
     try:
         while True:
             path = LINK / 'orden.txt'
             try:
-                order, age = path.read_text(encoding='utf-8').strip(), time.time() - path.stat().st_mtime
-            except OSError:
-                order, age = 'normal', 0
+                order, stamp = path.read_text(encoding='utf-8').strip() or order, path.stat().st_mtime
+            except OSError:          # la están escribiendo justo ahora: vale la última leída, que caduca igual (STALE_S)
+                pass
+            age = time.time() - stamp
             if order == 'quit' or (applied == 'normal' and age > 600):
                 break
             cpu = cpu_now()

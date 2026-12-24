@@ -2984,8 +2984,8 @@
           "en": "CFD"
         },
         "detail": {
-          "es": "Siete casos simulados: acierta a ciegas con ~1,5 °C y decide que los ventiladores de caja se quedan como están.",
-          "en": "Seven cases simulated: right to ~1.5 °C on blind tests, and it settles that the case fans stay as they are."
+          "es": "Doce situaciones simuladas y comparadas con pruebas reales. Acierta entre montajes parecidos.",
+          "en": "Twelve situations simulated and compared with real tests. It holds up between similar builds."
         }
       },
       {
@@ -2996,8 +2996,8 @@
           "en": "Predict, then measure"
         },
         "detail": {
-          "es": "Falta medir tres cambios que quitan ruido. La predicción se escribe antes.",
-          "en": "Three changes that cut noise are still to be measured. The prediction is written first."
+          "es": "Tres cambios medidos: el modelo acierta 6 de 18. Falta entender por qué falla al parar los ventiladores de la caja.",
+          "en": "Three changes measured: the model gets 6 of 18 right. Next is finding out why it fails when the case fans stop."
         }
       }
     ],
@@ -3217,6 +3217,12 @@
         "kind": "page",
         "title": "Se retira una mejora que no existía",
         "detail": "El ventilador del procesador al máximo prometía 2 °C menos contando con 2.200 rpm. Al moverlo por programa se ve que da unas 1.900 y que a plena carga ya va ahí. Se cambia el plan: una sola sesión con tres cambios que quitan ruido, hechos por programa y sin abrir el PC."
+      },
+      {
+        "date": "2026-12-24",
+        "kind": "test",
+        "title": "Tres cambios medidos: el modelo acierta 6 de 18",
+        "detail": "Más de dos horas a plena carga, con cada cambio medido dos veces. Parar el ventilador de arriba cuesta alrededor de 1 °C. Parar los dos de la caja le quita unos 10 W al procesador, y el modelo decía que no le afectaba. Con el del procesador más lento acierta el procesador y exagera el resto. Ese ventilador se quedó en 1.540 rpm en vez de las 1.400 previstas. Un primer intento se cortó por un fallo del programa y no se usa."
       }
     ],
     "next_steps": [
@@ -3341,15 +3347,26 @@
         }
       },
       {
-        "status": "next",
+        "status": "done",
         "date": "2026-12-24",
         "title": {
           "es": "Medir tres cambios que quitan ruido",
           "en": "Measure three changes that cut noise"
         },
         "detail": {
-          "es": "Una sesión de unas dos horas y media que alterna el PC normal con tres cambios, cada uno dos veces: el ventilador de arriba parado, los dos de la caja parados y el del procesador a unas 1.400 rpm. Los cambia un programa, sin abrir el PC. Las predicciones se escriben antes de medir.",
-          "en": "One session of about two and a half hours alternating the PC as it is with three changes, twice each: top fan off, both case fans off, and the CPU fan at about 1,400 rpm. A program makes the changes, without opening the PC. The predictions are written before measuring."
+          "es": "Hecho el 24 dic, dos veces cada cambio. El de arriba parado cuesta alrededor de 1 °C; los dos de la caja parados le quitan unos 10 W al procesador; el del procesador más lento, unos 3,5 W. El modelo acierta 6 de 18 comparaciones.",
+          "en": "Done on 24 Dec, each change twice. Top fan off costs about 1 °C; both case fans off take about 10 W from the CPU; a slower CPU fan takes about 3.5 W. The model gets 6 of 18 comparisons right."
+        }
+      },
+      {
+        "status": "next",
+        "title": {
+          "es": "Averiguar por qué falla con los ventiladores parados",
+          "en": "Find out why it fails with the fans stopped"
+        },
+        "detail": {
+          "es": "El modelo daba por hecho que los canales aíslan al procesador del aire de la caja, y la medida lo desmiente. Hay que buscar por dónde le llega ese calor. El modelo corregido necesitará otra prueba que no haya visto.",
+          "en": "The model assumed the ducts isolate the CPU from the air in the case, and the measurement disproves it. The job is to find how that heat reaches it. The corrected model will need another test it has not seen."
         }
       }
     ],
@@ -3414,9 +3431,9 @@
         "detail": "A 87 °C el procesador da más o menos vatios según en cuántos núcleos reparta Windows la carga. Cada núcleo sube 2,05 °C por cada vatio suyo, igual en las siete pruebas; restándolo queda la base del chip, que es lo que usa el modelo final."
       },
       {
-        "tone": "ok",
-        "title": "Un modelo puesto a prueba",
-        "detail": "Calibrado solo con la S04, el CFD más dos constantes por pieza falla 1,9 °C de media en 51 comparaciones de pruebas que nunca vio; la peor, 3,7 °C. Las vueltas del ventilador de arriba son la entrada menos segura.",
+        "tone": "info",
+        "title": "Un modelo puesto a prueba, con un fallo claro",
+        "detail": "Calibrado solo con la S04, falla 1,9 °C de media en 51 comparaciones entre montajes. Pero al parar o frenar ventiladores solo acierta 6 de 18: no sirve todavía para decidir eso.",
         "metric": "gpu_error"
       },
       {
@@ -3427,8 +3444,8 @@
       },
       {
         "tone": "info",
-        "title": "Pocos grados, pero reales",
-        "detail": "Con los dos canales, los chips respiran de fuera y los ventiladores de la caja solo cuidan placa y memoria: darles la vuelta no gana nada. El del procesador ya va a tope con carga. Lo que queda por probar es si se puede quitar ruido sin perder temperatura.",
+        "title": "Los ventiladores de la caja sí importan",
+        "detail": "Con los dos parados, el procesador pierde unos 10 W y la memoria sube casi 5 °C, aunque los canales traigan aire de fuera. Parar solo el de arriba cuesta alrededor de 1 °C: es el único ruido que sale casi gratis.",
         "metric": "best_saving"
       },
       {
@@ -3619,12 +3636,12 @@
           "verdict": "try",
           "title_es": "Ventilador de arriba parado",
           "title_en": "Top fan stopped",
-          "expect_es": "Gratis: el modelo no ve cambios de medio grado y se quita un ruido.",
-          "expect_en": "Free: the model sees no change of half a degree, and one noise goes away.",
-          "why_es": "Antes se proponía bajarlo de 2.200 a 1.500 rpm. Se retira: su señal sigue a la del de abajo, así que seguramente ya gira a unas 1.400. Lo que queda por saber es si hace falta.",
-          "why_en": "The earlier advice was to slow it from 2,200 to 1,500 rpm. Withdrawn: its signal follows the bottom fan, so it probably already spins at about 1,400. What is left to know is whether it is needed at all.",
-          "effort_es": "Una sesión de 95 min",
-          "effort_en": "One 95-minute session"
+          "expect_es": "Alrededor de 1 °C más como mucho, medido, y un ruido menos.",
+          "expect_en": "About 1 °C more at most, measured, and one noise less.",
+          "why_es": "Medido el 24 de diciembre a plena carga: la gráfica sube 0,3 °C y la memoria 1,1. No conviene parar también el de abajo.",
+          "why_en": "Measured on 24 December at full load: the GPU rises 0.3 °C and the RAM 1.1. The bottom fan should not be stopped as well.",
+          "effort_es": "Un ajuste, sin abrir el PC",
+          "effort_en": "One setting, without opening the PC"
         },
         {
           "id": "CPU fan curve",
@@ -15509,8 +15526,8 @@
     },
     "whatif": {
       "cell_mm": 2.5,
-      "recommendation_es": "Con los dos canales, la gráfica y el procesador ya respiran aire de fuera, así que los ventiladores de la caja solo cuidan la placa y la memoria. Darles la vuelta no compensa: lo que gana una pieza lo pierde otra. El del procesador ya va a tope con carga. Lo que merece la pena probar es quitar ruido: parar el de arriba, parar los dos de la caja o bajar el del procesador.",
-      "recommendation_en": "With both ducts, the GPU and CPU already breathe outside air, so the case fans only look after the board and RAM. Reversing them does not pay: what one part gains another loses. The CPU fan already runs flat out under load. What is worth testing is less noise: top fan off, both case fans off, or a slower CPU fan.",
+      "recommendation_es": "Ojo con los ventiladores de la caja: la prueba del 24 de diciembre demostró que el modelo se queda corto con ellos. Decía que pararlos no afecta al procesador y le quitó unos 10 W. Hasta corregirlo, las filas que los cambian son solo orientativas. Lo medido: el de arriba se puede parar por alrededor de 1 °C; el de abajo debe seguir girando.",
+      "recommendation_en": "Be careful with the case fans: the test on 24 December showed the model underestimates them. It said stopping them does not affect the CPU, and it cost about 10 W. Until that is fixed, the rows that change them are only a rough guide. Measured: the top fan can be stopped for about 1 °C; the bottom one should keep running.",
       "rows": [
         {
           "id": "pp125",
@@ -15604,8 +15621,8 @@
           "free": true,
           "es": "Ventilador de arriba parado",
           "en": "Top fan stopped",
-          "note_es": "El aire caliente sale igual por la rejilla de arriba, empujado por el de abajo y por la gráfica.",
-          "note_en": "The hot air still leaves through the top grille, pushed by the bottom fan and the GPU.",
+          "note_es": "El aire caliente sale igual por la rejilla de arriba, empujado por el de abajo y por la gráfica. Medido el 24 de diciembre: gráfica +0,3 °C, procesador +0,8, placa +0,9 y memoria +1,1.",
+          "note_en": "The hot air still leaves through the top grille, pushed by the bottom fan and the GPU. Measured on 24 December: GPU +0.3 °C, CPU +0.8, board +0.9 and RAM +1.1.",
           "values": {
             "CPU": {
               "mid": 0.0,
@@ -15790,29 +15807,44 @@
           "en": "Top fan stopped",
           "why_es": "Con los canales puestos quizá sobra. Si es así, un ruido menos.",
           "why_en": "With the ducts fitted it may be unnecessary. If so, one noise less.",
-          "see_es": "Si nada sube medio grado, se puede dejar parado.",
-          "see_en": "If nothing rises by half a degree, it can stay off.",
-          "status": "pending",
+          "see_es": "Todo sube alrededor de 1 °C o menos, algo más de lo previsto. La segunda vez salió más alto que la primera, en parte porque la placa aún guardaba calor del cambio anterior. Se puede dejar parado.",
+          "see_en": "Everything rises by about 1 °C or less, a little more than predicted. The second run came out higher than the first, partly because the board still held heat from the previous change. It can stay off.",
+          "status": "done",
           "parts": [
             {
               "id": "CPU",
               "mid": 0.0,
               "lo": -0.1,
-              "hi": 0.3
+              "hi": 0.3,
+              "meas": 0.8,
+              "ok": true
             },
             {
               "id": "GPU",
               "mid": 0.1,
               "lo": -0.0,
-              "hi": 0.3
+              "hi": 0.3,
+              "meas": 0.3,
+              "ok": true
             },
             {
               "id": "RAM",
               "mid": 0.0,
               "lo": -0.2,
-              "hi": 0.6
+              "hi": 0.6,
+              "meas": 1.1,
+              "ok": true
+            },
+            {
+              "id": "BOARD",
+              "mid": 0.0,
+              "lo": -0.3,
+              "hi": 0.3,
+              "meas": 0.9,
+              "ok": false
             }
-          ]
+          ],
+          "measured": "2026-12-24"
         },
         {
           "id": "both-off",
@@ -15820,30 +15852,45 @@
           "en": "Both case fans stopped",
           "why_es": "Es lo más silencioso que admite este montaje sin tocar los chips.",
           "why_en": "The quietest this build can get without touching the chips.",
-          "see_es": "El de abajo es el que enfría la memoria: aquí se ve cuánto.",
-          "see_en": "The bottom fan is the one cooling the RAM: this shows by how much.",
-          "status": "pending",
+          "see_es": "El modelo falla en todo. El procesador rinde unos 10 W menos sin pasar de su límite, que equivale a 8,5 °C a igual potencia. Nada llegó a una temperatura peligrosa, pero no compensa.",
+          "see_en": "The model misses everything. The CPU delivers about 10 W less without passing its limit, equal to 8.5 °C at the same power. Nothing reached a dangerous temperature, but it is not worth it.",
+          "status": "done",
           "written": "2026-12-24",
           "parts": [
             {
               "id": "RAM",
               "mid": 1.6,
               "lo": 0.9,
-              "hi": 2.8
+              "hi": 2.8,
+              "meas": 4.9,
+              "ok": false
             },
             {
               "id": "BOARD",
               "mid": 1.0,
               "lo": 0.5,
-              "hi": 1.6
+              "hi": 1.6,
+              "meas": 3.4,
+              "ok": false
             },
             {
               "id": "GPU",
               "mid": -0.2,
               "lo": -0.3,
-              "hi": -0.0
+              "hi": -0.0,
+              "meas": 1.2,
+              "ok": false
+            },
+            {
+              "id": "CPU",
+              "mid": 0.0,
+              "lo": -0.2,
+              "hi": 0.2,
+              "meas": 8.5,
+              "ok": false
             }
-          ]
+          ],
+          "measured": "2026-12-24"
         },
         {
           "id": "cpu-slow",
@@ -15851,30 +15898,37 @@
           "en": "CPU fan at 1,400 rpm",
           "why_es": "A plena carga va a unas 1.900. Es el cambio que más debería notarse, así que es el que más exige al modelo.",
           "why_en": "At full load it runs at about 1,900. It should be the clearest change, so it asks the most of the model.",
-          "see_es": "El procesador ya va pegado a su límite: perderá vatios, no ganará grados. La diferencia se calcula a igual potencia.",
-          "see_en": "The CPU already sits at its limit: it will lose watts, not gain degrees. The difference is worked out at equal power.",
-          "status": "pending",
+          "see_es": "El ventilador se quedó en unas 1.540 rpm, no en 1.400, así que la prueba fue más suave que la prevista. Acierta el procesador, que perdió unos 3,5 W, y exagera lo que se calientan la placa y la memoria.",
+          "see_en": "The fan settled at about 1,540 rpm, not 1,400, so the test was milder than the one predicted. It gets the CPU right, which lost about 3.5 W, and overstates how much the board and RAM warm up.",
+          "status": "done",
           "written": "2026-12-24",
           "parts": [
             {
               "id": "CPU",
               "mid": 5.1,
               "lo": 2.8,
-              "hi": 7.5
+              "hi": 7.5,
+              "meas": 3.3,
+              "ok": true
             },
             {
               "id": "BOARD",
               "mid": 5.3,
               "lo": 3.5,
-              "hi": 7.3
+              "hi": 7.3,
+              "meas": 1.9,
+              "ok": false
             },
             {
               "id": "RAM",
               "mid": 5.6,
               "lo": 3.6,
-              "hi": 7.6
+              "hi": 7.6,
+              "meas": 1.6,
+              "ok": false
             }
-          ]
+          ],
+          "measured": "2026-12-24"
         },
         {
           "id": "S08",
@@ -15942,7 +15996,13 @@
           "drop_en": "It meant turning the fan round by hand, and the PC is not being opened again. It stays as a simulation."
         }
       ],
-      "locked": true
+      "locked": true,
+      "result": {
+        "date": "2026-12-24",
+        "session": "S11",
+        "hits": 6,
+        "n": 18
+      }
     }
   }
 }

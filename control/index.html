@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="/theme.css?v=20261124where">
   <link rel="stylesheet" href="flight-control.css?v=20270117a">
   <link rel="stylesheet" href="thermal.css?v=20261224t">
-  <link rel="stylesheet" href="thermal-deck.css?v=20270116a">
+  <link rel="stylesheet" href="thermal-deck.css?v=20270116b">
   <link rel="stylesheet" href="rounded.css?v=20261124fit">
   <link rel="stylesheet" href="mission.css?v=20270123a">
 </head>
@@ -235,7 +235,7 @@
       <header class="lab-hero">
         <div>
           <h2 data-es="Dos canales impresos enfrían un PC de diez litros" data-en="Two printed ducts cool a ten-litre PC">Dos canales impresos enfrían un PC de diez litros</h2>
-          <p data-es="Medí el PC cargado al máximo, simulé el aire que pasa por dentro e imprimí dos canales para que la gráfica y el procesador respiren aire de la habitación. Aquí está lo que cambió, cuánto acierta la simulación y lo que falta por probar." data-en="I measured the PC under full load, simulated the air inside it and printed two ducts so the GPU and CPU breathe room air. Here is what changed, how well the simulation predicts it, and what is still untested.">Medí el PC cargado al máximo, simulé el aire que pasa por dentro e imprimí dos canales para que la gráfica y el procesador respiren aire de la habitación. Aquí está lo que cambió, cuánto acierta la simulación y lo que falta por probar.</p>
+          <p data-es="Medí el PC cargado al máximo, simulé el aire que pasa por dentro e imprimí dos canales para que la gráfica y el procesador respiren aire de la habitación. Aquí está lo que cambió, cuánto acierta la simulación y dónde falla." data-en="I measured the PC under full load, simulated the air inside it and printed two ducts so the GPU and CPU breathe room air. Here is what changed, how well the simulation predicts it, and where it fails.">Medí el PC cargado al máximo, simulé el aire que pasa por dentro e imprimí dos canales para que la gráfica y el procesador respiren aire de la habitación. Aquí está lo que cambió, cuánto acierta la simulación y dónde falla.</p>
         </div>
         <div class="lab-hero-side">
           <div class="lab-seg" role="group" aria-label="Idioma / Language"><button type="button" data-lab-lang="es" aria-pressed="true">Español</button><button type="button" data-lab-lang="en" aria-pressed="false">English</button></div>
@@ -304,10 +304,10 @@
       </section>
 
       <section class="lab-block" aria-labelledby="lab-next-title">
-        <header><h3 id="lab-next-title" data-es="Lo que falta: comprobarlo" data-en="What is missing: proving it">Lo que falta: comprobarlo</h3>
-          <p><span data-es="Predecir algo ya medido es fácil de maquillar. Por eso la predicción se escribe antes: si lo medido cae fuera de la barra clara, el modelo ha fallado." data-en="Predicting something already measured is easy to dress up. So the prediction is written first: if the measurement lands outside the pale bar, the model was wrong."></span> <span id="lab-sealed"></span></p></header>
+        <header><h3 id="lab-next-title" data-es="Tres cambios para quitar ruido, medidos" data-en="Three changes to cut noise, measured">Tres cambios para quitar ruido, medidos</h3>
+          <p><span data-es="Predecir algo ya medido es fácil de maquillar. Por eso la predicción se escribió antes. La raya vertical es lo medido: si cae fuera de la barra clara, el modelo ha fallado." data-en="Predicting something already measured is easy to dress up. So the prediction was written first. The vertical line is the measurement: if it lands outside the pale bar, the model was wrong."></span> <span id="lab-sealed"></span></p></header>
         <div id="lab-tests"></div>
-        <h4 data-es="Cómo se mide cada cambio" data-en="How each change is measured">Cómo se mide cada cambio</h4>
+        <h4 data-es="Cómo se midió cada cambio" data-en="How each change was measured">Cómo se midió cada cambio</h4>
         <div id="lab-protocol"></div>
         <p class="lab-note" data-es="En una sola sesión se alterna el PC normal con tres cambios, cada uno dos veces y en orden inverso. Cada tramo con cambio se compara con los normales de antes y después, así no engañan ni la habitación ni el calor acumulado." data-en="One session alternates the PC as it is with three changes, twice each and in reverse order. Each changed block is compared with the unchanged ones before and after it, so neither the room nor built-up heat can mislead."></p>
       </section>
@@ -377,8 +377,8 @@
   <script src="training.js?v=20270121a"></script>
   <script type="module" src="backtest.js?v=20270115a"></script>
   <script src="github-galaxy.js?v=20270116a"></script>
-  <script src="thermal-lab.js?v=20261224t"></script>
-  <script src="thermal-deck.js?v=20261224t"></script>
+  <script src="thermal-lab.js?v=20261224u"></script>
+  <script src="thermal-deck.js?v=20261224u"></script>
   <script src="control.js?v=20270122a"></script>
   <script src="servercesar.js?v=20270118b" defer></script>
   <script src="flight-control.js?v=20270122a" defer></script>
