@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
-import {checkConfig, sendMagicPacket, probe, powerStatus, sanitiseReport, appHealth, requireServerAgent, queuePowerCommand, agentExchange, agentPublicIp, wakeTargets, wakeResult, plugToken, requirePlug, plugExchange, queuePowerOn, cloudDeviceId, checkCloudConfig, cloudPowerOn} from '../functions/_lib/servercesar.js';
+import {DatabaseSync} from 'node:sqlite';
+import {checkConfig, sendMagicPacket, probe, powerStatus, sanitiseReport, appHealth, requireServerAgent, queuePowerCommand, agentExchange, agentPublicIp, wakeTargets, wakeResult, plugToken, requirePlug, plugExchange, queuePowerOn, cloudDeviceId, checkCloudConfig, cloudPowerOn, touchReport, readReport, saveReport, readEnergy, SLOT_MS} from '../functions/_lib/servercesar.js';
 import {userCan, constantTimeEqual} from '../functions/_lib/auth.js';
 
 // Minimal D1 stand-in for the power command queue: answers the handful of statements servercesar.js issues.
@@ -22,7 +23,7 @@ function fakeDb({reportAt = null, wolPath = {ok: true, at: reportAt}} = {}) {
 }
 
 test('agent report keeps only known apps and fields', () => {
-  const r = sanitiseReport({cpu: 12.345, ram: 140, bootTime: 1, apps: {claude: {running: true, signedIn: true, remoteControl: true, version: '2.1', evil: '<script>'}, unknownapp: {running: true}}});
+  const r = sanitiseReport({cpu: 12.345, ram: 140, bootTime: 1, apps: {claude: {running: true, signedIn: true, version: '2.1', evil: '<script>'}, unknownapp: {running: true}}});
   assert.deepEqual(Object.keys(r.apps), ['claude']);
   assert.equal(r.apps.claude.evil, undefined);
   assert.equal(r.cpu, 12.3);
@@ -32,11 +33,6 @@ test('agent report keeps only known apps and fields', () => {
   assert.equal(appHealth({running: false, signedIn: true}), 'down');
   assert.equal(appHealth({running: true, signedIn: true, service: 'stopped'}), 'down');
   assert.equal(appHealth(undefined), 'down');
-});
-
-test('Claude with Remote Control off is a warning, not a green light', () => {
-  assert.equal(appHealth({running: true, signedIn: true, remoteControl: false}), 'warn');
-  assert.equal(appHealth({running: true, signedIn: true, remoteControl: null}), 'ok');
 });
 
 test('wake outcomes distinguish network, backup timer and unconfirmed boots', () => {
@@ -64,12 +60,12 @@ test('resume evidence is bounded and rejects arbitrary source kinds', () => {
 
 test('Wake-on-LAN also targets the public IP the agent last reported from', () => {
   const req = ip => new Request('https://x', {headers: ip ? {'cf-connecting-ip': ip} : {}});
-  assert.equal(agentPublicIp(req('83.35.44.250')), '83.35.44.250');
+  assert.equal(agentPublicIp(req('203.0.113.7')), '203.0.113.7');
   assert.equal(agentPublicIp(req('2a0c:5a80::1')), null);
   assert.equal(agentPublicIp(req('')), null);
-  assert.deepEqual(wakeTargets({host: 'home.example.org'}, {publicIp: '83.35.44.250'}), ['home.example.org', '83.35.44.250']);
+  assert.deepEqual(wakeTargets({host: 'home.example.org'}, {publicIp: '203.0.113.7'}), ['home.example.org', '203.0.113.7']);
   assert.deepEqual(wakeTargets({host: 'home.example.org'}, null), ['home.example.org']);
-  assert.deepEqual(wakeTargets({host: '83.35.44.250'}, {publicIp: '83.35.44.250'}), ['83.35.44.250']);
+  assert.deepEqual(wakeTargets({host: '203.0.113.7'}, {publicIp: '203.0.113.7'}), ['203.0.113.7']);
 });
 
 test('the ServerCesar agent token is separate and must be long', () => {
@@ -210,7 +206,7 @@ test('a bare heartbeat only refreshes the report timestamp and asks for a full r
   };
   const withRow = await run(true);
   assert.equal(withRow.body.needReport, false);
-  assert.ok(withRow.writes.some((s) => s.startsWith('UPDATE servercesar_report SET received_at')));
+  assert.ok(withRow.writes.some((s) => s.startsWith('UPDATE servercesar_report SET received_at = ?, report = json_patch')));
   assert.ok(!withRow.writes.some((s) => s.startsWith('INSERT INTO servercesar_report')), 'a heartbeat never rewrites the report');
   assert.equal((await run(false)).body.needReport, true);
 });
@@ -289,4 +285,63 @@ test('Shelly Cloud fallback: config is validated, the device id comes from the p
   assert.match(off.calls[1].url, /^https:\/\/shelly-1-eu\.shelly\.cloud\/v2\/devices\/api\/set\/switch\?auth_key=/);
   assert.equal((await cloudPowerOn(cloud, fakeFetch(1, false).impl)).ok, false);
   assert.equal((await cloudPowerOn({...cloud, deviceId: null}, off.impl)).ok, false);
+});
+
+// A real SQLite behind D1's interface, so the statements themselves are tested.
+async function sqliteDb() {
+  const sqlite = new DatabaseSync(':memory:');
+  const prepare = sql => { let args = []; const s = {bind: (...a) => { args = a; return s; }, first: async () => sqlite.prepare(sql).get(...args) ?? null, all: async () => ({results: sqlite.prepare(sql).all(...args)}), run: async () => ({meta: {changes: Number(sqlite.prepare(sql).run(...args).changes)}})}; return s; };
+  const db = {prepare, batch: async list => { for (const s of list) await s.run(); }};
+  await (await import('../functions/_lib/servercesar.js?' + Math.random())).ensureTables(db); // a fresh copy: tables are set up once per copy
+  return db;
+}
+
+test('history: one row per quarter, hourly after two days, nothing after 32, and polls without energy add none', async () => {
+  const db = await sqliteDb(), first = 1_000_000 * SLOT_MS;
+  for (let q = 0; q <= 40 * 96; q++) await plugExchange(db, {output: true, apower: 60, energy: q * 15, volts: 230, temp: 30}, first + q * SLOT_MS + 20_000);
+  const end = first + 40 * 96 * SLOT_MS;
+  await plugExchange(db, {output: true, apower: 60}, end + 60_000);
+  await plugExchange(db, {output: true, apower: 60, energy: 1}, end + 80_000);
+  const rows = await readEnergy(db, end);
+  assert.ok(rows.length > 880 && rows.length < 1050, String(rows.length));
+  assert.deepEqual(rows.at(-1), [end + 20_000, 40 * 96 * 15, 230, 30]);
+  assert.equal(rows.at(-1)[0] - rows.at(-2)[0], SLOT_MS);
+  assert.equal(rows[1][0] - rows[0][0], 4 * SLOT_MS);
+  assert.ok(end - rows[0][0] <= 32 * 86_400_000);
+});
+
+test('a heartbeat updates the live figures without touching the rest of the report', async () => {
+  const db = await sqliteDb();
+  assert.equal(await touchReport(db, {cpu: 5}), false);
+  await saveReport(db, sanitiseReport({cpu: 1, ram: 2, bootTime: 7}), 1000);
+  assert.equal(await touchReport(db, {cpu: 50, ram: 60.25, diskFreeGb: 'x'}, 2000), true);
+  const report = await readReport(db);
+  assert.deepEqual([report.cpu, report.ram, report.bootTime, report.receivedAt], [50, 60.3, 7, 2000]);
+});
+
+test('a plug reading newer than the last report tells the PC is off, and then it can be powered on at once', async () => {
+  const now = 3_000_000_000, plug = {receivedAt: now - 20_000, output: true, apower: 1.4};
+  const state = async (p, reportAt) => (await powerStatus(null, null, null, now, reportAt, p)).state;
+  assert.equal(await state(plug, now - 60_000), 'off');
+  assert.equal(await state(plug, now - 10_000), 'online');
+  assert.equal(await state({...plug, apower: 60}, now - 60_000), 'online');
+  assert.equal(await state({...plug, receivedAt: now - 600_000}, now - 900_000), 'unconfigured');
+  assert.equal((await queuePowerOn(plugDb({plugAt: now - 20_000, reportAt: now - 60_000}), 'CesarVapor', now)).ok, true);
+});
+
+test('the plug script reports energy once per quarter, repeats it after a failed poll and never cuts a running PC', async () => {
+  const code = await readFile(new URL('../server-agent/servercesar/shelly-plug.js', import.meta.url), 'utf8');
+  const sent = [], sets = []; let unixtime = 9000, apower = 60, reply = {code: 200, body: '{"command":null}'}, tick;
+  const Shelly = {
+    getComponentStatus: k => k === 'sys' ? {unixtime} : {output: true, apower, voltage: 230, aenergy: {total: 5}, temperature: {tC: 30}},
+    getDeviceInfo: () => ({id: 'shellyplugsg3-aabbccddeeff'}),
+    call: (method, p, cb) => { if (method === 'KVS.Get') cb({value: 't'}); else if (method === 'HTTP.Request') { sent.push(JSON.parse(p.body)); cb(reply, 0); } else sets.push(p); },
+  };
+  new Function('Shelly', 'Timer', code)(Shelly, {set: (ms, repeat, fn) => { tick = fn; }});
+  tick(); reply = {code: 500}; unixtime += 900; tick(); reply = {code: 200, body: '{"command":{"id":"1","type":"poweron"}}'}; tick();
+  assert.deepEqual(sent.map(b => b.energy), [5, undefined, 5, 5]);
+  assert.equal(sets.length, 0);
+  apower = 1; tick();
+  assert.deepEqual(sets, [{id: 0, on: false, toggle_after: 10}]);
+  assert.equal(sent.at(-1).done.ok, false);
 });

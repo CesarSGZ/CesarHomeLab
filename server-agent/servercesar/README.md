@@ -5,15 +5,14 @@ Two scheduled tasks on ServerCesar, both outbound-only (no open port):
 | Task | Runs as | Job |
 | --- | --- | --- |
 | `ServerCesar Agent` | SYSTEM, at boot (+ revived every 5 min) | Keeps the Parsec and Tailscale services running, starts the guardian if it is missing, posts the PC + app health to `POST /api/agent/servercesar` every 120 s, and executes the only commands Mission Control can send: `reboot` (`shutdown /r /f /t 20`) and `shutdown` (full S5 shutdown after router preparation). |
-| `ServerCesar Guardian` | SERVERCESAR, at logon, unelevated (+ revived every 5 min) | Keeps Claude, ChatGPT, Parsec and Tailscale open in the desktop session, relaunches them when they close or hang, restarts Claude/ChatGPT at 05:00 when an update is staged, and writes their state to `state\apps.json`. |
+| `ServerCesar Guardian` | SERVERCESAR, at logon, unelevated (+ revived every 5 min) | Keeps Claude, ChatGPT, Parsec and Tailscale open in the desktop session, relaunches them when they close or hang (Claude and ChatGPT are packaged apps, opened by their app ID, never by path), restarts Claude/ChatGPT at 05:00 when an update is staged, and writes their state to `state\apps.json`. |
 
 The session-cache indicator reports the presence of each app's own session file (Claude
 `config.json` token cache, `~/.codex/auth.json`, Parsec `user.bin`) and by
 `tailscale status` (`BackendState = Running`). No credential is read out or sent.
 
 A Wake-on-LAN packet can only power the PC on; restarting or shutting it down
-needs this agent, which is why those buttons are only enabled while the agent
-reports in. Wake-on-LAN recovery must be verified separately for S3, S4 and S5. S5 recovery passed on 18 October 2026 and the shutdown button is enabled. Agent 1.5.1 implements full S5 shutdown and additionally requires the administrator-managed `s5-wake-verified.txt` marker in its protected root. The marker was created after that test.
+needs this agent, and an order waits up to 15 minutes for it if it is silent. Wake-on-LAN recovery must be verified separately for S3, S4 and S5. S5 recovery passed on 18 October 2026 and the shutdown button is enabled. Agent 1.5.1 implements full S5 shutdown and additionally requires the administrator-managed `s5-wake-verified.txt` marker in its protected root. The marker was created after that test.
 
 ## Install / update
 
@@ -51,6 +50,10 @@ The user could not wake the PC after the production shutdown on 18 October and r
 
 ## Smart plug (remote power-on)
 
-A Shelly Plug S Gen3 feeds ServerCesar. `shelly-plug.js` runs on the plug: every minute it reports relay state and power draw to `/api/agent/servercesar-plug` and runs a queued `poweron` (a 10 s power cut; refused above 20 W). The plug is set to turn on after a power outage and has its LED and setup access point off. `install-shelly.ps1` (run elevated on ServerCesar) uploads the script and stores the plug token, an HMAC of the agent token, in the plug KVS. Read the last poll result with `Script.Eval` (`JSON.stringify(last)`).
+A Shelly Plug S Gen3 feeds ServerCesar. `shelly-plug.js` runs on the plug: every minute it reports relay state and power draw to `/api/agent/servercesar-plug` and runs a queued `poweron` (a 10 s power cut; refused above 20 W). The plug is set to turn on after a power outage and has its LED and setup access point off. `install-shelly.ps1` (run elevated on ServerCesar) uploads the script and stores the plug token, an HMAC of the agent token, in the plug KVS.
+
+Once per quarter of an hour the poll also carries the plug's energy counter (Wh), voltage and temperature: that is the consumption history (`servercesar_energy`). The counter never stops, so totals stay exact across outages; hours without readings are left blank in the panel. After two days one reading per hour is kept, and none after 32 days. Budget: the plug and the agent write about 2,500 D1 rows a day in all, of which the history is about 200; loading the history reads some 930 rows, on opening the panel and every 15 minutes while it is on screen (the free tier allows 5 million reads and 100,000 writes a day). The price per kWh is stored only in each browser.
+
+Read the last poll result with `Script.Eval` (`JSON.stringify(last)`).
 
 During LaLiga match blocks some Spanish ISPs (Movistar included) drop traffic to the Cloudflare IPs that serve `cesar-solla.pages.dev`; neither the agent nor the plug can reach the site until the block lifts.

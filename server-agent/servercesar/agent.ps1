@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Security
 
-$AgentVersion = '1.7.1'
+$AgentVersion = '1.8.0'
 $SiteBaseUrl = 'https://cesar-solla.pages.dev'
 # 120 s keeps the panel fresh enough for a homelab while keeping D1 operations well under the free tier.
 $IntervalSeconds = 120
@@ -89,6 +89,7 @@ function Get-Report([bool]$userSession) {
         cpu = [double]$cpu
         ram = [double][Math]::Round(100 * (1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize), 1)
         diskFreeGb = [double][Math]::Round($disk.FreeSpace / 1GB, 1)
+        diskTotalGb = [double][Math]::Round($disk.Size / 1GB, 1)
         userSession = $userSession
         apps = [ordered]@{}
     }
@@ -248,11 +249,11 @@ while ($true) {
         Test-WolPath
         $report = Get-Report $userSession
         $signature = Get-ReportSignature $report
-        # Full report only when something meaningful changed, every 30 min (CPU/RAM/disk), or on request;
-        # otherwise a bare heartbeat, which costs the website a single D1 row.
+        # Full report only when something meaningful changed, every 30 min, or on request; otherwise a
+        # heartbeat with the live CPU, RAM and disk figures, which costs the website a single D1 row.
         $fullDue = $script:NeedReport -or $pendingDone -or $signature -ne $script:LastSignature -or
             -not $script:LastFullAt -or ((Get-Date) - $script:LastFullAt).TotalMinutes -ge 30
-        $body = $(if ($fullDue) { @{ report = $report } } else { @{ heartbeat = $true } })
+        $body = $(if ($fullDue) { @{ report = $report } } else { @{ heartbeat = $true; cpu = $report.cpu; ram = $report.ram; diskFreeGb = $report.diskFreeGb } })
         if ($pendingDone) { $body.done = $pendingDone }
         $json = $body | ConvertTo-Json -Depth 6 -Compress
         $response = Invoke-RestMethod -Method Post -Uri "$SiteBaseUrl/api/agent/servercesar" -Headers @{ Authorization = "Bearer $token" } `
