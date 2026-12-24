@@ -64,10 +64,16 @@ PAIRED = [
     ('cool', 5400, 5700, []),
 ]
 # Tres cambios en una sola sesión de 147 min, cada uno dos veces y en espejo: la deriva se cancela alrededor de A2.
-THREE = [('idle', 0, 60, []), ('A1', 60, 1560, ['cpu@0+8700', 'gpu@30+8670'])]
-for _i, _p in enumerate(('T1', 'Q1', 'C1', 'A2', 'C2', 'Q2', 'T2', 'A3')):
-    THREE.append((_p, 1560 + 900 * _i, 2460 + 900 * _i, []))
-THREE.append(('cool', 8760, 8820, []))
+def three(idle=60, first=1500, block=900):
+    """`first`: primera A. Con el PC ya caliente y cargado bastan 12 min; en frío, 25."""
+    start, names = idle + first, ('T1', 'Q1', 'C1', 'A2', 'C2', 'Q2', 'T2', 'A3')
+    load = first + block * len(names)
+    return [('idle', 0, idle, []), ('A1', idle, start, [f'cpu@0+{load}', f'gpu@{0 if first < 1500 else 30}+{load if first < 1500 else load - 30}']),
+            *[(p, start + block * i, start + block * (i + 1), []) for i, p in enumerate(names)],
+            ('cool', idle + load, idle + load + 60, [])]
+
+
+THREE = three()
 THREE_DRY = [(p, s // 60, e // 60, []) for p, s, e, _ in THREE]     # sin carga: solo comprueba los cambios
 THREE_ORDERS = {'T': 'top-off', 'Q': 'both-off', 'C': 'cpu-slow'}
 PAIRED_DRY = [
@@ -163,6 +169,7 @@ def main():
     ap.add_argument('--notes', default='')
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--plan', choices=['standard', 'ab', 'three'], default='standard')
+    ap.add_argument('--warm', action='store_true', help='with --plan three: the PC is already hot and loaded, so the first A is 12 min')
     ap.add_argument('--change', default='', help='what to switch for the B blocks, said out loud')
     ap.add_argument('--back', default='Vuelve a dejar el ventilador como estaba')
     ap.add_argument('--fans', choices=['cpu-max', 'cpu-slow', 'top-off', 'both-off'], help='let fans.py make the change in the B blocks')
@@ -174,7 +181,7 @@ def main():
 
     orders = THREE_ORDERS if a.plan == 'three' else {'B': a.fans} if a.fans else {}
     if a.plan == 'three':
-        plan = THREE_DRY if a.dry else THREE
+        plan = THREE_DRY if a.dry else three(10, 720) if a.warm else THREE
     else:
         plan = (PAIRED_DRY if a.dry else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
     out = DATA / a.id
@@ -185,7 +192,7 @@ def main():
     if orders and not hw:
         raise SystemExit('--fans needs HWiNFO: without the CPU temperature the fans are not touched')
     fans = start_fans() if orders else None
-    fan_since = time.time()
+    fan_since = fan_ok = time.time()
 
     lead = 45 if not a.dry else 30  # MATLAB start-up margin before t0
     t0 = time.time() + lead
@@ -229,7 +236,7 @@ def main():
             phase = next((p for p, s, e, _ in plan if t0 + s <= now < t0 + e), None)
             if phase != current and phase:
                 log(f'phase -> {phase}')
-                fan_since = now
+                fan_since = fan_ok = now
                 if fans:
                     pass                                   # lo cambia fans.py, sin avisos
                 elif phase[0] == 'B':
@@ -241,7 +248,9 @@ def main():
                 want = orders.get(phase[0], 'normal') if phase else 'normal'
                 fans.send(want)
                 got = fans.state()
-                if now - fan_since > 8 and (got is None or got['aplicada'] != want):
+                if got and got['aplicada'] == want:
+                    fan_ok = now
+                elif got and got['motivo'] or now - fan_ok > 8:      # un fallo suelto de lectura no corta la prueba
                     raise RuntimeError(f"fans: wanted {want}, got {got and (got['aplicada'], got['motivo'])}")
             if hw:
                 try:
@@ -268,8 +277,8 @@ def main():
         log(f'ABORT: {exc}')
     finally:
         for proc in running:
-            if proc.poll() is None:
-                proc.kill()
+            if proc.poll() is None:            # matlab.exe es un lanzador: hay que cerrar también lo que ha abierto
+                subprocess.run(['taskkill', '/T', '/F', '/PID', str(proc.pid)], capture_output=True)
         gpu_log.terminate()
         if fans:
             fans.send('quit')                              # deja los ventiladores en manos de la placa
