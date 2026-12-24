@@ -2,8 +2,8 @@ import { constantTimeEqual } from "../../_lib/auth.js";
 import { json, methodNotAllowed, readJson } from "../../_lib/http.js";
 import { ensureTables, plugExchange, requirePlug } from "../../_lib/servercesar.js";
 
-// POST from the Shelly plug in front of ServerCesar about once a minute: {output, apower, done}.
-// Stores the reading, records the result of the last power-on and returns the next queued one.
+// POST from the Shelly plug in front of ServerCesar about once a minute: {output, apower, done},
+// plus {energy, volts, temp} once per quarter of an hour. Stores the readings, records the result of the last power-on and returns the next queued one.
 export async function onRequest(context) {
   if (context.request.method !== "POST") return methodNotAllowed(["POST"]);
   if (!(await requirePlug(context.request, context.env, constantTimeEqual))) {
