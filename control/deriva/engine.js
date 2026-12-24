@@ -4357,9 +4357,9 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     const LABEL = { sector: 'RUMBO NUEVO', hito: 'HITO EN ESTA OLEADA', enemy: 'NUEVO ENEMIGO', boss: 'NUEVO JEFE', research: 'INVESTIGACIÓN DISPONIBLE', mutation: 'MUTACIÓN NUEVA', hatch: 'BRECHA NUEVA', event: 'NOVEDAD', call: 'RADIO', mission: 'MISIÓN NUEVA', module: 'MÓDULO NUEVO', theme: 'OLEADA TEMÁTICA', era: 'ERA NUEVA', relic: 'RELIQUIA' };
     const foe = c.kind === 'enemy' || c.kind === 'boss';
     const body = foe ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="${mini ? 'mid' : 'news'}" data-pv="enemy:${c.type}"></div><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>
-        ${c.traits.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
-        ${mini ? `<p class="dv-meta">Acaba de aparecer.</p><button type="button" class="dv-btn small" data-act="bpick" data-arg="${c.type}">${icon('skull', '#ff6fd8')} Verlo en el bestiario (I)</button>` : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : 'Llega en la próxima oleada.'} Se queda en el bestiario (tecla I) y en la Bitácora.</p>`}`
-      : c.kind === 'hito' ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="news" data-pv="enemy:${c.type || M.setPieceFor(this.save.wave + 1)?.base || 'colossus'}"></div><div><h3>${esc(c.title)}</h3><p class="dv-hsub">«${esc(c.sub)}»</p></div></div><p>${esc(c.text)}</p><ul class="dv-traits">${c.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>`
+        ${c.traits?.length ? `<ul class="dv-traits">${c.traits.slice(0, mini ? 2 : 5).map(t => `<li><b>${esc(t.label)}</b><span>${esc(t.tip)}</span></li>`).join('')}</ul>` : ''}
+        ${mini ? `<p class="dv-meta">Acaba de aparecer.</p><button type="button" class="dv-btn small" data-act="bpick" data-arg="${c.type}">${icon('skull', '#ff6fd8')} Verlo en el bestiario (I)</button>` : `<p class="dv-meta">${c.count ? `En la próxima oleada vienen ${fmt(c.count)}.` : c.maybe ? 'Nadie sabe cuándo saldrá.' : 'Llega en la próxima oleada.'} Se queda en el bestiario (tecla I) y en la Bitácora.</p>`}`
+      : c.kind === 'hito' ? `<div class="dv-news-main"><div class="dv-news-pv" data-portrait="news" data-pv="enemy:${c.type || M.setPieceFor(this.save.wave + 1)?.base || 'colossus'}"></div><div><h3>${esc(c.title)}</h3><p class="dv-hsub">«${esc(c.sub)}»</p></div></div><p>${esc(c.text)}</p>${c.attacks?.length ? `<ul class="dv-traits">${c.attacks.map(a => `<li><b>${esc(a)}</b></li>`).join('')}</ul>` : ''}`
       : c.kind === 'research' ? `<h3>${esc(c.title)}</h3><ul class="dv-newsres pics">${c.items.slice(0, 6).map(r => `<li><i>${labUi(r.id).icon}</i><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ul>${c.items.length > 6 ? `<p class="dv-meta">y ${c.items.length - 6} más en el laboratorio.</p>` : ''}`
       : `<div class="dv-news-main"><span class="dv-logpic big">${c.kind === 'module' && M.MODULES[c.id.split(':')[1]] ? thumb(`machine:${c.id.split(':')[1]}`) : pieceOf(c.id) ? thumb(`turret:${pieceOf(c.id)}`) : icon(...entryIcon(c))}</span><div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`;
     const acts = mini ? '<button type="button" class="dv-btn small primary" data-act="newsclose">Entendido</button>'
@@ -4369,9 +4369,11 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   renderNews() {
     let el = this.stage.querySelector('.dv-news:not(.mini)'); const c = this.phase === 'build' ? this.newsQ[0] : null;
     if (!c) { el?.remove(); return; }
+    const key = `${c.id}|${this.newsQ.length}`; if (el?.dataset.key === key) return;
+    // A card that cannot be drawn is skipped: it must never stop the game.
+    let html = ''; try { html = this.newsHtml(c, 0, this.newsQ.length); } catch (e) { console.error(e); this.newsDone(1); return; }
     if (!el) { el = document.createElement('div'); el.className = 'dv-news'; this.stage.querySelector('.dv-hud').append(el); }
-    const key = `${c.id}|${this.newsQ.length}`; if (el.dataset.key === key) return; el.dataset.key = key;
-    el.className = `dv-news k-${c.kind}`; el.innerHTML = this.newsHtml(c, 0, this.newsQ.length);
+    el.dataset.key = key; el.className = `dv-news k-${c.kind}`; el.innerHTML = html;
     if (c.kind === 'boss' || c.kind === 'enemy') this.sound.ui();
   }
   // A creature that shows up in the middle of a wave without warning (boardings, frigate cargo, summons): a smaller card that

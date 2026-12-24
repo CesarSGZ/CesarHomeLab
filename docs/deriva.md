@@ -773,6 +773,11 @@ y quien empieza, a su hora (`opensAt`). Las pruebas están en `tests/deriva-nove
 Para comprobar partidas enteras: `node tools/deriva-sim/partida.mjs <partida.json> --oleadas 3 --manos 0.7 [--motor <otra carpeta control>]` juega con alguien al mando y compara
 dos versiones. La partida de quien no toca nada no sirve para medir la dificultad (regla de César: medir con alguien jugando).
 
+## Las tarjetas de novedades no paran el juego (20270127b)
+
+La tarjeta de la oleada 333 y las de los siete encuentros especiales (412, 478, 535, 635, 712, 785 y 875) daban error al ganar la oleada anterior: les faltaba la lista
+de rasgos o de ataques. Ahora una tarjeta que no se puede dibujar se salta (`renderNews`) y `tests/deriva-tarjetas.test.mjs` dibuja las de las 1500 oleadas.
+
 ## De la 1000 a la 1500 (20270127a)
 
 Segundo lote de lo que pidió César el 24-12-2026: «por lo menos hasta la oleada 1500 tiene que haber muchísimo contenido». Entre la 1000 y la 1500 nunca pasan 26
