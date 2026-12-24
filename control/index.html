@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Mono:wght@300;400;500&family=Manrope:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400..700&family=B612:ital,wght@0,400;0,700;1,400&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="mission-tokens.css?v=20270115a">
-  <link rel="stylesheet" href="control.css?v=20270115a">
+  <link rel="stylesheet" href="control.css?v=20270117a">
   <link rel="stylesheet" href="auth-overrides.css?v=20260728a">
   <link rel="stylesheet" href="refinement.css?v=20270115a">
   <link rel="stylesheet" href="github-galaxy.css?v=20270115a">
@@ -32,11 +32,11 @@
   <link rel="stylesheet" href="deriva.css?v=20270111e">
   <link rel="stylesheet" href="backtest.css?v=20270115a">
   <link rel="stylesheet" href="/theme.css?v=20261124where">
-  <link rel="stylesheet" href="flight-control.css?v=20270115a">
+  <link rel="stylesheet" href="flight-control.css?v=20270117a">
   <link rel="stylesheet" href="thermal.css?v=20270116a">
   <link rel="stylesheet" href="thermal-deck.css?v=20270116a">
   <link rel="stylesheet" href="rounded.css?v=20261124fit">
-  <link rel="stylesheet" href="mission.css?v=20270115a">
+  <link rel="stylesheet" href="mission.css?v=20270117a">
 </head>
 <body class="access-pending" data-workspace>
   <svg class="mc-sprite" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></symbol><symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 6.5 5.5 8 8 5M4 12.5 5.5 14 8 11M4 18.5 5.5 20 8 17M11.5 6.5H20M11.5 12.5H20M11.5 18.5H20"/></symbol><symbol id="i-mudanza" viewBox="0 0 24 24"><path d="M3 16.5V7h10.5v9.5M13.5 10H18l3 3.5v3h-1.5M9.5 16.5h6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></symbol><symbol id="i-empleo" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></symbol><symbol id="i-finance" viewBox="0 0 24 24"><path d="M17.5 6.8A7 7 0 1 0 17.5 17.2M4 10.5h9M4 13.5h8"/></symbol><symbol id="i-training" viewBox="0 0 24 24"><path d="M7 7v10M4 9v6M17 7v10M20 9v6M7 12h10"/></symbol><symbol id="i-thermal" viewBox="0 0 24 24"><path d="M9.5 13.7V6a2.5 2.5 0 0 1 5 0v7.7a4.3 4.3 0 1 1-5 0zM12 9v8"/></symbol><symbol id="i-backtest" viewBox="0 0 24 24"><path d="M4 4v16h16M7.5 15l3.5-4.5 3 2.5 5-7"/></symbol><symbol id="i-infrastructure" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="6" rx="1.5"/><rect x="4" y="13.5" width="16" height="6" rx="1.5"/><path d="M7.5 7.5h.01M7.5 16.5h.01M11 7.5h5.5M11 16.5h5.5"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="9" cy="18" r="2"/><path d="M8 6.4 16 7.7M6.7 7.9 8.3 16M16.7 9.5 10.3 16.5"/></symbol><symbol id="i-cuentas" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.6-3.4 3-5 6-5s5.4 1.6 6 5M16 5.5a3.3 3.3 0 0 1 0 6.2M18 14.9c1.7.8 2.7 2.3 3 4.6"/></symbol><symbol id="i-deriva" viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.3 5.8l-.8 2.7a2 2 0 0 1-3.4.8L14.5 15h-5l-2.1 2.3a2 2 0 0 1-3.4-.8l-.8-2.7A4.5 4.5 0 0 1 7.5 8zM8.5 10.3v3M7 11.8h3M15.5 11.8h.01"/></symbol><symbol id="i-doors" viewBox="0 0 24 24"><path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M4 20h16M14.5 12.5h.01"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></symbol></svg>
@@ -135,65 +135,54 @@
     </section>
 
     <section class="view" id="infrastructure" data-title="Servers" data-code="02">
-      <div class="simple-heading"><h2 id="infrastructure-title">Servers</h2><p id="infrastructure-intro">Encender, reiniciar y vigilar el PC de casa.</p></div>
+      <div class="simple-heading"><h2 id="infrastructure-title">ServerCesar</h2><p id="infrastructure-intro">El PC de casa: cómo está, qué gasta y sus botones.</p></div>
       <article class="server-card servercesar-card" id="servercesar" data-requires="servercesar:read" hidden>
-        <header>
-          <div><small>PC de casa de mis padres</small><h3>ServerCesar</h3></div>
-          <span class="connection-pill" data-sc-pill>Comprobando…</span>
-        </header>
-        <div class="server-readout">
-          <div><small>Estado</small><strong data-sc-state>—</strong></div>
-          <div><small>Señal</small><strong data-sc-via>—</strong></div>
-          <div><small>Último paquete de encendido</small><strong data-sc-last>Nunca</strong></div>
-          <div><small>Comprobado</small><strong data-sc-checked>—</strong></div>
-        </div>
-        <div class="sc-gauges" data-sc-gauges hidden><div class="sc-gauge" data-gauge="cpu"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-cpu>—</b><small>Procesador</small></div><div class="sc-gauge" data-gauge="ram"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-ram>—</b><small>Memoria</small></div><div class="sc-gauge" data-gauge="plug"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-plug>—</b><small>Consumo en el enchufe</small></div><div class="sc-gauge" data-gauge="disk"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b data-sc-disk>—</b><small>Libre en el disco C:</small></div></div>
-        <div class="sc-system" data-sc-system hidden>
-          <span><small>Encendido desde</small><b data-sc-boot>—</b></span>
-          <span><small>Sesión de Windows</small><b data-sc-session>—</b></span>
-          <span><small>Paquete con el PC encendido</small><b data-sc-wolpath>—</b></span>
-          <span><small>Última reactivación</small><b data-sc-resume>—</b></span>
-        </div>
-        <ul class="sc-apps" data-sc-apps aria-label="Aplicaciones de ServerCesar">
-          <li data-app="claude"><i></i><div><strong>Claude</strong><small data-app-detail>—</small></div></li>
-          <li data-app="chatgpt"><i></i><div><strong>ChatGPT</strong><small data-app-detail>—</small></div></li>
-          <li data-app="parsec"><i></i><div><strong>Parsec</strong><small data-app-detail>—</small></div></li>
-          <li data-app="tailscale"><i></i><div><strong>Tailscale</strong><small data-app-detail>—</small></div></li>
-        </ul>
-        <div class="server-actions">
-          <div>
-            <small>Encendido remoto</small>
-            <p>Envía el paquete Wake-on-LAN y, si el PC sigue apagado, el enchufe inteligente le corta la corriente 10 segundos para que arranque solo. El enchufe nunca corta la corriente si el PC está gastando más de 20 W. Tarda uno o dos minutos; el estado se actualiza solo.</p>
-          </div>
-          <button class="wake-button" id="sc-wake" type="button" disabled><span>⏻</span> Encender ServerCesar</button>
-        </div>
-        <div class="server-actions" id="sc-power-row" hidden>
-          <div>
-            <small>Reinicio y apagado remotos</small>
-            <p>El agente recoge la orden en unos 2 minutos. «Apagar» cierra las aplicaciones y apaga Windows por completo. «Encender ServerCesar» sigue disponible aunque el último informe todavía indique que está encendido.</p>
-          </div>
-          <div class="sc-power-buttons">
-            <button class="wake-button reboot-button" id="sc-reboot" type="button" disabled><span>↻</span> Reiniciar</button>
-            <button class="wake-button shutdown-button" id="sc-shutdown" type="button" disabled><span>⏼</span> Apagar</button>
+        <div class="sc-hero" data-sc-hero data-state="lost">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="ring" cx="60" cy="60" r="52" pathLength="100"/><path d="M60 36v24M44 45a22 22 0 1 0 32 0"/></svg>
+          <div role="status"><strong data-sc-state>Comprobando…</strong><p data-sc-sub></p></div>
+          <div class="sc-buttons" data-sc-buttons hidden>
+            <button id="sc-wake" type="button" disabled>Encender</button>
+            <button id="sc-reboot" type="button" disabled>Reiniciar</button>
+            <button id="sc-shutdown" type="button" disabled>Apagar</button>
           </div>
         </div>
-        <p class="command-feedback" id="sc-feedback" role="status" aria-live="polite">Comprobando estado…</p>
-        <details class="sc-config" id="sc-config" hidden>
-          <summary>Configuración</summary>
-          <form id="sc-config-form" autocomplete="off">
-            <label><span>MAC</span><input name="mac" required placeholder="AA-BB-CC-DD-EE-FF" maxlength="17"></label>
-            <label><span>Host o IP pública</span><input name="host" required placeholder="tu-dominio.duckdns.org" maxlength="253"></label>
-            <label><span>Puerto Wake-on-LAN</span><input name="wolPort" required inputmode="numeric" placeholder="40010" maxlength="5"></label>
-            <label><span>Puertos para comprobar el estado</span><input name="probePorts" placeholder="p. ej. 3389" maxlength="40"></label>
-            <button type="submit" class="module-action">Guardar configuración</button>
-            <p class="sc-help">Viene precargada desde los secretos cifrados del despliegue; si la cambias aquí se guarda solo en la base de datos privada de Mission Control. Nunca está en el repositorio público. El estado se considera encendido si responde alguno de esos puertos TCP o si el agente de Mission Control de ese PC ha dado señal en el último minuto.</p>
-          </form>
-          <form id="sc-cloud-form" autocomplete="off">
-            <label><span>Servidor de la nube de Shelly</span><input name="server" required placeholder="shelly-123-eu.shelly.cloud" maxlength="120"></label>
-            <label><span>Clave de autorización de la nube</span><input name="key" type="password" required placeholder="Pégala desde la app Shelly" maxlength="200" autocomplete="new-password"></label>
-            <button type="submit" class="module-action">Guardar nube de Shelly</button>
-            <p class="sc-help" data-sc-cloud-state>Plan B para encender cuando Movistar bloquea esta web (partidos de LaLiga). En la app Shelly: Ajustes de usuario → Clave de autorización de la nube. Se guarda solo en la base de datos privada y nunca se vuelve a mostrar.</p>
-          </form>
+        <ol class="sc-steps" data-sc-steps hidden></ol>
+        <p class="sc-feedback" id="sc-feedback" role="status" hidden></p>
+        <div class="sc-gauges">
+          <div class="sc-gauge" data-gauge="plug"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b>—</b><small>Consumo</small></div>
+          <div class="sc-gauge" data-gauge="cpu"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b>—</b><small>Procesador</small></div>
+          <div class="sc-gauge" data-gauge="ram"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b>—</b><small>Memoria</small></div>
+          <div class="sc-gauge" data-gauge="disk"><svg viewBox="0 0 100 60" aria-hidden="true"><path d="M10 54a40 40 0 0 1 80 0"/><path class="v" pathLength="100" d="M10 54a40 40 0 0 1 80 0"/></svg><b>—</b><small>Libre en C:</small></div>
+        </div>
+        <ul class="sc-apps" data-sc-apps aria-label="Aplicaciones de ServerCesar"></ul>
+        <section class="sc-energy" aria-label="Consumo eléctrico">
+          <header><h3>Consumo</h3><div class="sc-range" data-sc-range><button type="button" value="1" aria-pressed="true">24 h</button><button type="button" value="7" aria-pressed="false">7 días</button><button type="button" value="30" aria-pressed="false">30 días</button></div></header>
+          <div class="sc-totals">
+            <p><b data-sc-today>—</b>kWh hoy</p><p><b data-sc-month>—</b>kWh este mes</p><p><b data-sc-cost>—</b>€ este mes, estimado</p><p><b data-sc-on>—</b><span data-sc-on-label>h encendido</span></p>
+          </div>
+          <output data-sc-value></output>
+          <div class="sc-chart" data-sc-chart></div>
+          <footer><small data-sc-note>Leyendo el histórico…</small><label>Precio <input id="sc-price" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0,00"> €/kWh</label></footer>
+        </section>
+        <details class="sc-config" id="sc-config">
+          <summary>Detalles técnicos</summary>
+          <dl data-sc-facts></dl>
+          <div data-sc-forms hidden>
+            <form id="sc-config-form" autocomplete="off">
+              <label>MAC<input name="mac" required placeholder="AA-BB-CC-DD-EE-FF" maxlength="17"></label>
+              <label>Host o IP pública<input name="host" required placeholder="tu-dominio.duckdns.org" maxlength="253"></label>
+              <label>Puerto Wake-on-LAN<input name="wolPort" required inputmode="numeric" placeholder="9" maxlength="5"></label>
+              <label>Puertos para comprobar el estado<input name="probePorts" placeholder="p. ej. 3389" maxlength="40"></label>
+              <button type="submit" class="module-action">Guardar configuración</button>
+              <p data-sc-config-state>Se guarda en la base de datos privada, nunca en el repositorio.</p>
+            </form>
+            <form id="sc-cloud-form" autocomplete="off">
+              <label>Servidor de la nube de Shelly<input name="server" required placeholder="shelly-123-eu.shelly.cloud" maxlength="120"></label>
+              <label>Clave de autorización<input name="key" type="password" required placeholder="Pégala desde la app Shelly" maxlength="200" autocomplete="new-password"></label>
+              <button type="submit" class="module-action">Guardar nube de Shelly</button>
+              <p data-sc-cloud-state>Plan B para encender cuando el operador bloquea esta web. La clave está en la app Shelly: Ajustes de usuario → Clave de autorización.</p>
+            </form>
+          </div>
         </details>
       </article>
     </section>
@@ -351,7 +340,7 @@
       <div id="doors-app"><p class="eyebrow"><span></span> JUEGO DE LAS PUERTAS</p><h2>Abriendo el portal.</h2><p>Conectando con las salas compartidas…</p></div>
     </section>
   </main>
-  <script src="home.js?v=20270115a"></script>
+  <script src="home.js?v=20270117a"></script>
   <script src="doors.js?v=20270111e"></script>
   <script src="cuentas.js?v=20270115a"></script>
   <script src="deriva.js?v=20270111e"></script>
@@ -366,7 +355,7 @@
   <script src="thermal-lab.js?v=20270116a"></script>
   <script src="thermal-deck.js?v=20270116a"></script>
   <script src="control.js?v=20270116a"></script>
-  <script src="servercesar.js?v=20270115a" defer></script>
+  <script src="servercesar.js?v=20270117a" defer></script>
   <script src="flight-control.js?v=20270116a" defer></script>
   <script src="thermal-viewer.bundle.js?v=20270116a"></script>
 </body>

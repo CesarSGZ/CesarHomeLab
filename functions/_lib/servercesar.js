@@ -38,6 +38,7 @@ export async function ensureTables(db) {
     db.prepare("CREATE INDEX IF NOT EXISTS idx_servercesar_events ON servercesar_events(kind, at)"),
     db.prepare("CREATE TABLE IF NOT EXISTS servercesar_plug (id INTEGER PRIMARY KEY CHECK (id = 1), output INTEGER, apower REAL, received_at INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS servercesar_shelly_cloud (id INTEGER PRIMARY KEY CHECK (id = 1), server TEXT NOT NULL, auth_key TEXT NOT NULL, device_id TEXT, updated_by TEXT, updated_at INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS servercesar_energy (slot INTEGER PRIMARY KEY, at INTEGER NOT NULL, wh REAL NOT NULL, volts REAL, temp REAL)"),
   ]);
   schemaReady = true;
 }
@@ -67,7 +68,6 @@ export function sanitiseReport(raw = {}) {
       responding: bool(a.responding),
       service: str(a.service, 20),
       online: bool(a.online),
-      remoteControl: bool(a.remoteControl),
       version: str(a.version, 40),
       restarts: num(a.restarts, 0, 100000),
       detail: str(a.detail, 120),
@@ -87,6 +87,7 @@ export function sanitiseReport(raw = {}) {
     cpu: num(raw.cpu, 0, 100),
     ram: num(raw.ram, 0, 100),
     diskFreeGb: num(raw.diskFreeGb, 0, 1e6),
+    diskTotalGb: num(raw.diskTotalGb, 0, 1e6),
     userSession: bool(raw.userSession),
     guardianAt: num(raw.guardianAt, 0, 1e14),
     agentVersion: str(raw.agentVersion, 20),
@@ -114,13 +115,21 @@ export function wakeTargets(config, report) {
 /** "ok" | "warn" | "down" for one app, as the agent sees it. */
 export function appHealth(app) {
   if (!app || app.running === false || app.service === "stopped") return "down";
-  if (app.signedIn === false || app.responding === false || app.online === false || app.remoteControl === false) return "warn";
+  if (app.signedIn === false || app.responding === false || app.online === false) return "warn";
   return app.running === true && app.signedIn === true ? "ok" : "warn";
 }
 
 export async function saveReport(db, report, now = Date.now()) {
   await db.prepare("INSERT INTO servercesar_report (id, report, received_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET report = excluded.report, received_at = excluded.received_at")
     .bind(JSON.stringify(report), now).run();
+}
+
+/** Bare heartbeat: one row written, with the live CPU, RAM and disk figures if the agent sends them. Returns false when there is no report yet. */
+export async function touchReport(db, body, now = Date.now()) {
+  const { cpu, ram, diskFreeGb } = sanitiseReport(body);
+  const live = Object.fromEntries(Object.entries({ cpu, ram, diskFreeGb }).filter(([, v]) => v != null));
+  const touched = await db.prepare("UPDATE servercesar_report SET received_at = ?, report = json_patch(report, ?) WHERE id = 1").bind(now, JSON.stringify(live)).run();
+  return Boolean(touched.meta?.changes);
 }
 
 export async function readReport(db) {
@@ -261,8 +270,14 @@ export async function loadConnect() {
   try { return (await import("cloudflare:sockets")).connect; } catch { return null; }
 }
 
-/** Power status from the ServerCesar agent's last report and the TCP probe. */
-export async function powerStatus(db, config, connectImpl, now = Date.now(), reportAt = null) {
+/** The plug, read after the agent's last word, says the PC draws next to nothing: it is off (or asleep). */
+export function plugSaysOff(plug, reportAt, now = Date.now()) {
+  return Boolean(plug && now - plug.receivedAt < PLUG_FRESH_MS && plug.receivedAt > (reportAt || 0) && (plug.output === false || (plug.apower != null && plug.apower <= 20)));
+}
+
+/** Power status from the ServerCesar agent's last report, the plug and the TCP probe. */
+export async function powerStatus(db, config, connectImpl, now = Date.now(), reportAt = null, plug = null) {
+  if (plugSaysOff(plug, reportAt, now)) return { state: "off", via: "plug", agentLastSeen: reportAt || null, probed: config?.probePorts || [] };
   const agentFresh = Boolean(reportAt && now - reportAt < REPORT_FRESH_MS);
   const openPort = config && !agentFresh ? await probe(config.host, config.probePorts, connectImpl) : null;
   const online = agentFresh || openPort != null;
@@ -309,12 +324,36 @@ export async function lastPowerOn(db) {
   return db.prepare("SELECT id, status, requested_by, requested_at, completed_at, result FROM servercesar_commands WHERE type = 'poweron' ORDER BY requested_at DESC LIMIT 1").first();
 }
 
+// ---- Consumption history ----
+//
+// The plug's energy counter never stops, so one reading per quarter of an hour is enough: the difference
+// between two readings is exactly what was used, even across an Internet outage. The plug adds the counter to
+// its poll once per quarter. After two days only one reading per hour is kept, and nothing after 32 days.
+// Cost: about 200 rows written and 1,000 read a day, plus some 930 read each time the panel loads the history.
+export const SLOT_MS = 15 * 60_000;
+
+async function saveEnergy(db, body, now) {
+  const wh = num(body.energy, 0, 1e9);
+  if (wh == null) return;
+  const slot = Math.round(now / SLOT_MS);
+  await db.prepare("INSERT INTO servercesar_energy (slot, at, wh, volts, temp) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slot) DO NOTHING")
+    .bind(slot, now, wh, num(body.volts, 0, 500), num(body.temp, -50, 150)).run();
+  if (slot % 96 === 0) await db.prepare("DELETE FROM servercesar_energy WHERE slot < ? OR (slot < ? AND slot % 4 <> 0)").bind(slot - 32 * 96, slot - 2 * 96).run();
+}
+
+/** Readings of the last 32 days as [time, Wh counter, volts, plug °C], oldest first. */
+export async function readEnergy(db, now = Date.now()) {
+  const { results } = await db.prepare("SELECT at, wh, volts, temp FROM servercesar_energy WHERE slot >= ? ORDER BY slot").bind(Math.round(now / SLOT_MS) - 32 * 96).all();
+  return results.map((r) => [r.at, r.wh, r.volts, r.temp]);
+}
+
 /** Plug poll: stores its readings, records the result of its last command and hands over a queued power-on. */
 export async function plugExchange(db, body = {}, now = Date.now()) {
   const output = typeof body.output === "boolean" ? (body.output ? 1 : 0) : null;
   const apower = num(body.apower, 0, 4000);
   await db.prepare("INSERT INTO servercesar_plug (id, output, apower, received_at) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET output = excluded.output, apower = excluded.apower, received_at = excluded.received_at")
     .bind(output, apower, now).run();
+  await saveEnergy(db, body, now);
   // The plug reports its own id (shellyplugsg3-<mac>): the Shelly Cloud fallback needs it and it stays out of the repo.
   const device = cloudDeviceId(body.device);
   if (device) await db.prepare("UPDATE servercesar_shelly_cloud SET device_id = ? WHERE id = 1 AND (device_id IS NULL OR device_id <> ?)").bind(device, device).run();
@@ -334,7 +373,7 @@ export async function queuePowerOn(db, username, now = Date.now()) {
   const plug = await readPlug(db);
   if (!plug || now - plug.receivedAt > PLUG_FRESH_MS) return { ok: false, error: "plug_offline" };
   const report = await readReport(db);
-  if (report && now - report.receivedAt < REPORT_FRESH_MS) return { ok: false, error: "already_on" };
+  if (report && now - report.receivedAt < REPORT_FRESH_MS && !plugSaysOff(plug, report.receivedAt, now)) return { ok: false, error: "already_on" };
   const previous = await lastPowerOn(db);
   if (previous && now - previous.requested_at < POWERON_COOLDOWN_MS) return { ok: false, error: "cooldown", retryAt: previous.requested_at + POWERON_COOLDOWN_MS };
   const id = crypto.randomUUID();
