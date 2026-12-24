@@ -8,9 +8,9 @@
     record: ['Esto va al historial y no se borra.', 'Nuevo techo. Mañana será suelo.', 'Marialópoda te lo va a reconocer. En privado.', 'Ni el 2022 tuyo se lo cree.'],
     done: ['Entreno apuntado. El Excel ya no tiene que adivinar nada.', 'Hecho. Ahora come, que el músculo no se hace con Python.', 'Sesión cerrada. Díselo a Marialópoda, que le hará ilusión.']
   };
-  let model, F, csrf = '', S = {
+  let model, F, panels = null, csrf = '', S = {
     connected: null, rutina: [], alternativas: [], filas: [], bodyWeight: [], tab: 'hoy', dia: null, ejercicio: null, draft: {}, chosen: {},
-    muscle: null, chart: null, measures: {}, strength: null, allEx: false, recentMore: false, more: false, editing: null, rest: null, restSeconds: 150, busy: false, error: '', hello: '', queue: [], plan: null, swaps: {}, kind: {}
+    muscle: null, chart: null, measures: {}, strength: null, allEx: false, recentMore: false, more: false, editing: null, rest: null, restSeconds: 150, busy: false, error: '', hello: '', queue: [], recent: [], plan: null, swaps: {}, kind: {}
   };
   const read = (k, d) => { try { const v = localStorage.getItem('training.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem('training.' + k, JSON.stringify(v)); } catch { /* memory only */ } };
@@ -77,7 +77,8 @@
   }
 
   // ---------- You against yourself and against Marialópoda ----------
-  const bw = () => { const m = S.bodyWeight.at(-1); return m ? m.trend ?? m.weight : 85; };
+  const bodyNow = () => { const own = panels?.bodyWeight().at(-1), m = S.bodyWeight.at(-1); return own ? { fecha: own[0], kg: m && m.date.slice(0, 10) === own[0] ? m.trend ?? m.weight : own[1] } : m ? { kg: m.trend ?? m.weight, fecha: m.date.slice(0, 10) } : null; };
+  const bw = () => bodyNow()?.kg ?? 85;
   const muscleName = group => model.MUSCLES.find(m => m.id === group)?.name || '';
   const mondayOf = iso => { const d = new Date(`${iso}T12:00:00Z`); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
   // Your side, from the rows on this phone, so a set logged a minute ago already counts.
@@ -253,10 +254,12 @@
     if (!result.ok) throw new Error(result.error || 'unavailable');
     return result;
   }
-  const toRow = f => [f.fecha, f.dia, f.ejercicio, f.musculo, f.serie, f.reps ?? '', f.kg ?? '', f.rpe ?? '', f.nota || '', 'app', f.id];
+  const toRow = f => [f.fecha, f.dia, f.ejercicio, f.musculo, f.serie, f.reps ?? '', f.kg ?? '', f.rpe ?? '', f.nota || '', f.origen || 'app', f.id];
   function merge(serverRows) {
     const pending = new Map(), deleted = new Set();
-    for (const op of S.queue) { if (op.tipo === 'borrar') deleted.add(op.id); else if (op.tipo === 'guardar') pending.set(op.fila.id, toRow(op.fila)); }
+    // What has just gone up may be missing from an answer that left the Sheet before: it stays for two minutes.
+    S.recent = S.recent.filter(x => Date.now() - x.at < 120000);
+    for (const op of [...S.recent.map(x => x.op), ...S.queue]) { if (op.tipo === 'borrar') { deleted.add(op.id); pending.delete(op.id); } else if (op.tipo === 'guardar') { deleted.delete(op.fila.id); pending.set(op.fila.id, toRow(op.fila)); } }
     S.filas = serverRows.filter(f => !deleted.has(f[F.ID]) && !pending.has(f[F.ID])).concat([...pending.values()]);
   }
   async function load() {
@@ -269,17 +272,39 @@
     write('cache', { rutina: S.rutina, alternativas: S.alternativas, filas: S.filas, bodyWeight: S.bodyWeight, rival: S.rival, me: S.me, carlitos: S.carlitos });
     S.error = '';
   }
+  // Two changes to the same set travel as one, the last: the Sheet's script fails if an ID comes twice in a batch.
+  const opId = op => (op.tipo === 'guardar' ? op.fila.id : op.tipo === 'borrar' ? op.id : null);
+  const lastOnly = ops => { const last = new Map(); ops.forEach(op => { if (opId(op)) last.set(opId(op), op); }); return ops.filter(op => !opId(op) || last.get(opId(op)) === op); };
+  // A batch the Sheet refuses is split until the change it cannot take is alone: that one waits and the rest go up.
+  async function sendOps(ops, budget) {
+    try { await call('POST', { action: 'ops', ops }); return ops; }
+    catch (error) {
+      if (error instanceof TypeError || error.message === 'session' || --budget.left < 0) return [];
+      if (ops.length === 1) return [];
+      const half = ops.length >> 1;
+      return [...await sendOps(ops.slice(0, half), budget), ...await sendOps(ops.slice(half), budget)];
+    }
+  }
   async function flush() {
+    panels?.flush();
     if (S.busy || !S.queue.length) return;
     S.busy = true;
-    const sending = S.queue.slice();
+    const budget = { left: 6 }, tried = new Set(S.queue);
     try {
-      await call('POST', { action: 'ops', ops: sending });
-      S.queue = S.queue.slice(sending.length);
-      write('queue', S.queue);
+      const todo = lastOnly(S.queue);
+      for (let i = 0; i < todo.length && budget.left > 0; i += 50) {
+        const batch = todo.slice(i, i + 50), before = S.queue.slice(), sent = new Set(await sendOps(batch, budget));
+        // Only what went up leaves the queue, with the older versions of those same sets.
+        const ids = new Map([...sent].filter(opId).map(op => [opId(op), before.indexOf(op)]));
+        S.queue = S.queue.filter(op => !sent.has(op) && !(ids.has(opId(op)) && before.includes(op) && before.indexOf(op) <= ids.get(opId(op))));
+        for (const op of sent) S.recent.push({ op, at: Date.now() });
+        write('queue', S.queue);
+      }
     } catch { /* offline: retried later */ }
     S.busy = false;
     paintPending();
+    // Added while this was going up: it follows at once, unless something was refused or there is no network.
+    if (S.queue.length && budget.left === 6 && S.queue.some(op => !tried.has(op))) flush();
   }
   function enqueue(op) {
     S.queue.push(op);
@@ -300,13 +325,21 @@
     window.HomeBoard?.set('training', { filas: S.filas, model, today: today() });
     if (S.dia === null) S.dia = suggestedDay();
     if (!S.hello) S.hello = pick(PHRASES.hello);
-    app.innerHTML = `<header class="tl-head"><div><h2>${S.tab === 'hoy' ? `Día ${S.dia}` : 'Evolución'}</h2><p class="tl-hello">${E(S.hello)}</p></div>
-      <div class="tl-head-side"><span class="tl-pending" id="tl-pending" hidden></span>
-      <div class="tl-tabs" role="tablist"><button type="button" role="tab" data-tab="hoy" aria-selected="${S.tab === 'hoy'}">Hoy</button><button type="button" role="tab" data-tab="evo" aria-selected="${S.tab === 'evo'}">Evolución</button></div></div></header>
+    panels?.reset();
+    const TABS = [['hoy', 'Hoy'], ['patrones', 'Patrones'], ['cuerpo', 'Cuerpo'], ['evo', 'Evolución']], title = S.tab === 'hoy' ? `Día ${S.dia}` : TABS.find(t => t[0] === S.tab)[1];
+    app.innerHTML = `<header class="tl-head"><div><h2>${title}</h2><p class="tl-hello">${E(S.hello)}</p></div>${weekStrip()}</header>
+      <div class="tl-tabs" role="tablist">${TABS.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${label}</button>`).join('')}</div><span class="tl-pending" id="tl-pending" hidden></span>
       ${S.error ? `<p class="tl-error" role="status">${E(S.error)}</p>` : ''}
       <div id="tl-body"></div>`;
-    if (S.tab === 'hoy') paintToday(); else paintEvolution();
+    if (S.tab === 'patrones') $('#tl-body').innerHTML = panels ? panels.paintPatterns() : '';
+    else if (S.tab === 'cuerpo') $('#tl-body').innerHTML = panels ? panels.paintHealth() : '';
+    else if (S.tab === 'hoy') paintToday(); else paintEvolution();
     paintRest(); paintPending();
+  }
+  // The week at a glance: the days trained against the days of the routine.
+  function weekStrip() {
+    const monday = mondayOf(today()), day = i => new Date(Date.parse(`${monday}T12:00:00Z`) + i * 864e5).toISOString().slice(0, 10), on = new Set(S.filas.filter(f => !model.isWalk(f) && f[F.FECHA] >= monday).map(f => f[F.FECHA])), goal = days().length, n = Math.min(7, on.size);
+    return `<div class="tl-weekline" role="img" aria-label="${n} de ${goal} entrenos esta semana"><p>${n >= goal ? 'Semana cumplida' : 'Esta semana'} <b>${n}<small> de ${goal}</small></b></p><div>${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((l, i) => `<i class="${on.has(day(i)) ? 'on' : ''}${day(i) === today() ? ' now' : ''}">${l}</i>`).join('')}</div></div>`;
   }
   function paintConnect() {
     app.innerHTML = `<h2>Conecta tu Sheet.</h2><p class="tl-note">Pega el código de tu implementación de Apps Script: la URL que acaba en /exec, seguida de # y la clave.</p>
@@ -322,8 +355,8 @@
     const r = list.find(x => x.ejercicio === S.ejercicio);
     const anyDone = list.some(x => todayRows(S.dia, x.ejercicio).length);
     const week = model.weeklySets(S.filas, today());
-    $('#tl-body').innerHTML = `${rivalStrip()}${carlitosStrip()}${dayRow}<div class="tl-layout"><div>${paintFocus(r)}</div><aside class="tl-side">
-      <div class="tl-side-head"><h3>Hoy</h3><span><button type="button" class="tl-link" data-act="new">Añadir</button><button type="button" class="tl-link" data-act="order">Cambiar orden</button></span></div>
+    $('#tl-body').innerHTML = `${rivalStrip()}${carlitosStrip()}${dayRow}${panels ? panels.checkin() : ''}<div class="tl-layout"><div>${paintFocus(r)}</div><aside class="tl-side">
+      <div class="tl-side-head"><h3>Hoy</h3><span><button type="button" class="tl-link" data-act="new">Añadir</button><button type="button" class="tl-link" data-act="order">Cambiar orden</button></span></div>${panels ? panels.forecast(list) : ''}
       <ul class="tl-list">${list.map(x => { const s = setState(x); return `<li class="${s.complete ? 'done' : ''}${x === r ? ' current' : ''}"><button type="button" data-ex="${E(x.ejercicio)}"><span>${E(x.ejercicio)}</span><span class="tl-dots" aria-label="${s.done.length} de ${x.series} series">${Array.from({ length: x.series }, (_, i) => `<i class="${s.done.some(f => f[F.SERIE] === i + 1) ? 'ok' : s.skipped.includes(i + 1) ? 'skip' : ''}"></i>`).join('')}</span></button></li>`; }).join('')}</ul>
       ${anyDone ? '<button type="button" class="tl-secondary" data-act="finish">Terminar entreno</button>' : ''}
       ${paintWalkToday()}
@@ -352,7 +385,8 @@
   function paintFocus(r) {
     const s = setState(r), d = draftFor(r), mark = model.marks(S.filas, r.ejercicio, today());
     const live = model.e1rm(d.kg, d.reps, d.rpe);
-    const hint = s.done.length ? null : model.suggestion(model.sessions(S.filas, r.ejercicio, today())[0], r);
+    const coach = !s.done.length && !r.test && panels ? panels.coach(r) : '';
+    const hint = s.done.length || coach ? null : model.suggestion(model.sessions(S.filas, r.ejercicio, today())[0], r);
     const cells = [];
     for (let i = 1; i <= Math.max(r.series, ...s.done.map(f => f[F.SERIE]), s.complete ? 0 : s.active); i++) {
       const f = s.done.find(x => x[F.SERIE] === i);
@@ -365,7 +399,7 @@
       <div class="tl-focus-head"><div><small>${E(r.musculo)}${r.referencia ? ` · Referencia ${E(r.referencia)}` : ''}</small><h3>${E(r.ejercicio)}</h3>${r.ejercicio !== r.original ? `<small>En lugar de ${E(r.original)}</small>` : ''}<button type="button" class="tl-link tl-rename" data-rename="${E(r.ejercicio)}">Corregir nombre</button></div><button type="button" class="tl-chip" data-act="swap">Cambiar</button></div>
       ${testBanner(r)}${paintPrevious(r)}
       <div class="tl-under"><span>${mark.bestE1rm ? `Mejor e1RM ${N0(mark.bestE1rm)} kg · Máximo ${N(mark.bestKg)} kg` : ''}</span>${model.sessions(S.filas, r.ejercicio, today()).length > 2 ? `<button type="button" class="tl-link" data-act="more">${S.more ? 'Ver menos' : 'Ver más'}</button>` : ''}</div>
-      ${paintDuel(r)}
+      ${paintDuel(r)}${coach}
       ${hint ? `<button type="button" class="tl-hint" data-hint-kg="${hint.kg}" data-hint-reps="${hint.reps}">${E(hint.text)}</button>` : ''}
       <div class="tl-inputs">
         <div class="tl-input"><label for="tl-kg">Kilos</label><input id="tl-kg" inputmode="decimal" value="${N(d.kg).replace(/\./g, '')}" autocomplete="off"><div><button type="button" data-step="kg" data-v="${-r.salto}" aria-label="Quitar ${N(r.salto)} kilos">−</button><button type="button" data-step="kg" data-v="${r.salto}" aria-label="Añadir ${N(r.salto)} kilos">+</button></div></div>
@@ -523,15 +557,8 @@
       : to === S.renaming ? 'Es el mismo nombre.'
         : `<b>${E(to)}</b>. ${rows === 1 ? 'Cambia 1 registro' : `Cambian sus ${N0(rows)} registros`}, la rutina y las alternativas.${exists ? ` Ya existe${merged ? `, con ${N0(merged)} registros` : ''}: se juntarán los dos historiales.` : ''}`;
   }
-  async function saveRename(button) {
-    const from = S.renaming, to = renameTarget();
-    if (!document.getElementById('tl-rn-base').value.trim() || to === from) return previewRename();
-    button.disabled = true; button.textContent = 'Cambiando en el Sheet…';
-    await flush();
-    if (S.queue.length) { button.disabled = false; button.textContent = 'Cambiar el nombre'; return previewRename('Hay series sin subir y sin conexión no puedo cambiar el nombre. Prueba cuando vuelva la red.'); }
-    try { await call('POST', { action: 'rename', from, to }); }
-    catch { button.disabled = false; button.textContent = 'Cambiar el nombre'; return previewRename('El Sheet no ha respondido. No se ha cambiado nada; vuelve a intentarlo.'); }
-    // The same change here, so the screen is right before the Sheet is read again.
+  // The same change here, so the screen is right before the Sheet is read again.
+  function renameHere(from, to) {
     const swap = n => (n === from ? to : n);
     S.filas.forEach(f => { f[F.EJ] = swap(f[F.EJ]); });
     S.rutina = S.rutina.map(r => ({ ...r, ejercicio: swap(r.ejercicio) }));
@@ -546,6 +573,16 @@
     if (S.draft[from]) { S.draft[to] = S.draft[from]; delete S.draft[from]; }
     S.ejercicio = swap(S.ejercicio); S.chart = swap(S.chart);
     write('cache', { rutina: S.rutina, alternativas: S.alternativas, filas: S.filas, bodyWeight: S.bodyWeight, rival: S.rival, me: S.me, carlitos: S.carlitos });
+  }
+  async function saveRename(button) {
+    const from = S.renaming, to = renameTarget();
+    if (!document.getElementById('tl-rn-base').value.trim() || to === from) return previewRename();
+    button.disabled = true; button.textContent = 'Cambiando en el Sheet…';
+    await flush();
+    if (S.queue.length) { button.disabled = false; button.textContent = 'Cambiar el nombre'; return previewRename('Hay series sin subir y sin conexión no puedo cambiar el nombre. Prueba cuando vuelva la red.'); }
+    try { await call('POST', { action: 'rename', from, to }); }
+    catch { button.disabled = false; button.textContent = 'Cambiar el nombre'; return previewRename('El Sheet no ha respondido. No se ha cambiado nada; vuelve a intentarlo.'); }
+    renameHere(from, to);
     closeLayer(); paint();
     try { await load(); paint(); } catch { /* the local copy already has the new name */ }
     return undefined;
@@ -722,7 +759,6 @@
   function releaseLock() { lock?.release(); lock = null; }
 
   // ---------- Evolution ----------
-  const bodyNow = () => { const m = S.bodyWeight.at(-1); return m ? { kg: m.trend ?? m.weight, fecha: m.date.slice(0, 10) } : null; };
   const pct = value => `${N0(value)} %`;
   const setsText = series => {
     const reps = series.map(f => f[F.REPS]).filter(v => v !== '');
@@ -755,6 +791,7 @@
     const isGroup = groups.some(g => g.id === S.muscle), measure = S.chart === '*' ? null : measureOf(S.chart);
     $('#tl-body').innerHTML = `<div class="tl-kpis"><article><small>DESDE</small><strong>${first.slice(0, 4)}</strong><span>${N0(rows.length)} registros, ${N0(logged)} apuntados aquí</span></article>${lifts.slice(0, 3).map(l => `<article><small>${E(l.n.split(' · ')[0].toUpperCase())}</small><strong>${N0(l.b)}</strong><span>e1RM, desde ${N0(l.a)} kg</span></article>`).join('')}</div>
       ${paintHero(rows, first)}
+      ${paintCalendar()}
       ${paintStale()}
       ${paintHabits()}
       ${paintDurations()}
@@ -766,7 +803,7 @@
       <div class="tl-chart-box" id="tl-chart-box"></div><div id="tl-log"></div>
       ${paintStrength()}
       ${paintRecent()}`;
-    if (S.muscle === 'weight') return drawChart(S.bodyWeight.map(m => ({ fecha: m.date.slice(0, 10), value: m.trend ?? m.weight })), 'Peso corporal', 'kg', 'Tendencia de Libra');
+    if (S.muscle === 'weight') return drawChart(panels ? panels.bodyWeight().map(([fecha, value]) => ({ fecha, value })) : S.bodyWeight.map(m => ({ fecha: m.date.slice(0, 10), value: m.trend ?? m.weight })), 'Peso corporal', 'kg', 'Cada pesada, de Libra o apuntada aquí. La tendencia y el objetivo están en Cuerpo.');
     if (S.muscle === 'walk') return paintWalkEvolution();
     if (S.chart === '*') {
       const group = groups.find(g => g.id === S.muscle), points = model.muscleHistory(rows, S.muscle, S.bodyWeight, bodyNow()?.kg || 85)
@@ -796,6 +833,13 @@
     const tonnes = rows.reduce((t, f) => t + model.movedKg(f), 0) / 1000;
     S.agoList = model.yearHighlights(model.yearReview(S.filas, today(), bw()), today());
     return `<p class="tl-hero"><b>${N0(weeks)} semanas</b> entrenando, <b>${N0(rows.length)} registros</b> y más de <b>${N0(tonnes)} toneladas</b> movidas.</p>${agoCard()}`;
+  }
+  // A square per day: the darker, the more sets.
+  function paintCalendar() {
+    if (!panels) return '';
+    const c = panels.calendar(), level = n => (!n ? 0 : n < 8 ? 1 : n < 13 ? 2 : n < 17 ? 3 : 4), cols = c.days.length / 7, G = 17, months = [];
+    for (let w = 0; w < cols; w++) { const d = c.days[w * 7].fecha; if (+d.slice(8) <= 7 && w < cols - 1) months.push(`<text x="${w * G}" y="11">${shortDate(d).split(' ')[1]}</text>`); }
+    return `<section class="tl-cal"><h3 class="tl-section">Tus últimos meses</h3><svg viewBox="0 0 ${cols * G} ${7 * G + 18}" style="max-width:${cols * G}px" role="img" aria-label="${c.total} días entrenados en ${cols} semanas">${months.join('')}${c.days.map((d, i) => (d.future ? '' : `<rect class="h${level(d.sets)}" x="${Math.floor(i / 7) * G}" y="${18 + (i % 7) * G}" width="14" height="14" rx="3"><title>${shortDate(d.fecha)}: ${d.sets ? `${d.sets} series` : 'descanso'}</title></rect>`)).join('')}</svg><p class="tl-note">${c.total} días entrenados en ${cols} semanas. Más color, más series.</p></section>`;
   }
   function agoCard() {
     const list = S.agoList || [];
@@ -909,7 +953,7 @@
   function drawChart(points, title, unit, method) {
     const box = $('#tl-chart-box');
     if (!points.length) { box.innerHTML = `<h3>${E(title)}</h3><p class="tl-note">No hay datos suficientes para esta medida.</p>`; return; }
-    const W = 720, H = 300, pl = 44, pr = 16, pt = 14, pb = 28, t = iso => Date.parse(iso);
+    const W = Math.max(290, Math.min(900, box.clientWidth - 34)), H = Math.round(Math.max(210, Math.min(320, W * .46))), pl = 44, pr = 16, pt = 14, pb = 28, t = iso => Date.parse(iso);
     const x0 = t(points[0].fecha), x1 = Math.max(t(points.at(-1).fecha), x0 + 864e5);
     const values = points.map(p => p.value), low = Math.min(...values), high = Math.max(...values);
     const raw = Math.max((high - low) / 4, unit === '× peso' ? .1 : 1), step = [.05, .1, .25, .5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(s => s >= raw) || 2000;
@@ -917,7 +961,7 @@
     const X = iso => (x1 === x0 ? (pl + W - pr) / 2 : pl + (t(iso) - x0) / (x1 - x0) * (W - pl - pr)), Y = v => H - pb - (v - y0) / (y1 - y0) * (H - pb - pt);
     const grid = [];
     for (let v = y0; v <= y1 + 1e-9; v += step) grid.push(`<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end">${N(Math.round(v * 100) / 100)}</text>`);
-    for (let a = +points[0].fecha.slice(0, 4) + 1; a <= +points.at(-1).fecha.slice(0, 4); a++) { const px = X(`${a}-01-01`); if (px > pl + 18 && px < W - pr - 18) grid.push(`<text x="${px}" y="${H - 8}" text-anchor="middle">${a}</text>`); }
+    for (let a = +points[0].fecha.slice(0, 4) + 1; a <= +points.at(-1).fecha.slice(0, 4); a += W < 420 && x1 - x0 > 5 * 315576e5 ? 2 : 1) { const px = X(`${a}-01-01`); if (px > pl + 18 && px < W - pr - 18) grid.push(`<text x="${px}" y="${H - 8}" text-anchor="middle">${a}</text>`); }
     let peak = points[0]; points.forEach(p => { if (p.value > peak.value) peak = p; });
     const last = points.at(-1);
     const lead = () => (unit === '%' ? `<b>${pct(points[0].value)} → ${pct(last.value)}</b> de los hombres${peak !== last ? ` · máximo ${pct(peak.value)} en ${quarter(peak.fecha)}` : ''}`
@@ -943,7 +987,8 @@
     if (b.hasAttribute('data-cx-abrir')) { keepDraft(); return layerCarlitos(); }
     if (b.dataset.cx) return undefined;
     const d = b.dataset;
-    if (d.tab) { keepDraft(); S.tab = d.tab; return paint(); }
+    if (d.p) { keepDraft(); return panels?.click(b); }
+    if (d.tab) { keepDraft(); S.tab = d.tab; paint(); if (app.getBoundingClientRect().top < 0) app.scrollIntoView({ block: 'start' }); return undefined; }
     if (d.day) { keepDraft(); S.dia = +d.day; S.ejercicio = null; return paint(); }
     if (d.ex) { keepDraft(); S.ejercicio = d.ex; return paint(); }
     if (d.rpe) { keepDraft(); const v = +d.rpe, draft = S.draft[S.ejercicio]; draft.rpe = draft.rpe === v ? null : v; app.querySelectorAll('[data-rpe]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.rpe === draft.rpe))); $('#tl-readout').innerHTML = paintReadout(model.e1rm(draft.kg, draft.reps, draft.rpe), model.marks(S.filas, S.ejercicio, today())); return undefined; }
@@ -1013,6 +1058,8 @@
     }
   };
   app.addEventListener('click', onClick);
+  app.addEventListener('click', event => { const m = event.target.closest('[data-body]'); if (m) panels?.body(m.dataset.body); });
+  app.addEventListener('change', event => { if (event.target.id === 'tp-csv') panels?.file(event.target); });
   portal.addEventListener('click', onClick);
   portal.addEventListener('input', event => { if (!event.target.closest('.tl-card')) return; if (event.target.matches('#tl-wvel, #tl-wmin')) walkKm(); else if (event.target.matches('.tl-rn')) previewRename(); else previewNew(); });
   portal.addEventListener('focusin', event => { if (event.target.matches('.tl-input input')) event.target.select(); });
@@ -1031,7 +1078,13 @@
   window.TrainingLab = { async initialise(token) {
     csrf = token;
     try {
-      model = await import('./training-model.js?v=20261207dur'); F = model.F;
+      model = await import('./training-model.js'); F = model.F;
+      try {
+        const { createPanels } = await import('./training-panels.js?v=20270120a');
+        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, csrf: () => csrf, width: () => app.clientWidth,
+          addToday(name, musculo) { const p = plan(); if (S.dia === null) S.dia = suggestedDay(); if (!exercises(S.dia).some(x => x.ejercicio === name)) p.extras[S.dia] = (p.extras[S.dia] || []).concat({ ejercicio: name, musculo }); savePlan(); S.tab = 'hoy'; S.ejercicio = name; paint(); app.scrollIntoView({ block: 'start' }); },
+          async rename(from, to) { await flush(); if (S.queue.length) throw new Error('pending'); await call('POST', { action: 'rename', from, to }); renameHere(from, to); } });
+      } catch { panels = null; /* the workout works without them */ }
       S.queue = read('queue', []); S.plan = read('plan', null); S.measures = read('measures', {}); S.swaps = read('cambios', {});
       // Swaps used to last one day: today's carry on.
       if (S.plan?.fecha === today() && Object.keys(S.plan.cambios || {}).length) { S.swaps = { ...S.plan.cambios, ...S.swaps }; S.plan.cambios = {}; saveSwaps(); savePlan(); }
@@ -1042,6 +1095,7 @@
         if (!cache && error.message !== 'session') throw error;
         S.error = 'Sin conexión con el Sheet: uso lo último guardado y subiré los cambios en cuanto vuelva.';
       }
+      try { await panels?.load(); } catch { /* the copy on this phone */ }
       if (!document.activeElement?.matches?.('#tl-kg, #tl-reps, #tl-code, .tl-text') && document.getElementById('tl-layer').hidden) { keepDraft(); paint(); }
     } catch {
       app.innerHTML = '<h2>Entrenamiento</h2><p class="tl-error">No se ha podido leer el Sheet. Vuelve a intentarlo en un momento.</p>';
