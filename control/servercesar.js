@@ -225,12 +225,6 @@
       for (const id of ['#sc-config-form', '#sc-cloud-form']) $(id).addEventListener('submit', save);
       $('[data-sc-range]').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; range = Number(b.value); for (const k of e.currentTarget.children) k.setAttribute('aria-pressed', k === b); drawEnergy(); });
       const price = $('#sc-price'); price.value = localStorage.getItem('sc-price') || PRICE.toFixed(2); price.addEventListener('input', () => { localStorage.setItem('sc-price', price.value); drawEnergy(); });
-      $('#sc-import').addEventListener('click', async e => {
-        const button = e.currentTarget; button.disabled = true; set('[data-sc-cloud-state]', 'Trayendo el consumo de los últimos 32 días. Tarda unos 40 segundos…');
-        const r = await post('shelly-cloud', {history: true}).catch(() => ({error: 'sin conexión con la web'}));
-        $('#sc-config').dataset.saved = '1'; button.disabled = false; readingsAt = 0;
-        set('[data-sc-cloud-state]', r.ok ? `Añadidas ${r.added} horas.` : 'No se pudo traer: ' + r.error); refresh();
-      });
       addEventListener('resize', drawEnergy);
       addEventListener('homelab:view', event => { if (event.detail === 'infrastructure') refresh(); });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
