@@ -247,7 +247,7 @@ html[data-theme] [data-workspace] :is(.module-action,.galaxy-syncbar button){bac
 .sc-range button{min-height:40px;padding:6px 14px;border:1px solid var(--mc-line);border-radius:9px;background:none;color:var(--mc-ink);font:400 14px var(--mc-font);cursor:pointer}
 .sc-range [aria-pressed=true]{background:var(--mc-green-fill);border-color:var(--mc-green-fill);color:var(--mc-on-fill)}
 .sc-totals{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
-.sc-totals p{margin:0;color:var(--mc-muted);font-size:13px}.sc-totals b{display:block;color:var(--mc-ink);font:700 24px var(--mc-font)}
+.sc-totals p{margin:0;color:var(--mc-muted);font-size:13px}.sc-totals b{display:block;margin:3px 0;color:var(--mc-ink);font:700 24px var(--mc-font)}.sc-totals small{font-size:13px}
 .sc-energy output{display:block;min-height:20px;color:var(--mc-ink);font-size:14px}
 .sc-chart{min-height:220px;touch-action:pan-y;cursor:crosshair}.sc-chart svg{display:block;width:100%;border-radius:0}
 .sc-chart text{fill:var(--mc-muted);font:400 12px var(--mc-font)}

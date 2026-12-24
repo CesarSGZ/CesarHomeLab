@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
-import {checkConfig, sendMagicPacket, probe, powerStatus, sanitiseReport, appHealth, requireServerAgent, queuePowerCommand, agentExchange, agentPublicIp, wakeTargets, wakeResult, plugToken, requirePlug, plugExchange, queuePowerOn, cloudDeviceId, checkCloudConfig, cloudPowerOn, touchReport, readReport, saveReport, readEnergy, SLOT_MS} from '../functions/_lib/servercesar.js';
+import {checkConfig, sendMagicPacket, probe, powerStatus, sanitiseReport, appHealth, requireServerAgent, queuePowerCommand, agentExchange, agentPublicIp, wakeTargets, wakeResult, plugToken, requirePlug, plugExchange, queuePowerOn, cloudDeviceId, checkCloudConfig, cloudPowerOn, touchReport, readReport, saveReport, readEnergy, importCloudEnergy, SLOT_MS} from '../functions/_lib/servercesar.js';
 import {userCan, constantTimeEqual} from '../functions/_lib/auth.js';
 
 // Minimal D1 stand-in for the power command queue: answers the handful of statements servercesar.js issues.
@@ -344,4 +344,25 @@ test('the plug script reports energy once per quarter, repeats it after a failed
   apower = 1; tick();
   assert.deepEqual(sets, [{id: 0, on: false, toggle_after: 10}]);
   assert.equal(sent.at(-1).done.ok, false);
+});
+
+test('the older history comes from Shelly Cloud: hourly, in the account time zone, with its gaps, and only once', async () => {
+  const db = await sqliteDb(), HOUR = 3_600_000, on = 500_000 * HOUR, local = t => new Date(t).toLocaleString('sv-SE', {timeZone: 'America/Chicago'});
+  const cloud = {server: 'shelly-1-eu.shelly.cloud', key: 'k'.repeat(40), deviceId: 'aabbccddeeff'};
+  await plugExchange(db, {output: true, apower: 60, energy: 100_000, volts: 230, temp: 30}, on + 20_000);
+  const hours = new Map(); // 60 Wh every hour of the last 10 days, except one hour without data
+  for (let i = 1; i <= 240; i++) hours.set(local(on - i * HOUR), i === 5 ? {missing: true} : {consumption: 60, voltage: 231});
+  let calls = 0;
+  const fetchImpl = async url => {
+    calls++; const q = new URL(url).searchParams, history = [...hours].filter(([d]) => d >= q.get('date_from') && d <= q.get('date_to')).map(([datetime, h]) => ({datetime, ...h}));
+    return new Response(JSON.stringify({timezone: 'America/Chicago', interval: 'hour', history}));
+  };
+  assert.equal(await importCloudEnergy(db, cloud, on + HOUR, fetchImpl, 0), 239);
+  assert.ok(calls <= 34, 'stays under the subrequest limit');
+  const rows = await readEnergy(db, on + HOUR);
+  assert.equal(rows.length, 240);
+  assert.deepEqual(rows[0].slice(0, 2), [on - 240 * HOUR, 100_000 - 239 * 60]);
+  assert.deepEqual(rows.at(-2).slice(0, 2), [on - HOUR, 99_940]);
+  assert.ok(!rows.some(([at]) => at === on - 5 * HOUR));
+  await assert.rejects(importCloudEnergy(db, cloud, on, async () => new Response('', {status: 401}), 0), /401/);
 });
