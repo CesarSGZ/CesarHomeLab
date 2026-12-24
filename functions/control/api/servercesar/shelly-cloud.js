@@ -1,10 +1,10 @@
 import { userCan, validCsrf } from "../../../_lib/auth.js";
 import { json, methodNotAllowed, readJson } from "../../../_lib/http.js";
-import { checkCloudConfig, cloudPlugStatus, ensureTables, importCloudEnergy, readCloudConfig, recordEvent, saveCloudConfig } from "../../../_lib/servercesar.js";
+import { checkCloudConfig, cloudPlugStatus, ensureTables, importEnergy, readCloudConfig, recordEvent, saveCloudConfig } from "../../../_lib/servercesar.js";
 
 // POST: the owner stores the Shelly Cloud server and authorisation key (fallback power-on during
 // LaLiga IP blocks). The key goes to D1 only and is never sent back. Answers with a live check.
-// POST {history: true}: copies the consumption Shelly Cloud kept from before our own history (takes about 40 s).
+// POST {history: [[ms, Wh, volts], …]}: adds the hourly consumption the Shelly app kept from before our own history.
 export async function onRequest(context) {
   if (context.request.method !== "POST") return methodNotAllowed(["POST"]);
   const session = context.data.session;
@@ -13,14 +13,10 @@ export async function onRequest(context) {
   if (!validCsrf(context.request, session)) return json({ ok: false, error: "invalid_csrf" }, { status: 403 });
 
   let body;
-  try { body = await readJson(context.request); } catch { return json({ ok: false, error: "invalid_json" }, { status: 400 }); }
+  try { body = await readJson(context.request, 40_000); } catch { return json({ ok: false, error: "invalid_json" }, { status: 400 }); }
   const db = context.env.CONTROL_DB;
   await ensureTables(db);
-  if (body.history === true) {
-    const cloud = await readCloudConfig(db);
-    if (!cloud?.deviceId) return json({ ok: false, error: "cloud_not_configured" }, { status: 409 });
-    try { return json({ ok: true, added: await importCloudEnergy(db, cloud) }); } catch (error) { return json({ ok: false, error: String(error.message).slice(0, 120) }, { status: 502 }); }
-  }
+  if (body.history) return json({ ok: true, added: await importEnergy(db, body.history) });
   const check = checkCloudConfig(body);
   if (!check.ok) return json(check, { status: 400 });
   await saveCloudConfig(db, check.config, session.user.username);
