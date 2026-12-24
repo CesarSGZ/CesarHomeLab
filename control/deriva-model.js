@@ -1185,27 +1185,36 @@ export function entryTiles(save) {
   return out;
 }
 // Dijkstra from the ring round the reactor. `extra` maps tile keys to an added cost (Infinity = impassable).
-export function costField(floor, extra = new Map()) {
-  const dist = new Map(), heap = [];
-  const push = (k, d) => { heap.push([d, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-  for (const [key, t] of floor) {
-    if (isCoreTile(t.x, t.z) || extra.get(key) === Infinity) continue;
-    if (Math.max(Math.abs(t.x), Math.abs(t.z)) === 2) { dist.set(key, 0); push(key, 0); }
-  }
-  while (heap.length) {
-    const [d, k] = pop();
-    if (d > dist.get(k)) continue;
-    const t = floor.get(k);
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nk = tileKey(t.x + dx, t.z + dz), n = floor.get(nk);
-      if (!n || isCoreTile(n.x, n.z)) continue;
-      const e = extra.get(nk) || 0; if (e === Infinity) continue;
-      const nd = d + 1 + e;
-      if (!dist.has(nk) || nd < dist.get(nk)) { dist.set(nk, nd); push(nk, nd); }
+// Maps over the floor in one flat list each (a number per tile). They read like a Map (get, has), but with thousands of tiles the real Maps were a good
+// part of what a wave cost on a modest computer.
+export const SIDE = GRID * 2 + 1, CELLS = SIDE * SIDE;
+export class Field {
+  constructor() { this.a = new Int16Array(CELLS).fill(-1); }
+  get(k) { const v = this.a[k]; return v >= 0 ? v : undefined; }
+  has(k) { return this.a[k] >= 0; }
+}
+const GRIDS = new WeakMap(), HARD = new Int16Array(CELLS), RINGS = [];
+// 1 where there is floor.
+export function floorGrid(floor) {
+  let g = GRIDS.get(floor); if (g?.n === floor.size) return g.a;
+  g = { n: floor.size, a: new Uint8Array(CELLS) }; for (const k of floor.keys()) g.a[k] = 1; GRIDS.set(floor, g); return g.a;
+}
+// The way to the reactor from every tile. extra: what each tile costs on top of the step (Infinity, it cannot be crossed).
+export function costField(floor, extra = null) {
+  const field = new Field(), a = field.a, g = floorGrid(floor); let left = 0;
+  HARD.fill(0); if (extra) for (const [k, v] of extra) HARD[k] = v === Infinity ? -1 : v;
+  for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) HARD[tileKey(x, z)] = -1;
+  for (const r of RINGS) r.length = 0;
+  const put = (k, d) => { a[k] = d; while (RINGS.length <= d) RINGS.push([]); RINGS[d].push(k); left++; };
+  for (let i = -2; i <= 2; i++) for (const k of [tileKey(i, -2), tileKey(i, 2), tileKey(-2, i), tileKey(2, i)]) if (g[k] && HARD[k] >= 0 && a[k] < 0) put(k, 0);
+  for (let d = 0; left > 0; d++) {
+    const r = RINGS[d];
+    for (let i = 0; i < r.length; i++) {
+      const k = r[i]; left--; if (a[k] !== d) continue;
+      for (let j = 0; j < 4; j++) { const n = j === 0 ? k + SIDE : j === 1 ? k - SIDE : j === 2 ? k + 1 : k - 1; if (!g[n] || HARD[n] < 0) continue; const nd = d + 1 + HARD[n]; if (a[n] < 0 || nd < a[n]) put(n, nd); }
     }
   }
-  return dist;
+  return field;
 }
 export function canPlace(save, x, z, type = 'pulse') {
   const areas = builtAreas(save), floor = floorTiles(areas), key = tileKey(x, z);

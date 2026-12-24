@@ -112,11 +112,15 @@ export function cloneModel(tpl) {
 // Swap every mesh to white for a frame or two when hit.
 export function flash(group, on) {
   if (group.userData.parts?.worm || group.userData.parts?.grand) { group.userData.hit = on ? 1 : 0; return; } // under constant fire it would stay red: its lights flare instead
-  group.traverse(o => {
-    if (!o.isMesh || o.userData.noFlash) return;
+  if (!on && !group._lit) return;
+  // Which meshes flash is found once (and again if the body has changed): looking for them on every hit was dear with a whole horde under fire.
+  let l = group._flash; if (!l || group._flashN !== group.children.length) { l = group._flash = []; group._flashN = group.children.length; group.traverse(o => { if (o.isMesh && !o.userData.noFlash) l.push(o); }); }
+  if (on && group._lit && l[0] && (l[0].material === WHITE || l[0].material === HIT_VC)) return;
+  group._lit = on;
+  for (const o of l) {
     if (on) { if (!o.userData.base) o.userData.base = o.material; o.material = o.userData.base.vertexColors ? HIT_VC : WHITE; }
     else if (o.userData.base) { o.material = o.userData.base; }
-  });
+  }
 }
 
 // ---------- Player: space marine ----------
