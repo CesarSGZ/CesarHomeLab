@@ -808,7 +808,7 @@ test('something new all the way to 1000, and forever after', () => {
   // Between milestones there are station events from 205; each debuts on its wave, never on a milestone.
   for (const ev of M.STATION_EVENTS) { assert.deepEqual(M.stationEventsFor(ev.from).map(e => e.id), [ev.id], `${ev.id} debuts on ${ev.from}`); assert.ok(ev.from % 50, `${ev.id} not on a milestone`); }
   for (let n = 205; n < 1200; n++) if (n % 50 === 0) assert.equal(M.stationEventsFor(n).length, 0, `no event on milestone ${n}`);
-  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)  ) assert.equal(M.stationEventsFor(n).length, 2, `two events after 1000 (${n})`);
+  for (let n = 1001; n < 1100; n++) if (n % 50 && !M.soloBossFor(n)) assert.equal(M.stationEventsFor(n).length, M.STATION_EVENTS.some(e => e.from === n) ? 1 : n % M.RULE_EVERY === M.RULE_SLOT ? 0 : 2, `two events after 1000, but for the debuts and the waves kept for a rule (${n})`);
   // A new creature every few dozen waves between 200 and 1000, each with its text and a weight in the waves.
   const late = Object.entries(M.ENEMIES).filter(([, e]) => e.from >= 200 && e.from <= 1000 && e.weight && !e.boss);
   assert.ok(late.length >= 25, `plenty of new creatures between 200 and 1000 (${late.length})`);

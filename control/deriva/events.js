@@ -14,6 +14,7 @@ import * as W from './wow.js';
 import { ATTACKS, area, boom, densest, spread, wideTiles } from './setpieces.js';
 import { EVENT_ICON, icon } from './icons.js';
 import { TIPS } from './glossary.js';
+import { farEvents } from './lejos.js';
 
 const alive = g => g.phase === 'wave', pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), v3 = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 const addM = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), flatM = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
@@ -59,7 +60,7 @@ function sheet(g, zone, color, additive = true) {
 const within = (g, zone) => ({ s: g.structures.filter(s => !s.dead && g.zoneOf(s.x, s.z) === zone), r: g.robots.filter(r => g.zoneOf(r.pos.x, r.pos.z) === zone), e: g.enemies.filter(e => e.state === 'inside' && g.zoneOf(e.pos.x, e.pos.z) === zone) });
 const every = (h, dt, secs, first = 0) => { h.k = (h.k ?? first) - dt; if (h.k > 0) return false; h.k = secs; return true; };
 
-// ---------------- The twenty-eight ----------------
+// ---------------- Up to wave 1000 (the ones after it are in lejos.js) ----------------
 // Each: [seconds it lasts, run(g, secs)].
 const RUN = {
   cristales: [34, (g, T) => {
@@ -191,6 +192,7 @@ const RUN = {
     for (let i = 0; i < 45; i++) g.after(0.4 + i * 0.22, () => { if (!alive(g) || g.enemies.length > M.MAX_ALIVE + 80) return; const h = pick(hs); if (!h) return; const [x, z] = pick(h.tiles), m = g.spawn({ type: 'swarmer', sp: true, hk: 0.35 }, v3(x - h.nx, 0, z - h.nz)); m.state = 'inside'; m.speedK *= 1.35; });
   }],
 };
+Object.assign(RUN, farEvents({ alive, tint, weather, column, drop, busyZone, sheet, every, flat, turrets, evDmg, hurtS, hurtR, addM, flatM, smooth, clamp, rnd, pick, geo: { OCTA, ICO, BALL, DISC, RING, PLANE, COL, CONE } }));
 export const EVENT_SECS = Object.freeze(Object.fromEntries(Object.entries(RUN).map(([id, x]) => [id, x[0]])));
 export const EVENT_RUN = Object.freeze(Object.fromEntries(Object.entries(RUN).map(([id, x]) => [id, x[1]])));
 

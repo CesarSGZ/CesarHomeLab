@@ -1305,3 +1305,10 @@ button.dv-chipx{background:none;cursor:pointer}button.dv-chipx:hover,button.dv-c
 .dv-tool kbd.n{color:#ffe08a}
 .dv-stage.in-helmet .dv-reto{position:absolute;left:10px;top:118px;width:230px}
 .dv-stage.in-helmet .dv-mandos{bottom:74px}
+/* What the Audience asks for, and the countdown of the save point (lejos.js). */
+.dv-publico{position:absolute;left:50%;top:22%;transform:translateX(-50%) rotate(-1.5deg);text-align:center;pointer-events:none;z-index:3}
+.dv-publico b{display:block;font-size:clamp(20px,3.2vw,40px);font-weight:800;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 #7a1050,0 0 22px #ff4ab0;white-space:nowrap}
+.dv-publico b.ok{color:#ffe27a}.dv-publico b.no{color:#ff6a5a;text-shadow:0 3px 0 #4a0a08}
+.dv-publico i{display:block;height:7px;margin:8px auto 0;width:min(320px,60vw);background:rgba(0,0,0,.6)}.dv-publico u{display:block;height:100%;background:#ff8ad0}
+.dv-guardado{position:absolute;right:18px;bottom:26%;padding:8px 14px;background:rgba(6,10,20,.86);border:2px solid #9ad0ff;font-family:"Courier New",monospace;color:#cfe8ff;text-align:right;pointer-events:none;z-index:3}
+.dv-guardado b{display:block;font-size:20px;letter-spacing:.06em}.dv-guardado span{font-size:13px}

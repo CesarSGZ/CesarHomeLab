@@ -18,6 +18,7 @@ import * as SP from './setpieces.js';
 import * as GR from './grand.js';
 import { EncounterRun } from './encounters.js';
 import * as FR from './freaks.js';
+import * as LE from './lejos.js';
 import { SpaceFx } from './space.js';
 import * as W from './wow.js';
 import { animateEvo, evolve } from './turrets.js';
@@ -2418,7 +2419,7 @@ class Game {
     if (!this.mission && !def.frigate && !item.sp) { const kh = M.alertHp(this.save); e.hp *= kh; e.maxHp *= kh; e.dmg *= M.alertDmg(this.save); }
     if (def.boss) { const k = M.bossK(ne), kh = M.bossHpK(ne, type); e.hp *= kh; e.maxHp *= kh; e.dmg *= k; e.evo = this.mission ? 0 : M.bossTier(type, n); e.shT = 8; e.prT = 6; e.onT = 9; }
     if (item.lead) { e.lead = true; e.dmg *= Math.min(3, Math.sqrt(e.hk)) / e.hk; e.scale = 1.75; e.tag = M.leadTag(def); V.eliteAura(mesh, def.radius + 0.3, 0xffd24a); V.bossCrown(mesh, 0xffd24a, (def.radius || 0.4) * 1.5); }
-    if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]);
+    if (elite) V.eliteAura(mesh, def.radius + 0.2); else if (mut) V.eliteAura(mesh, def.radius + 0.15, MUT_COLOR[mut]); if (mut === 'chained') this.chained = true;
     mesh.scale.setScalar(e.scale * (type === 'colossus' ? 1.3 : type === 'weaver' ? 1.25 : type === 'captain' ? 1.3 : type === 'inquisitor' ? 1.4 : type === 'raider' ? 1.15 : 1));
     if (!def.boss && !item.lead && !item.sp && !this.mission) { const t = 1 + 0.22 * M.thinned(n); e.scale *= t; mesh.scale.multiplyScalar(t); }
     e.meshScale = mesh.scale.x; e.popT = item.sp || def.static ? 0 : 0.35;
@@ -2518,7 +2519,7 @@ class Game {
     this.gunner.exit(); if (this.phase !== 'wave' || this.coreHp <= 0) this.rules.end(false);
     FR.cleanup(this); this.meltFrost(); this.pw?.waveEnd(); this.evNow = [];
     this.sound.setBoss(false); // the boss theme lasts until the wave is over
-    this.wideT = 0; this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
+    LE.unchain(this); this.truce = false; this.wideT = 0; this.gravK = 1; this.magnet = false; this.solarOff = false; this.echoes = false; this.corrupt = null; this.variant = null; this.jamAll = false; this.bloodK = 0;
     this.frenzy = null; this._hz?.clear(); this.spRun?.refund?.(); this.spRun = null;
     for (const fr of this.frigates) this.dropFrigate(fr); this.frigates = []; for (const f of this.fxs) for (const o of f.objs) this.scene.remove(o); this.fxs = [];
     for (const a of this.allies) if (!a.merc) { this.scene.remove(a.mesh); this.burst(a.pos.x, 0.6, a.pos.z, 0x55c8ff, 8, 2); }
@@ -3626,7 +3627,7 @@ class Game {
     this.boostMap();
     this.beacons = this.structures.filter(s => s.type === 'beacon');
     this.buildGrid();
-    this.rules.tick(dt); this.updateEnemies(dt);
+    this.rules.tick(dt); this.updateEnemies(dt); if (this.chained) LE.chains(this);
     this.updateCoreSiege(dt);
     this.tickBurn(dt);
     this.updateStructures(dt); this.by = null;
@@ -3800,7 +3801,7 @@ class Game {
     if (target) want = Math.atan2(target.pos.x - p.pos.x, target.pos.z - p.pos.z); else if (!visor && p.moving) want = Math.atan2(dir.x, dir.z);
     let diff = want - p.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); p.yaw += diff * Math.min(1, dt * 14);
     p.mesh.rotation.y = p.yaw; p.mesh.position.copy(p.pos);
-    p.fireCool -= dt; p.firing = visor ? visor.think() : Boolean(target) && Math.abs(diff) < 0.5;
+    p.fireCool -= dt; p.firing = visor ? visor.think() : Boolean(target) && Math.abs(diff) < 0.5 && !this.truce;
     if (p.firing && p.fireCool <= 0 && !this.noAir) {
       const rf = this.rifleNow = M.rifle(this.save); p.fireCool = 1 / (PLAYER.rate * rf.rate); p.shots = (p.shots || 0) + 1;
       const line = visor?.shotAt(), a = (line ? line.yaw : p.yaw) + (Math.random() - 0.5) * (visor?.focus ? 0.006 : 0.05) * rf.scatter, dmg = M.playerDamage(this.save) * M.powK(this.save, 'player') * Math.pow(1.06, this.save.wave) * (this.godFlag('rifle') ? 50 : 1) * rf.dmgK * (this.giant ? 2.5 : 1);
@@ -4611,6 +4612,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     // Electrified (arco), marked (pulso): everything else bites deeper. Never to what their own kind does.
     if (e.brittleT > 0 && this.by?.type !== 'arc') dmg *= 1 + M.EVOLUTIONS.arc.vuln; if (e.markT > 0 && this.by?.type !== 'pulse') dmg *= 1.15;
     if (!e.def.shieldaura && this.auras?.length && this.auras.some(a => a !== e && dist2d(a.pos.x - e.pos.x, a.pos.z - e.pos.z) < 3)) { dmg *= 0.5; if (Math.random() < 0.04) this.burst(e.pos.x, 0.9, e.pos.z, 0x9fe8ff, 2, 1.2); }
+    if (e.mut === 'chained' && source !== 'chain' && source !== 'god' && source !== 'self') { const o = LE.bondOf(this, e); if (o) { this.hitEnemy(o, dmg * 0.45, 'chain'); dmg *= 0.55; if (e.hp <= 0) return; } }
     if ((e.mut === 'turretproof' && source === 'turret') || (e.mut === 'botproof' && source === 'robot')) { dmg *= 0.2; if (Math.random() < 0.08) this.burst(e.pos.x, 0.8, e.pos.z, MUT_COLOR[e.mut], 2, 1.5); }
     // What a milestone boss is protected by (pillars, dome), weak to (stunned) or counting (drain, feast). Until December 2026
     // nobody called this: pillars and domes did nothing and the drain could not be broken.
@@ -4783,7 +4785,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (s.star) { st.dmg *= M.MASTER.dmg; st.range += M.MASTER.range; }
       st.dmg *= s.boostK || 1; st.rate *= s.rateK || 1; st.range += s.rangeAdd || 0; this.pw.struct(s, st); if (s.volt > 0) { s.volt -= dt; st.rate *= 1.4; } if (s.gustT > 0) { s.gustT -= dt; st.rate *= 0.45; }
       const evo = s.stc.evo;
-      if (s.type === 'arc' && evo) this.fence(s, st, evo, dt);
+      // Its fence may kill one that blows up and takes the turret with it.
+      if (s.type === 'arc' && evo) { this.fence(s, st, evo, dt); if (s.dead) continue; }
       // The laser hunts tanks: the one it already burns if it still can, then any tank in range, then the nearest of the rest.
       // Whom it shoots at is chosen again just before every shot, when the last one is gone, and a few times a second in between (not every step).
       const held = s.tgt, laser = s.type === 'laser'; let target = held && this.alive(held) && this.targetable(held, from, st.range) ? held : null;

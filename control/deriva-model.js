@@ -596,6 +596,7 @@ export const MUTATIONS = Object.freeze([
   { id: 'vampire', from: 600, name: 'Vampirismo', color: 0xff3a3a, text: 'Algunos Vítreos se curan con el daño que hacen.' },
   { id: 'phasing', from: 1150, name: 'Fase', color: 0xb0a0ff, text: 'Algunos Vítreos se vuelven intangibles un rato cada pocos segundos: nada les hace daño mientras parpadean.' },
   { id: 'unstoppable', from: 1350, name: 'Imparable', color: 0xffa040, text: 'Algunos Vítreos no se dejan frenar ni aturdir, y corren un 20 % más.' },
+  { id: 'chained', from: 1285, name: 'Encadenados', color: 0xd08a4a, text: 'Algunos Vítreos van encadenados de dos en dos: casi la mitad de lo que le haces a uno se lo lleva el otro. Mejor daño en área que ir a por uno solo.' },
   { id: 'volatile', from: 1650, name: 'Volátil', color: 0xff5030, text: 'Algunos Vítreos revientan al morir y dañan lo que tienen cerca: no los mates encima de tus torretas.' },
 ]);
 // Events that change how a wave plays (shown in the next-wave card).
@@ -2605,6 +2606,19 @@ export const STATION_EVENTS = Object.freeze([
   { id: 'silencio', from: 915, name: 'Silencio', text: 'Se calla todo. La música, las alarmas, VERA. No se ve a nadie hasta que lo tienes encima. Y cada poco, alguien grita.', sim: { off: 0.12, press: 0.1 } },
   { id: 'gemela', from: 965, name: 'La otra Lázaro', text: 'Un trozo de otra estación como esta choca contra la tuya. Trae chatarra, trae robots de otro… y trae lo que los mató.', sim: { press: 0.3, loss: 0.05 } },
   { id: 'avalancha', from: 775, name: 'Avalancha', text: 'Todas las brechas se abren a la vez y entra un torrente de enjambres.', sim: { press: 0.35 } },
+  // Past 1000 (control/deriva/lejos.js): each changes what you do with your hands for half a minute.
+  { id: 'estatuas', from: 1015, name: 'No parpadees', text: 'Los Vítreos que miras se quedan de piedra. Los que no miras corren casi el doble.', sim: { press: 0.15 } },
+  { id: 'publico', from: 1035, name: 'El Público', text: 'Un montón de ojos gigantes ha venido a verte. Te piden cosas: si se las das, pagan y tus torretas disparan más rápido; si no, te tiran de todo.', sim: { press: 0.05 } },
+  { id: 'quema', from: 1065, name: 'El suelo quema', text: 'Tres veces seguidas se pone al rojo el suelo entero, menos unas pocas casillas azules. Quema a todo el que lo pisa, también a ellos.', sim: { off: 0.02 } },
+  { id: 'flor', from: 1085, name: 'La flor', text: 'Brota una flor enorme que cura a quien controla el suelo de alrededor: a tu base si estás tú, a los Vítreos si están ellos.', sim: { press: 0.12 } },
+  { id: 'frente', from: 1125, name: 'Frente de tiempo', text: 'Un muro de relojes cruza la base. En el lado dorado todo va más rápido, tus torretas y ellos; en el azul, todo se arrastra.', sim: { press: 0.1 } },
+  { id: 'mentira', from: 1165, name: 'Reactores de mentira', text: 'VERA proyecta tres reactores falsos. Los Vítreos pican, y cada mordisco les da calambre. Aguantan veintiocho cada uno.', sim: { press: -0.05 } },
+  { id: 'tregua', from: 1215, name: 'Tregua', text: 'Los Vítreos se sientan y cantan, y todo deja de disparar. Si los dejas acabar, uno de cada tres se va a casa y te arreglan la base. Si usas una habilidad, la rompes: cuatro segundos de ventaja… y después corren enfadados.', sim: { press: 0.05 } },
+  { id: 'huida', from: 1315, name: 'Los que quedaban', text: 'Seis supervivientes entran por una brecha y corren hacia tu reactor. Cada uno que llega paga; si llegan cuatro, se ponen a tus cañones.', sim: { press: 0.05 } },
+  { id: 'trilero', from: 1365, name: 'El trilero', text: 'Algo cambia tus torretas de sitio, de dos en dos, cada vez más rápido. Al acabar, todas vuelven a donde las pusiste.', sim: { off: 0.08 } },
+  { id: 'cable', from: 1385, name: 'Cable suelto', text: 'Del techo cuelga un cable de alta tensión dando latigazos. Agárralo por la base y úsalo como una manguera de rayos.', sim: { press: -0.05 } },
+  { id: 'guardado', from: 1435, name: 'Punto de guardado', text: 'Alguien guarda la partida y, veinte segundos después, la carga: vuelve todo como estaba, lo tuyo y lo suyo. Lo que hayas cobrado te lo quedas.', sim: { press: 0.1 } },
+  { id: 'creditos', from: 1465, name: 'Títulos de crédito', text: 'Empiezan los créditos en mitad del combate, y las letras pesan: aplastan a los Vítreos y te arrastran a ti.', sim: { press: -0.05 } },
 ]);
 // Which station events a wave brings: the one that debuts on it, or (from 205) one of the unlocked ones three waves out of
 // five; after 1000, two. Never on a milestone wave (those are the boss's).
@@ -2613,6 +2627,7 @@ export function stationEventsFor(n) {
   const open = STATION_EVENTS.filter(e => e.from <= n); if (!open.length) return [];
   const debut = open.find(e => e.from === n); if (debut) return [debut];
   const r = rng(n * 7919 + 13), out = [];
+  if (n > 1000 && n % RULE_EVERY === RULE_SLOT) return out; // kept free for a wave that breaks the rules (ruleFor)
   if (n > 1000) { const a = Math.floor(r() * open.length); out.push(open[a], open[(a + 1 + Math.floor(r() * (open.length - 1))) % open.length]); }
   else if (r() < 0.6) out.push(open[Math.floor(r() * open.length)]);
   return out;
