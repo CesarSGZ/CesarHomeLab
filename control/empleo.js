@@ -1,4 +1,4 @@
-// Empleo: the job search for María, in Mission Control's style. Four tabs:
+// Empleo: the job search, in Mission Control's style. What is searched and how it is scored comes from the API. Four tabs:
 //   OFERTAS       what the robot (scripts/empleo-buscar.mjs) and Claude found, best fit first; «Ya aplicada» turns one
 //                 into an application with everything already filled in
 //   CANDIDATURAS  every application, how far it got, and which ones need a follow-up message
@@ -12,7 +12,7 @@
   let model, csrf = '';
   const read = (k, d) => { try { const v = localStorage.getItem('empleo.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem('empleo.' + k, JSON.stringify(v)); } catch { /* memory only */ } };
-  const S = { doc: null, agent: null, tab: read('tab', 'ofertas'), filter: 'new', appFilter: 'open', query: '', open: new Set(), sheet: null, error: '', newKey: '', flash: '', busy: false };
+  const S = { doc: null, search: null, rules: null, agent: null, tab: read('tab', 'ofertas'), filter: 'new', appFilter: 'open', query: '', open: new Set(), sheet: null, error: '', newKey: '', flash: '', busy: false };
   const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const nowTime = () => new Date().toTimeString().slice(0, 5);
@@ -48,7 +48,7 @@
     paint();
   }
   async function refresh() {
-    try { const out = await call('GET'); S.doc = docOf(out); S.agent = out.agent; S.error = ''; }
+    try { const out = await call('GET'); S.doc = docOf(out); S.agent = out.agent; S.search = out.search || null; S.rules = model.compile(S.search); S.error = ''; }
     catch { if (!S.doc) S.error = 'No se pudo leer Empleo ahora mismo.'; }
     paint();
   }
@@ -69,7 +69,7 @@
         app.innerHTML = '<div class="em" id="em"><header class="em-head" id="em-head"></header><div class="em-body" id="em-body"></div><p class="em-status" id="em-status" role="status"></p></div>';
         root = document.getElementById('em');
       }
-      const t = today(), st = model.stats(S.doc, t);
+      const t = today(), st = model.stats(S.doc, t, S.search);
       document.getElementById('em-head').innerHTML = paintHead(st);
       const body = document.getElementById('em-body');
       if (!body.contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') {
@@ -89,7 +89,7 @@
     const fresh = S.doc.offers.filter(o => o.status === 'new').length;
     const tab = (id, label, count) => `<button role="tab" data-act="tab" data-id="${id}" aria-selected="${S.tab === id}">${label}${count ? `<b>${count}</b>` : ''}</button>`;
     return `<div class="em-top">
-        <div><p class="em-eyebrow">María, RRHH cerca de Múnich</p><h1>Candidaturas</h1></div>
+        <div>${S.search?.title ? `<p class="em-eyebrow">${E(S.search.title)}</p>` : ''}<h1>Candidaturas</h1></div>
         <div class="em-kpis">
           <div><strong>${st.week}</strong><small>esta semana</small></div>
           <div class="${st.followUps ? 'hot' : ''}"><strong>${st.followUps}</strong><small>follow-ups</small></div>
@@ -100,7 +100,7 @@
   }
 
   // ---------- Ofertas ----------
-  const BAD = /alemán|senior/i, GOOD = /inglés|español|Selección|Mercado español/i;
+  const tint = r => { const is = p => p && new RegExp(p, 'i').test(r); return is(S.search?.bad) ? 'bad' : is(S.search?.good) ? 'good' : ''; };
   function paintOffers(t) {
     const all = S.doc.offers, q = S.query.trim().toLowerCase();
     const counts = Object.fromEntries(model.OFFER_STATUS.map(s => [s, all.filter(o => o.status === s).length]));
@@ -114,15 +114,15 @@
         <div class="em-chips">${model.OFFER_STATUS.map(s => `<button data-act="filter" data-id="${s}" aria-pressed="${S.filter === s}">${label[s]} <b>${counts[s]}</b></button>`).join('')}</div>
         <div class="em-actions"><input type="search" id="em-q" placeholder="Buscar empresa o puesto" value="${E(S.query)}"><button class="em-btn" data-act="new-offer">+ Oferta</button></div>
       </div>
-      <p class="em-note">${robot}. Las nuevas aparecen solas varias veces al día; la nota sale de reglas (inglés, alemán, selección, español…).</p>
+      <p class="em-note">${robot}. Las nuevas aparecen solas varias veces al día. ${E(S.search?.note || 'La nota sale de los ajustes de búsqueda.')}</p>
       ${list.length ? `<div class="em-offers">${list.map(o => offerCard(o, t)).join('')}</div>` : `<p class="em-empty">${S.filter === 'new' ? 'No hay ofertas nuevas ahora mismo. El robot vuelve a mirar en unas horas.' : 'Nada por aquí.'}</p>`}`;
   }
   function offerCard(o, t) {
     const open = S.open.has(o.id), tone = o.score >= 70 ? 'top' : o.score >= 50 ? 'mid' : 'low';
-    const chips = o.reasons.map(r => `<span class="${BAD.test(r) ? 'bad' : GOOD.test(r) ? 'good' : ''}">${E(r)}</span>`).join('');
+    const chips = o.reasons.map(r => `<span class="${tint(r)}">${E(r)}</span>`).join('');
     const days = o.posted ? model.daysBetween(o.posted, t) : null;
     return `<article class="em-offer ${o.status}">
-      <div class="em-score ${tone}" style="--p:${o.score}" title="Encaje con el perfil de María"><b>${o.score}</b></div>
+      <div class="em-score ${tone}" style="--p:${o.score}" title="${E(S.search?.fit || 'Encaje')}"><b>${o.score}</b></div>
       <div class="em-offer-main">
         <h3>${o.url ? `<a href="${E(o.url)}" target="_blank" rel="noopener noreferrer">${E(o.title)}</a>` : E(o.title)}</h3>
         <p class="em-meta">${E(o.company)}${o.location ? ` · ${E(o.location)}` : ''}${days !== null ? ` · publicada ${days <= 0 ? 'hoy' : days === 1 ? 'ayer' : `hace ${days} días`}` : ''}${o.track ? ` · vía ${o.track}` : ''}${o.source !== 'manual' ? ` · ${E(o.source)}` : ''}</p>
@@ -217,8 +217,8 @@
           ${field('Empresa', input('company', a.company, 'required'))}${field('Puesto', input('title', a.title))}
           ${field('Enlace', input('url', a.url, 'type="url" placeholder="https://"'), 'wide')}
           ${field('Fecha', input('date', a.date, 'type="date"'))}${field('Hora', input('time', a.time, 'type="time"'))}
-          ${field('Vía', select('track', Object.entries(model.TRACKS).map(([k, v]) => [k, `${k} · ${v}`]), a.track))}${field('Canal', select('channel', model.CHANNELS.map(c => [c, c]), a.channel))}
-          ${field('Versión de CV', select('cv', cvs, a.cv))}${field('Ubicación en el CV', select('location', Object.entries(model.LOCATIONS), a.location))}
+          ${field('Vía', select('track', Object.entries(S.search?.tracks || {}).map(([k, v]) => [k, `${k} · ${v}`]), a.track))}${field('Canal', select('channel', model.CHANNELS.map(c => [c, c]), a.channel))}
+          ${field('Versión de CV', select('cv', cvs, a.cv))}${field('Ubicación en el CV', select('location', Object.entries(S.search?.locations || {}), a.location))}
           ${field('Días desde que se publicó', input('daysPosted', a.daysPosted, 'type="number" min="0" max="365" inputmode="numeric"'))}${field('Idioma de la oferta', select('lang', [['en', 'Inglés'], ['de', 'Alemán']], a.lang))}
           ${field('Contacto (recruiter)', input('contact', a.contact))}${field('Fase', select('phase', Object.entries(model.PHASES), a.phase, 'Enviada'))}
           ${field('Fecha de respuesta', input('replyDate', a.replyDate, 'type="date"'))}
@@ -249,13 +249,13 @@
     const t = today(), last = read('last', {});
     return {
       id: model.newId(), offer: o.id, date: t, time: nowTime(), company: o.company || '—', title: o.title, url: o.url, track: o.track || last.track || '',
-      channel: last.channel || '', cv: o.cv || last.cv || S.doc.cvs.at(-1)?.id || '', location: last.location || 'madrid',
+      channel: last.channel || '', cv: o.cv || last.cv || S.doc.cvs.at(-1)?.id || '', location: last.location || S.search?.location || '',
       daysPosted: o.posted ? Math.max(0, model.daysBetween(o.posted, t)) : null, lang: o.lang, message: false, contact: '', phase: 'sent', open: true, replyDate: '', notes: '',
     };
   }
   function blankApp() {
     const last = read('last', {});
-    return { id: model.newId(), offer: '', date: today(), time: nowTime(), company: '', title: '', url: '', track: last.track || '', channel: last.channel || '', cv: last.cv || S.doc.cvs.at(-1)?.id || '', location: last.location || 'madrid', daysPosted: null, lang: '', message: false, contact: '', phase: 'sent', open: true, replyDate: '', notes: '' };
+    return { id: model.newId(), offer: '', date: today(), time: nowTime(), company: '', title: '', url: '', track: last.track || '', channel: last.channel || '', cv: last.cv || S.doc.cvs.at(-1)?.id || '', location: last.location || S.search?.location || '', daysPosted: null, lang: '', message: false, contact: '', phase: 'sent', open: true, replyDate: '', notes: '' };
   }
   // A CV file goes up on its own (base64 in JSON); the server keeps it in its own row.
   const TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
@@ -328,7 +328,7 @@
       send({ op: 'app.put', app: { ...a, touched: today() } });
     } else if (form.dataset.form === 'offer') {
       const base = { source: 'manual', title: get('title'), company: get('company'), location: get('location'), url: get('url'), posted: get('posted'), found: new Date().toISOString() };
-      const s = model.scoreOffer({ ...base, description: get('description') }) || { score: 20, reasons: ['No parece de RRHH'], lang: '', german: '', spanish: false, track: '' };
+      const s = model.scoreOffer({ ...base, description: get('description') }, S.rules) || { score: 20, reasons: [S.search?.none || 'No encaja con la búsqueda'], lang: '', german: '', spanish: false, track: '' };
       S.sheet = null; S.filter = 'new';
       send({ op: 'offer.put', offer: { ...base, ...s, id: model.newId(), snippet: get('description').slice(0, 500) } });
     } else if (form.dataset.form === 'cv') {
@@ -343,7 +343,7 @@
   // Mission Control's home card.
   window.EmpleoLab = { async initialise(token) {
     csrf = token;
-    model = await import('/control/empleo-model.js?v=20261128c');
+    model = await import('/control/empleo-model.js?v=20270116a');
     if (!['ofertas', 'candidaturas', 'resultados', 'ajustes'].includes(S.tab)) S.tab = 'ofertas';
     await refresh();
     if (!S.doc) { S.doc = model.emptyDoc(); paint(); }

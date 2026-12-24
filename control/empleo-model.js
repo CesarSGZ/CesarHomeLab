@@ -1,21 +1,16 @@
-// Empleo: the job search for María (HR / Talent Acquisition near Munich and Ingolstadt). Pure functions, shared by
-// the page (control/empleo.js), the API (functions/control/api/empleo/status.js, functions/api/empleo.js) and the
-// robot that finds offers (scripts/empleo-buscar.mjs), so every change is applied the same way everywhere.
+// Empleo: a job search. Pure functions, shared by the page (control/empleo.js), the API
+// (functions/control/api/empleo/status.js, functions/api/empleo.js) and the robot that finds offers
+// (scripts/empleo-buscar.mjs), so every change is applied the same way everywhere.
+// The repository is public: who is looking, for what and where is not here. It is the search settings («search»), which live
+// only in D1 (row empleo-search). compile() turns them into rules; the tests use invented ones.
 //   offers  what the robot or Claude found, with a fit score and the reasons behind it
 //   apps    every application sent, with what was tried (CV version, channel, message...) and how far it got
 //   cvs     the CV versions, so the results can be compared version against version
 
 export const MAX_OFFERS = 3000, MAX_APPS = 2000, MAX_CVS = 40, MAX_RUNS = 60;
-const DATE = /^\d{4}-\d{2}-\d{2}$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/, ID = /^[\w.:-]{1,80}$/;
+const TRACK = /^[A-Z]$/, PLACE = /^[\w-]{1,30}$/, DATE = /^\d{4}-\d{2}-\d{2}$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/, ID = /^[\w.:-]{1,80}$/;
 
-export const TRACKS = {
-  A: 'TA en empresa internacional',
-  B: 'Agencia / consultora',
-  C: 'HR-tech / payroll España',
-  D: 'Remoto España',
-};
 export const CHANNELS = ['LinkedIn Easy Apply', 'LinkedIn → web empresa', 'Web empresa', 'StepStone', 'Indeed', 'Agencia de Empleo', 'Arbeitnow', 'englishjobs.de', 'Referido', 'Me contactó un recruiter', 'Otro'];
-export const LOCATIONS = { madrid: 'Madrid (relocating)', munich: 'Munich / Ingolstadt' };
 // How far an application got. Everything after 'ghosted' counts as an interview, even if it ended in a no.
 // 'ghosted' is set by the robot: more than a month with no answer and nobody touched it.
 export const PHASES = {
@@ -30,7 +25,7 @@ export const PHASES = {
 const INTERVIEW = new Set(['screen', 'interview', 'final', 'offer']);
 export const OFFER_STATUS = ['new', 'saved', 'applied', 'discarded'];
 
-export const emptyDoc = () => ({ v: 1, offers: [], apps: [], cvs: [{ id: 'CV-A', date: '', what: 'Versión base en inglés' }], runs: [] });
+export const emptyDoc = () => ({ v: 1, offers: [], apps: [], cvs: [{ id: 'CV-A', date: '', what: 'Versión base' }], runs: [] });
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -59,7 +54,7 @@ export function normOffer(o) {
     remote: !!o.remote,
     score: int(o.score, 0, 100) ?? 0,
     reasons: (Array.isArray(o.reasons) ? o.reasons : []).map(r => str(r, 60)).filter(Boolean).slice(0, 8),
-    track: pick(o.track, Object.keys(TRACKS), ''),
+    track: oneOf(o.track, TRACK),
     status: pick(o.status, OFFER_STATUS, 'new'),
     snippet: str(o.snippet, 600),
     note: str(o.note, 4000),
@@ -80,10 +75,10 @@ export function normApp(a) {
     company,
     title: str(a.title, 200),
     url: url(a.url),
-    track: pick(a.track, Object.keys(TRACKS), ''),
+    track: oneOf(a.track, TRACK),
     channel: pick(a.channel, CHANNELS, ''),
     cv: str(a.cv, 20),
-    location: pick(a.location, Object.keys(LOCATIONS), ''),
+    location: oneOf(a.location, PLACE),
     daysPosted: int(a.daysPosted, 0, 365),
     lang: pick(a.lang, ['en', 'de', ''], ''),
     message: !!a.message,
@@ -171,21 +166,8 @@ export function applyOps(doc, ops) {
   return d;
 }
 
-// ---------- Reading an offer: does it fit María? ----------
+// ---------- Reading an offer: does it fit? ----------
 // Rules, not magic: each point has a reason shown on the card, so a wrong score is easy to spot and fix.
-const HR_TITLE = /\b(talent (acquisition|partner|manag|lead|specialist|sourc|attraction|scout|advisor|consultant)|recruit|recruiting|recruiter|sourcer|talent sourcing|active sourcing|hiring|people (operations|partner|specialist|&|and)|hr\b|human resources|personal(referent|sachbearbeiter|wesen|berater|management|abteilung|recruit)|employer branding|onboarding|payroll|nómina|nominas|candidate)/i;
-const TA_TITLE = /\b(talent acquisition|recruit|sourcer|talent sourcing|active sourcing|hiring|employer branding|early careers|university relations|campus)/i;
-const HR_GEN_TITLE = /\b(hr generalist|people operations|people partner|hr business partner|hrbp|hr specialist|hr manager|hr operations|hr coordinator|hr consultant|people specialist|onboarding)/i;
-const DE_HR_TITLE = /\b(personal(referent|sachbearbeiter|wesen|berater)|lohn|gehalt|entgelt)/i;
-const OUT_TITLE = /\b(talent pool|praktik|praktikum|intern(ship)?\b|werkstudent|working student|ausbildung|azubi|trainee|minijob|thesis|abschlussarbeit|volunteer)/i;
-const SENIOR_TITLE = /\b(head of|director|vp\b|vice president|chief|leiter|leitung|teamlead|team lead)/i;
-const AGENCY = /\b(personalberatung|personaldienstleist|personalvermittlung|zeitarbeit|arbeitnehmerüberlassung|recruitment agency|staffing|headhunt|executive search|hays|randstad|adecco|manpower|michael page|robert walters|gi group)/i;
-const PAYROLL_ES = /\b(payroll|nómina|nominas|compensation)\b[\s\S]{0,80}\b(spain|spanish|iberia|españa)|\b(spain|spanish|iberia|españa)\b[\s\S]{0,80}\b(payroll|nómina|nominas)/i;
-const HRTECH = /\b(personio|factorial|deel|remote\.com|hibob|workday|sap successfactors|implementation consultant|customer success)/i;
-const GERMAN_REQUIRED = /\b(fluent|fluency in|excellent|very good|business[- ]fluent|native|proficient|professional|strong)\b[^.\n]{0,25}\bgerman\b|\bgerman\b[^.\n]{0,20}\b(c1|c2|fluent|native|mandatory|required|is a must|is essential)|\bgerman (and|&) english\b[^.\n]{0,45}\b(fluent|required|excellent|very good|proficient|native|business)|\benglish (and|&) german\b[^.\n]{0,45}\b(fluent|required|excellent|very good|proficient|native|business)|(sehr gute|verhandlungssicher|fließend|fliessend|exzellent)[^.\n]{0,30}deutsch|deutsch[^.\n]{0,25}(verhandlungssicher|fließend|fliessend|c1|c2|muttersprach)/i;
-const GERMAN_PLUS = /\bgerman\b[^.\n]{0,40}\b(plus|advantage|nice to have|beneficial|desirable|bonus|not mandatory|not required|preferred)|deutsch(kenntnisse)?[^.\n]{0,30}(von vorteil|wünschenswert|ein plus)/i;
-const SPANISH = /\b(spanish|spanisch|español|espanol|castellano)\b/i;
-const TECH = /\b(engineer(ing|s)?|technical|tech recruit|it recruit|aerospace|aviation|automotive|defen[cs]e|semiconductor|ingenieur)/i;
 const EN_WORDS = /\b(the|and|you|your|with|our|for|will|we|are|team|experience|skills)\b/gi;
 const DE_WORDS = /\b(und|die|der|das|mit|für|wir|sie|ihre|eine|einen|bei|unser|deine|du)\b/gi;
 
@@ -196,33 +178,36 @@ export function language(text) {
   return en > de * 1.3 ? 'en' : 'de';
 }
 
-export function scoreOffer(o) {
-  const title = String(o.title || ''), text = `${title}\n${o.description || ''}`, reasons = [];
-  if (OUT_TITLE.test(title) || !HR_TITLE.test(title)) return null;
-  let score = 0;
-  // HRBP and general HR management come first: it is what she enjoys most (pure recruiting the least).
-  if (HR_GEN_TITLE.test(title)) { score += 48; reasons.push('HRBP / gestión de RRHH'); }
-  else if (TA_TITLE.test(title)) { score += 42; reasons.push('Selección / TA'); }
-  else if (DE_HR_TITLE.test(title)) { score += 8; reasons.push('Puesto de RRHH alemán'); }
-  else { score += 22; reasons.push('RRHH'); }
+// The search settings with their patterns ready to use, or null if there are none yet. Throws if a pattern is broken.
+export function compile(search) {
+  if (!search?.rules?.title) return null;
+  const rx = p => new RegExp(p || '', 'i'), rule = r => ({ ...r, re: rx(r.re) }), { rules } = search;
+  return { ...search, near: rx(search.near), rules: {
+    ...rules, title: rx(rules.title), out: rules.out ? rx(rules.out) : null, titles: (rules.titles || []).map(rule), text: (rules.text || []).map(rule),
+    required: rules.required && rule(rules.required), plus: rules.plus && rule(rules.plus), tracks: (rules.tracks || []).map(t => ({ ...t, all: t.all.map(rx) })),
+  } };
+}
+
+export function scoreOffer(o, S) {
+  if (!S) return null;
+  const R = S.rules, title = String(o.title || ''), text = `${title}\n${o.description || ''}`, reasons = [], extra = {};
+  if (R.out?.test(title) || !R.title.test(title)) return null;
+  let score = S.base || 0;
+  const add = r => { if (!r) return; score += r.score || 0; if (r.reason) reasons.push(r.reason); };
+  add(R.titles.find(r => r.re.test(title)));
   const lang = o.lang || language(o.description ? o.description : title);
-  if (lang === 'en') { score += 22; reasons.push('Oferta en inglés'); }
-  else if (lang === 'de') { score -= 25; reasons.push('Oferta en alemán'); }
+  add(R.langs?.[lang]);
   let german = '';
-  // Sentence by sentence: «Business fluent English, German is a plus» is a plus, not a requirement.
-  const sentences = text.split(/[.;\n]/);
-  if (sentences.some(s => GERMAN_REQUIRED.test(s) && !GERMAN_PLUS.test(s))) { german = 'required'; score -= 30; reasons.push('Pide alemán'); }
-  else if (sentences.some(s => GERMAN_PLUS.test(s))) { german = 'plus'; score -= 3; reasons.push('Alemán: un plus'); }
+  // Sentence by sentence: a language that is «a plus» in one sentence is not a requirement because of another.
+  const sentences = text.split(/[.;\n]/), plus = s => !!R.plus?.re.test(s);
+  if (sentences.some(s => R.required?.re.test(s) && !plus(s))) { german = 'required'; add(R.required); }
+  else if (sentences.some(plus)) { german = 'plus'; add(R.plus); }
   else if (o.description) german = 'none';
-  const spanish = SPANISH.test(text);
-  if (spanish) { score += 15; reasons.push('Valora español'); }
-  if (TECH.test(text)) { score += 6; reasons.push('Ingeniería / tech'); }
-  if (SENIOR_TITLE.test(title)) { score -= 10; reasons.push('Muy senior'); }
-  if (o.remote) { score += 4; reasons.push('Remoto / híbrido'); }
-  let track = 'A';
-  if (PAYROLL_ES.test(text) || (HRTECH.test(text) && spanish)) { track = 'C'; score += 10; reasons.push('Mercado español'); }
-  else if (AGENCY.test(`${text}\n${o.company || ''}`)) track = 'B';
-  return { score: Math.max(0, Math.min(100, score + 15)), reasons, lang, german, spanish, track };
+  for (const r of R.text) { const hit = r.re.test(r.where === 'title' ? title : text); if (hit) add(r); if (r.field) extra[r.field] = hit; }
+  if (o.remote) add(R.remote);
+  const via = R.tracks.find(t => t.all.every(re => re.test(t.company ? `${text}\n${o.company || ''}` : text)));
+  add(via);
+  return { score: Math.max(0, Math.min(100, score)), reasons, lang, german, spanish: false, ...extra, track: via?.track || R.track || '' };
 }
 
 // ---------- Results: what is working ----------
@@ -250,15 +235,15 @@ export function followUp(a, today) {
 export const closeGhosted = (doc, today) => (doc.apps || []).filter(a => followUp(a, today) === 'lost')
   .map(a => ({ op: 'app.put', app: { id: a.id, phase: 'ghosted', open: false } }));
 
-// Only offers María can take: written in English (or unknown) and not asking for German.
-export const fits = o => o.lang !== 'de' && o.german !== 'required';
+// The offers worth showing: the settings say which languages rule one out.
+export const fits = (o, S) => !(S?.skip?.lang || []).includes(o.lang) && !(S?.skip?.german || []).includes(o.german);
 
 export const DIMENSIONS = [
   { key: 'cv', label: 'Versión de CV', value: a => a.cv },
-  { key: 'track', label: 'Vía', value: a => (a.track ? `${a.track} · ${TRACKS[a.track]}` : '') },
+  { key: 'track', label: 'Vía', value: (a, S) => (a.track ? [a.track, S?.tracks?.[a.track]].filter(Boolean).join(' · ') : '') },
   { key: 'channel', label: 'Canal', value: a => a.channel },
   { key: 'message', label: 'Mensaje al recruiter', value: a => (a.message ? 'Con mensaje' : 'Sin mensaje') },
-  { key: 'location', label: 'Ubicación en el CV', value: a => LOCATIONS[a.location] || '' },
+  { key: 'location', label: 'Ubicación en el CV', value: (a, S) => S?.locations?.[a.location] || a.location || '' },
   { key: 'fresh', label: 'Antigüedad de la oferta', value: a => freshness(a.daysPosted), order: ['0-1 días', '2-3 días', '4-7 días', '8+ días'] },
   { key: 'lang', label: 'Idioma de la oferta', value: a => ({ en: 'Inglés', de: 'Alemán' }[a.lang] || '') },
   { key: 'weekday', label: 'Día de la semana', value: a => weekday(a.date), order: WEEKDAYS.slice(1).concat(WEEKDAYS[0]) },
@@ -266,10 +251,10 @@ export const DIMENSIONS = [
 ];
 export const ENOUGH = 10;
 
-export function groupBy(apps, dim) {
+export function groupBy(apps, dim, search) {
   const map = new Map();
   for (const a of apps) {
-    const k = dim.value(a);
+    const k = dim.value(a, search);
     if (!k) continue;
     const g = map.get(k) || { key: k, n: 0, replies: 0, interviews: 0 };
     g.n++; if (isReply(a)) g.replies++; if (isInterview(a)) g.interviews++;
@@ -279,7 +264,7 @@ export function groupBy(apps, dim) {
   return dim.order ? rows.sort((a, b) => dim.order.indexOf(a.key) - dim.order.indexOf(b.key)) : rows.sort((a, b) => b.n - a.n);
 }
 
-export function stats(doc, today) {
+export function stats(doc, today, search) {
   const apps = doc.apps || [];
   const n = apps.length, replies = apps.filter(isReply).length, interviews = apps.filter(isInterview).length;
   const week = apps.filter(a => a.date && daysBetween(a.date, today) >= 0 && daysBetween(a.date, today) < 7).length;
@@ -290,7 +275,7 @@ export function stats(doc, today) {
   const thisWeek = monday(today);
   const weeks = Array.from({ length: 8 }, (_, i) => { const x = new Date(thisWeek + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - 7 * (7 - i)); return { start: x.toISOString().slice(0, 10), n: 0, interviews: 0 }; });
   for (const a of apps) { const w = weeks.find(w => a.date && monday(a.date) === w.start); if (w) { w.n++; if (isInterview(a)) w.interviews++; } }
-  const groups = DIMENSIONS.map(dim => ({ key: dim.key, label: dim.label, rows: groupBy(apps, dim) }));
+  const groups = DIMENSIONS.map(dim => ({ key: dim.key, label: dim.label, rows: groupBy(apps, dim, search) }));
   return {
     n, replies, interviews, week,
     replyRate: n ? replies / n : 0, interviewRate: n ? interviews / n : 0,
@@ -319,8 +304,8 @@ export function insights(groups) {
 }
 
 // What Claude reads first through /api/empleo.
-export function summary(doc, today) {
-  const s = stats(doc, today), byStatus = st => doc.offers.filter(o => o.status === st);
+export function summary(doc, today, search) {
+  const s = stats(doc, today, search), byStatus = st => doc.offers.filter(o => o.status === st);
   const lines = [`Empleo a ${today}: ${s.n} candidaturas, ${s.interviews} con entrevista (${Math.round(s.interviewRate * 100)} %), ${s.followUps} follow-ups pendientes.`];
   lines.push('', `# Ofertas nuevas (${byStatus('new').length}), de mejor a peor`);
   for (const o of byStatus('new').sort((a, b) => b.score - a.score).slice(0, 40)) lines.push(`- [${o.score}] ${o.title} · ${o.company} · ${o.location}${o.posted ? ` · ${o.posted}` : ''} · ${o.reasons.join(', ')}${o.letter ? ' · carta lista' : ''} id ${o.id}${o.url ? ` ${o.url}` : ''}`);
