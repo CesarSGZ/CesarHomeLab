@@ -73,7 +73,9 @@ export class Helmet {
   look(e) { if (!this.locked && !e.buttons) return; const k = this.focus ? 0.0011 : 0.0022; this.yaw -= e.movementX * k; this.pitch = clamp(this.pitch - e.movementY * k, -1.35, 1.2); }
   move(d) { return d.applyAxisAngle(up, this.yaw); }
   // Where the sight meets the floor, no further than `range` (abilities and building).
-  point(range) { const d = clamp(EYE_HEIGHT / Math.tan(Math.max(0.01, -this.pitch)), 0.6, range); return this.g.player.pos.clone().add(this.move(new T.Vector3(0, 0, -d))); }
+  // Higher at the controls of a turret, and much higher as a giant.
+  get eyeY() { const g = this.g; return EYE_HEIGHT + (g.gunner?.on ? 0.55 : 0) + (g.giant ? 0.6 * g.giant.k : 0); }
+  point(range) { const d = clamp(this.eyeY / Math.tan(Math.max(0.01, -this.pitch)), 0.6, range); return this.g.player.pos.clone().add(this.move(new T.Vector3(0, 0, -d))); }
   tile() { const p = this.point(9); return { x: Math.round(p.x), z: Math.round(p.z), point: p }; }
 
   // ---------------- Hands ----------------
@@ -119,8 +121,8 @@ export class Helmet {
   // Direction of the next shot: yaw of the bullet and how much it climbs per tile.
   shotAt() {
     const p = this.g.player.pos, e = this.lock; if (!e || e.hp <= 0) return { yaw: this.yaw + Math.PI, slope: Math.tan(this.pitch) };
-    const x = e.pos.x - p.x, z = e.pos.z - p.z, d = Math.max(0.35, Math.hypot(x, z)), top = Math.max(1.2, e.def.radius * (e.scale || 1) * 3) + e.mesh.position.y, y = clamp(EYE_HEIGHT + Math.tan(this.pitch) * d, 0.3, top * 0.8);
-    return { yaw: Math.atan2(x, z), slope: (y - EYE_HEIGHT) / d };
+    const x = e.pos.x - p.x, z = e.pos.z - p.z, d = Math.max(0.35, Math.hypot(x, z)), top = Math.max(1.2, e.def.radius * (e.scale || 1) * 3) + e.mesh.position.y, y = clamp(this.eyeY + Math.tan(this.pitch) * d, 0.3, top * 0.8);
+    return { yaw: Math.atan2(x, z), slope: (y - this.eyeY) / d };
   }
   // Once per step of the game, before the rifle: who is locked and whether it fires.
   think() {
@@ -137,7 +139,7 @@ export class Helmet {
     const g = this.g, p = g.player.pos, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), s = Math.tan(this.pitch);
     if (this.ownAt !== g.structures.length || (this.ownN = (this.ownN || 0) + 1) > 30) { this.ownN = 0; this.ownAt = g.structures.length; this.own = new Map(g.structures.map(x => [tileKey(x.x, x.z), x])); }
     for (let d = 0.7; d < 7; d += 0.2) {
-      const x = p.x - sin * d, z = p.z - cos * d, y = EYE_HEIGHT + s * d; if (y < -0.1) break; if (y > 1.7) continue; const tx = Math.round(x), tz = Math.round(z), o = this.own.get(tileKey(tx, tz));
+      const x = p.x - sin * d, z = p.z - cos * d, y = this.eyeY + s * d; if (y < -0.1) break; if (y > 1.7) continue; const tx = Math.round(x), tz = Math.round(z), o = this.own.get(tileKey(tx, tz));
       if (o && y < (o.dead ? 0.5 : 1.35)) return { kind: 'structure', ref: o }; const m = g.machines.find(q => q.x === tx && q.z === tz); if (m) return { kind: 'machine', ref: m };
       if (isCoreTile(tx, tz)) return { kind: 'reactor', ref: { x: 0, z: 0 } };
       for (const h of g.hatches.values()) if (h.def.tiles.some(([a, b]) => Math.abs(a - x) < 0.6 && Math.abs(b - z) < 0.6)) return { kind: 'hatch', ref: h };
@@ -254,7 +256,7 @@ export class Helmet {
     if (p.moving) { const was = this.step; this.step += dt * 9; if (Math.floor(was / Math.PI) !== Math.floor(this.step / Math.PI)) g.sound.noise(0.07, 0.025, 260); }
     const bob = (p.moving ? Math.sin(this.step * 2) * 0.016 : Math.sin(t * 1.7) * 0.004) * (1 - a), jolt = Math.min(1, g.shake) ** 2 * 0.035;
     c.aspect = this.hand.aspect = w / h; c.fov = (w / h < 1.4 ? 88 : 76) - 28 * a + (p.dashT > 0 ? 7 : 0); c.updateProjectionMatrix(); this.hand.updateProjectionMatrix();
-    c.position.set(p.pos.x, EYE_HEIGHT + bob, p.pos.z); c.rotation.set(this.pitch + this.kick * 0.008 + Math.sin(t * 47) * jolt, this.yaw + Math.cos(t * 41) * jolt, 0, 'YXZ'); c.updateMatrixWorld();
+    c.position.set(p.pos.x, this.eyeY + bob, p.pos.z); c.rotation.set(this.pitch + this.kick * 0.008 + Math.sin(t * 47) * jolt, this.yaw + Math.cos(t * 41) * jolt, 0, 'YXZ'); c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.looked = this.lookAtOwn(); this.display(w, h, dt);
     // The same scene with other light: at eye height the night of a wave would be black walls, so there is always enough to tell things apart.
     const { hemi, sun, flashlight: lamp, lifeBars, spaceFx } = g, night = g.eclipse && g.phase === 'wave';
@@ -275,6 +277,7 @@ export class Helmet {
   }
   // The rifle, low and to the right: it says «I shoot» without covering who you shoot at.
   hold(a, bob) {
+    if (this.g.gunner?.on) { this.g.gunner.hold(this); this.flame.visible = false; return; }
     if (this.kit) animateRifle(this.kit, this.g.animT || 0);
     const g = this.gun, l = this.lower; g.scale.setScalar(0.47); g.position.set((0.27 + Math.sin(this.step) * 0.006) * (1 - a), -0.225 + 0.085 * a + bob * 0.6 - 0.22 * l, -0.5 + this.kick * 0.035); g.rotation.set(this.kick * 0.05 - 0.5 * l, 0.1 * (1 - a), -0.03 * (1 - a));
     this.flame.visible = this.kick > 0.55; this.flame.material.color.set(this.hot ? 0xffb03a : 0x8cffff); this.flame.rotation.z = this.elapsed * 55;

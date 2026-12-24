@@ -127,8 +127,8 @@ export class LaserBank {
     this.mesh.count=0;
     this.targets.clear();
   }
-  add(g,s) {
-    const m=this.mesh,b=s.beam;
+  add(g,s,b=s.beam) {
+    const m=this.mesh;
     if (m.count>=m.instanceMatrix.count || s.dead || s.off>0) return;
     if (!this.targets.size) for (const e of g.enemies) this.targets.add(e);
     if (!this.targets.has(b)) return;

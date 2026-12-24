@@ -974,16 +974,17 @@ function pipGeo(n) {
 const pipsOf = level => pipGeo(Math.max(1, Math.min(level, 10)));
 function pips(g, n) { const m = new THREE.Mesh(pipsOf(n), VC_GLOW); m.userData.noFlash = m.userData.keep = true; g.add(m); return m; }
 const ARMOUR = [['l10', 10], ['l25', 25], ['l50', 50]]; // plates, gold and crystal fins that come with the level
-export function structure(type, level = 1) { // every model is in turrets.js
-  const g = TU.build(type), p = g.userData.parts; if (!['wall', 'lamp', 'mine'].includes(type)) p.pips = pips(g, level);
-  for (const [k, l] of ARMOUR) if (p[k]) p[k].visible = level >= l; return g;
+// Every model is in turrets.js. fu: how many times it has been fused (Mk II, III, IV).
+export function structure(type, level = 1, fu = 0) {
+  const g = TU.build(type), p = g.userData.parts; if (!['wall', 'lamp', 'mine', 'belt', 'trap'].includes(type)) p.pips = pips(g, level);
+  for (const [k, l] of ARMOUR) if (p[k]) p[k].visible = level >= l; if (fu) TU.mk(g, type, fu); return g;
 }
 const TIERS = [[50, 0xff6fd8], [25, 0x55f0ff], [10, 0xf2c14e]];
 export function setLevel(g, level) {
   const p = g.userData.parts;
   if (p.pips) p.pips.geometry = pipsOf(level); g.userData.stamp = (g.userData.stamp || 0) + 1;
   for (const [k, l] of ARMOUR) if (p[k]) p[k].visible = level >= l;
-  const tier = TIERS.find(([lv]) => level >= lv);
+  const tier = p.flat ? null : TIERS.find(([lv]) => level >= lv);
   if (p.tier) { g.remove(p.tier); p.tier = null; }
   if (tier) {
     const ring = new THREE.Mesh(geom('TorusGeometry', 0.57, 0.022, 4, 24), glowMat(tier[1]));

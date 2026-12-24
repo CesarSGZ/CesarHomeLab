@@ -743,3 +743,32 @@ que lo que pase sea lo mismo que desde arriba. Desde entonces:
 - En escritorio, la previsión agrupa las entradas programadas en 28 intervalos. El botón de inicio queda accesible con listas largas. F3 oculta y recupera herramientas durante el combate. Conservar la vida del marine, la integridad del reactor y las habilidades. Revisar también F3 → F2 → F2 y el final de oleada.
 - **Que todo quepa** (lo pidió César): `fit()` en `.claude/deriva-dev/fp.js` dice qué se sale de la pantalla o pisa a otra cosa. Pásalo a 1024×640, 1366×650 y 1920×940, preparando, en combate y con jefe. La barra del jefe va debajo de los recursos y la de construir se encoge en vez de cortarse.
 - tactical.js agrupa los haces en una llamada y reutiliza recursos para los anillos del reactor y las explosiones. models.js contiene los detalles del suelo y la estación. Al medir, comparar con la misma semilla, base, resolución y paso de simulación. Medir aparte tiempo entre fotogramas y preparación en CPU. Las pruebas específicas están en tests/deriva-umbral.test.mjs.
+
+## Navidad de 2026: fusión, piezas nuevas, retos y oleadas con regla (20270126a)
+
+Primer lote de lo que pidió César el 24-12-2026: más contenido, probado con partidas simuladas, sin perder nada de lo que ya funciona. Todo esto se abre poco a
+poco con las filas `gen: 2` de `DRIP`: `save.drip2` es la oleada en que cada partida las conoció, así quien va por la 365 las recibe repartidas en treinta oleadas
+y quien empieza, a su hora (`opensAt`). Las pruebas están en `tests/deriva-novedades.test.mjs` y juegan de verdad con `helpers/sin-pantalla.mjs`.
+
+- **Fusión** (`piezas.js`, `s.fu` en cada pieza): cuatro torretas iguales pasan a ser una Mk II, cuatro Mk II una Mk III y cuatro Mk III una Mk IV (`FUSE_AT`: desde la
+  110, 260 y 500). La fusionada tiene la vida, la energía y el valor de las cuatro y un 5-13 % más de pegada (`fuseStats`); dispara a varios a la vez para que no se
+  desperdicie el golpe. Igualar niveles cuesta la diferencia. Se deshace gratis («Separar»). «Fusionar todo» está en Estación. Sirve para el lag (una base de la
+  oleada 1000 pasa de 2052 piezas a 321) y para ver mejor la base. `fu` va siempre de último parámetro en las funciones del modelo.
+- **Cuatro piezas que hacen lo que ninguna torreta**, con tope por oleada (`pieceMax`): cinta (`belt`, empuja a quien la pisa; F o el botón la gira), escotilla
+  (`trap`, tira al vacío a quien cabe), grúa (`crane`, coge a uno y lo suelta sobre los demás) y altavoz (`speaker`, golpea con el ritmo de la música). Las dos
+  primeras son `flat`: no cierran el paso ni entran en `structAt`. Ayudan, pero no sustituyen a las torretas: solas mueven el reactor de 0,5 a 0,7-1.
+- **Retos** (`retos.js`, `CHALLENGES`, `challengeFor`): uno pequeño en cada oleada sin jefe, visible antes de empezar y en el cuadro de la oleada. Pagan esquirlas, más
+  cuanto más larga es la racha (`challengePay`), y cada cinco seguidos cae una cápsula junto al reactor (`openCapsule`: tres torretas suben un nivel, todo reparado
+  o el botín de una oleada). Fallar uno solo corta la racha.
+- **Última carga** (`CHARGE`, `Retos.lastCharge`): cuando ya no entra nadie más y quedan pocos (o pasan 38 s), los que quedan corren a la vez a por el reactor: fuerzan
+  las compuertas, van a la velocidad justa para llegar juntos en unos 18 s, reciben el doble y muerden la mitad. Si aun así aguantan 26 s, se desgastan (`WEAR.rush`).
+  Quita el minuto y medio de perseguir rezagados: con las partidas de hoy cada oleada acaba entre 8 y 55 s antes y se gana igual. No hay carga con jefe vivo.
+- **A los mandos** (`mandos.js`): Intro con el ratón sobre una torreta, en plena oleada, te mete dentro. Cada tipo se maneja a su manera (el riel se carga y se suelta, el láser
+  se mantiene, el mortero se apunta al suelo…). Pega 1,5 veces tu arma más 2,5 veces la torreta; lo que atraviesa pierde un 22 % por criatura. Los golpes a ti van a la torreta. En
+  primera persona ves el cañón por delante. Intro, clic derecho o esquivar para salir.
+- **Oleadas con regla** (`reglas.js`, `RULES`, `ruleFor`): una de cada ocho (`n % 8 === 5`, nunca con jefe, suceso, desacople, irrupción ni tema). Concierto (dispara en el
+  golpe), suero gigante, la bola de demolición, bucle temporal (ecos tuyos repiten lo que hiciste) y fallo de simulación (píxeles y monedas con puntuación). `Reglas.end`
+  deja siempre el juego como estaba: lo comprueba una prueba con las cinco. La recreativa cambia `g.pixel`, que además dibuja menos.
+
+Para comprobar partidas enteras: `node tools/deriva-sim/partida.mjs <partida.json> --oleadas 3 --manos 0.7 [--motor <otra carpeta control>]` juega con alguien al mando y compara
+dos versiones. La partida de quien no toca nada no sirve para medir la dificultad (regla de César: medir con alguien jugando).
