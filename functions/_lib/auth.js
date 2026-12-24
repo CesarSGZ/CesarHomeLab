@@ -17,8 +17,8 @@ const STANDARD_ACCESS = Object.freeze({
 const USER_ACCESS = Object.freeze({
   cesarvapor: Object.freeze({
     profile: "owner",
-    views: ["overview", "cuentas", "todo", "mudanza", "empleo", "infrastructure", "github", "thermal", "training", "finance", "backtest"],
-    capabilities: ["users:admin", "deriva:god", "servercesar:read", "servercesar:wake", "github:read", "thermal:read", "training:read", "finance:read", "todo:read", "mudanza:read", "empleo:read", "backtest:read", "backtest:run"],
+    views: ["overview", "cuentas", "todo", "mudanza", "empleo", "infrastructure", "github", "thermal", "training", "finance", "backtest", "pdf"],
+    capabilities: ["users:admin", "deriva:god", "games:all", "pdf:use", "servercesar:read", "servercesar:wake", "github:read", "thermal:read", "training:read", "finance:read", "todo:read", "mudanza:read", "empleo:read", "backtest:read", "backtest:run"],
   }),
 });
 
@@ -74,6 +74,10 @@ export function accessForUser(user) {
 export function userCan(user, capability) {
   return accessForUser(user).capabilities.includes(capability);
 }
+
+// Click Noiz: guests only play DERIVA. Everything of the other two games (their pages and their APIs) asks for games:all.
+const OTHER_GAMES = /^\/control\/(api\/marea\/|api\/deriva\/salas|marea|deriva\/orbital)/;
+export const gameAllowed = (pathname, user) => !OTHER_GAMES.test(pathname) || userCan(user, "games:all");
 
 export async function sha256(value) {
   return bytesToHex(

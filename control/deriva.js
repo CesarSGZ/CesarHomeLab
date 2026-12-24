@@ -1,7 +1,7 @@
 // Click Noiz: the door to the games. Choosing costs nothing: each game (Three.js, ~1 MB with its engine) is only downloaded when it is picked.
 (() => {
-  const VERSION = '20270111e';
-  let game = null, marea = null, at = '', loading = null, csrf = '', user = null, ready = false;
+  const VERSION = '20270122a';
+  let game = null, marea = null, at = '', loading = null, csrf = '', user = null, ready = false, all = false;
   const root = () => document.getElementById('deriva-app');
   const failure = async response => {
     let body = {};
@@ -77,7 +77,7 @@
   function choose() {
     if (at === 'marea' && marea) { marea.dispose(); marea = null; rooms.marea.remove(); delete rooms.marea; } if (at === 'deriva') game?.setActive(false); at = '';
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); if (!door) { root().innerHTML = ''; rooms = {}; door = document.createElement('div'); door.className = 'cn'; root().append(door); door.addEventListener('click', e => { const b = e.target.closest('[data-game]'); if (b) play(b.dataset.game, b.dataset.how); }); }
-    const s = seen(), last = s.last; door.innerHTML = `<header><h1>Click Noiz</h1><p>¿A qué jugamos?</p></header><div class="cn-games">${GAMES.map(g => `<article class="cn-game ${g.id}"><button type="button" class="cn-pic" data-game="${g.id}" tabindex="-1" aria-hidden="true"><img src="/control/deriva/img/${g.img}.webp?v=${VERSION}" alt="" width="768" height="432"></button><div><h2>${g.name}</h2><p class="kind">${g.kind}</p><p>${g.text}</p><p class="mark">${s[g.id] ? safe(s[g.id]) : g.fresh ? 'Nuevo' : ''}</p><div class="go"><button type="button" class="cn-play" data-game="${g.id}">${last === g.id ? 'Seguir jugando' : g.main}</button>${g.more ? `<button type="button" class="cn-more" data-game="${g.id}" data-how="${g.more[0]}">${g.more[1]}</button>` : ''}</div></div></article>`).join('')}</div>`; show('');
+    const s = seen(), last = s.last; door.innerHTML = `<header><h1>Click Noiz</h1><p>¿A qué jugamos?</p></header><div class="cn-games">${GAMES.filter(g => all || g.id === 'deriva').map(g => `<article class="cn-game ${g.id}"><button type="button" class="cn-pic" data-game="${g.id}" tabindex="-1" aria-hidden="true"><img src="/control/deriva/img/${g.img}.webp?v=${VERSION}" alt="" width="768" height="432"></button><div><h2>${g.name}</h2><p class="kind">${g.kind}</p><p>${g.text}</p><p class="mark">${s[g.id] ? safe(s[g.id]) : g.fresh ? 'Nuevo' : ''}</p><div class="go"><button type="button" class="cn-play" data-game="${g.id}">${last === g.id ? 'Seguir jugando' : g.main}</button>${g.more ? `<button type="button" class="cn-more" data-game="${g.id}" data-how="${g.more[0]}">${g.more[1]}</button>` : ''}</div></div></article>`).join('')}</div>`; show('');
   }
   function show(id) { door.hidden = id !== ''; for (const k in rooms) rooms[k].hidden = k !== id; }
   const wait = (e, name) => { let c = e.querySelector('.cn-wait'); if (!c) { c = document.createElement('div'); c.className = 'cn-wait'; e.append(c); } c.innerHTML = `<b>${name}</b><i></i><span>Cargando…</span>`; return c; };
@@ -96,8 +96,9 @@
   window.addEventListener('homelab:view', event => { if (event.detail === 'deriva') open(); else now()?.setActive(false); });
   document.addEventListener('visibilitychange', () => { if (at !== 'deriva') return; if (document.hidden) game?.setActive(false); else if (document.getElementById('deriva')?.classList.contains('active')) game?.setActive(true); });
   window.DerivaGame = {
-    initialise(token, sessionUser) {
-      csrf = token; user = sessionUser; ready = true;
+    // everything: only the owner sees the three games; guests, DERIVA (the server refuses the rest as well).
+    initialise(token, sessionUser, everything = false) {
+      csrf = token; user = sessionUser; all = everything; ready = true;
       if (document.getElementById('deriva')?.classList.contains('active')) open();
     },
   };

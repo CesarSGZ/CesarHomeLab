@@ -87,7 +87,6 @@ function applyAccess(data){
   });
 
   document.querySelectorAll('.nav-group').forEach(group=>{group.hidden=!group.querySelector('.nav-item:not([hidden])')});
-  document.getElementById('session-name').textContent=username;
   document.getElementById('session-avatar').textContent=username
     .split(/[^a-z0-9]+/i)
     .filter(Boolean)
@@ -135,7 +134,8 @@ async function initialiseControl(){
   }
   applyAccess(session);
   if(allowedViews.has('doors'))window.DoorsGame?.initialise(csrfToken,session.user);
-  if(allowedViews.has('deriva'))window.DerivaGame?.initialise(csrfToken,session.user);
+  if(allowedViews.has('deriva'))window.DerivaGame?.initialise(csrfToken,session.user,hasCapability('games:all'));
+  if(hasCapability('pdf:use'))window.PdfTools?.initialise(csrfToken);
   if(hasCapability('users:admin'))window.CuentasAdmin?.initialise(csrfToken);
   showView(location.hash.slice(1)||'overview',false);
   if(hasCapability('github:read'))window.GitHubGalaxy?.initialise();

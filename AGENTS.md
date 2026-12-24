@@ -32,6 +32,8 @@ el menú, Home y las piezas comunes, en `control/mission.css`, que se carga la �
 violeta los laboratorios, verde los sistemas y naranja los juegos. Una sección nueva usa esas variables, nunca colores propios, y nada por debajo de 12 px.
 
 Home (`control/home.js`) no pide datos: cada sección llama a `HomeBoard.set(nombre, datos)` al pintarse y su tarjeta los dibuja.
+Con esos mismos datos, el asistente de arriba resume el día: `say` tiene una frase por sección con su nivel (0 bien, 1 para mirar, 2 urgente).
+Una sección nueva añade su tarjeta en `draw` y su frase en `say`. No usa ninguna IA ni gasta nada; la voz es la del navegador.
 La app `/control/tareas/` comparte `todo.css` y los tokens: si cambian, sube su `?v=` en `control/tareas/index.html` y en `sw.js`.
 
 ## Thermal Lab: la presentación se mantiene sola
@@ -144,9 +146,15 @@ Cada cambio del juego se documenta allí, no aquí. Lo que nunca se salta:
 - Al publicar, sube `VERSION` en `control/deriva.js` y el `?v=` en `control/index.html`.
 - Nada de comentarios `//` a mitad de una línea de código.
 
+## PDF: Stirling PDF en ServerCesar
+
+Sección `/control/#pdf` (`control/pdf.js`, API `functions/control/api/pdf.js`, capacidad `pdf:use`, solo César). Stirling PDF corre en ServerCesar y
+solo se llega por Tailscale; la sección lo muestra dentro. Su dirección es privada: está en D1 (`personal_datasets` 'pdf'), nunca en el repo.
+
 ## Última Señal: la supervivencia de Click Noiz
 
 Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Última Señal, DERIVA y Guerra Orbital (`GAMES` en `control/deriva.js`).
+Los invitados solo ven DERIVA: los otros dos piden `games:all`, que solo tiene César, y `gameAllowed` (`functions/_lib/auth.js`) corta también sus ficheros y APIs.
 Última Señal vive en `control/marea/`, `control/marea-model.js` y `functions/control/api/marea/`. **Antes de tocarlo, lee `docs/ultima-senal.md`.**
 Valen las mismas reglas que en DERIVA: el progreso se migra y `marea_saves` es de solo lectura. Usa la misma `VERSION`.
 
