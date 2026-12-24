@@ -53,6 +53,21 @@ export function renamePlan(sheet, from, to) {
   return { ops, rutina, alternativas, found };
 }
 
+// The routine he changes from the page: every row checked, in the Sheet's column order.
+export function planRows(rutina) {
+  if (!Array.isArray(rutina) || !rutina.length || rutina.length > 120) return null;
+  const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, out = [], seen = new Set();
+  for (const r of rutina) {
+    const ejercicio = clean(r?.ejercicio), key = `${r?.dia}|${ejercicio}`;
+    if (!ejercicio || ejercicio.length >= 120 || seen.has(key) || !whole(r.dia, 1, 7) || !whole(r.orden, 1, 60) || !whole(r.series, 1, 12) || !whole(r.reps, 1, 60) || !(r.salto > 0 && r.salto <= 50)) return null;
+    const text = [r.nombre, r.musculo, r.referencia].map(clean);
+    // A cell that starts like a formula would be run by the Sheet.
+    if (text[0].length > 60 || text[1].length > 40 || text[2].length > 200 || [ejercicio, ...text].some(t => /^[=+@]/.test(t))) return null;
+    seen.add(key); out.push([r.dia, text[0], r.orden, ejercicio, text[1], r.series, r.reps, text[2], r.salto]);
+  }
+  return out;
+}
+
 function validOp(op) {
   if (op?.tipo === 'borrar') return typeof op.id === 'string' && op.id.length < 80;
   if (op?.tipo === 'alternativa') return typeof op.ejercicio === 'string' && op.ejercicio.trim().length > 0 && op.ejercicio.length < 120 && String(op.musculo || '').length < 40 && String(op.referencia || '').length < 200;
@@ -75,7 +90,7 @@ export async function onRequest({ request, env, data }) {
       const rival = mariaRows ? summarize(mariaRows, MARIA_COLUMNS, madridToday()) : null;
       const me = rival && Array.isArray(sheet.filas) ? summarize(sheet.filas, CESAR_COLUMNS, madridToday()) : null;
       const carlitos = mariaRows && Array.isArray(sheet.filas) ? await carlitosFor(env, { cesarRows: sheet.filas, mariaRows }).catch(() => null) : null;
-      return json({ ok: true, connected: true, ...sheet, bodyWeight: lab.bodyWeight || [], rival, me, carlitos: carlitos?.state || null });
+      return json({ ok: true, connected: true, ...sheet, bodyWeight: lab.bodyWeight || [], rival, me, carlitos: carlitos?.state || null, previousPlan: lab.previousPlan || null });
     }
     const body = await request.text();
     if (body.length > MAX_BODY) return json({ ok: false, error: 'request_too_large' }, { status: 413 });
@@ -86,7 +101,7 @@ export async function onRequest({ request, env, data }) {
       if (!match) return json({ ok: false, error: 'invalid_code' }, { status: 400 });
       const sheet = { url: match[1], key: match[2] };
       await readSheet(sheet); // Only store a connection that answers with its key.
-      const payload = JSON.stringify({ sheet, bodyWeight: lab?.bodyWeight || await oldBodyWeight(env) });
+      const payload = JSON.stringify({ ...lab, sheet, bodyWeight: lab?.bodyWeight || await oldBodyWeight(env) });
       await env.CONTROL_DB.prepare('INSERT INTO personal_datasets(name,payload,updated_at) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at')
         .bind(DATASET, payload, new Date().toISOString()).run();
       return json({ ok: true });
@@ -118,6 +133,19 @@ export async function onRequest({ request, env, data }) {
       const result = await response.json();
       if (!result.ok) throw new Error('sheet_unavailable');
       return json({ ok: true });
+    }
+    if (action?.action === 'plan') {
+      if (!lab?.sheet) return json({ ok: false, error: 'not_connected' }, { status: 409 });
+      const rutina = planRows(action.rutina);
+      if (!rutina) return json({ ok: false, error: 'invalid_plan' }, { status: 400 });
+      // The plan being replaced is kept first, so there is always a way back.
+      const before = (await readSheet(lab.sheet)).rutina;
+      await env.CONTROL_DB.prepare('INSERT INTO personal_datasets(name,payload,updated_at) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at')
+        .bind(DATASET, JSON.stringify({ ...lab, previousPlan: before }), new Date().toISOString()).run();
+      const response = await fetch(lab.sheet.url, { method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(25_000), headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: lab.sheet.key, rutina, ops: [] }) });
+      const result = await response.json();
+      if (!result.ok) throw new Error('sheet_unavailable');
+      return json({ ok: true, previousPlan: before });
     }
     if (action?.action === 'rename') {
       if (!lab?.sheet) return json({ ok: false, error: 'not_connected' }, { status: 409 });

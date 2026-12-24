@@ -15,7 +15,7 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - 
 export const mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 export const median = l => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
-export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, sources: {}, received: null });
+export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null });
 
 // ---------- Health Connect, sent by a bridge app ----------
 // The day a moment belongs to: its own offset if it has one; a UTC time is turned into the phone's zone.
@@ -133,6 +133,13 @@ export function applyOps(doc, ops) {
     } else if (op?.op === 'profile') next = { ...next, profile: cleanProfile(op.profile) };
     else if (op?.op === 'goal') next = { ...next, goal: op.goal ? cleanGoal(op.goal) : null };
     else if (op?.op === 'review') next = { ...next, reviewed: [...new Set([...next.reviewed, String(op.key || '').slice(0, 200)])].filter(Boolean).slice(-400) };
+    else if (op?.op === 'try') {
+      // A proposal he took: one per day and exercise; without sets, it is withdrawn.
+      const t = op.try || {}, name = String(t.name || '').slice(0, 120), mode = String(t.mode || '').slice(0, 20);
+      if (!DAY.test(String(t.fecha)) || !name) throw new Error('invalid_try');
+      const sets = (Array.isArray(t.sets) ? t.sets : []).slice(0, 12).map(s => ({ kg: +s.kg, reps: +s.reps, ...(s.drop ? { drop: true } : {}) })).filter(s => s.kg >= 0 && s.kg < 1000 && s.reps > 0 && s.reps < 100), others = (next.tries || []).filter(x => x.fecha !== t.fecha || x.name !== name);
+      next = { ...next, tries: (sets.length ? [...others, { fecha: t.fecha, name, mode, sets }] : others).slice(-400) };
+    }
     else if (op?.op === 'mark') { if (!DAY.test(String(op.day))) throw new Error('invalid_day'); const marks = { ...next.marks }; if (op.out) marks[op.day] = 'out'; else delete marks[op.day]; next = { ...next, marks }; }
     else throw new Error('invalid_op');
   }

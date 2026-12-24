@@ -4,7 +4,7 @@ import { json, methodNotAllowed } from '../../../_lib/http.js';
 import { agentKeyInfo, newAgentKey, readDoc, revokeAgentKey, writeOps } from '../../../_lib/training-health-store.js';
 import { publicDoc } from '../../../../control/health-model.js';
 
-const MAX_BODY = 1_500_000, MAX_OPS = 50, OPS = new Set(['days', 'profile', 'goal', 'review', 'mark']);
+const MAX_BODY = 1_500_000, MAX_OPS = 50, OPS = new Set(['days', 'profile', 'goal', 'review', 'mark', 'try']);
 
 export async function onRequest({ request, env, data }) {
   if (!['GET', 'POST'].includes(request.method)) return methodNotAllowed(['GET', 'POST']);
