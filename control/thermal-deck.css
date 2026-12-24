@@ -56,3 +56,6 @@ html[data-theme=day] .dk-vs i{background:linear-gradient(90deg,#e0782b,#c9d5dc 5
   .dk-dots{display:none}.dk-count{flex:1}
 }
 @media(prefers-reduced-motion:reduce){.dk-slide{transition:none}}
+/* La diapositiva de los resultados: solo medidas y conclusión, para que quepa. */
+.dk-slide .lab-test header+p,.dk-slide .lab-gone{display:none}
+.dk-slide .lab-test{padding:18px 20px}.dk-slide .lab-test ul{gap:6px;margin:10px 0!important}
