@@ -348,7 +348,7 @@ html[data-theme] [data-workspace] .thermal-panel{background:var(--mc-1);border-c
 .pdf-note{display:grid;justify-items:center;gap:10px;padding:56px 22px;border:1px solid var(--mc-line);border-radius:14px;background:var(--mc-1);text-align:center}
 .pdf-note .mc-i{width:44px;height:44px;color:var(--sec)}.pdf-note :is(h3,p){max-width:56ch;margin:0}.pdf-note p{color:var(--mc-muted);font-size:15px;line-height:1.55}
 .pdf-note form{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.pdf-note input{width:min(340px,100%);min-height:42px;padding:8px 12px;border:1px solid var(--mc-line2);border-radius:9px;background:var(--mc-field);color:var(--mc-ink);font:400 15px var(--mc-font)}
-#pdf a{color:var(--sec)}
+#pdf a{color:var(--sec)}.pdf-note .module-action{width:auto;min-height:42px;padding:8px 18px}
 
 /* Guests' own card */
 [data-workspace] .standard-welcome{min-height:0;margin-bottom:14px;padding:20px 22px}
