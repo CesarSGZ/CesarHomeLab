@@ -195,7 +195,7 @@ cada uno su zona amplia, que es por donde entran los Vítreos.
   · Medido a 1080p en una gráfica integrada, oleada 348 de CesarVapor con toda la calidad: de 20-21 a 29-55 imágenes por segundo (según lo cargado que esté el PC), y 61 en automático. Órdenes de dibujo: de 4087 a unas 500-700.
   · Medirlo: `perf.js` (por partes), `live.js` (fotogramas enteros) y `soak.js` (oleadas seguidas: errores, memoria, cosas que se quedan ocultas), en `Temporal/deriva-dev`. Con el panel del navegador oculto
     `requestAnimationFrame` va frenado y esa cifra no vale: hay que llamar a `frame()` a mano.
-- **Fluidez, segunda vuelta** (24 de diciembre de 2026, `20270112a`; César: «ultra optimizado para que no haya lag en ordenadores de bajo rendimiento»). Medido por turnos contra lo publicado, en la misma máquina
+- **Fluidez, segunda vuelta** (24 de diciembre de 2026, `20270125a`; César: «ultra optimizado para que no haya lag en ordenadores de bajo rendimiento»). Medido por turnos contra lo publicado, en la misma máquina
   y con toda la calidad en una gráfica integrada (1600×900): oleada 366, de 27 a 19 ms por fotograma; con el procesador cuatro veces más lento, la 1000 pasa de 229 a 109 ms y la simulación, de 128 a 38.
   · **La simulación gasta la mitad**: los campos del suelo (`walkMap`, `walkable`, `chaseStep`, `robotGoalStep`…) son listas planas, no `Map`; y cada Vítreo, torreta, robot y disparo nace con todos sus campos en el
     mismo orden (`fichas.js`: `Foe`, `Piece`, `Bot`, `Shot`). **Un campo nuevo por objeto se declara ahí**: si aparece a mitad de partida, el navegador deja de saber qué forma tiene y va mucho más lento.

@@ -48,7 +48,8 @@ only reboot or shutdown orders. Galaxy is read-only and never issues commands.
 
 Provides private device-to-device access for administration. The web-based
 ServerCesar command flow uses the agent's outbound HTTPS connection, not a
-browser-to-Tailscale connection.
+browser-to-Tailscale connection. The PDF section is the exception: the browser
+opens Stirling PDF on ServerCesar directly, so the device must be on the tailnet.
 
 ## Change workflow
 

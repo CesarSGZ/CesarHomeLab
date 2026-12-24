@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normPlan, stateOf, isDone, applyTick, progress, phases, deadlines, soon, byMonth, bySection} from '../control/mudanza-model.js';
+import {normPlan, keepOwn, stateOf, isDone, applyTick, progress, phases, deadlines, soon, byMonth, bySection} from '../control/mudanza-model.js';
 import {onRequest} from '../functions/control/api/mudanza/status.js';
 import {accessForUser} from '../functions/_lib/auth.js';
 
@@ -95,4 +95,13 @@ test('progress splits at 1 January and the start day; undated and later items go
   const late = normPlan({...sample, items: [...sample.items, {id: 'g', title: 'Anmeldung', due: '2027-02-10'}, {id: 'h', title: 'Sin fecha'}]});
   assert.deepEqual(phases(late, {}).map(x => [x.until, x.total]), [['2027-01-01', 3], ['2027-02-01', 1], [null, 2]]);
   assert.deepEqual(phases(normPlan({...sample, start: ''}), {}).map(x => x.until), [null]);
+});
+
+test('what was added on the web survives a new plan, with its area; a plan that brings it back wins', () => {
+  const old = normPlan({...sample, sections: [...sample.sections, {id: 'antes', name: 'Antes'}], items: [...sample.items, {id: 'mia', section: 'antes', title: 'Comprar cajas', own: true}]});
+  const next = keepOwn(normPlan(sample), old);
+  assert.deepEqual(next.items.map(i => i.id), ['a', 'b', 'c', 'd', 'f', 'mia']);
+  assert.equal(next.sections.at(-1).id, 'antes');
+  assert.equal(keepOwn(normPlan({items: [{id: 'mia', title: 'Otra'}]}), old).items.length, 1);
+  assert.equal(keepOwn(normPlan(sample), null).items.length, 5);
 });

@@ -84,6 +84,8 @@
 .em-alert{margin-bottom:12px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--hot) 55%,transparent);border-radius:var(--r);background:color-mix(in srgb,var(--hot) 9%,var(--panel))}
 .em-alert>b{color:var(--hot)}
 .em-alert p{margin:2px 0 6px;font-size:13px;color:var(--muted)}
+.em-alert.calm{border-color:var(--line);background:var(--panel)}.em-alert summary{min-height:32px;cursor:pointer;color:var(--muted);font-size:14px}.em-alert li>div{min-width:0;margin-right:auto}.em-alert li button{text-align:left}.em-alert li a{white-space:nowrap}
+.em-app-side{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 12px}
 .em-alert ul{margin:0;padding:0;list-style:none}
 .em-alert li{display:flex;align-items:center;gap:10px}
 .em-alert li small{color:var(--muted);margin-right:auto}
@@ -191,3 +193,4 @@ html .em.em .em-field :is(input,select,textarea):focus{border-color:var(--cyan)}
 .em-cv-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 12px}
 .em a.em-link{display:inline-flex;align-items:center;text-decoration:none}
 @container em (max-width:640px){.em-cv{grid-template-columns:52px minmax(0,1fr)}.em-cv-acts{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:700px){.em-app-side{flex-direction:column;flex-wrap:nowrap;align-items:flex-end}.em-app-side select{max-width:140px}.em-alert.calm li{flex-wrap:wrap;gap:0 12px;padding:6px 0}.em-alert.calm li>button:first-child{flex-basis:100%}}

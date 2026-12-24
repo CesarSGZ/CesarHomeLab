@@ -1,5 +1,6 @@
 // Home: one live tile per section, drawn from what each section has already loaded (no requests of its own).
-// A section calls HomeBoard.set(name, data) every time it paints; the tile is a drawing of that data.
+// A section calls HomeBoard.set(name, data) every time it paints; the tile is a drawing of that data, and the assistant
+// on top turns the same data into plain sentences: what needs a look first, the rest in one paragraph.
 (() => {
   const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const N = (v, d = 0) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' }).format(v);
@@ -16,6 +17,8 @@
     return `<div class="hb-cols" role="img" aria-label="${E(alt)}">${usual ? `<i class="usual" style="bottom:${(usual / top * 100).toFixed(1)}%"></i>` : ''}${rows.map(r => `<span title="${E(r.title)}" class="${r.now ? 'now' : ''}"><i style="height:${Math.max(r.value ? 3 : 0, r.value / top * 100).toFixed(1)}%"></i></span>`).join('')}</div>
       <div class="hb-axis" aria-hidden="true">${rows.map(r => `<span class="${r.now ? 'now' : ''}">${E(r.label)}</span>`).join('')}</div>`;
   };
+
+  const APPS = { claude: 'Claude', chatgpt: 'ChatGPT', parsec: 'Parsec', tailscale: 'Tailscale' };
 
   const draw = {
     todo({ doc, model, now, today }) {
@@ -51,9 +54,9 @@
         + columns(weeks, 0, 'Peso movido en las últimas 10 semanas');
     },
     empleo({ doc, st, model }) {
-      const fresh = doc.offers.filter(o => o.status === 'new').length, offers = doc.apps.filter(a => a.phase === 'offer').length;
+      const fresh = doc.offers.filter(o => o.status === 'new').length, offers = doc.apps.filter(a => a.phase === 'offer').length, todo = model.toDo(doc).length;
       const steps = [['Enviadas', st.n], ['Con respuesta', doc.apps.filter(model.isReply).length], ['Entrevista', st.interviews], ['Oferta', offers]], top = Math.max(1, st.n);
-      return big(fresh, fresh === 1 ? 'oferta nueva' : 'ofertas nuevas', st.followUps ? `${plural(st.followUps, 'candidatura espera', 'candidaturas esperan')} un seguimiento` : '')
+      return big(fresh, fresh === 1 ? 'oferta nueva' : 'ofertas nuevas', todo ? `${plural(todo, 'candidatura necesita', 'candidaturas necesitan')} algo de ti` : '')
         + `<ol class="hb-funnel">${steps.map(([l, v]) => `<li><span>${l}</span><i><i style="width:${(v / top * 100).toFixed(1)}%"></i></i><b>${N(v)}</b></li>`).join('')}</ol>`;
     },
     infrastructure(d) {
@@ -61,7 +64,7 @@
       const bar = (l, v, max, unit) => `<li><span>${l}</span><i><i style="width:${v == null ? 0 : Math.min(100, v / max * 100)}%"></i></i><b>${v == null ? '–' : N(v) + unit}</b></li>`;
       return `<p class="hb-state ${on ? 'on' : ''}"><i></i>${on ? 'Encendido' : d.power?.state === 'off' ? 'Apagado' : d.power?.state === 'unconfigured' ? 'Sin configurar' : 'Sin respuesta'}</p>
         <ol class="hb-funnel">${bar('Procesador', a?.cpu, 100, ' %')}${bar('Memoria', a?.ram, 100, ' %')}${bar('Consumo', watts, 300, ' W')}</ol>
-        <p class="hb-apps">${Object.entries({ claude: 'Claude', chatgpt: 'ChatGPT', parsec: 'Parsec', tailscale: 'Tailscale' }).map(([k, l]) => `<span class="${a ? d.apps?.[k]?.health || '' : ''}"><i></i>${l}</span>`).join('')}</p>`;
+        <p class="hb-apps">${Object.entries(APPS).map(([k, l]) => `<span class="${a ? d.apps?.[k]?.health || '' : ''}"><i></i>${l}</span>`).join('')}</p>`;
     },
     thermal(data) {
       const ab = data.story?.ab_tests, rows = (ab?.rows || []).filter(r => r.status === 'done' && r.cpu_combined_WpC), ref = rows.find(r => r.id === ab.reference) || rows[0], best = rows.at(-1);
@@ -82,18 +85,124 @@
     },
   };
 
+  // ---- The assistant ----
+  // say: what each section has to tell, as [level, sentence, things to do with their link (optional)]. 0 all well, 1 worth a look, 2 late or broken. Nothing to tell: null.
+  const say = {
+    todo({ doc, model, now, today }) {
+      const late = now.filter(r => r.task.due && r.task.due < today), routines = model.routinesToday(doc, today).filter(r => !model.doneOn(r.task, today)).length;
+      const extra = routines ? ` Te ${routines === 1 ? 'queda' : 'quedan'} ${plural(routines, 'rutina', 'rutinas')}.` : '';
+      if (late.length) return [2, `${late.length === 1 ? 'Se te ha pasado' : `Se te han pasado ${late.length} tareas. La primera:`} «${late[0].task.title}».`];
+      if (now.length) return [1, `Hoy ${now.length === 1 ? 'te queda' : `te quedan ${now.length} cosas. Empieza por`} «${now[0].task.title}».${extra}`];
+      return [0, `No tienes nada pendiente para hoy.${extra}`];
+    },
+    mudanza({ plan, ticks, model, today }) {
+      if (!plan) return null;
+      const next = model.deadlines(plan, ticks)[0], prog = model.progress(plan, ticks), n = next && gap(today, next.due);
+      if (next && n < 0) return [2, `El plazo de «${next.title}» venció ${when(n)}.`];
+      if (next && n <= 7) return [1, `«${next.title}» vence ${when(n)}.`];
+      const near = plan.items.filter(i => i.due && gap(today, i.due) <= 3 && !['wait', 'optional', 'done'].includes(model.stateOf(i, ticks)));
+      if (near.length) return [1, `Para estos días: «${near[0].title}»${near.length > 1 ? ` y ${plural(near.length - 1, 'cosa', 'cosas')} más` : ''}.`];
+      return [0, `La mudanza va por ${prog.done} de ${prog.total}${next ? ` y el próximo plazo es ${when(n)}` : ''}.`];
+    },
+    finance({ movimientos, model, today }) {
+      const month = today.slice(0, 7), pace = model.pace(movimientos, month, today), spent = model.monthTotals(movimientos, month).gastos, more = pace ? Math.round((pace.ratio - 1) * 100) : 0;
+      if (more > 15) return [1, `Llevas ${EUR(spent)} este mes, un ${more} % más que otros meses a estas alturas.`];
+      return [0, `Llevas ${EUR(spent)} gastados este mes${pace ? more < -15 ? `, un ${-more} % menos que de costumbre` : ', lo normal' : ''}.`];
+    },
+    training({ filas, model, today }) {
+      const last = filas.map(f => f[model.F.FECHA]).filter(d => d <= today).sort().at(-1);
+      if (!last) return null;
+      const n = gap(last, today);
+      return n >= 4 ? [1, `Llevas ${n} días sin entrenar.`] : [0, n ? `Entrenaste ${n === 1 ? 'ayer' : `hace ${n} días`}.` : 'Hoy ya has entrenado, bien hecho.'];
+    },
+    empleo({ doc, model }) {
+      const fresh = doc.offers.filter(o => o.status === 'new').length, todo = model.toDo(doc);
+      if (todo.length) return [1, `${plural(todo.length, 'candidatura necesita', 'candidaturas necesitan')} algo de ti.`, todo.map(({ app, what, url }) => ({ title: `${app.company} · ${app.title}`, what, url }))];
+      return [0, `${fresh ? `Hay ${plural(fresh, 'oferta nueva', 'ofertas nuevas')}` : 'No hay ofertas nuevas'} y ninguna candidatura necesita nada de ti.`];
+    },
+    infrastructure(d) {
+      const state = d.power?.state, watts = d.plug?.fresh ? d.plug.apower : null, down = Object.entries(APPS).filter(([k]) => ['down', 'warn'].includes(d.apps?.[k]?.health)).map(([, l]) => l);
+      if (state === 'unconfigured') return null;
+      if (state === 'off') return [1, 'ServerCesar está apagado.'];
+      if (state !== 'online') return [2, 'ServerCesar no responde.'];
+      return down.length && d.agent?.fresh ? [1, `ServerCesar está encendido, pero ${down.join(' y ')} no ${down.length === 1 ? 'va' : 'van'} bien.`] : [0, `ServerCesar está encendido${watts == null ? '' : ` y gasta ${N(watts)} vatios`}.`];
+    },
+    backtest: d => (d?.title ? [0, `Tu última estrategia, ${d.name}: ${d.title}.`] : null),
+    github({ runs }) {
+      const bad = runs.filter(r => r.state === 'bad').map(r => r.name), busy = runs.some(r => r.state === 'run');
+      return bad.length ? [2, `En GitHub ha fallado ${bad.join(', ')}.`] : [0, busy ? 'GitHub está publicando algo ahora mismo.' : 'Los procesos de GitHub van bien.'];
+    },
+  };
+  const LEVEL = ['bien', 'para mirar', 'urgente'], $ = id => document.getElementById(id), ring = $('jv-ring'), voice = window.speechSynthesis;
+  const said = {};
+  let level = 0, speech = '', wait = 0, settled = false;
+  const tiles = () => [...document.querySelectorAll('.hb')].filter(t => !t.hidden).map(t => ({ id: t.querySelector('[data-open]').dataset.open, name: t.querySelector('.hb-open strong').textContent, group: t.dataset.group, icon: t.querySelector('.hb-icon use').getAttribute('href') }));
+  const icon = s => `<svg class="mc-i" aria-hidden="true"><use href="${s.icon}"/></svg>`;
+
+  function brief() {
+    const all = tiles(), told = all.filter(s => said[s.id]), missing = all.filter(s => say[s.id] && !(s.id in said)), look = told.filter(s => said[s.id][0]).sort((a, b) => said[b.id][0] - said[a.id][0]), calm = told.filter(s => !said[s.id][0]);
+    if (missing.length && !settled) return;
+    level = look.length ? said[look[0].id][0] : 0;
+    const lead = !told.length ? 'Todavía no he podido leer nada.' : !look.length ? 'Todo está en orden. No tienes que hacer nada.' : look.length === 1 ? 'Solo hay una cosa que mirar.' : `Hay ${look.length} cosas que mirar.`;
+    const rest = [...calm.map(s => said[s.id][1]), ...(missing.length ? [`No he podido leer ${missing.map(s => s.name).join(', ')}.`] : [])].join(' ');
+    $('jv-lead').textContent = lead;
+    $('jv-look').innerHTML = look.map(s => `<li data-group="${s.group}"><button type="button" data-go="${s.id}" class="${said[s.id][0] === 2 ? 'late' : ''}">${icon(s)}<span><b>${E(s.name)}</b>${E(said[s.id][1])}</span></button>${said[s.id][2] ? `<ul class="jv-todo">${said[s.id][2].slice(0, 4).map(t => `<li>${t.url ? `<a href="${E(t.url)}" target="_blank" rel="noopener noreferrer">${E(t.title)}</a>` : E(t.title)}<small>${E(t.what)}</small></li>`).join('')}</ul>` : ''}</li>`).join('');
+    $('jv-rest').textContent = rest;
+    $('jv-core').dataset.level = level; $('jv-count').textContent = look.length || '✓'; $('jv-word').textContent = !look.length ? 'en orden' : look.length === 1 ? 'aviso' : 'avisos';
+    ring.innerHTML = all.map((s, i) => { const l = said[s.id]?.[0]; return `<button type="button" data-go="${s.id}" data-group="${s.group}" data-level="${l ?? ''}" style="--a:${(i / all.length * 360).toFixed(1)}deg" title="${E(s.name)}" aria-label="${E(s.name)}${l == null ? '' : ': ' + LEVEL[l]}">${icon(s)}</button>`; }).join('');
+    speech = [`${$('hb-hello').textContent} César.`, lead, ...look.map(s => `${s.name}: ${said[s.id][1]}`), rest].join(' ');
+    $('jv-say').hidden = !voice;
+  }
+  const later = () => { clearTimeout(wait); wait = setTimeout(brief, 120); };
+  // A section that has not answered by now is named as unread instead of holding the rest back.
+  setTimeout(() => { settled = true; brief(); }, 7000);
+  document.querySelector('.jv').addEventListener('click', event => { const b = event.target.closest('[data-go]'); if (b) window.showView(b.dataset.go); });
+  const quiet = () => { $('jv-say').setAttribute('aria-pressed', 'false'); $('jv-say').querySelector('span').textContent = 'Cuéntamelo'; };
+  $('jv-say').addEventListener('click', () => {
+    if (voice.speaking) { voice.cancel(); return quiet(); }
+    const u = new SpeechSynthesisUtterance(speech); u.lang = 'es-ES'; u.voice = voice.getVoices().find(v => v.lang === 'es-ES') || null; u.onend = u.onerror = quiet;
+    voice.speak(u); $('jv-say').setAttribute('aria-pressed', 'true'); $('jv-say').querySelector('span').textContent = 'Parar';
+  });
+
+  // The core: a turning globe of points that swells while it speaks. Drawn only while Home is on screen; still with reduced motion.
+  (() => {
+    const canvas = $('jv-globe'), g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'), DOTS = 260, SIZE = 360;
+    canvas.width = canvas.height = SIZE;
+    const dots = Array.from({ length: DOTS }, (_, i) => { const y = 1 - 2 * (i + .5) / DOTS, a = i * 2.39996; return [Math.sqrt(1 - y * y) * Math.cos(a), y, Math.sqrt(1 - y * y) * Math.sin(a)]; });
+    let last = 0, on = false;
+    function frame(t) {
+      on = !document.hidden && $('overview').classList.contains('active');
+      if (!on) return;
+      if (t - last > 32) {
+        last = t; const turn = still.matches ? .6 : t / 5200, talk = voice?.speaking && !still.matches ? Math.sin(t / 90) * .05 + Math.sin(t / 37) * .03 : 0, R = SIZE * (.37 + talk + (still.matches ? 0 : Math.sin(t / 1500) * .008));
+        g.clearRect(0, 0, SIZE, SIZE); g.fillStyle = getComputedStyle(canvas).color;
+        for (const [x, y, z] of dots) { const px = x * Math.cos(turn) + z * Math.sin(turn), pz = z * Math.cos(turn) - x * Math.sin(turn), py = y * .94 - pz * .34, near = (pz + 1) / 2; g.globalAlpha = .12 + near * .78; g.beginPath(); g.arc(SIZE / 2 + px * R, SIZE / 2 + py * R, 1.1 + near * 2.3, 0, 7); g.fill(); }
+      }
+      if (still.matches) { on = false; return; }
+      requestAnimationFrame(frame);
+    }
+    const start = () => { if (!on) { on = true; requestAnimationFrame(frame); } };
+    addEventListener('homelab:view', event => { if (event.detail === 'overview') start(); else if (voice?.speaking) { voice.cancel(); quiet(); } });
+    document.addEventListener('visibilitychange', start);
+    new MutationObserver(start).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    new MutationObserver(start).observe($('jv-core'), { attributeFilter: ['data-level'] });
+    start();
+  })();
+
   window.HomeBoard = {
     set(name, data) {
       const box = document.querySelector(`[data-hb="${name}"]`);
       if (!box) return;
       // A tile that cannot be drawn must never stop the section that feeds it.
       try { box.innerHTML = draw[name](data); } catch (error) { console.error('home', name, error); box.innerHTML = '<p class="hb-note">Ábrela para ver el detalle.</p>'; }
+      try { said[name] = say[name]?.(data) || null; } catch (error) { console.error('home', name, error); said[name] = null; }
+      later();
     },
   };
 
   const hour = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }).format(new Date());
-  document.getElementById('hb-hello').textContent = hour >= 6 && hour < 14 ? 'Buenos días,' : hour >= 14 && hour < 21 ? 'Buenas tardes,' : 'Buenas noches,';
+  $('hb-hello').textContent = hour >= 6 && hour < 14 ? 'Buenos días,' : hour >= 14 && hour < 21 ? 'Buenas tardes,' : 'Buenas noches,';
   const date = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  document.getElementById('hb-date').textContent = date.charAt(0).toUpperCase() + date.slice(1);
+  $('hb-date').textContent = date.charAt(0).toUpperCase() + date.slice(1);
   try { window.HomeBoard.set('backtest', JSON.parse(localStorage.getItem('backtest.home') || 'null')); } catch { window.HomeBoard.set('backtest', null); }
 })();

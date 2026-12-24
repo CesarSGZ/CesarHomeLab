@@ -27,6 +27,7 @@ export function normPlan(input) {
     who: str(i?.who, 120).trim(),
     how: str(i?.how, 4000).trim(),
     doneOn: DATE.test(i?.doneOn || '') ? i.doneOn : '',
+    ...(i?.own === true ? { own: true } : {}),
   })).filter(i => ID.test(i.id) && i.title && !seen.has(i.id) && seen.add(i.id));
   if (!items.length) throw new Error('invalid_plan');
   const pairs = list => (Array.isArray(list) ? list : []).slice(0, MAX_FACTS)
@@ -43,6 +44,13 @@ export function normPlan(input) {
     sections,
     items,
   };
+}
+
+// Items marked own were added on the web (they are not in the script that writes the plan): a newer plan keeps them and their area.
+export function keepOwn(plan, old) {
+  const own = (old?.items || []).filter(i => i.own && !plan.items.some(x => x.id === i.id));
+  const areas = (old?.sections || []).filter(s => own.some(i => i.section === s.id) && !plan.sections.some(x => x.id === s.id));
+  return { ...plan, sections: [...plan.sections, ...areas], items: [...plan.items, ...own] };
 }
 
 // His ticks win over the plan's state; un-ticking something the plan calls done brings it back to pending.

@@ -1,4 +1,4 @@
-import { currentSession } from "../_lib/auth.js";
+import { currentSession, gameAllowed } from "../_lib/auth.js";
 import { json } from "../_lib/http.js";
 
 const PUBLIC_PATHS = new Set([
@@ -57,6 +57,8 @@ export async function onRequest(context) {
     }
     return Response.redirect(`${url.origin}/control/login?change=required${inviteCode ? `&room=${inviteCode}` : ''}`, 302);
   }
+
+  if (!gameAllowed(url.pathname, session.user)) return json({ ok: false, error: "Acceso no autorizado." }, { status: 403 });
 
   return context.next();
 }

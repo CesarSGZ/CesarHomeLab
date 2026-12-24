@@ -32,6 +32,8 @@ el menú, Home y las piezas comunes, en `control/mission.css`, que se carga la �
 violeta los laboratorios, verde los sistemas y naranja los juegos. Una sección nueva usa esas variables, nunca colores propios, y nada por debajo de 12 px.
 
 Home (`control/home.js`) no pide datos: cada sección llama a `HomeBoard.set(nombre, datos)` al pintarse y su tarjeta los dibuja.
+Con esos mismos datos, el asistente de arriba resume el día: `say` tiene una frase por sección con su nivel (0 bien, 1 para mirar, 2 urgente).
+Una sección nueva añade su tarjeta en `draw` y su frase en `say`. No usa ninguna IA ni gasta nada; la voz es la del navegador.
 La app `/control/tareas/` comparte `todo.css` y los tokens: si cambian, sube su `?v=` en `control/tareas/index.html` y en `sw.js`.
 
 ## Thermal Lab: la presentación se mantiene sola
@@ -78,7 +80,7 @@ Sección `/control/#mudanza` (`control/mudanza.js`, `mudanza.css`, `mudanza-mode
 El repo es público: **el plan nunca va en el código**. Vive en D1 (`personal_datasets` 'mudanza': `{plan, ticks}`) y se carga
 desde la propia sección con «Actualizar el plan» (fichero `mudanza-plan.json`). Ese JSON lo genera
 `mudanza-plan.py`, en la carpeta de la mudanza de `Claude\Documentos`: para cambiar el plan, edita los `ITEMS` de ese script, ejecútalo
-y pide a César que lo cargue. Lo que él marca (`ticks`) se guarda aparte y sobrevive a un plan nuevo; usa ids estables.
+y pide a César que lo cargue. Lo que él marca (`ticks`) se guarda aparte y sobrevive a un plan nuevo; usa ids estables. Una tarea con `own: true` se añadió en la web: tampoco se pierde al cargar un plan nuevo (`keepOwn`).
 Cada tarea: `id`, `section`, `title`, `due`, `approx` (fecha aproximada, sale con ≈), `deadline` (plazo de verdad, se pone en
 rojo al pasar), `state` (done, doing, wait, todo, optional), `who`, `how`, `doneOn`. `node --test tests/mudanza.test.mjs`.
 
@@ -94,6 +96,8 @@ El modelo y todas las operaciones están en `control/empleo-model.js` (`applyOps
 - **Robot** (`scripts/empleo-buscar.mjs`, `.github/workflows/empleo-buscar.yml`): lee los ajustes con el secreto `EMPLEO_KEY`, sube lo que encaja,
   quita lo suyo que ya no pasa las reglas y cierra lo que lleva un mes sin respuesta. Sin ajustes no hace nada. Los registros de GitHub son públicos:
   solo recuentos, nunca ofertas ni empresas. En local: `EMPLEO_AJUSTES=<fichero> node scripts/empleo-buscar.mjs`.
+- **Pendiente de verdad** (`toDo`): solo lo que la empresa ya ha contestado y sigue abierto (llamada, entrevista, oferta). Es lo único que avisa en Home,
+  con qué hacer y el enlace. Llevar una semana sin respuesta no es una tarea: sale plegado y opcional.
 - **CVs**: cada versión en su propia fila de D1 (`empleo-cv:<id>`), nunca en el repo.
 - **API** (`https://cesar-solla.pages.dev/api/empleo`, llave `empleo_` pedida con `request_credential`, nunca en el chat): `GET` devuelve `summary`,
   el documento y `search`; `POST` acepta `{"ops":[...]}` (`offers.add`, `offer.put`, `app.put`…) o `{"search":{...}}` para cambiar los ajustes.
@@ -144,9 +148,15 @@ Cada cambio del juego se documenta allí, no aquí. Lo que nunca se salta:
 - Al publicar, sube `VERSION` en `control/deriva.js` y el `?v=` en `control/index.html`.
 - Nada de comentarios `//` a mitad de una línea de código.
 
+## PDF: Stirling PDF en ServerCesar
+
+Sección `/control/#pdf` (`control/pdf.js`, API `functions/control/api/pdf.js`, capacidad `pdf:use`, solo César). Stirling PDF corre en ServerCesar y
+solo se llega por Tailscale; la sección lo muestra dentro. Su dirección es privada: está en D1 (`personal_datasets` 'pdf'), nunca en el repo.
+
 ## Última Señal: la supervivencia de Click Noiz
 
 Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Última Señal, DERIVA y Guerra Orbital (`GAMES` en `control/deriva.js`).
+Los invitados solo ven DERIVA: los otros dos piden `games:all`, que solo tiene César, y `gameAllowed` (`functions/_lib/auth.js`) corta también sus ficheros y APIs.
 Última Señal vive en `control/marea/`, `control/marea-model.js` y `functions/control/api/marea/`. **Antes de tocarlo, lee `docs/ultima-senal.md`.**
 Valen las mismas reglas que en DERIVA: el progreso se migra y `marea_saves` es de solo lectura. Usa la misma `VERSION`.
 

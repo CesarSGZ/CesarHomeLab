@@ -19,8 +19,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LINK = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Datos' / 'Terra' / 'ventiladores'
 LIB = Path(os.environ['ProgramFiles(x86)']) / 'FanControl'
-# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 arriba. 76 % ≈ 1.400 rpm (70 % ≈ 1.200, 80 % ≈ 1.500)
-ORDERS = {'normal': {}, 'cpu-max': {0: 100.0}, 'cpu-slow': {0: 76.0}, 'top-off': {2: 0.0}, 'both-off': {1: 0.0, 2: 0.0}}
+# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 arriba. 69 % ≈ 1.400 rpm (medido: 60 % 1.194, 70 % 1.430, 76 % 1.567)
+ORDERS = {'normal': {}, 'cpu-max': {0: 100.0}, 'cpu-slow': {0: 69.0}, 'top-off': {2: 0.0}, 'both-off': {1: 0.0, 2: 0.0}}
 STALE_S = 10
 CPU_LIMIT = 90.0
 

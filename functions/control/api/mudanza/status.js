@@ -1,11 +1,11 @@
 import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, methodNotAllowed } from '../../../_lib/http.js';
-import { normPlan, applyTick } from '../../../../control/mudanza-model.js';
+import { normPlan, keepOwn, applyTick } from '../../../../control/mudanza-model.js';
 
 // Mudanza for the signed-in owner. The plan is private (it is imported here, never stored in the repo);
 // ticks are kept apart so importing a newer plan never loses what César marked.
 //   GET                                   → { plan, ticks }
-//   POST {action:'import', plan:{...}}    → replaces the plan, keeps the ticks
+//   POST {action:'import', plan:{...}}    → replaces the plan, keeps the ticks and the items marked own
 //   POST {action:'tick', id, done}        → marks or unmarks one item
 const DATASET = 'mudanza', MAX_BODY = 500_000;
 
@@ -42,7 +42,7 @@ export async function onRequest({ request, env, data }) {
   try { parsed = JSON.parse(body); } catch { return json({ ok: false, error: 'invalid_request' }, { status: 400 }); }
   try {
     let next;
-    if (parsed?.action === 'import') { const plan = normPlan(parsed.plan); next = await update(env, d => ({ plan, ticks: d.ticks || {} })); }
+    if (parsed?.action === 'import') { const plan = normPlan(parsed.plan); next = await update(env, d => ({ plan: keepOwn(plan, d.plan), ticks: d.ticks || {} })); }
     else if (parsed?.action === 'tick') next = await update(env, d => ({ plan: d.plan || null, ticks: applyTick(d.ticks || {}, parsed.id, parsed.done) }));
     else return json({ ok: false, error: 'invalid_request' }, { status: 400 });
     return json({ ok: true, plan: next.plan, ticks: next.ticks });
