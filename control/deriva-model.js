@@ -407,6 +407,8 @@ export const ENEMIES = Object.freeze({
     text: 'Se lo ha arrancado para correr más. Dentro late la heredera: rómpelo antes de que nazca.' },
   sp_tentacle: { name: 'Tentáculo del abismo', hp: 5000, speed: 0, dmg: 0, rate: 0, range: 0, radius: 0.8, static: true, spRole: 'tentacle', scrap: 200, shard: 6, cost: 0, from: 0, weight: 0,
     text: 'Sale del suelo, azota y hunde torretas. Mientras quede uno en pie, el ojo del Guardián sigue cerrado.' },
+  sp_draft: { name: 'Cañón dibujado', hp: 1400, speed: 0, dmg: 40, rate: 0.5, range: 9, radius: 0.7, static: true, spRole: 'piece', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
+    text: 'Lo dibujó la Arquitecta y ahora es de verdad: dispara a la torreta que tenga más cerca hasta que lo rompes.' },
   sp_crystal: { name: 'Cristal maligno', hp: 1100, speed: 0, dmg: 40, rate: 0.5, range: 2.4, radius: 0.55, static: true, spRole: 'crystal', scrap: 30, shard: 1, cost: 0, from: 0, weight: 0,
     text: 'Brota del suelo y va pudriendo todo lo que tiene alrededor hasta que lo rompes.' },
   // ---- From 200 to 1000: a new creature every few dozen waves (December 2026). Models in models.js (beastSpec). ----
@@ -497,6 +499,26 @@ export const ENEMIES = Object.freeze({
     text: 'Luz rota con forma de persona. Dispara en estrella, gira un poco y repite: vive en los huecos.' },
   echoking: { name: 'El Eco', hp: 90000, speed: 0.7, dmg: 120, rate: 0.6, range: 2, air: true, ghost: true, scrap: 6000, shard: 150, boss: true, volley: true, slam: true, spawns: 'wraith', blink: true, noslow: true, radius: 1.5, from: 1000, weight: 0,
     text: 'Todos los que has vencido, mal recordados, en un solo cuerpo. Lanza a la vez golpes de dos de ellos.' },
+  stormeye: { name: 'El Ojo de la Tormenta', hp: 90000, speed: 0.8, dmg: 110, rate: 0.6, range: 2.2, air: true, ghost: true, armor: 0.1, radius: 1.6, scrap: 6300, shard: 160, boss: true, noslow: true, from: 1050, weight: 0,
+    text: 'Un huracán hecho de trozos de estaciones, con un ojo en medio que te mira. Dentro del ojo no cae nada; fuera, los rayos apagan tus torretas.' },
+  archon: { name: 'La Arquitecta', hp: 90000, speed: 0.7, dmg: 105, rate: 0.6, range: 2, air: true, ghost: true, armor: 0.1, radius: 1.3, scrap: 6600, shard: 170, boss: true, noslow: true, from: 1100, weight: 0,
+    text: 'Cuatro brazos que no paran de dibujar. Lo que traza en tu suelo se hace real y dispara: bórralo pisándolo antes de que lo termine.' },
+  hermit: { name: 'El Ermitaño', hp: 90000, speed: 0.9, dmg: 150, rate: 0.6, range: 2, breaker: true, armor: 0.3, radius: 1.8, scrap: 6900, shard: 180, boss: true, noslow: true, from: 1150, weight: 0,
+    text: 'Un cangrejo del tamaño de una sala que vive en un módulo ajeno. Se pone tus mejores torretas a la espalda y te disparan a ti; si le haces daño, las suelta enteras.' },
+  greytide: { name: 'La Marea Gris', hp: 90000, speed: 1, dmg: 120, rate: 0.7, range: 2, air: true, ghost: true, radius: 1.7, scrap: 7200, shard: 190, boss: true, noslow: true, from: 1200, weight: 0,
+    text: 'No es una criatura: son cientos de cubos que toman la forma que les conviene. Se come tus barricadas y te las tira hechas un bloque.' },
+  dealer: { name: 'El Tahúr', hp: 90000, speed: 0.7, dmg: 110, rate: 0.6, range: 2, air: true, ghost: true, blink: true, armor: 0.1, radius: 1.3, scrap: 7500, shard: 200, boss: true, noslow: true, from: 1250, weight: 0,
+    text: 'Una túnica sin nadie dentro. Deja caer tres cartas a tu alrededor: ponte en la que quieras y se cumple. Si no eliges, elige él.' },
+  cetus: { name: 'Cetus', hp: 90000, speed: 1.1, dmg: 150, rate: 0.5, range: 2.4, air: true, ghost: true, armor: 0.2, radius: 1.9, scrap: 7800, shard: 210, boss: true, noslow: true, from: 1300, weight: 0,
+    text: 'Una ballena negra que nada en el vacío. Se mete por debajo de la estación y salta por encima: su sombra te dice dónde va a caer.' },
+  vault: { name: 'El Recaudador', hp: 90000, speed: 0.9, dmg: 150, rate: 0.6, range: 2.2, breaker: true, armor: 0.35, radius: 1.8, scrap: 8100, shard: 220, boss: true, noslow: true, from: 1350, weight: 0,
+    text: 'Una caja fuerte con patas que viene a cobrar. Abre la puerta y se lleva tu chatarra, pero la guarda dentro: al caer te la devuelve con intereses.' },
+  pendulum: { name: 'El Péndulo', hp: 90000, speed: 0, dmg: 160, rate: 0.6, range: 2, air: true, ghost: true, driven: true, armor: 0.2, radius: 1.5, scrap: 8400, shard: 230, boss: true, noslow: true, from: 1400, weight: 0,
+    text: 'Una cuchilla que cuelga de ninguna parte y no deja de oscilar. La línea del suelo te dice por dónde va a pasar.' },
+  player2: { name: 'El Otro Jugador', hp: 90000, speed: 1.1, dmg: 140, rate: 0.6, range: 2, air: true, ghost: true, armor: 0.1, radius: 1.6, scrap: 8700, shard: 240, boss: true, noslow: true, from: 1450, weight: 0,
+    text: 'Una mano enorme con un cursor. Selecciona trozos de tu base y los vende, y coge tus torretas para estamparlas.' },
+  lazarus: { name: 'LÁZARO, la primera', hp: 90000, speed: 0.6, dmg: 190, rate: 0.5, range: 2.6, breaker: true, slam: true, armor: 0.3, radius: 2, scrap: 9000, shard: 250, boss: true, noslow: true, from: 1500, weight: 0,
+    text: 'La primera estación Lázaro, perdida con toda su gente dentro, que se ha levantado con lo que encontró. Pega con salas enteras y se arregla con tus piezas rotas.' },
   broodqueen: { name: 'La Madre del Enjambre', hp: 14000, speed: 0.7, dmg: 60, rate: 0.6, range: 2.2, radius: 1.6, air: true, ghost: true, scrap: 900, shard: 30, boss: true, noslow: true, armor: 0.15, spawns: 'wasp', from: 100, weight: 0,
     text: 'La reina de todas las alas. Envuelve tus torretas en capullos, se eleva y cae en picado sobre lo que más tengas junto, y cuando se ve perdida se arranca el vientre: ella corre más y lo que dejó atrás está a punto de nacer.' },
   abysseye: { name: 'El Guardián del Abismo', hp: 26000, speed: 0, dmg: 160, rate: 0.5, range: 3, radius: 2.2, scrap: 2600, shard: 70, boss: true, noslow: true, armor: 0.25, rooted: true, from: 500, weight: 0,
@@ -999,7 +1021,8 @@ const WAVE_NAMES = { 5: 'Superviviente', 10: 'Veterano del casco', 15: 'Sigues a
 // before SETPIECES is defined.
 const SETPIECE_ACH = [['colosorey', 'El Coloso Rey'], ['madre', 'La Madre del Enjambre'], ['garra', 'Capitán Garra'], ['tirano', 'El Tirano'],   ['leviatan', 'El Leviatán'], ['devoraluz', 'El Devorador de Luz'], ['eclipse', 'El Eclipse'], ['abismo', 'El Guardián del Abismo'], ['plaga', 'La Colmena Madre'],
   ['hidra', 'La Hidra'], ['primigenio', 'El Ser Primigenio'], ['coro', 'El Coro'], ['ariete', 'El Gran Ariete'], ['nigromante', 'El Nigromante'], ['heraldo', 'El Heraldo de las Estrellas'],
-  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco'], ['tormenta', 'El Ojo de la Tormenta'], ['arquitecta', 'La Arquitecta']].map(([id, name]) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name}.` }))
+  ['fauces', 'Las Fauces Estelares'], ['prisma', 'El Prisma Roto'], ['eco', 'El Eco'], ['tormenta', 'El Ojo de la Tormenta'], ['arquitecta', 'La Arquitecta'],
+  ['ermitano', 'El Ermitaño'], ['gris', 'La Marea Gris'], ['tahur', 'El Tahúr'], ['cetus', 'Cetus'], ['recaudador', 'El Recaudador'], ['pendulo', 'El Péndulo'], ['jugador', 'El Otro Jugador'], ['lazaro', 'LÁZARO, la primera']].map(([id, name]) => ({ id: `hito_${id}`, name: `Hito: ${name}`, text: `Derrota a ${name}.` }))
   .concat([{ id: 'incursion', name: 'Pies en tierra', text: 'Gana una incursión al planeta.' }, { id: 'incursion_limpia', name: 'Sin un rasguño', text: 'Gana una incursión sin gastar ninguna reanimación.' }, { id: 'compania', name: 'La compañía', text: 'Ten a las cinco mercenarias en la estación.' }, { id: 'picapedrero', name: 'Picapedrero', text: 'Rompe 25 monolitos.' }])
   .concat([['tren', 'Fin del trayecto', 'Descarrila el Tren de Cristal.'], ['cazadora', 'Presa difícil', 'Derrota a la Cazadora.'], ['gemelas', 'A la vez', 'Apaga a las dos Gemelas.'], ['titiritera', 'Sin ataduras', 'Derrota a la Titiritera.'], ['relojero', 'Fuera de hora', 'Derrota al Relojero.'], ['acorazado', 'Hundido', 'Derriba el Acorazado.'], ['reflejo', 'El original', 'Derrota a tu Reflejo.']].map(([id, name, text]) => ({ id: `caza_${id}`, name, text })))
   .concat([{ id: 'dorado', name: 'Oro', text: 'Atrapa al Dorado antes de que se vaya.' }, { id: 'mudanzas', name: 'Eso es mío', text: 'Recupera una torreta que se estaban llevando.' }])
@@ -2017,7 +2040,7 @@ export function normaliseSave(input) {
   if (input.lost === true) save.lost = true;
   if (input.learn && typeof input.learn === 'object') { const l = {}; for (const [k, v] of Object.entries(input.learn)) if ((STRUCTURES[k] || ROBOTS[k]) && Number(v) > 0) l[k] = frac(v, 0); if (Object.keys(l).length) save.learn = l; }
   const ad = input.adapt; if (ad && typeof ad === 'object' && int(ad.wave, 0, 1e9, -1) === save.wave + 1) { const k = v => Math.max(0.1, Math.min(1, Number(v) || 1)); save.adapt = { wave: save.wave + 1, ...(ad.turret ? { turret: k(ad.turret) } : {}), ...(ad.robot ? { robot: k(ad.robot) } : {}) }; }
-  save.scrap = num(input.scrap, 0, BIG); save.shards = num(input.shards, 0, BIG); save.favor = num(input.favor, 0, 1e9, save.favor);
+  save.scrap = num(num(input.scrap, 0, BIG) + num(input.vault, 0, BIG), 0, BIG); save.shards = num(input.shards, 0, BIG); save.favor = num(input.favor, 0, 1e9, save.favor);
   save.radio = { done: int(input.radio?.done, 0, 1e9), last: int(input.radio?.last, 0, 1e7) };
   save.core = frac(input.core); save.reactor = int(input.reactor, 1, REACTOR_MAX, 1);
   save.modules = {}; save.machines = {}; save.research = {};
@@ -2368,16 +2391,12 @@ export const SETPIECES = Object.freeze([
   // El Tragamundos grabs the hull from outside and eats a zone (see isEaterWave below).
   { n: 250, id: 'tragamundos', name: 'El Tragamundos', title: 'Se come la estación', base: 'worldeater', scale: 1, color: 0xff5a2a, life: 0.25, press: 1, eater: true,
     intro: 'VERA: «Algo se ha agarrado al casco. Por fuera. Y… ¿eso que se oye es… masticar?».', phases: [['bite', 'lash'], ['bite', 'spew', 'bite', 'lash'], ['bite', 'pull', 'bite', 'spew']], enrage: 110 },
-  { n: 1050, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'La tormenta perfecta', base: 'stormcaller', scale: 2.6, color: 0x9fe8ff, life: 0.9, press: 1,
-    intro: 'Los sensores se vuelven locos. Una tormenta iónica con un ojo… y el ojo te está mirando.', phases: [['blackout', 'storm'], ['beam', 'blackout', 'storm'], ['storm', 'beam', 'blackout']], enrage: 130 },
   { n: 300, id: 'leviatan', name: 'El Leviatán', title: 'Devorador de estaciones', base: 'leviathan', scale: 1.9, color: 0x3a6aff, life: 0.133, press: 1.9,
     irrupt: true, intro: 'VERA: «Hay algo del tamaño de la estación ahí fuera. Y se ha dado la vuelta hacia nosotros».', phases: [['charge', 'beam'], ['drain', 'quake', 'charge'], ['drain', 'beam', 'charge', 'slam']], enrage: 140 },
   { n: 350, id: 'devoraluz', name: 'El Devorador de Luz', title: 'La noche sin fin', base: 'nightmaw', scale: 1, color: 0xffb060, life: 1, press: 1.4, dark: true,
     intro: 'Las luces se apagan una a una. Algo se las está comiendo. Mientras viva, el reactor no se puede reparar, y cada banquete de luz que termine le arranca un trozo.', phases: [['feast', 'shadows'], ['feast', 'blackout', 'shadows', 'summon:stalker'], ['feast', 'shadows', 'drain', 'split']], enrage: 130 },
   { n: 400, id: 'eclipse', name: 'El Eclipse', title: 'Cuando se apaga el sol', base: 'blacksun', scale: 1, color: 0x9a5cff, life: 1.1, press: 1.4, dark: true,
     intro: 'El sol se apaga detrás de un ojo de cristal negro. Te ha encontrado. Mientras viva, el reactor no se puede reparar, y cada totalidad lo quema más que la anterior.', phases: [['moons', 'corona'], ['totality', 'corona', 'pull'], ['totality', 'moons', 'corona', 'shield']], enrage: 130 },
-  { n: 1100, id: 'arquitecta', name: 'La Arquitecta', title: 'Constructora de muros', base: 'architect', scale: 1.5, color: 0x9fe8ff, life: 0.9, press: 1,
-    intro: 'Cristales que crecen solos, pilares que la protegen… está construyendo algo dentro de tu estación.', phases: [['crystal', 'meteors'], ['pylons', 'crystal'], ['meteors', 'hack', 'crystal']], enrage: 150 },
   { n: 500, id: 'abismo', name: 'El Guardián del Abismo', title: 'Lo que hay debajo', base: 'abysseye', scale: 1, color: 0x2ad0ff, life: 1, press: 1.2, rooted: true,
     intro: 'VERA: «El sónar marca fondo… debajo de la estación no hay fondo. ¿Entonces qué es eso que sube?».', phases: [['tentacles', 'grasp', 'ink'], ['tentacles', 'maelstrom', 'grasp', 'summon:voidling'], ['tentacles', 'gaze', 'maelstrom', 'grasp', 'ink']], enrage: 150 },
   { n: 550, id: 'plaga', name: 'La Colmena Madre', title: 'La plaga', base: 'hivemother', kin: 'swarmqueen', scale: 1.15, color: 0xb0ff40, life: 1.1, press: 1.2,
@@ -2400,6 +2419,26 @@ export const SETPIECES = Object.freeze([
     intro: 'Cada disparo que le das vuelve multiplicado. Y hay tres como él… o eso parece.', phases: [['refract', 'beam', 'beam'], ['refract', 'split', 'shield', 'beam'], ['beam', 'hack', 'refract', 'crystal', 'split']], enrage: 170 },
   { n: 1000, id: 'eco', name: 'El Eco', title: 'Todos vuelven', base: 'echoking', kin: 'echo', scale: 1.15, color: 0xffffff, life: 1.6, press: 1.5,
     irrupt: true, intro: 'Mil oleadas. Todo lo que has vencido vuelve a la vez, dentro de una sola cosa.', phases: [['memory', 'slam', 'eggs', 'hack'], ['memory', 'burrow', 'beam', 'pylons'], ['drain', 'meteors', 'memory', 'split', 'pull']], enrage: 180 },
+  { n: 1050, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'Huracán de chatarra', base: 'stormeye', kin: 'stormcaller', scale: 1.6, color: 0x7fd0ff, life: 1.6, press: 1.4,
+    intro: 'VERA: «Viene un huracán. En el vacío, sí. En su centro estarás a salvo… mientras el centro no se mueva».', phases: [['eyewall', 'storm', 'gale'], ['eyewall', 'storm', 'pull', 'gale'], ['eyewall', 'gale', 'storm', 'blackout', 'pull']], enrage: 180 },
+  { n: 1100, id: 'arquitecta', name: 'La Arquitecta', title: 'Lo que dibuja, existe', base: 'archon', kin: 'architect', scale: 1.6, color: 0x9fe8ff, life: 1.6, press: 1.4,
+    intro: 'No rompe nada. Dibuja encima de lo tuyo lo que ella quiere que haya.', phases: [['blueprint', 'crystal', 'beam'], ['blueprint', 'pylons', 'crystal', 'erase'], ['blueprint', 'erase', 'constellation', 'crystal', 'beam']], enrage: 180 },
+  { n: 1150, id: 'ermitano', name: 'El Ermitaño', title: 'Busca casa', base: 'hermit', kin: 'carapace', scale: 1.6, color: 0xff9a50, life: 1.7, press: 1.4,
+    irrupt: true, intro: 'Perdió su concha hace mil años y desde entonces se prueba las de los demás. Le ha gustado la tuya.', phases: [['borrow', 'slam', 'burrow'], ['borrow', 'charge', 'quake', 'slam'], ['borrow', 'burrow', 'slam', 'charge', 'quake']], enrage: 180 },
+  { n: 1200, id: 'gris', name: 'La Marea Gris', title: 'Todo es material', base: 'greytide', kin: 'shardstorm', scale: 1.55, color: 0xff6a4a, life: 1.7, press: 1.4,
+    intro: 'VERA: «No detecto un enemigo. Detecto trescientos sesenta… no, uno. No, trescientos sesenta».', phases: [['assimilate', 'slam', 'locusts'], ['assimilate', 'sinkhole', 'slam', 'split'], ['assimilate', 'locusts', 'slam', 'sinkhole', 'split']], enrage: 180 },
+  { n: 1250, id: 'tahur', name: 'El Tahúr', title: 'La banca siempre gana', base: 'dealer', kin: 'phantom', scale: 1.6, color: 0xffd060, life: 1.7, press: 1.4,
+    intro: '«Tres cartas. Una para ti. Las otras dos, para la próxima vez.»', phases: [['deal', 'split', 'storm'], ['deal', 'hack', 'pull', 'split'], ['deal', 'hymn', 'split', 'hack', 'storm']], enrage: 180 },
+  { n: 1300, id: 'cetus', name: 'Cetus', title: 'La ballena negra', base: 'cetus', kin: 'tidecaller', scale: 1.65, color: 0x6fe8ff, life: 1.8, press: 1.4,
+    intro: 'Primero se oye el canto, por debajo del suelo. Luego el suelo deja de estar.', phases: [['breach', 'gale', 'pull'], ['breach', 'storm', 'pull', 'quake'], ['breach', 'gale', 'breach', 'pull', 'quake']], enrage: 180 },
+  { n: 1350, id: 'recaudador', name: 'El Recaudador', title: 'Vengo por lo mío', base: 'vault', kin: 'bulwark', scale: 1.5, color: 0xffc040, life: 1.8, press: 1.5,
+    intro: '«Mil trescientas cincuenta oleadas y ni un solo pago. Abra la puerta, por favor.»', phases: [['toll', 'slam', 'charge'], ['toll', 'broadside', 'quake', 'charge'], ['toll', 'broadside', 'slam', 'charge', 'meteors']], enrage: 180 },
+  { n: 1400, id: 'pendulo', name: 'El Péndulo', title: 'Cuenta atrás', base: 'pendulum', kin: 'ram', scale: 1.55, color: 0xff8a40, life: 1.6, press: 1.5,
+    intro: 'Lleva bajando desde antes de que hubiera estación. Hoy ha llegado al suelo.', phases: [['swing', 'quake', 'meteors'], ['swing', 'constellation', 'quake', 'crystal'], ['swing', 'meteors', 'constellation', 'quake', 'hack']], enrage: 180 },
+  { n: 1450, id: 'jugador', name: 'El Otro Jugador', title: 'Partida a dos', base: 'player2', kin: 'mimic', scale: 1.6, color: 0x9fffc8, life: 1.9, press: 1.5,
+    intro: 'Alguien ha abierto esta misma partida en otra pantalla. Y juega con los de fuera.', phases: [['select', 'grab', 'summon:brute'], ['select', 'grab', 'erase', 'meteors'], ['select', 'grab', 'erase', 'summon:brute', 'pylons']], enrage: 180 },
+  { n: 1500, id: 'lazaro', name: 'LÁZARO, la primera', title: 'Vuestra estación, antes que vosotros', base: 'lazarus', kin: 'colossling', scale: 1.75, color: 0x5af0e0, life: 2.1, press: 1.6,
+    irrupt: true, intro: 'RADIO: «Aquí estación Lázaro. Somos ciento doce. Abrid las compuertas». La señal tiene doscientos años. La vuestra es la segunda que se llama así.', phases: [['roomfist', 'slam', 'salvage'], ['roomfist', 'broadside', 'salvage', 'quake'], ['roomfist', 'beam', 'salvage', 'roomfist', 'meteors']], enrage: 200 },
 ]);
 // Which set piece (if any) a wave brings: the twenty, and after 1000 they come back stronger («Retorno»), each with one
 // attack of the next one added to every phase.
@@ -2408,7 +2447,7 @@ export const SETPIECES = Object.freeze([
 // it, so they are a race: some twelve bites, seven feasts or six totalities finish it.
 export const BITE_CORE = [0.04, 0.008], FEAST_CORE = [0.07, 0.025], TOTAL_CORE = [0.1, 0.03];
 // After the last one they all come back, MILESTONE_CYCLE waves later.
-export const MILESTONE_CYCLE = 1100;
+export const MILESTONE_CYCLE = 1500;
 const ROMAN = ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const slotOf = n => ((n - 50) % MILESTONE_CYCLE) + 50, SP_AT = new Map(SETPIECES.map(x => [x.n, x]));
 export function setPieceFor(n) {
@@ -2493,6 +2532,7 @@ export const SP_ATTACKS = Object.freeze({
   shield: 'Cúpula', summon: 'Llamada', pull: 'Pozo de gravedad', crystal: 'Cristales malignos', storm: 'Tormenta',
   bite: 'Mordisco', lash: 'Latigazo', spew: 'Escupitajo', feast: 'Banquete de luz', shadows: 'Manos de sombra', moons: 'Caída de lunas', corona: 'Llamaradas', totality: 'Totalidad',
   cocoon: 'Capullos de seda', nuptial: 'Vuelo nupcial', gale: 'Vendaval', tentacles: 'Tentáculos', grasp: 'Al fondo', fists: 'Puños del Rey', broadside: 'Andanada', sinkhole: 'Socavones', locusts: 'Langostas', heads: 'Todas las cabezas', erase: 'Borrado', hymn: 'El himno', stampede: 'Estampida', reap: 'La siega', constellation: 'Constelación', devour: 'Engullir', refract: 'Refracción', memory: 'Memoria', maelstrom: 'Remolino', ink: 'Tinta', gaze: 'La mirada',
+  eyewall: 'El ojo', blueprint: 'Planos', borrow: 'Mudanza', assimilate: 'Asimilar', deal: 'Elige carta', breach: 'Salto', toll: 'Recaudación', swing: 'Tres pasadas', select: 'Selecciona y vende', grab: 'La coge y la estampa', roomfist: 'Puño de hangar', salvage: 'Se reconstruye',
 });
 // Every other milestone boss goes for the reactor itself every HEART_EVERY seconds (less in each phase): it charges for a moment
 // and hits it, harder each time (HEART_CORE). Take HEART_CUT of its life while it charges and the blow is lost.

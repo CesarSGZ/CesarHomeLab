@@ -5,6 +5,7 @@ import { GRAND } from './bosses.js';
 import { LORDS } from './lords.js';
 import { DEEP } from './deep.js';
 import { TITANS } from './titans.js';
+import { EONES } from './eones.js';
 import { FOES } from './foes.js';
 import * as TU from './turrets.js';
 
@@ -704,7 +705,7 @@ export function enemy(type) {
 }
 // The Vítreos are crystal: a few glowing shards grow on the back of the older models too (sized to the creature).
 const BEAST_ANIMATED = new Set(['stormcaller', 'leech', 'carapace', 'swarmqueen', 'voidling', 'siren', 'ram', 'necro', 'prism', 'abyssal', 'hydrahead', 'hydra', 'starmaw', 'crystalgod', 'sentry', 'swarmer', 'brute', 'spitter', 'shade', 'bomber', 'warden', 'colossling', 'phantom', 'parasite', 'disruptor', 'devourer', 'mirror', 'shredder', 'tyrant', 'architect', 'void']);
-const NO_CRYSTALS = new Set(['stalker', 'eclipse', 'frigate', 'sentry', 'nest', 'sp_egg', 'sp_pylon', 'sp_crystal', 'sp_cocoon', 'sp_heir', 'sp_tentacle', 'pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor', 'jelly', 'herald', 'moth', 'brood', 'wasp']);
+const NO_CRYSTALS = new Set(['stalker', 'eclipse', 'frigate', 'sentry', 'nest', 'sp_egg', 'sp_pylon', 'sp_crystal', 'sp_draft', 'sp_cocoon', 'sp_heir', 'sp_tentacle', 'pirate', 'raider', 'captain', 'zealot', 'acolyte', 'inquisitor', 'jelly', 'herald', 'moth', 'brood', 'wasp']);
 const CRYSTAL_TINT = { roller: 0x6ff3ff, glutton: 0xff9a3c, bloater: 0xd7ff5a, drill: 0xffb020, leaper: 0x9ff6c8, hunter: 0xff6060, sapper: 0xffe066, lancer: 0x55c8ff, weaver: 0xff6fd8 };
 function crystalize(g, color) {
   if (g.userData.crystals || g.userData.parts?.jaw || g.userData.human) return; // the built beasts already have their crest
@@ -720,6 +721,7 @@ function enemyBase(type) {
   if (LORDS[type]) return LORDS[type][0]();
   if (DEEP[type]) return DEEP[type][0]();
   if (TITANS[type]) return TITANS[type][0]();
+  if (EONES[type]) return EONES[type][0]();
   if (FOES[type]) return FOES[type][0]();
   switch (type) {
     case 'stalker': return stalker();
@@ -815,6 +817,7 @@ function enemyBase(type) {
     case 'jammer': return jammer();
     case 'sp_egg': { const g = new THREE.Group(), b = pivot(g, 0, 0.55, 0); shape(b, geom('SphereGeometry', 1, 10, 8), [0.5, 0.65, 0.5], 0, 0, 0, 0x6a2a58, 0x3a0a30); for (let i = 0; i < 5; i++) shape(b, ICO, 0.12, Math.cos(i * 1.3) * 0.42, (i % 3) * 0.2 - 0.2, Math.sin(i * 1.3) * 0.42, 0xff6fd8, 0xff3fb0); box(g, 1.1, 0.04, 1.1, 0, 0.02, 0, 0x2a1030); g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'sp_pylon': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); box(b, 0.9, 0.3, 0.9, 0, 0.15, 0, 0x2b3038); shape(b, OCTA, [0.35, 1.3, 0.35], 0, 1.5, 0, 0x9fe8ff, 0x3fa8d0); for (let i = 0; i < 4; i++) shape(b, OCTA, [0.1, 0.35, 0.1], Math.cos(i * 1.57) * 0.45, 0.6, Math.sin(i * 1.57) * 0.45, 0xe0faff, 0x55c8ff); g.userData.parts = { b, legs: [], arms: [] }; return g; }
+    case 'sp_draft': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); box(b, 1.5, 0.7, 1.5, 0, 0.35, 0, 0x16222e); box(b, 1.56, 0.08, 1.56, 0, 0.72, 0, 0x9fe8ff, 0x2f98c0); box(b, 0.7, 0.7, 0.7, 0, 1.1, 0, 0x2a4152); box(b, 0.26, 0.26, 1.5, 0, 1.12, 0.85, 0x16222e); box(b, 0.12, 0.12, 0.1, 0, 1.12, 1.62, 0xffffff, 0x9fe8ff); g.userData.parts = { b }; return g; }
     case 'sp_crystal': { const g = new THREE.Group(), b = pivot(g, 0, 0, 0); for (let i = 0; i < 6; i++) { const m = shape(b, OCTA, [0.14, 0.5 + (i % 3) * 0.25, 0.14], Math.cos(i) * 0.28, 0.4, Math.sin(i) * 0.28, i % 2 ? 0xb0ff40 : 0x7a40ff, i % 2 ? 0x608020 : 0x4010a0); m.rotation.z = Math.cos(i) * 0.5; m.rotation.x = Math.sin(i) * 0.5; } g.userData.parts = { b, legs: [], arms: [] }; return g; }
     case 'crystallizer': return crystallizer();
     case 'eclipse': return eclipseEater();
@@ -832,6 +835,7 @@ export function animateEnemy(g, type, t, e) {
   if (LORDS[type]) { LORDS[type][1](g, t, e); return; }
   if (DEEP[type]) { DEEP[type][1](g, t, e); return; }
   if (TITANS[type]) { TITANS[type][1](g, t, e); return; }
+  if (EONES[type]) { EONES[type][1](g, t, e); return; }
   if (FOES[type]) { FOES[type][1](g, t, e); return; }
   animateEnemyBase(g, type, t, e);
   const p = g.userData.parts; if (!p) return;

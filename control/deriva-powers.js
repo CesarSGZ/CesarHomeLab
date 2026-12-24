@@ -117,6 +117,46 @@ export const TROPHIES = Object.freeze({
     T('muros', 'wall', 'Muros vivos', 'Las barricadas que caen vuelven a crecer a los 15 s.'),
     T('jaula', 'cage', 'Jaula de cristal', 'Cada 28 s encierra al grupo más grande entre cristales durante 4 s.'),
   ],
+  ermitano: [
+    T('concha', 'shield', 'Concha', 'Tus torretas aguantan un 35 % más y tus robots un 20 % más.', { turretHp: 1.35, robotHp: 1.2 }),
+    T('pinza', 'claw', 'Pinza', 'Cada 9 s una pinza sale del suelo, agarra al Vítreo más fuerte que no sea jefe y lo parte.'),
+    T('mudanza', 'hole', 'Dentro de casa', 'Cada 16 s tu torreta más herida se esconde en una concha y sale como nueva.'),
+  ],
+  gris: [
+    T('nube', 'spore', 'Nube gris', 'Cada 11 s una nube de cubos se come un 15 % de la vida del grupo más grande.'),
+    T('molde', 'brick', 'Molde', 'Cada 20 s levanta de nuevo hasta cinco barricadas caídas.'),
+    T('forma', 'gear', 'La forma que convenga', 'Tus robots pegan un 25 % más y son un 15 % más rápidos.', { robotDmg: 1.25, robotSpeed: 1.15 }),
+  ],
+  tahur: [
+    T('naipe', 'plan', 'Naipe al aire', 'Cada 13 s echa una carta: rayo, hielo, reparación o chatarra. Tú no eliges.'),
+    T('banca', 'coins', 'Ahora la banca eres tú', 'Un 22 % más de chatarra por cada baja.', { loot: 1.22 }),
+    T('farol', 'mirror', 'Farol', 'Uno de cada nueve golpes a tus torretas era un farol: no cuenta.'),
+  ],
+  cetus: [
+    T('salto', 'wave', 'Salto', 'Cada 22 s la ballena salta sobre el grupo más grande: un 28 % de vida y aturdidos.'),
+    T('canto', 'horn', 'Canto grave', 'Cada 17 s su canto frena a todos los Vítreos de la estación durante 4 s.'),
+    T('barbas', 'drop', 'Barbas de luz', 'Un 20 % más de esquirlas en cada oleada.', { shards: 1.2 }),
+  ],
+  recaudador: [
+    T('caja', 'heart', 'Caja fuerte', 'El reactor aguanta un 15 % más.', { core: 1.15 }),
+    T('embargo', 'chain', 'Embargo', 'Cada 14 s embarga a los tres Vítreos más fuertes que no sean jefes: 3 s sin moverse.'),
+    T('intereses', 'coins', 'Intereses', 'Un 12 % más de chatarra y un 12 % más de esquirlas.', { loot: 1.12, shards: 1.12 }),
+  ],
+  pendulo: [
+    T('vaiven', 'scythe', 'Vaivén', 'Cada 10 s una cuchilla cruza la estación por donde más Vítreos hay en fila.'),
+    T('compas', 'hourglass', 'A compás', 'Todas las torretas disparan un 12 % más rápido.', { turretRate: 1.12 }),
+    T('inercia', 'bolt', 'Inercia', 'Tu rifle hace un 40 % más de daño.', { player: 1.4 }),
+  ],
+  jugador: [
+    T('clic', 'sparkle', 'Clic derecho', 'Cada 6 s borra al Vítreo que más cerca esté del reactor. Con los jefes no puede.'),
+    T('deshacer', 'rewind', 'Deshacer', 'Cada 25 s vuelve lo último que te han roto, a media vida.'),
+    T('atajos', 'book', 'Atajos de teclado', 'Tus habilidades se recargan un 15 % antes.', { cool: 0.85 }),
+  ],
+  lazaro: [
+    T('modulo', 'star', 'Módulo de carga', 'Cada 26 s cae un módulo de la primera Lázaro donde más Vítreos hay: un 35 % de vida.'),
+    T('dotacion', 'robot', 'Los ciento doce', 'Un 10 % más de daño de torretas y un 20 % más de robots.', { turretDmg: 1.1, robotDmg: 1.2 }),
+    T('andar', 'soul', 'Levántate y anda', 'Cada 18 s se levanta tu mejor torreta rota y cura un 1,5 % del reactor.'),
+  ],
 });
 export const POWER_IDS = Object.freeze(Object.entries(TROPHIES).flatMap(([boss, list]) => list.map(t => `${boss}:${t.id}`)));
 export const powerDef = id => { const [boss, key] = String(id).split(':'); return TROPHIES[boss]?.find(t => t.id === key) || null; };

@@ -13,6 +13,7 @@ import * as V from './models.js';
 import * as W from './wow.js';
 import { deepStatic, installDeep } from './deep.js';
 import { installTitans } from './titans.js';
+import { installEones } from './eones.js';
 
 const ease = t => 1 - Math.pow(1 - t, 3);
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -351,7 +352,7 @@ export class SetPieceRun {
     // An irruption that never opened (the wave ended first) still lets the boss in by the door.
     if (!this.boss && !this.done && this.sp.irrupt && this.irr?.zone && this.t >= this.arrive + 6) this.enter();
     const e = this.boss; if (!e) return;
-    if (!g.enemies.includes(e)) return; if (e.castT > 0) e.castT -= dt; if (e.def.rooted && e.holdT > 0) e.holdT -= dt;
+    if (!g.enemies.includes(e)) return; SetPieceRun.live?.[this.sp.base]?.(this, dt); if (e.castT > 0) e.castT -= dt; if (e.def.rooted && e.holdT > 0) e.holdT -= dt;
     // Entrance and phase invulnerability wear off (until December 2026 they never did: milestone bosses stayed untouchable).
     if (e.inv > 0) { e.inv -= dt; if (Math.random() < dt * 10) g.burst(e.pos.x, 1.4, e.pos.z, 0x9ff6ff, 1, 1.2); }
     // Phases by life: each one with a roar, new attacks and a bit more speed.
@@ -448,7 +449,7 @@ export class SetPieceRun {
   bossDown(e) {
     const g = this.g, x = e.pos.x, z = e.pos.z, sp = this.sp; this.done = true; this.atCore = 0;
     for (const o of [...g.enemies]) if (o.boss === e || o.decoy === e || (o.host && o.def.sentry)) { o.hp = 0; g.killEnemy(o, 'self'); }
-    g.hz.clear();
+    g.hz.clear(); SetPieceRun.fell?.[sp.base]?.(this);
     g.slowmo(0.2, 2.6); g.autoFocus(x, z, 3.4, true); g.letterbox(3.8); g.punch(0.4); W.bossDeathOmen(g, x, z, this.color);
     for (let i = 0; i < 12; i++) g.after(0.1 + i * 0.13, () => g.explosionFx(x + (Math.random() - 0.5) * 4, z + (Math.random() - 0.5) * 4, 1.4 + Math.random() * 1.4, i % 2 ? this.color : 0xffb060, 0.8 + Math.random()));
     g.after(1.8, () => {
@@ -462,7 +463,9 @@ export class SetPieceRun {
       g.unlock?.(`${sp.hunt ? 'caza' : 'hito'}_${sp.id}`); g.note(`Derrotas a ${sp.name}`, '');
     });
   }
-  clear() { this.done = true; this.boss = null; }
+  // What El Recaudador was still holding goes back to you, however the wave ended.
+  refund() { if (this.gold) this.g.save.scrap += this.gold; this.gold = 0; if (this.g.save.vault) this.g.save.vault = 0; }
+  clear() { this.refund(); this.done = true; this.boss = null; }
 }
 
 // ---------------- The solo boss (M.SOLO): one creature, the whole wave ----------------
@@ -647,3 +650,4 @@ export function irruptEvent(g, type) {
 // The station events are in events.js; the two bosses with several bodies (Madre, Guardián) in deep.js.
 installDeep({ ATTACKS, SetPieceRun, W, area, boom, densest, spread });
 installTitans({ ATTACKS, W, area, boom, densest, spread });
+installEones({ ATTACKS, SetPieceRun, W, area, boom, densest, spread });
