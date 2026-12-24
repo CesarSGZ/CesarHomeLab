@@ -16,5 +16,5 @@ export class Bot {
   dmg = 0; kills = 0; wdmg = 0; wkills; repaired = 0; rep = 0; wrep = 0; slw = 0; wslow = 0; ring; rateK; rangeAdd; stc = null; pickT = 0; lastE; jobT = 0; hurtAt; fixIt = null; wreckT; skip = null; absorbT; absorbing; tugAt; stunT = 0; rotZ = 0; converted; garrison; portalLock;
 }
 export class Shot {
-  mesh = null; pos = null; vel = null; dmg = 0; source = ''; life = 0; max = 0; color = 0; by = null; splash; homing; shell; arc; pierce; slows; out; pierceLeft; boom; bounce; rf; chill; burn; frag; crit; critK; hidden; hitSet; nova; manual; muzzle; ricochet;
+  at = null; big = false; unseen = false; pos = null; vel = null; dmg = 0; source = ''; life = 0; max = 0; color = 0; by = null; splash; homing; shell; arc; pierce; slows; out; pierceLeft; boom; bounce; rf; chill; burn; frag; crit; critK; hidden; hitSet; nova; manual; muzzle; ricochet;
 }

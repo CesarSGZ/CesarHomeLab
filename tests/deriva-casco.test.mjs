@@ -23,7 +23,7 @@ function trial(height,pierce) {
     near:()=>enemies, floor:{has:()=>true}, burst(){},
     rifleHit(b,e){ hits.push(e.pos.x); return pierce; }
   };
-  const b = {pos:new Vector3(0,height,0), vel:new Vector3(30,0,0), mesh:{position:new Vector3()}, max:0.45, life:0.45};
+  const b = {pos:new Vector3(0,height,0), vel:new Vector3(30,0,0), at:new Vector3(), max:0.45, life:0.45};
   const alive = advanceRound(g,b,0.05);
   return {alive,hits};
 }

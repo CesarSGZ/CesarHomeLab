@@ -3,6 +3,7 @@
 // material into one instanced draw. A big station went from some 4,000 draw calls to a few hundred with the same picture.
 // Nothing of the game changes: the meshes stay where they were, they are only hidden for the instant the renderer looks.
 import * as THREE from '../vendor/three.module.min.js';
+import { lit } from './luz.js';
 
 const DEFAULT_BEFORE = THREE.Object3D.prototype.onBeforeRender;
 const HIDDEN = 1 << 30; // a layer no camera looks at
@@ -18,15 +19,18 @@ export function fits(o) {
 }
 
 class Batch {
-  constructor(geometry, material, o) { this.geometry = geometry; this.material = material; this.cast = o.castShadow; this.recv = o.receiveShadow; this.order = o.renderOrder; this.n = 0; this.last = 0; this.idle = 0; this.grow(16); }
+  constructor(geometry, material, o) { this.from = []; this.geometry = geometry; this.material = material; this.cast = o.castShadow; this.recv = o.receiveShadow; this.order = o.renderOrder; this.n = 0; this.last = 0; this.idle = 0; this.grow(16); }
   grow(cap) {
     const old = this.mesh, m = new THREE.InstancedMesh(this.geometry, this.material, cap); m.castShadow = this.cast; m.receiveShadow = this.recv; m.renderOrder = this.order;
     m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); old.dispose(); }
     this.mesh = m; this.arr = m.instanceMatrix.array; this.cap = cap; this.dirty = true;
   }
+  // One place worked out in an earlier frame (something that stays put): if it is still where it was in the list there is nothing to copy.
+  still(e) { const n = this.n; if (n < this.from.length && this.from[n] === e) { this.n++; return; } if (n === this.cap) this.grow(this.cap * 2); this.arr.set(e, n * 16); while (this.from.length < n) this.from.push(null); this.from[n] = e; this.n++; this.dirty = true; }
   add(e) {
     if (this.n === this.cap) this.grow(this.cap * 2);
+    if (this.n < this.from.length) this.from[this.n] = null;
     const a = this.arr, i = this.n++ * 16;
     // What did not move is not sent to the graphics card again.
     if (!this.dirty) { for (let k = 0; k < 15; k++) if (a[i + k] !== Math.fround(e[k])) { this.dirty = true; break; } if (!this.dirty) return; }
@@ -51,10 +55,30 @@ export class Batcher {
     o.matrixWorld.multiplyMatrices(world, o.matrix);
     const s = o.scale; if (s.x * s.y * s.z < 0) flip = !flip;
     if (o.isMesh) {
+      if (o.material.isMeshLambertMaterial) { if (o.material.luz !== o.material) lit(o.material); } else if (Array.isArray(o.material)) for (const m of o.material) if (m.isMeshLambertMaterial && m.luz !== m) lit(m);
       if (!flip && fits(o)) { if (!test || this.inView(o)) { const b = this.batchFor(o); b.add(o.matrixWorld.elements); this.stats.meshes++; } this.own.push(o); }
       else this.mixed = true;
     } else if (o.isLight || o.isLine || o.isPoints || o.isSprite) this.mixed = true;
     const ch = o.children; for (let i = 0; i < ch.length; i++) this.visit(ch[i], o.matrixWorld, flip, test);
+  }
+  // What stays put (`userData.still`: barricades, lamps, mines): its places are worked out once and used again while it does not move, light up or change level.
+  // Every one of them is looked at whole again now and then, in turns, so that a change nobody announced shows up in a fraction of a second.
+  rest(o, world, test) {
+    const p = o.position, r = o.rotation, s = o.scale; let c = o._rest;
+    if (c && c.x === p.x && c.y === p.y && c.z === p.z && c.rx === r.x && c.ry === r.y && c.rz === r.z && c.s === s.x && c.lit === o._lit && c.kids === o.children.length && c.stamp === o.userData.stamp && (this.turn + c.id) % 24 && !c.to.some(b => b.gone)) { for (let i = 0; i < c.at.length; i++) c.to[i].still(c.at[i]); this.stats.meshes += c.at.length; return true; }
+    if (!c) c = o._rest = { id: this.ids = (this.ids || 0) + 1, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, lit: false, kids: 0, stamp: 0, to: [], at: [], mixed: false };
+    Object.assign(c, { x: p.x, y: p.y, z: p.z, rx: r.x, ry: r.y, rz: r.z, s: s.x, lit: o._lit, kids: o.children.length, stamp: o.userData.stamp });
+    this.k = 0; this.mixed = false; this.gather(o, world, c); c.to.length = c.at.length = this.k; if (this.mixed) { o.userData.still = false; o._rest = null; return false; }
+    for (let i = 0; i < c.at.length; i++) c.to[i].still(c.at[i]); this.stats.meshes += c.at.length; return true;
+  }
+  gather(o, world, c) {
+    if (!o.visible) return; if (o.matrixAutoUpdate) o.updateMatrix(); o.matrixWorld.multiplyMatrices(world, o.matrix); const s = o.scale;
+    if (o.isMesh) {
+      if (o.material.isMeshLambertMaterial && o.material.luz !== o.material) lit(o.material);
+      if (s.x * s.y * s.z < 0 || !fits(o)) this.mixed = true;
+      else { const b = this.batchFor(o), e = o.matrixWorld.elements, k = this.k++, old = c.at[k]; let same = Boolean(old) && c.to[k] === b; if (same) for (let i = 0; i < 16; i++) if (old[i] !== Math.fround(e[i])) { same = false; break; } if (!same) { c.to[k] = b; c.at[k] = new Float32Array(e); } }
+    } else if (o.isLight || o.isLine || o.isPoints || o.isSprite) this.mixed = true;
+    const ch = o.children; for (let i = 0; i < ch.length; i++) this.gather(ch[i], o.matrixWorld, c);
   }
   // One mesh of something big (the hull): its sphere against the view.
   inView(o) {
@@ -75,7 +99,12 @@ export class Batcher {
   begin(scene) {
     const st = this.stats; st.meshes = st.culled = 0; this.camera.updateMatrixWorld();
     for (const b of this.list) { b.last = b.n; b.n = 0; b.dirty = false; }
-    const id = scene.matrixWorld, kids = scene.children, roots = this.roots; roots.length = 0; this.masked.length = 0;
+    const id = scene.matrixWorld, kids = scene.children, roots = this.roots; roots.length = 0; this.masked.length = 0; this.turn = (this.turn || 0) + 1;
+    // First what stays put, so that its places in the lists do not dance with what moves.
+    for (let i = 0; i < kids.length; i++) {
+      const o = kids[i]; if (!o.userData.still || !o.visible) continue; const cull = o.userData.cull;
+      if (cull && !this.sees(o.position.x, o.position.y, o.position.z, cull)) { o.visible = false; roots.push(o); st.culled++; } else if (this.rest(o, id)) { o.visible = false; roots.push(o); }
+    }
     for (let i = 0; i < kids.length; i++) {
       const o = kids[i]; if (!o.visible || o === this.camera) continue;
       if (o.isLight || o.userData.plain) { o.updateMatrixWorld(); continue; }

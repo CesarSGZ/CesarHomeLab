@@ -5,6 +5,8 @@ import * as V from './models.js';
 import { LaserBank, TacticalFx, approachChart } from './tactical.js';
 import { EYE_HEIGHT } from './navigation.js';
 import { Piece, Foe, Bot, Shot } from './fichas.js';
+import { Luz, lit, luzOn, stationLights } from './luz.js';
+import { Destellos } from './destellos.js';
 import { Helmet, advanceRound } from './helmet.js';
 import { Sound } from './audio.js';
 import * as SP from './setpieces.js';
@@ -257,27 +259,22 @@ class Game {
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 });
     sun.shadow.bias = -0.0015; scene.add(sun, sun.target);
-    this.coreLight = new THREE.PointLight(0x3ff0d0, 30, 12, 1.6); this.coreLight.position.set(0, 2.2, 0); scene.add(this.coreLight);
+    this.coreLight = new THREE.PointLight(0x3ff0d0, 30, 12, 1.6); this.coreLight.position.set(0, 2.2, 0); this.home = scene; this.luz = new Luz(); this.redSpots = RED_SPOTS; // only the sky, the sun and the torch are real lights: the rest goes through luz.js
     this.flashlight = new THREE.SpotLight(0xfff1d6, 0, 12, 0.5, 0.45, 1.2); scene.add(this.flashlight, this.flashlight.target);
-    this.playerLight = new THREE.PointLight(0xa8e6ff, 4, 3.5, 1.8); scene.add(this.playerLight);
-    this.flashLight = new THREE.PointLight(0xffffff, 0, 6, 1.8); scene.add(this.flashLight);
-    this.redLights = [0, 1].map(() => { const l = new THREE.PointLight(0xff2a2a, 0, 16, 1.4); l.position.y = 2.5; scene.add(l); return l; });
-    this.lampLights = Array.from({ length: LIGHT_POOL }, () => { const l = new THREE.PointLight(0xfff1c0, 0, 7, 1.6); scene.add(l); return l; });
+    this.playerLight = new THREE.PointLight(0xa8e6ff, 4, 3.5, 1.8);
+    this.flashLight = new THREE.PointLight(0xffffff, 0, 6, 1.8);
     this.buildSpace(); this.spaceFx.root.userData.plain = this.spaceFx.dust.userData.plain = true;
     this.batcher = new Batcher(this.camera); this.lifeBars = new Bars(scene); r.shadowMap.autoUpdate = false;
     this.raycaster = new THREE.Raycaster(); this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const N = this.pN = 1600;
-    this.parts = new THREE.InstancedMesh(V.BOX, new THREE.MeshBasicMaterial({ color: 0xffffff }), N);
-    this.parts.frustumCulled = false; this.pData = Array.from({ length: N }, () => ({ life: 0, max: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0.1, g: 1 }));
-    this.pNext = 0; this.dummy = new THREE.Object3D(); this.tmpColor = new THREE.Color();
-    for (let i = 0; i < N; i++) { this.dummy.scale.setScalar(0); this.dummy.updateMatrix(); this.parts.setMatrixAt(i, this.dummy.matrix); this.parts.setColorAt(i, this.tmpColor.set(0xffffff)); }
-    scene.add(this.parts);
+    this.pData = Array.from({ length: N }, () => ({ life: 0, max: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0.1, g: 1, c: 0xffffff, k: 0 }));
+    this.pNext = 0; this.dummy = new THREE.Object3D(); this.tmpColor = new THREE.Color(); this.bank = new Destellos();
     const D = this.dN = 400;
-    this.chunks = new THREE.InstancedMesh(V.BOX, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), D); this.chunks.castShadow = true;
+    this.chunks = new THREE.InstancedMesh(V.BOX, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), D); this.chunks.castShadow = true; lit(this.chunks.material);
     this.chunks.frustumCulled = false; this.dData = Array.from({ length: D }, () => ({ life: 0, max: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0.1, rx: 0, rz: 0, sp: 0 })); this.dNext = 0;
     for (let i = 0; i < D; i++) { this.dummy.scale.setScalar(0); this.dummy.updateMatrix(); this.chunks.setMatrixAt(i, this.dummy.matrix); this.chunks.setColorAt(i, this.tmpColor.set(0xffffff)); }
     scene.add(this.chunks);
-    this.player = { pos: new THREE.Vector3(0, 0, 3), hp: PLAYER.hp, dead: 0, dashT: 0, dashCool: 0, dashDir: new THREE.Vector3(), fireCool: 0, hurt: 0, mesh: marineBody(0), moving: false, firing: false, flashT: 0, yaw: 0, target: null, muzzleT: 0, webbed: 0 };
+    this.player = { pos: new THREE.Vector3(0, 0, 3), hp: PLAYER.hp, dead: 0, dashT: 0, dashCool: 0, dashDir: new THREE.Vector3(), fireCool: 0, hurt: 0, mesh: V.bake(marineBody(0)), moving: false, firing: false, flashT: 0, yaw: 0, target: null, muzzleT: 0, webbed: 0 };
     scene.add(this.player.mesh);
     this.tacticalFx = new TacticalFx(scene);
     this.lasers = new LaserBank(scene);
@@ -323,7 +320,7 @@ class Game {
   applyNucleo(id) {
     const v = this.nucleo.value(id);
     if (id === 'nitidez') { if (this.renderer) this.resize(); }
-    else if (id === 'luces') { this.lampLights.forEach((l, i) => { l.visible = i < v.lamps; }); this.redLights.forEach((l, i) => { l.visible = i < v.red; }); }
+    else if (id === 'luces') this.luz.level(v);
     else if (id === 'sombras') { const sh = this.sun.shadow; this.sun.castShadow = v.on; if (sh.mapSize.x !== v.size) { sh.mapSize.set(v.size, v.size); sh.map?.dispose(); sh.map = null; } }
     else if (id === 'efectos') this.fxK = v;
     else if (id === 'multitud') this.detail = v;
@@ -331,8 +328,15 @@ class Game {
   saveNucleo() { try { localStorage.setItem('deriva:nucleo', JSON.stringify(this.nucleo)); } catch {} }
   drawFrame() {
     const sh = this.nucleo.value('sombras'); if (sh.on) this.renderer.shadowMap.needsUpdate = !this.sun.shadow.map || !(this.shadowN = ((this.shadowN || 0) + 1) % sh.every);
+    this.shine();
     if (this.helmet?.on) return this.helmet.render(this.helmetDt);
     this.batcher.render(this.renderer, this.scene);
+  }
+  // What lights the floor in this frame (luz.js), over the piece of station in view. Raids and the assaults on other bases bring their own lights.
+  shine() {
+    if (this.scene !== this.home) { luzOn(0); return; } const L = this.luz, visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget;
+    if (visor) L.begin(c.x, c.z, 34, 34); else L.begin(c.x, c.z, this.camera.right + 3, this.camera.top / 0.73 + 4);
+    L.walls(this.floor); stationLights(this, L, this.animT, ENEMY_COLOR); L.paint(this.renderer); luzOn(1);
   }
   // The little counter of the corner (if you want it) and, with the card open, its live numbers.
   fpsMeter(real) {
@@ -814,10 +818,10 @@ class Game {
   }
   clearWorld() {
     this.meltFrost(true);
-    for (const list of [this.structures, this.machines, this.robots, this.enemies, this.bullets, this.lamps, this.mines]) for (const o of list) { this.scene.remove(o.mesh); if (o.pool) this.scene.remove(o.pool); if (o.scaf) this.scene.remove(o.scaf); }
+    for (const list of [this.structures, this.machines, this.robots, this.enemies, this.lamps, this.mines]) for (const o of list) { this.scene.remove(o.mesh); if (o.pool) this.scene.remove(o.pool); if (o.scaf) this.scene.remove(o.scaf); }
     if (this.cruiser) { this.scene.remove(this.cruiser.mesh); this.cruiser = null; }
     for (const v of this.voids || []) this.scene.remove(v.obj); this.voids = [];
-    for (const fx of [...this.effects, ...this.flares, ...this.strikes]) this.scene.remove(fx.obj);
+    for (const fx of [...this.effects, ...this.flares, ...this.strikes]) if (fx.obj) this.scene.remove(fx.obj);
     this.mercs?.clear(); this.marines?.clear(); this.mono?.clear();
     for (const a of [...this.allies, ...this.ships, ...this.pods, ...this.rifts]) this.scene.remove(a.mesh);
     this.allies = []; this.ships = []; this.pods = []; this.rifts = [];
@@ -1282,13 +1286,13 @@ class Game {
   }
   addLabel(html, pos) { const el = document.createElement('div'); el.className = 'dv-label'; el.innerHTML = html; this.worldLayer.append(el); this.labels.push({ el, pos }); }
   addMachine(id, [x, z], hpFrac = 1) {
-    const mesh = V.machine(id); mesh.position.set(x, 0, z); this.scene.add(mesh);
+    const mesh = V.bake(V.machine(id)); mesh.position.set(x, 0, z); this.scene.add(mesh);
     const max = M.machineHp(this.save.wave + 1), m = { id, x, z, hp: max * hpFrac, maxHp: max, mesh, dead: hpFrac <= 0, flashT: 0, facility: Boolean(M.FACILITIES[id]) };
     if (m.dead) mesh.rotation.z = 0.2;
     this.machines.push(m); this.showGarden();
   }
   addStructure(type, x, z, lvl = 1, hpFrac = 1, instant = false) {
-    const st = M.structureStats(type, lvl, this.save.research, this.save), mesh = V.bake(V.structure(type, lvl)); V.setLevel(mesh, lvl); mesh.userData.cull = REACH[type] || 2.5; mesh.position.set(x, 0, z); this.scene.add(mesh);
+    const st = M.structureStats(type, lvl, this.save.research, this.save), mesh = V.bake(V.structure(type, lvl)); V.setLevel(mesh, lvl); mesh.userData.cull = REACH[type] || 2.5; mesh.userData.still = type === 'wall'; mesh.position.set(x, 0, z); this.scene.add(mesh);
     const s = Object.assign(new Piece(), { type, x, z, lvl, maxHp: st.hp, hp: st.hp * hpFrac, mesh, cool: Math.random() * 0.5 });
     this.structures.push(s);
     if (hpFrac <= 0) this.killStructure(s, true);
@@ -1296,11 +1300,11 @@ class Game {
     return s;
   }
   addLamp(x, z) {
-    const mesh = V.structure('lamp'); mesh.userData.cull = 2; mesh.position.set(x, 0, z); this.scene.add(mesh);
-    const range = M.structureStats('lamp', 1, this.save.research).range, pool = V.lightPool(0xfff1c0, range, 0.32, true); pool.userData.cull = range + 1; pool.position.set(x, 0.02, z); this.scene.add(pool);
+    const mesh = V.bake(V.structure('lamp')); mesh.userData.cull = 2; mesh.userData.still = true; mesh.position.set(x, 0, z); this.scene.add(mesh);
+    const range = M.structureStats('lamp', 1, this.save.research).range, pool = V.lightPool(0xfff1c0, range, 0.32, true); pool.userData.cull = range + 1; pool.userData.still = true; pool.position.set(x, 0.02, z); this.scene.add(pool);
     const l = { x, z, mesh, pool, range }; this.lamps.push(l); return l;
   }
-  addMine(x, z) { const mesh = V.structure('mine'); mesh.userData.cull = 2; mesh.position.set(x, 0, z); this.scene.add(mesh); const m = { x, z, mesh }; this.mines.push(m); return m; }
+  addMine(x, z) { const mesh = V.bake(V.structure('mine')); mesh.userData.cull = 2; mesh.userData.still = true; mesh.position.set(x, 0, z); this.scene.add(mesh); const m = { x, z, mesh }; this.mines.push(m); return m; }
   startBuild(s, secs) {
     if (this.godFlag('instabuild')) secs = 0.05;
     s.build = secs; s.buildMax = secs;
@@ -1713,7 +1717,7 @@ class Game {
   }
   fix({ kind, ref }) {
     let at = ref;
-    if (kind === 'structure') { if (ref.dead) { this.scene.remove(ref.mesh); ref.mesh = V.bake(V.structure(ref.type, ref.lvl)); V.setLevel(ref.mesh, ref.lvl); ref.mesh.userData.cull = REACH[ref.type] || 2.5; ref.mesh.position.set(ref.x, 0, ref.z); this.scene.add(ref.mesh); ref.dead = false; this.fieldsDirty = true; this.startBuild(ref, M.BUILD_TIME); } ref.hp = ref.maxHp; }
+    if (kind === 'structure') { if (ref.dead) { this.scene.remove(ref.mesh); ref.mesh = V.bake(V.structure(ref.type, ref.lvl)); V.setLevel(ref.mesh, ref.lvl); ref.mesh.userData.cull = REACH[ref.type] || 2.5; ref.mesh.userData.still = ref.type === 'wall'; ref.mesh.position.set(ref.x, 0, ref.z); this.scene.add(ref.mesh); ref.dead = false; this.fieldsDirty = true; this.startBuild(ref, M.BUILD_TIME); } ref.hp = ref.maxHp; }
     if (kind === 'machine') { ref.hp = ref.maxHp; ref.dead = false; ref.mesh.rotation.set(0, 0, 0); if (!this.mission && M.MODULES[ref.id]) this.save.machines[ref.id] = 1; }
     if (kind === 'reactor') { this.coreHp = this.coreMax; at = { x: 0, z: 0 }; }
     if (kind === 'hatch') { ref.hp = ref.maxHp; ref.broken = false; at = { x: ref.cx, z: ref.cz }; }
@@ -1930,7 +1934,7 @@ class Game {
     for (const h of this.hatches.values()) { const f = h.hp / h.maxHp; h.maxHp = M.hatchHp(h.lvl, rs, s.perks, s); h.hp = h.maxHp * f; }
     for (const r of this.robots) { const st = M.robotStats(r.type, rs, s), f = r.hp / r.maxHp; r.maxHp = st.hp; r.hp = st.hp * f; }
     const f = this.coreHp / this.coreMax; this.coreMax = M.coreMaxHp(s); this.coreHp = this.coreMax * f;
-    for (const l of this.lamps) { l.range = M.structureStats('lamp', 1, rs).range; this.scene.remove(l.pool); l.pool = V.lightPool(0xfff1c0, l.range, 0.32, true); l.pool.userData.cull = l.range + 1; l.pool.position.set(l.x, 0.02, l.z); this.scene.add(l.pool); }
+    for (const l of this.lamps) { l.range = M.structureStats('lamp', 1, rs).range; this.scene.remove(l.pool); l.pool = V.lightPool(0xfff1c0, l.range, 0.32, true); l.pool.userData.cull = l.range + 1; l.pool.userData.still = true; l.pool.position.set(l.x, 0.02, l.z); this.scene.add(l.pool); }
   }
   research(id) {
     setTimeout(() => this.dressMarine(), 60);
@@ -2169,7 +2173,7 @@ class Game {
   spawnAlly(x, z, k = 1, kind = 'fusilero') {
     // k: 1 for an ordinary fleet marine, or a squad marine's own stats ({ dmg, hp }).
     const sq = typeof k === 'object' ? k : null; if (sq) k = 2;
-    const st = M.allyStats(this.save, this.save.wave + 1), t = TRADES[kind] || TRADES.fusilero, mesh = dress(V.marine(t.armor, t.accent), kind); mesh.userData.cull = 4; mesh.position.set(x, 0, z); this.scene.add(mesh); mesh.scale.setScalar(k > 1 ? 1.15 : 1);
+    const st = M.allyStats(this.save, this.save.wave + 1), t = TRADES[kind] || TRADES.fusilero, mesh = V.bake(dress(V.marine(t.armor, t.accent), kind)); mesh.userData.cull = 4; mesh.position.set(x, 0, z); this.scene.add(mesh); mesh.scale.setScalar(k > 1 ? 1.15 : 1);
     const a = { pos: new THREE.Vector3(x, 0, z), home: { x, z }, kind, hp: (sq ? sq.hp : st.hp * k) * t.hp, maxHp: (sq ? sq.hp : st.hp * k) * t.hp, dmg: (sq ? sq.dmg : st.dmg * k) * t.dmg, rate: st.rate * t.rate, range: t.range, speed: t.speed, cool: Math.random(), mesh, dir: new THREE.Vector3(0, 0, 1), seed: Math.random(), moving: false, firing: false, flashT: 0 };
     this.allies.push(a); if (this.allyStats) { this.allyStats.landed++; if (sq) this.allyStats.squads++; } return a;
   }
@@ -2477,7 +2481,7 @@ class Game {
     if (n >= 10 && !this.waveStats.hatchLost) this.unlock('muralla');
     if (this.waveStats.minCore < 0.1) this.unlock('porlospelos');
     const p = this.player; p.hp = this.playerMax(); if (p.dead) { p.dead = 0; p.pos.set(0, 0, 3); p.mesh.visible = true; }
-    for (const b of this.bullets) this.scene.remove(b.mesh); this.bullets = [];
+    this.bullets = [];
     for (const f of this.flares) { this.scene.remove(f.pool); this.scene.remove(f.obj); } this.flares = [];
     for (const k of Object.keys(this.cool)) this.cool[k] = 0;
     if (!this.mission) { const a0 = M.alertLevel(s), a1 = M.isOpen(s, 'alert', n) ? M.alertAfter(s, n, { won: true, minCore: this.waveStats.minCore }) : a0; if (a1) s.alert = a1; else delete s.alert; if (a1 > a0) this.after(4.4, () => this.toast(`Alerta ${a1}: lo has ganado sin despeinarte. Vendrán algo más fuertes (+${Math.round((M.alertHp(s) - 1) * 100)} % de vida, +${Math.round((M.alertDmg(s) - 1) * 100)} % de daño) y dejarán más.`)); else if (a1 < a0) this.after(4.4, () => this.toast(`La alerta baja a ${a1}: el Cristal te ve tocado.`)); }
@@ -2574,7 +2578,7 @@ class Game {
   warpBegin() {
     const dv = this.dv; if (!dv || dv.amt <= 0.001) return null;
     const skip = this._warpSkip || (this._warpSkip = new Set());
-    skip.clear(); for (const o of [this.station, this.spaceFx?.root, this.spaceFx?.dust, this.camera, this.hemi, this.sun, this.sun.target, this.parts, this.chunks, this.impostors, dv.fx]) if (o) skip.add(o);
+    skip.clear(); for (const o of [this.station, this.spaceFx?.root, this.spaceFx?.dust, this.camera, this.hemi, this.sun, this.sun.target, this.bank.mesh, this.chunks, this.impostors, dv.fx]) if (o) skip.add(o);
     const list = this._warpList || (this._warpList = []); list.length = 0;
     for (const o of this.scene.children) {
       if (skip.has(o) || o.isLine) continue;
@@ -3747,7 +3751,7 @@ class Game {
   }
   // Your marine's look follows its research (hero.js): a new body at each tier, announced.
   dressMarine(loud = true) {
-    const p = this.player, t = marineTier(this.save); if (p.mesh.userData.tier === t) return; const old = p.mesh, up = t > (old.userData.tier ?? -1); p.mesh = marineBody(t); p.mesh.position.copy(old.position); p.mesh.rotation.y = p.yaw; p.mesh.visible = old.visible; old.parent?.add(p.mesh); old.parent?.remove(old);
+    const p = this.player, t = marineTier(this.save); if (p.mesh.userData.tier === t) return; const old = p.mesh, up = t > (old.userData.tier ?? -1); p.mesh = V.bake(marineBody(t)); p.mesh.position.copy(old.position); p.mesh.rotation.y = p.yaw; p.mesh.visible = old.visible; old.parent?.add(p.mesh); old.parent?.remove(old);
     if (loud && up && this.phase === 'build' && !this.raid) { this.ringFx(p.pos.x, 0.2, p.pos.z, 0xffe066, 3, 0.8); this.burst(p.pos.x, 0.8, p.pos.z, 0xffe066, 40, 4); this.sound.stinger?.('victory'); this.cinematic({ eyebrow: 'TU MARINE ASCIENDE', title: TIERS[t][0].toUpperCase(), sub: 'Armadura nueva. Sigue subiendo con la investigación de Marine.', kind: 'win hito', secs: 3 }); }
   }
   updatePlayer(dt) {
@@ -4547,8 +4551,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (!silent && this.phase === 'wave' && s.type !== 'wall') this.ping(s.x, s.z, '', '#ff5a5a');
     if (!silent) this.after(0.05, () => { if (s.dead) this.pw.lost(s); });
     s.dead = true; s.hp = 0; s.build = 0; this.scene.remove(s.mesh); if (s.scaf) { this.scene.remove(s.scaf); s.scaf = null; }
-    const g = new THREE.Group(); for (let i = 0; i < 5; i++) V.box(g, 0.18 + Math.random() * 0.2, 0.1 + Math.random() * 0.12, 0.18 + Math.random() * 0.2, (Math.random() - 0.5) * 0.6, 0.06, (Math.random() - 0.5) * 0.6, i % 2 ? 0x2b3038 : 0x4a5566).rotation.y = Math.random() * 3;
-    g.position.set(s.x, 0, s.z); s.mesh = V.bake(g); s.mesh.userData.cull = 2.5; this.scene.add(s.mesh); this.fieldsDirty = true;
+    const g = s.mesh = V.wreck(); g.position.set(s.x, 0, s.z); g.userData.cull = 2.5; g.userData.still = true; this.scene.add(g); this.fieldsDirty = true;
     if (!silent && this.bb) { this.bb.lost[s.type] = (this.bb.lost[s.type] || 0) + 1; if (Object.values(this.bb.lost).reduce((t, v) => t + v, 0) <= 3) this.note(`Destruida: ${M.STRUCTURES[s.type].name} (nivel ${s.lvl}) en ${this.zoneName(this.zoneOf(s.x, s.z)) || 'la estación'}`, 'bad'); }
     if (!silent) { this.explosionFx(s.x, s.z, 1.3, 0xff9a3c); this.debris(s.x, 0.6, s.z, 0x5a6474, 10, 5); this.sound.boom(); if (this.selected?.ref === s) this.openPanel('select'); }
   }
@@ -4642,12 +4645,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (source === 'player' && this.helmet?.on && !extra.ricochet) {
       vel.y = Math.hypot(vel.x, vel.z) * (this.helmet.slope || 0); extra.manual = true; extra.muzzle = this.helmet.muzzle();
     }
-    const mesh = new THREE.Mesh(V.BOX, V.mat(color, color));
-    const big = source === 'enemy' || source === 'web' || extra.shell; mesh.userData.cull = 1.5; mesh.scale.set(big ? 0.22 : 0.07, big ? 0.22 : 0.07, big ? 0.22 : 0.42);
-    mesh.position.copy(from); mesh.rotation.y = Math.atan2(vel.x, vel.z); if (extra.manual) { mesh.rotation.order = 'YXZ'; mesh.rotation.x = -Math.atan(this.helmet.slope || 0); mesh.scale.set(0.035, 0.035, 0.7); mesh.visible = false; } this.scene.add(mesh);
-    // A soft glow round every shot, so the fire reads as light (one shared material per colour).
-    if (!this.helmet?.on && this.bullets.length < 260 * this.fxK) { const glow = new THREE.Mesh(V.BOX, V.mat(color, color, 0.32)); glow.scale.set(2.6, 2.6, big ? 2.6 : 1.8); glow.userData.noFlash = true; mesh.add(glow); }
-    this.bullets.push(Object.assign(new Shot(), { mesh, pos: from.clone(), vel, dmg, source, life, max: life, color, by: (source === 'turret' || source === 'robot') ? this.by : null }, extra));
+    const big = source === 'enemy' || source === 'web' || source === 'emp' || Boolean(extra.shell);
+    this.bullets.push(Object.assign(new Shot(), { big, at: from.clone(), pos: from.clone(), vel, dmg, source, life, max: life, color, by: (source === 'turret' || source === 'robot') ? this.by : null }, extra));
   }
   updateBullets(dt) {
     const keep = [];
@@ -4660,13 +4659,11 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (this.stopT > 0 && (b.source === 'enemy' || b.source === 'web' || b.source === 'emp')) { keep.push(b); continue; } // time stopped: their shots hang in the air
       if (b.manual) {
         if (advanceRound(this,b,dt)) keep.push(b);
-        else this.scene.remove(b.mesh);
         continue;
       }
       b.pos.addScaledVector(b.vel, dt); b.life -= dt;
-      if (b.homing) b.mesh.rotation.y = Math.atan2(b.vel.x, b.vel.z);
       if (b.shell) { const k = 1 - b.life / b.max; b.pos.y = 0.6 + Math.sin(k * Math.PI) * (b.arc || 3); }
-      b.mesh.position.copy(b.pos);
+      b.at.copy(b.pos);
       let hit = false;
       if (b.shell) {
         if (b.life <= 0) {
@@ -4696,7 +4693,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
           if (!hit && wall && (b.out = (b.out || 0) + b.vel.length() * dt) > 1.6) hit = true;
         }
       }
-      if (hit || b.life <= 0) { this.scene.remove(b.mesh); if (hit && !b.shell) { this.burst(b.pos.x, b.pos.y, b.pos.z, b.color, 3, 1.6); this.burst(b.pos.x, b.pos.y, b.pos.z, 0xffffff, 1, 2.2); } }
+      if (hit || b.life <= 0) { if (hit && !b.shell) { this.burst(b.pos.x, b.pos.y, b.pos.z, b.color, 3, 1.6); this.burst(b.pos.x, b.pos.y, b.pos.z, 0xffffff, 1, 2.2); } }
       else keep.push(b);
     }
     this.bullets = keep;
@@ -4790,8 +4787,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
         this.shoot(f, v, st.dmg, 'turret', 0x55f0ff, 0.45);
       } else if (s.type === 'flame') {
         for (const e of this.foesIn(s.x, s.z, st.range + 0.01)) { if (!this.targetable(e, from, st.range)) continue; const a = Math.atan2(e.pos.x - s.x, e.pos.z - s.z) - s.aim; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < st.cone) this.hitEnemy(e, st.dmg, 'turret'); }
-        for (let i = 0; i < 3; i++) { const id = this.pNext = (this.pNext + 1) % this.pN, q = this.pData[id], a = s.aim + (Math.random() - 0.5) * st.cone * 1.6, sp = 4 + Math.random() * 2; Object.assign(q, { x: s.x + Math.sin(s.aim) * 0.5, y: 0.55, z: s.z + Math.cos(s.aim) * 0.5, vx: Math.sin(a) * sp, vy: 0.4, vz: Math.cos(a) * sp, life: st.range / sp, s: 0.14, g: 0 }); q.max = q.life; this.parts.setColorAt(id, this.tmpColor.set(Math.random() < 0.5 ? 0xff8a2a : 0xffd060)); }
-        this.parts.instanceColor.needsUpdate = true;
+        for (let i = 0; i < 3; i++) { const id = this.pNext = (this.pNext + 1) % this.pN, q = this.pData[id], a = s.aim + (Math.random() - 0.5) * st.cone * 1.6, sp = 4 + Math.random() * 2; Object.assign(q, { x: s.x + Math.sin(s.aim) * 0.5, y: 0.55, z: s.z + Math.cos(s.aim) * 0.5, vx: Math.sin(a) * sp, vy: 0.4, vz: Math.cos(a) * sp, life: st.range / sp, s: 0.14, g: 0, k: 1, c: Math.random() < 0.5 ? 0xff7a1a : 0xffc040 }); q.max = q.life; }
       } else if (s.type === 'arc') {
         const hitList = [target]; let cur = target;
         while (hitList.length < st.chain) { let next = null, nd = 2.6; for (const e of this.enemies) { if (hitList.includes(e) || !this.targetable(e, cur.pos, nd)) continue; nd = cur.pos.distanceTo(e.pos); next = e; } if (!next) break; hitList.push(next); cur = next; }
@@ -5122,9 +5118,9 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   // One call for every explosion: light, shockwave, sparks, debris and shake scaled by size.
   explosionFx(x, z, size = 1, color = 0xffb060, y = 0.5) {
-    this.tacticalFx?.impact(this,x,z,size,color);
+    this.tacticalFx?.impact(this,x,z,size,color); this.luz.flash(x, 1.2, z, 3 + size * 2.4, color, 9 + size * 9, 0.3 + size * 0.08);
     this.flashLight.position.set(x, 1.5, z); this.flashLight.color.set(color); this.flashLight.intensity = Math.max(this.flashLight.intensity, 10 + size * 12);
-    this.ringFx(x, 0.15, z, 0xffffff, 1.2 * size + 0.8, 0.35); this.ringFx(x, 0.2, z, color, 1.8 * size + 1, 0.55);
+    this.ringFx(x, 0.15, z, 0xffffff, 1.2 * size + 0.8, 0.35); this.ringFx(x, 0.2, z, color, 1.8 * size + 1, 0.55); this.glowFx(x, 0.5, z, color, 1.1 + size * 1.2, 0.3); this.glowFx(x, 0.6, z, 0xffffff, 0.5 + size * 0.6, 0.14);
     this.burst(x, y, z, color, Math.round(14 * size), 2.5 + size); this.burst(x, y, z, 0xffffff, Math.round(5 * size), 2 + size);
     this.debris(x, y, z, size > 1.5 ? 0x4a5566 : color, Math.round(5 * size), 3 + size * 1.5);
     this.addShake(0.12 + size * 0.18);
@@ -5212,18 +5208,15 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
 
   // ---------------- Effects ----------------
   // Would anybody see something small here? (What is out of view is not drawn: no sparks for it.)
-  inView(x, z) { const visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget; return Math.abs(x - c.x) < (visor ? 34 : this.camera.right + 4) && Math.abs(z - c.z) < (visor ? 34 : this.camera.top / 0.73 + 5); }
+  inView(x, z, r = 0) { const visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget; return this.scene !== this.home || (Math.abs(x - c.x) < (visor ? 34 : this.camera.right + 4) + r && Math.abs(z - c.z) < (visor ? 34 : this.camera.top / 0.73 + 5) + r); }
   burst(x, y, z, color, n, speed = 2) {
     if (!this.inView(x, z)) return;
     if (this.fxK < 1) { n *= this.fxK; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (!n) return; }
-    const c = this.tmpColor.set(color);
     for (let i = 0; i < n; i++) {
       const id = this.pNext = (this.pNext + 1) % this.pN, p = this.pData[id];
       const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, s = speed * (0.3 + Math.random() * 0.7);
-      const w = Math.sqrt(1 - u * u) * s; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * w; p.vy = Math.abs(u) * s * 0.8 + 0.5; p.vz = Math.sin(a) * w; p.life = p.max = 0.4 + Math.random() * 0.5; p.s = 0.05 + Math.random() * 0.08; p.g = 1;
-      this.parts.setColorAt(id, c);
+      const w = Math.sqrt(1 - u * u) * s; p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * w; p.vy = Math.abs(u) * s * 0.8 + 0.5; p.vz = Math.sin(a) * w; p.life = p.max = 0.4 + Math.random() * 0.5; p.s = 0.05 + Math.random() * 0.08; p.g = 1; p.c = color; p.k = 0;
     }
-    this.parts.instanceColor.needsUpdate = true;
   }
   debris(x, y, z, color, n, speed = 4) {
     if (this.fxK < 1) n = Math.ceil(n * this.fxK);
@@ -5236,18 +5229,22 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     this.chunks.instanceColor.needsUpdate = true;
   }
   ringFx(x, y, z, color, radius, life) {
-    if (this.effects.length > 120) return;
-    const obj = new THREE.Mesh(V.geom('RingGeometry', 0.85, 1, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
-    obj.rotation.x = -Math.PI / 2; obj.position.set(x, y, z); this.scene.add(obj);
-    this.effects.push({ obj, life, max: life, kind: 'ring', radius });
+    if (this.effects.length > 260 || !this.inView(x, z, radius)) return;
+    this.effects.push({ obj: null, life, max: life, kind: 'ring', radius, color, x, y, z, pts: null });
   }
-  lightning(points, color) {
-    if (this.effects.length > 120) return;
+  // A ball of light that fades: the heart of a blast, a muzzle, a hit.
+  glowFx(x, y, z, color, radius, life) {
+    if (this.effects.length > 260 || !this.inView(x, z, radius)) return;
+    this.effects.push({ obj: null, life, max: life, kind: 'glow', radius, color, x, y, z, pts: null });
+  }
+  lightning(points, color, wide = 1) {
+    const a = points[0], b = points[points.length - 1]; if (this.effects.length > 260 || !(this.inView(a.x, a.z) || this.inView(b.x, b.z))) return;
     const pts = [];
-    for (let i = 0; i < points.length - 1; i++) { const a = points[i], b = points[i + 1]; for (let k = 0; k < 5; k++) { const q = a.clone().lerp(b, k / 5); if (k) q.add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3)); pts.push(q); } }
-    pts.push(points[points.length - 1]); if (this.dv) for (const v of pts) this.warpVec(v);
-    const obj = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true }));
-    this.scene.add(obj); this.effects.push({ obj, life: 0.14, max: 0.14, kind: 'line' });
+    for (let i = 0; i < points.length - 1; i++) { const u = points[i], v = points[i + 1], n = Math.max(3, Math.min(9, Math.round(u.distanceTo(v) * 1.6))), amp = 0.12 + Math.min(0.3, u.distanceTo(v) * 0.05); for (let k = 0; k < n; k++) { const f = k / n, j = k ? amp : 0; pts.push(u.x + (v.x - u.x) * f + (Math.random() * 2 - 1) * j, u.y + (v.y - u.y) * f + (Math.random() * 2 - 1) * j, u.z + (v.z - u.z) * f + (Math.random() * 2 - 1) * j); } }
+    pts.push(b.x, b.y, b.z);
+    if (this.dv) for (let i = 0; i < pts.length; i += 3) { this.warpVec(TMP.set(pts[i], pts[i + 1], pts[i + 2])); pts[i] = TMP.x; pts[i + 2] = TMP.z; }
+    this.luz.flash(a.x, 1, a.z, 2.6, color, 4, 0.16); this.luz.flash(b.x, 0.9, b.z, 3, color, 5, 0.18);
+    this.effects.push({ obj: null, life: 0.17, max: 0.17, kind: 'line', radius: 0.075 * wide, color, x: b.x, y: b.y, z: b.z, pts });
   }
   floatText(text, x, y, z, kind) {
     if (this.floaters.length > 60 * this.fxK) return;
@@ -5269,18 +5266,10 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     const flicker = wave && Math.random() < 0.03 ? 0.4 : 1;
     const night = this.eclipse && wave ? 0.12 : 1;
     this.hemi.intensity = lerp(1.2, 0.28, this.dark) * flicker * night; this.sun.intensity = lerp(1.9, 0.4, this.dark) * night;
-    // The red alarm lights: five spots, and the two nearest the view get a real light (the others are too far to see). They fade with distance, so none jumps.
-    { const d2 = ([x, z]) => dist2d(x - this.camTarget.x, z - this.camTarget.z), near = RED_SPOTS.map((s, i) => [s, i, d2(s)]).sort((a, b) => a[2] - b[2]), edge = near[this.redLights.length][2];
-      this.redLights.forEach((l, k) => { const [s, i, d] = near[k]; l.position.x = s[0]; l.position.z = s[1]; l.intensity = this.dark * (12 + Math.sin(t * 2.6 + i * 2) * 8) * Math.min(1, (edge - d) / 5); }); }
     const optics = M.opticsK(this.save.research);
     this.flashlight.intensity = p.dead ? 0 : lerp(4, 80, this.dark); this.flashlight.distance = 12 * optics;
     this.flashlight.position.set(p.pos.x, 1.2, p.pos.z); this.flashlight.target.position.set(p.pos.x + Math.sin(p.yaw) * 5, 0, p.pos.z + Math.cos(p.yaw) * 5);
-    // Real lights for the lamps and flares nearest the camera; the rest show their floor glow only.
-    const focusLight = this.helmet?.on ? p.pos : this.camTarget;
-    const lights = [...this.flares.map(f => ({ x: f.x, z: f.z, c: 0xff7a3a, i: 40 })), ...this.lamps.filter(l => !l.off).map(l => ({ x: l.x, z: l.z, c: 0xfff1c0, i: 18 }))];
-    for (const l of lights) l.d = (l.x-focusLight.x)**2 + (l.z-focusLight.z)**2;
-    lights.sort((a,b)=>a.d-b.d);
-    this.lampLights.forEach((l, i) => { const s = lights[i]; if (s) { l.position.set(s.x, 1.4, s.z); l.color.set(s.c); l.intensity = s.i * (0.4 + this.dark * 0.6); } else l.intensity = 0; });
+    this.luz.tick(real);
     if (this.camFocus && (this.camFocus.t -= real) <= 0) this.camFocus = null;
     // A free camera goes back to the marine when you walk, tap the wheel or leave everything alone for a few seconds.
     if (this.camFree && !this.pan && (p.moving || performance.now() - (this.lastInput || 0) > 8000)) this.camFree = null;
@@ -5375,7 +5364,6 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       if (s.build > 0) { const k = 1 - s.build / s.buildMax; s.mesh.scale.setScalar(0.35 + 0.65 * ease(k)); if (Math.random() < dt * 10) this.burst(s.x + (Math.random() - 0.5) * 0.8, 0.2 + Math.random() * 0.8, s.z + (Math.random() - 0.5) * 0.8, 0xffe27a, 1, 1); }
       else if (s.mesh.scale.x !== 1) s.mesh.scale.setScalar(1);
     }
-    for (const l of this.lamps) V.animateStructure(l.mesh, 'lamp', t, l);
     for (const m of this.mines) V.animateStructure(m.mesh, 'mine', t, m);
     for (const m of this.machines) V.animateMachine(m.mesh, m.id, t, m.dead);
     for (const a of this.allies) {
@@ -5444,13 +5432,14 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   // Sparks, debris, rings, beams and the words that float up (the raids use them too).
   tickFx(dt) {
-    const dm = this.dummy, size = this.helmet?.on ? 0.55 : 1; let live = 0; // at eye height a spark two steps away is as big as a creature
+    const dm = this.dummy, B = this.bank, size = this.helmet?.on ? 0.55 : 1; let live = 0; B.begin(this.scene); // at eye height a spark two steps away is as big as a creature
     for (let i = 0; i < this.pN; i++) {
-      const q = this.pData[i]; if (q.life <= 0) { if (q.max) { q.max = 0; dm.scale.setScalar(0); dm.position.set(0, -50, 0); dm.updateMatrix(); this.parts.setMatrixAt(i, dm.matrix); } continue; }
-      live++; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= dt * 3 * q.g; q.vx *= 0.97; q.vz *= 0.97; if (q.y < 0.03) { q.y = 0.03; q.vy *= -0.3; }
-      dm.position.set(q.x, q.y, q.z); if (this.dv) this.warpVec(dm.position); dm.scale.setScalar(size * q.s * Math.max(0, q.life / q.max)); dm.rotation.set(q.x * 3, q.z * 3, 0); dm.updateMatrix(); this.parts.setMatrixAt(i, dm.matrix);
+      const q = this.pData[i]; if (q.life <= 0) continue;
+      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= dt * 3 * q.g; q.vx *= 0.97; q.vz *= 0.97; if (q.y < 0.03) { q.y = 0.03; q.vy *= -0.3; } if (q.life <= 0) continue;
+      let x = q.x, z = q.z; if (this.dv) { this.warpVec(TMP.set(x, q.y, z)); x = TMP.x; z = TMP.z; }
+      const k = q.life / q.max; if (q.k === 1) { B.ball(x, q.y + (1 - k) * 0.25, z, size * (0.16 + 0.5 * (1 - k)), k > 0.45 ? q.c : 0xe0401a, Math.min(1, k * 1.6) * 0.85, k > 0.6 ? 0.3 : 0, 0.25); continue; } // fire: a ball that grows, reddens and goes out
+      const w = size * q.s * (0.35 + 0.65 * k), t = 0.05; B.trail(x - q.vx * t, q.y - q.vy * t, z - q.vz * t, x, q.y, z, w, q.c, Math.min(1, k * 2.2), 0.55);
     }
-    if (live || this.partsLive) this.parts.instanceMatrix.needsUpdate = true; this.parts.visible = live > 0; this.partsLive = live; live = 0;
     for (let i = 0; i < this.dN; i++) {
       const q = this.dData[i]; if (q.life <= 0) { if (q.max) { q.max = 0; dm.scale.setScalar(0); dm.position.set(0, -50, 0); dm.updateMatrix(); this.chunks.setMatrixAt(i, dm.matrix); } continue; }
       live++; q.life -= dt; q.vy -= dt * 14; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.sp * dt; q.rz += q.sp * 0.7 * dt;
@@ -5458,10 +5447,28 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       dm.position.set(q.x, q.y, q.z); if (this.dv) this.warpVec(dm.position); dm.rotation.set(q.rx, 0, q.rz); dm.scale.setScalar(size * q.s * Math.min(1, q.life / 0.4)); dm.updateMatrix(); this.chunks.setMatrixAt(i, dm.matrix);
     }
     if (live || this.chunksLive) this.chunks.instanceMatrix.needsUpdate = true; this.chunks.visible = live > 0; this.chunksLive = live;
-    for (const fx of this.effects) { fx.life -= dt; const k = 1 - fx.life / fx.max; if (fx.kind === 'ring') { fx.obj.scale.setScalar(0.2 + k * fx.radius); fx.obj.material.opacity = 0.8 * (1 - k); } else if (fx.kind === 'beam') fx.obj.scale.set(1 - k, 1, 1 - k); else fx.obj.material.opacity = fx.life / fx.max; if (fx.life <= 0) { this.scene.remove(fx.obj); if (fx.kind !== 'beam') { if (fx.kind !== 'ring') fx.obj.geometry.dispose(); fx.obj.material.dispose(); } } }
+    for (const fx of this.effects) {
+      fx.life -= dt; const k = 1 - fx.life / fx.max, f = 1 - k; if (fx.life <= 0) { if (fx.obj) this.scene.remove(fx.obj); continue; }
+      if (fx.kind === 'beam') { fx.obj.scale.set(f, 1, f); continue; }
+      let { x, z } = fx; if (this.dv && fx.kind !== 'line') { this.warpVec(TMP.set(x, fx.y, z)); x = TMP.x; z = TMP.z; }
+      if (fx.kind === 'ring') { const r = 0.2 + (1 - f * f) * fx.radius; B.ring(x, fx.y, z, r, fx.color, 0.8 * f, Math.min(0.45, (0.09 + 0.22 * f) / r)); } else if (fx.kind === 'glow') B.ball(x, fx.y, z, fx.radius * (0.7 + 0.5 * k), fx.color, f * f, 0.22 * f, 0.1);
+      else { const p = fx.pts, n = p.length - 3; for (let i = 0; i < n; i += 3) B.bolt(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5], fx.radius * (0.55 + f), fx.color, f); B.ball(p[n], p[n + 1], p[n + 2], fx.radius * 5, fx.color, f * 0.9, 0.2, 0.1); }
+    }
+    this.drawShots(B); B.end();
     this.effects = this.effects.filter(fx => fx.life > 0);
     for (const f of this.floaters) { f.life -= dt; f.pos.y += dt * 0.9; const [x, y] = this.project(f.pos); f.el.style.transform = `translate(${x}px, ${y}px)`; f.el.style.opacity = Math.min(1, f.life * 2); if (f.life <= 0) f.el.remove(); }
     this.floaters = this.floaters.filter(f => f.life > 0);
+  }
+  // The shots in the air: a tracer for the fast ones, a ball for what the Vítreos spit and for shells; and the flash of every gun that has just fired.
+  drawShots(B) {
+    if (this.raid && this.scene !== this.home) return; const visor = this.helmet?.on;
+    for (const b of this.bullets) {
+      if (b.unseen || !this.inView(b.pos.x, b.pos.z)) continue; const p = b.at; let { x, z } = p; if (this.dv) { this.warpVec(TMP.set(x, p.y, z)); x = TMP.x; z = TMP.z; }
+      if (b.big) { B.ball(x, p.y, z, b.shell ? 0.42 : 0.5, b.color, 0.95, 0.42, 0.75); const v = b.vel, l = 0.5 / Math.max(1, Math.hypot(v.x, v.y, v.z)); B.trail(x - v.x * l * 1.6, p.y - v.y * l * 1.6, z - v.z * l * 1.6, x, p.y, z, 0.16, b.color, 0.7, 0.2); continue; }
+      const v = b.vel, l = Math.hypot(v.x, v.y, v.z) || 1, h = (b.manual ? 0.75 : b.homing ? 0.5 : 0.62) / l, w = b.manual ? 0.05 : 0.105; B.trail(x - v.x * h, p.y - v.y * h, z - v.z * h, x + v.x * h * 0.25, p.y + v.y * h * 0.25, z + v.z * h * 0.25, w, b.color, 1, 0.6);
+    }
+    for (const s of this.structures) if (s.fired > 0 && !s.dead && s.aim !== undefined && this.inView(s.x, s.z)) { let x = s.x + Math.sin(s.aim) * 0.62, z = s.z + Math.cos(s.aim) * 0.62; if (this.dv) { this.warpVec(TMP.set(x, 0.7, z)); x = TMP.x; z = TMP.z; } B.ball(x, 0.7, z, 0.34, 0xffe2a8, Math.min(1, s.fired / 0.08) * 0.9, 0.24, 0.1); }
+    const p = this.player; if (!visor && p.muzzleT > 0) B.ball(p.pos.x + Math.sin(p.yaw) * 0.7, 0.62, p.pos.z + Math.cos(p.yaw) * 0.7, 0.36, 0x9ff6ff, 0.9, 0.24, 0.1);
   }
   // Red arrows at the screen edge point at enemies you cannot see; wrenches mark whatever needs repairing.
   drawMarkers(dt) {

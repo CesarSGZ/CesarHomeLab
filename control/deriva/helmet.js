@@ -257,19 +257,19 @@ export class Helmet {
     c.position.set(p.pos.x, EYE_HEIGHT + bob, p.pos.z); c.rotation.set(this.pitch + this.kick * 0.008 + Math.sin(t * 47) * jolt, this.yaw + Math.cos(t * 41) * jolt, 0, 'YXZ'); c.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.looked = this.lookAtOwn(); this.display(w, h, dt);
     // The same scene with other light: at eye height the night of a wave would be black walls, so there is always enough to tell things apart.
-    const { hemi, sun, flashlight: lamp, playerLight, lifeBars, spaceFx } = g, night = g.eclipse && g.phase === 'wave';
-    const keep = { fog: scene.fog, back: scene.background, sun: sun.intensity, lamp: lamp.intensity, reach: lamp.distance, angle: lamp.angle, near: playerLight.intensity, auto: r.autoClear };
+    const { hemi, sun, flashlight: lamp, lifeBars, spaceFx } = g, night = g.eclipse && g.phase === 'wave';
+    const keep = { fog: scene.fog, back: scene.background, sun: sun.intensity, lamp: lamp.intensity, reach: lamp.distance, angle: lamp.angle, auto: r.autoClear };
     const off = o => { if (o?.visible) { o.visible = false; this.hidden.push(o); } }, close = (o, d) => (o.x - p.pos.x) ** 2 + (o.z - p.pos.z) ** 2 < d;
     for (const o of [p.mesh, lifeBars.mesh, spaceFx.root, spaceFx.sky, spaceFx.dust, g.selRange]) off(o);
     for (const s of g.structures) if (Math.abs(s.x - p.pos.x) < 0.72 && Math.abs(s.z - p.pos.z) < 0.72) off(s.mesh); for (const b of g.robots) if (close(b.pos, 0.8)) off(b.mesh); for (const l of g.lamps) if (close(l, 0.5)) off(l.mesh);
     this.fog.far = night ? 26 : 85; this.fog.near = night ? 5 : 20; scene.fog = this.fog; scene.background = null; this.dome.position.copy(c.position); const al = this.dome.material.uniforms.alarm; al.value += ((g.spaceMood?.danger ? 1 : g.spaceMood?.boss ? 0.6 : 0) - al.value) * Math.min(1, dt * 2);
     this.fill.intensity = night ? 0.25 : Math.max(0, 1.3 - hemi.intensity); sun.intensity = night ? Math.max(sun.intensity, 0.1) : clamp(sun.intensity, 1, 1.35);
-    lamp.position.copy(c.position); c.getWorldDirection(v3); lamp.target.position.copy(c.position).addScaledVector(v3, 5); lamp.intensity = night ? 90 : 16; lamp.distance = Math.max(20, lamp.distance); lamp.angle = 0.62; playerLight.intensity = 0.8; for (const l of g.lampLights) l.intensity *= 0.4;
+    lamp.position.copy(c.position); c.getWorldDirection(v3); lamp.target.position.copy(c.position).addScaledVector(v3, 5); lamp.intensity = night ? 90 : 16; lamp.distance = Math.max(20, lamp.distance); lamp.angle = 0.62;
     this.shell.update(g, t); scene.add(this.dome, this.fill, this.shell.root); g.batcher.camera = c;
     try { g.batcher.render(r, scene); r.autoClear = false; r.clearDepth(); this.hold(a, bob); r.render(this.weapon, this.hand); }
     finally {
       scene.remove(this.dome, this.fill, this.shell.root); g.batcher.camera = g.camera; for (const o of this.hidden) o.visible = true; this.hidden.length = 0;
-      scene.fog = keep.fog; scene.background = keep.back; sun.intensity = keep.sun; lamp.intensity = keep.lamp; lamp.distance = keep.reach; lamp.angle = keep.angle; playerLight.intensity = keep.near; for (const l of g.lampLights) l.intensity /= 0.4; r.autoClear = keep.auto;
+      scene.fog = keep.fog; scene.background = keep.back; sun.intensity = keep.sun; lamp.intensity = keep.lamp; lamp.distance = keep.reach; lamp.angle = keep.angle; r.autoClear = keep.auto;
     }
     this.kick *= Math.exp(-19 * dt); this.hit = Math.max(0, this.hit - dt);
   }
@@ -401,8 +401,8 @@ export function advanceRound(g,b,dt) {
     }
   }
   // Seen leaving the barrel, although it flies from the eye: the gap closes in its first few tiles.
-  b.mesh.position.copy(pos);
-  if (b.muzzle) { b.seen = (b.seen || 0) + speed * time; b.mesh.position.addScaledVector(b.muzzle, Math.max(0, 1 - b.seen / 5)); }
-  b.mesh.visible = b.max-b.life > 0.025;
+  b.at.copy(pos);
+  if (b.muzzle) { b.seen = (b.seen || 0) + speed * time; b.at.addScaledVector(b.muzzle, Math.max(0, 1 - b.seen / 5)); }
+  b.unseen = b.max-b.life <= 0.025;
   return b.life > 0;
 }

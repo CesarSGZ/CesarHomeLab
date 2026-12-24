@@ -91,7 +91,7 @@ export function bake(root) {
         for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
         node.remove(m);
       }
-      const mesh = new THREE.Mesh(sharedGeo(pos, col), material); mesh.castShadow = !glowing; mesh.receiveShadow = true; if (glowing) mesh.userData.noFlash = true;
+      const mesh = new THREE.Mesh(sharedGeo(pos, col), material); if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere(); mesh.castShadow = !glowing && mesh.geometry.boundingSphere.radius > 0.2; // the shadow of a finger-sized piece is not seen, and it cost a draw mesh.receiveShadow = true; if (glowing) mesh.userData.noFlash = true;
       node.add(mesh);
     }
   }
@@ -964,11 +964,14 @@ function animateEnemyBase(g, type, t, e) {
 }
 
 // ---------- Structures ----------
-function pips(g, n) {
-  const p = new THREE.Group();
-  for (let i = 0; i < 10; i++) { const m = box(p, 0.07, 0.05, 0.07, -0.225 + (i % 5) * 0.11, 0.18, 0.44 - Math.floor(i / 5) * 0.1, i >= 5 ? 0xf2c14e : 0x55f0ff, i >= 5 ? 0xb08a20 : 0x2fb8d8); m.visible = i < n; m.userData.noFlash = true; m.userData.keep = true; }
-  g.add(p); return p;
+// The dots of the level, in one piece for each number of them.
+const pipGeos = [];
+function pipGeo(n) {
+  if (!pipGeos[n]) { const p = new THREE.Group(); for (let i = 0; i < n; i++) box(p, 0.07, 0.05, 0.07, -0.225 + (i % 5) * 0.11, 0.18, 0.44 - Math.floor(i / 5) * 0.1, i >= 5 ? 0xf2c14e : 0x55f0ff, i >= 5 ? 0xb08a20 : 0x2fb8d8); pipGeos[n] = bake(p).children[0].geometry; }
+  return pipGeos[n];
 }
+const pipsOf = level => pipGeo(Math.max(1, Math.min(level, 10)));
+function pips(g, n) { const m = new THREE.Mesh(pipsOf(n), VC_GLOW); m.userData.noFlash = m.userData.keep = true; g.add(m); return m; }
 const ARMOUR = [['l10', 10], ['l25', 25], ['l50', 50]]; // plates, gold and crystal fins that come with the level
 export function structure(type, level = 1) { // every model is in turrets.js
   const g = TU.build(type), p = g.userData.parts; if (!['wall', 'lamp', 'mine'].includes(type)) p.pips = pips(g, level);
@@ -977,7 +980,7 @@ export function structure(type, level = 1) { // every model is in turrets.js
 const TIERS = [[50, 0xff6fd8], [25, 0x55f0ff], [10, 0xf2c14e]];
 export function setLevel(g, level) {
   const p = g.userData.parts;
-  p.pips?.children.forEach((m, i) => { m.visible = i < Math.min(level, 10); });
+  if (p.pips) p.pips.geometry = pipsOf(level); g.userData.stamp = (g.userData.stamp || 0) + 1;
   for (const [k, l] of ARMOUR) if (p[k]) p[k].visible = level >= l;
   const tier = TIERS.find(([lv]) => level >= lv);
   if (p.tier) { g.remove(p.tier); p.tier = null; }
@@ -991,7 +994,7 @@ export function animateStructure(g, type, t, s) {
   const p = g.userData.parts;
   // Recoil: the gun kicks back a little on every shot.
   if (p.head && s && type !== 'medbay' && type !== 'beacon') { const k = (s.fired || 0) / 0.08; p.head.scale.set(1 + 0.08 * k, 1 - 0.1 * k, 1 + 0.08 * k); }
-  if (p.tier) { p.tier.rotation.z = t * 1.5; p.tier.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
+  if (p.tier && type !== 'wall') { p.tier.rotation.z = t * 1.5; p.tier.scale.setScalar(1 + Math.sin(t * 4) * 0.05); }
   TU.animate(g, type, t, s);
 }
 
@@ -1260,7 +1263,7 @@ export function robot(type) {
   }
   p.sel = new THREE.Mesh(geom('RingGeometry', 0.42, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xf2c14e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
   p.sel.rotation.x = -Math.PI / 2; p.sel.position.y = 0.04; p.sel.visible = false; p.sel.userData.noFlash = true; g.add(p.sel);
-  g.userData.parts = p; return g;
+  g.userData.parts = p; return bake(g);
 }
 // Upgrades show on the robot: it grows a little, gains antennas and armour with levels, and each speciality has its own kit.
 const SPEC_COLOR = { asalto: 0xff4a4a, pesado: 0xff9a3c, perforante: 0x55c8ff, rafaga: 0xf2c14e, muralla: 0x9aa6b4, trituradora: 0xff6a2a, avispero: 0xf2c14e, helado: 0xaee9ff, coloso: 0xd0a060, tormenta: 0xc98bff, veloz: 0x55c8ff, soldador: 0xff8a2a };
@@ -1291,6 +1294,13 @@ export function robotLook(g, type, lvl = 1, spec = null) {
     case 'veloz': box(look, 0.46, 0.04, 0.12, 0, top + 0.08, -half - 0.06, 0x55c8ff, 0x1a5080); for (const sx of [-1, 1]) box(look, 0.08, 0.08, 0.12, sx * 0.12, top - 0.18, -half - 0.08, 0xff8a2a, 0xff5000).userData.noFlash = true; break;
     case 'soldador': box(look, 0.16, 0.3, 0.16, 0, top + 0.05, -half - 0.08, 0x8a3a2a); box(look, 0.22, 0.14, 0.06, 0, top - 0.08, half + 0.03, 0x2b3038); box(look, 0.18, 0.04, 0.02, 0, top - 0.06, half + 0.07, 0xff8a2a, 0xff5000).userData.noFlash = true; break;
   }
+  bake(look);
+}
+// What is left of a broken piece: a few heaps, turned any way (each one had its own shape before, and three hundred of them were six hundred draws).
+const HEAPS = [];
+export function wreck() {
+  const k = Math.floor(Math.random() * 6); if (!HEAPS[k]) { const h = HEAPS[k] = new THREE.Group(); for (let i = 0; i < 6; i++) box(h, 0.18 + Math.random() * 0.22, 0.1 + Math.random() * 0.14, 0.18 + Math.random() * 0.22, (Math.random() - 0.5) * 0.66, 0.06 + (i > 3 ? 0.08 : 0), (Math.random() - 0.5) * 0.66, [0x2b3038, 0x4a5566, 0x39414e][i % 3]).rotation.set(Math.random() * 0.5, Math.random() * 3, Math.random() * 0.4); box(h, 0.05, 0.3, 0.05, 0.1, 0.16, -0.08, 0x6a7688).rotation.set(0.5, 0, 0.7); bake(h); }
+  const g = HEAPS[k].clone(); g.rotation.y = Math.random() * 6.283; return g;
 }
 export function animateRobot(g, type, t, r) {
   const p = g.userData.parts, s = r.moving ? Math.sin(t * 12 + r.seed * 5) : 0;
