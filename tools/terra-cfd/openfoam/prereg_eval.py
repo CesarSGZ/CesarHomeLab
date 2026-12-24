@@ -173,6 +173,11 @@ def main():
         b['blind_rms_top_max_C'] = widen_top_rpm(pred, meas, a.n)
     base_abs = {}
     p, duct = fit(base, meas)
+    # °C por vatio del procesador según el modelo, para comparar a igual potencia (el procesador cambia de vatios solo)
+    m0 = meas['S07_comb']
+    hot, cold = (predict_one(p, duct['new'], base['S07_comb'], dict(m0, P_CPU=m0['P_CPU'] + s))[0] for s in (5, -5))
+    per_watt = {k: round((hot[k] - cold[k]) / 10, 3) for k in KEYS}
+    print('°C por vatio del procesador', per_watt)
     for x in PH:
         m = meas[f'S07_{x}']
         base_abs[x] = {'P_GPU': round(m['P_GPU'], 1), 'P_CPU': round(m['P_CPU'], 1), 'ambient_C': m['ambient_C'],
@@ -185,7 +190,7 @@ def main():
     if a.json:
         if Path(a.json).exists():        # lo ya escrito no cambia: solo se añaden casos nuevos
             pred.update(json.loads(Path(a.json).read_text(encoding='utf-8'))['predictions'])
-        out = dict(b, tolerance_C=TOL, predictions=pred, s07=base_abs, probes=probes,
+        out = dict(b, cpu_watt_C=per_watt, tolerance_C=TOL, predictions=pred, s07=base_abs, probes=probes,
                    air_in={k: {q: round(c[q][0], 1) for q in ('GPU', 'CPU')} for k, c in base.items()}, top_rpm={k: R.top_rpm(k[:3], k[4:]) for k in base})
         Path(a.json).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')
 

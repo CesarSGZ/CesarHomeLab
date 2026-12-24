@@ -9,6 +9,8 @@ y se pasa a grados con la potencia de la S07 (91,6 W).
 La sesión de tres cambios (--plan three) se analiza entera de una vez: cada bloque se compara con la A de antes y la de
 después, repartidas según lo lejos que quedan en el tiempo.
   python wide.py S11 && python ab_analyze.py S11 --test three
+El resto de piezas se pasa también a igual potencia del procesador, con los °C por vatio del modelo (cpu_watt_C, escritos
+antes de medir): si el procesador baja de vatios, la placa y la memoria se enfrían por eso y no por el cambio.
 Acierta si el cambio medido cae dentro del margen predicho ampliado en la tolerancia (0,5 °C). La regla no se toca después.
 """
 import argparse
@@ -80,10 +82,11 @@ def check(res, pred, name, letter):
     for k, q in pred['predictions'][name].items():
         if k == 'GPU_RPM':
             continue
-        m = res[k]['mean']
+        raw = res[k]['mean']
+        m = raw - (0 if k == 'CPU' else pred.get('cpu_watt_C', {}).get(k, 0) * res['PPT']['mean'])
         ok = q['lo'] - tol <= m <= q['hi'] + tol
-        rows.append({'id': k, 'pred': q, 'meas': round(m, 2), 'each': [round(x, 2) for x in res[k]['each']], 'ok': ok})
-        print(f"{k:8} predicho {q['mid']:+.2f} [{q['lo']:+.2f}, {q['hi']:+.2f}]  medido {m:+.2f}  ({letter}1 {res[k]['each'][0]:+.2f}, {letter}2 {res[k]['each'][1]:+.2f})  {'ACIERTA' if ok else 'FALLA'}")
+        rows.append({'id': k, 'pred': q, 'meas': round(m, 2), 'raw': round(raw, 2), 'each': [round(x, 2) for x in res[k]['each']], 'ok': ok})
+        print(f"{k:8} predicho {q['mid']:+.2f} [{q['lo']:+.2f}, {q['hi']:+.2f}]  medido {m:+.2f}  (sin corregir {raw:+.2f}; {letter}1 {res[k]['each'][0]:+.2f}, {letter}2 {res[k]['each'][1]:+.2f})  {'ACIERTA' if ok else 'FALLA'}")
     rpm = {k: round(res[k]['mean']) for k in ('rpm_cpu', 'rpm_bottom', 'GPU_RPM')}
     print(f"vatios del procesador {res['PPT']['mean']:+.1f} W · vueltas: procesador {rpm['rpm_cpu']:+d}, abajo {rpm['rpm_bottom']:+d}, gráfica {rpm['GPU_RPM']:+d}")
     return {'test': name, 'rows': rows, 'ppt_W': round(res['PPT']['mean'], 1), 'rpm': rpm}
