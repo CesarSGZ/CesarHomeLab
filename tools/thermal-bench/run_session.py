@@ -14,6 +14,9 @@ A = as always, B = with the change. The PC says out loud when to switch. ab_anal
 With --fans the change is made by fans.py (one administrator prompt at the start) and nobody has to be there:
   python run_session.py --id S09 --config AB-TOP-OFF --ambient 20 --plan ab --fans top-off
 
+Three changes in one run (147 min, always with fans.py): T top fan off, Q both case fans off, C CPU fan at ~1,400 rpm.
+  python run_session.py --id S11 --config TRES-CAMBIOS --ambient 20 --plan three
+
 Outputs go to Desktop/Claude/Datos/Terra/sesiones/<id>/:
   gpu.csv (nvidia-smi), hwinfo.csv (CPU/board temps, power, fans; if HWiNFO shared
   memory is on), markers.csv (real load start/end), session.json (plan + metadata).
@@ -31,7 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Datos' / 'Terra' / 'sesiones'
 MATLAB = r'C:\Program Files\MATLAB\R2026a\bin\matlab.exe'
-LIMITS = {'cpu': 95.0, 'gpu': 88.0}
+LIMITS = {'cpu': 95.0, 'gpu': 88.0, 'ram': 75.0, 'vrm': 95.0}
 
 STANDARD = [  # (phase, start_s, end_s, loads)
     ('idle', 0, 300, []),
@@ -60,6 +63,13 @@ PAIRED = [
     ('A3', 4500, 5400, []),
     ('cool', 5400, 5700, []),
 ]
+# Tres cambios en una sola sesión de 147 min, cada uno dos veces y en espejo: la deriva se cancela alrededor de A2.
+THREE = [('idle', 0, 60, []), ('A1', 60, 1560, ['cpu@0+8700', 'gpu@30+8670'])]
+for _i, _p in enumerate(('T1', 'Q1', 'C1', 'A2', 'C2', 'Q2', 'T2', 'A3')):
+    THREE.append((_p, 1560 + 900 * _i, 2460 + 900 * _i, []))
+THREE.append(('cool', 8760, 8820, []))
+THREE_DRY = [(p, s // 60, e // 60, []) for p, s, e, _ in THREE]     # sin carga: solo comprueba los cambios
+THREE_ORDERS = {'T': 'top-off', 'Q': 'both-off', 'C': 'cpu-slow'}
 PAIRED_DRY = [
     ('idle', 0, 20, []),
     ('A1', 20, 80, ['cpu@0+240', 'gpu@10+230']),
@@ -136,6 +146,15 @@ def gpu_temp(rows):
     return next((r['value'] for r in rows if r['type'] == 'temp' and r['label'] == 'Temperatura de la GPU'), None)
 
 
+def over_limit(rows):
+    """RAM y VRM no se protegen solos como el procesador: con los ventiladores de la caja parados, se vigilan aquí."""
+    for key, label in (('ram', 'SPD Hub Temperatura'), ('vrm', 'VRM MOS')):
+        t = max((r['value'] for r in rows if r['type'] == 'temp' and r['label'] == label), default=None)
+        if t is not None and t >= LIMITS[key]:
+            return f'{key.upper()} {t:.0f} C >= limit'
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--id', required=True)
@@ -143,31 +162,35 @@ def main():
     ap.add_argument('--ambient', type=float)
     ap.add_argument('--notes', default='')
     ap.add_argument('--dry', action='store_true')
-    ap.add_argument('--plan', choices=['standard', 'ab'], default='standard')
+    ap.add_argument('--plan', choices=['standard', 'ab', 'three'], default='standard')
     ap.add_argument('--change', default='', help='what to switch for the B blocks, said out loud')
     ap.add_argument('--back', default='Vuelve a dejar el ventilador como estaba')
-    ap.add_argument('--fans', choices=['cpu-max', 'top-off'], help='let fans.py make the change in the B blocks')
+    ap.add_argument('--fans', choices=['cpu-max', 'cpu-slow', 'top-off', 'both-off'], help='let fans.py make the change in the B blocks')
     a = ap.parse_args()
     if a.fans and a.plan != 'ab':
         ap.error('--fans needs --plan ab')
     if a.plan == 'ab' and not (a.change or a.fans):
         ap.error('--plan ab needs --change or --fans')
 
-    plan = (PAIRED_DRY if a.dry else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
+    orders = THREE_ORDERS if a.plan == 'three' else {'B': a.fans} if a.fans else {}
+    if a.plan == 'three':
+        plan = THREE_DRY if a.dry else THREE
+    else:
+        plan = (PAIRED_DRY if a.dry else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
     out = DATA / a.id
     out.mkdir(parents=True, exist_ok=False)
     markers = out / 'markers.csv'
     markers.write_text('kind,start_epoch,end_epoch,iterations\n')
     hw = hwinfo_reader()
-    if a.fans and not hw:
+    if orders and not hw:
         raise SystemExit('--fans needs HWiNFO: without the CPU temperature the fans are not touched')
-    fans = start_fans() if a.fans else None
+    fans = start_fans() if orders else None
     fan_since = time.time()
 
     lead = 45 if not a.dry else 30  # MATLAB start-up margin before t0
     t0 = time.time() + lead
     meta = {'id': a.id, 'config': a.config, 'ambient_C': a.ambient, 'ambient_source': 'user' if a.ambient else 'pending',
-            'notes': a.notes, 'plan_type': a.plan, 'change': a.change or a.fans, 'fans': a.fans, 'dry_run': a.dry, 't0_epoch': t0,
+            'notes': a.notes, 'plan_type': a.plan, 'change': a.change or a.fans, 'fans': orders, 'dry_run': a.dry, 't0_epoch': t0,
             't0_local': datetime.fromtimestamp(t0).isoformat(timespec='seconds'),
             'plan': [{'phase': p, 'start_s': s, 'end_s': e, 'loads': l} for p, s, e, l in plan],
             'hwinfo': hw is not None, 'limits_C': LIMITS, 'aborted': None}
@@ -215,7 +238,7 @@ def main():
                     say(a.back)
                 current = phase
             if fans:
-                want = a.fans if phase and phase[0] == 'B' else 'normal'
+                want = orders.get(phase[0], 'normal') if phase else 'normal'
                 fans.send(want)
                 got = fans.state()
                 if now - fan_since > 8 and (got is None or got['aplicada'] != want):
@@ -228,6 +251,8 @@ def main():
                             hw_csv.writerow([f'{now:.3f}', row['sensor'], row['label'], row['type'], row['unit'], f"{row['value']:.3f}"])
                     live_gpu = gpu_temp(rows)
                     t = cpu_temp(rows)
+                    if over_limit(rows):
+                        raise RuntimeError(over_limit(rows))
                     if t is not None and t >= LIMITS['cpu']:
                         raise RuntimeError(f'CPU {t:.1f} C >= limit')
                 except RuntimeError:

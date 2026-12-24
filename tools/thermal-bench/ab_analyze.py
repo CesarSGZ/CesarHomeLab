@@ -6,6 +6,9 @@ De cada bloque se usan los últimos 5 minutos. Cada B se compara con la media de
 de la habitación y del propio PC se cancela. Salen dos medidas independientes del mismo cambio (B1 y B2).
 El procesador, pegado a su límite, no cambia de grados sino de vatios: se compara (base del chip − habitación) / vatios,
 y se pasa a grados con la potencia de la S07 (91,6 W).
+La sesión de tres cambios (--plan three) se analiza entera de una vez: cada bloque se compara con la A de antes y la de
+después, repartidas según lo lejos que quedan en el tiempo.
+  python wide.py S11 && python ab_analyze.py S11 --test three
 Acierta si el cambio medido cae dentro del margen predicho ampliado en la tolerancia (0,5 °C). La regla no se toca después.
 """
 import argparse
@@ -21,12 +24,15 @@ COLS = {'GPU': ['smi_t'], 'VRM': ['vrm_mos'], 'CHIPSET': ['chipset'], 'BOARD': [
         'GPU_RPM': ['gpu_fan1_rpm'], 'PPT': ['cpu_ppt'], 'CPU_BASE': ['cpu_base'], 'rpm_cpu': ['cpu_fan_rpm'], 'rpm_bottom': ['sys1_fan_rpm']}
 
 
+THREE = {'T': 'S09_comb', 'Q': 'both-off', 'C': 'cpu-slow'}      # bloque de run_session.py --plan three -> predicción
+
+
 def blocks(folder):
     meta = json.loads((folder / 'session.json').read_text(encoding='utf-8'))
     rows = list(csv.DictReader(open(folder / 'wide_1hz.csv', encoding='utf-8')))
     out = {}
     for p in meta['plan']:
-        if p['phase'][0] not in 'AB':
+        if p['phase'] in ('idle', 'cool'):
             continue
         w = [r for r in rows if max(p['start_s'], p['end_s'] - WINDOW_S) <= int(r['t']) < p['end_s']]
         m = {}
@@ -36,14 +42,17 @@ def blocks(folder):
                 raise SystemExit(f"{p['phase']}: faltan datos de {k}")
             m[k] = sum(v) / len(v)
         m['CPU'] = (m['CPU_BASE'] - meta['ambient_C']) / m['PPT'] * P_REF
+        m['mid_s'] = p['end_s'] - WINDOW_S / 2
         out[p['phase']] = m
     return meta, out
 
 
-def paired(b):
+def paired(b, letter='B'):
+    """Cambio de cada bloque frente a la recta entre la A anterior y la siguiente (en A-B-A, la media de las dos)."""
     res = {}
-    for k in ('GPU', 'GPU_RPM', 'CPU', 'VRM', 'CHIPSET', 'BOARD', 'RAM', 'PPT', 'rpm_cpu'):
-        d = [b[f'B{i}'][k] - (b[f'A{i}'][k] + b[f'A{i + 1}'][k]) / 2 for i in (1, 2)]
+    span = {i: (b[f'{letter}{i}']['mid_s'] - b[f'A{i}']['mid_s']) / (b[f'A{i + 1}']['mid_s'] - b[f'A{i}']['mid_s']) for i in (1, 2)}
+    for k in ('GPU', 'GPU_RPM', 'CPU', 'VRM', 'CHIPSET', 'BOARD', 'RAM', 'PPT', 'rpm_cpu', 'rpm_bottom'):
+        d = [b[f'{letter}{i}'][k] - (b[f'A{i}'][k] * (1 - span[i]) + b[f'A{i + 1}'][k] * span[i]) for i in (1, 2)]
         res[k] = {'mean': sum(d) / 2, 'each': d, 'spread': abs(d[0] - d[1]) / 2}
     return res
 
@@ -51,28 +60,33 @@ def paired(b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('session')
-    ap.add_argument('--test', required=True, help='S08, S09 o S10: qué predicción se comprueba')
+    ap.add_argument('--test', required=True, help='S09 (o S08, S10): qué predicción se comprueba; three: los tres cambios')
     ap.add_argument('--pred', default=str(TERRA / 'modelo' / 'prediccion.json'))
     ap.add_argument('--root', default=str(TERRA / 'sesiones'))
     ap.add_argument('--json')
     a = ap.parse_args()
     meta, b = blocks(Path(a.root) / a.session)
-    res = paired(b)
     pred = json.loads(Path(a.pred).read_text(encoding='utf-8'))
+    tests = THREE if a.test == 'three' else {'B': f'{a.test}_comb'}
+    out = [check(paired(b, letter), pred, name, letter) for letter, name in tests.items()]
+    if a.json:
+        Path(a.json).write_text(json.dumps({'session': a.session, 'change': meta.get('change'), 'tests': out}, indent=1, ensure_ascii=False), encoding='utf-8')
+
+
+def check(res, pred, name, letter):
     tol = pred['tolerance_C']
     rows = []
-    for k, q in pred['predictions'][f'{a.test}_comb'].items():
+    print(f'--- {name}')
+    for k, q in pred['predictions'][name].items():
         if k == 'GPU_RPM':
             continue
         m = res[k]['mean']
         ok = q['lo'] - tol <= m <= q['hi'] + tol
         rows.append({'id': k, 'pred': q, 'meas': round(m, 2), 'each': [round(x, 2) for x in res[k]['each']], 'ok': ok})
-        print(f"{k:8} predicho {q['mid']:+.2f} [{q['lo']:+.2f}, {q['hi']:+.2f}]  medido {m:+.2f}  (B1 {res[k]['each'][0]:+.2f}, B2 {res[k]['each'][1]:+.2f})  {'ACIERTA' if ok else 'FALLA'}")
-    print(f"vatios del procesador {res['PPT']['mean']:+.1f} W · su ventilador {res['rpm_cpu']['mean']:+.0f} rpm · ventilador de la gráfica {res['GPU_RPM']['mean']:+.0f} rpm")
-    if a.test == 'S08' and res['rpm_cpu']['mean'] < 150:
-        print('OJO: el ventilador del procesador no subió como tocaba; la prueba no vale.')
-    if a.json:
-        Path(a.json).write_text(json.dumps({'session': a.session, 'test': a.test, 'change': meta.get('change'), 'rows': rows}, indent=1, ensure_ascii=False), encoding='utf-8')
+        print(f"{k:8} predicho {q['mid']:+.2f} [{q['lo']:+.2f}, {q['hi']:+.2f}]  medido {m:+.2f}  ({letter}1 {res[k]['each'][0]:+.2f}, {letter}2 {res[k]['each'][1]:+.2f})  {'ACIERTA' if ok else 'FALLA'}")
+    rpm = {k: round(res[k]['mean']) for k in ('rpm_cpu', 'rpm_bottom', 'GPU_RPM')}
+    print(f"vatios del procesador {res['PPT']['mean']:+.1f} W · vueltas: procesador {rpm['rpm_cpu']:+d}, abajo {rpm['rpm_bottom']:+d}, gráfica {rpm['GPU_RPM']:+d}")
+    return {'test': name, 'rows': rows, 'ppt_W': round(res['PPT']['mean'], 1), 'rpm': rpm}
 
 
 if __name__ == '__main__':
