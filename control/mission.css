@@ -68,8 +68,9 @@ html[data-theme] [data-workspace] :is(.module-action,.galaxy-syncbar button){bac
 .jv-when{display:flex;gap:14px;margin:0 0 6px;color:var(--mc-muted);font-size:15px}.jv-when time{font-variant-numeric:tabular-nums;color:var(--mc-ink)}
 .jv-lead{margin:6px 0 16px;font-size:clamp(18px,1.6vw,22px);line-height:1.4}
 .jv-look{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin:0;padding:0;list-style:none}
-.jv-look button{display:flex;gap:12px;width:100%;height:100%;padding:11px 14px;border:1px solid var(--mc-line);border-radius:12px;background:var(--mc-1);color:var(--mc-ink);font:400 14.5px/1.45 var(--mc-font);text-align:left;transition:border-color .18s}
+.jv-look li{display:flex;flex-direction:column}.jv-look button{display:flex;flex:1;gap:12px;width:100%;padding:11px 14px;border:1px solid var(--mc-line);border-radius:12px;background:var(--mc-1);color:var(--mc-ink);font:400 14.5px/1.45 var(--mc-font);text-align:left;transition:border-color .18s}
 .jv-look button:hover{border-color:var(--sec)}.jv-look .late{border-color:var(--mc-late)}
+.jv-todo{display:grid;gap:6px;margin:6px 0 0;padding:0 0 0 14px;list-style:none;font:400 14px/1.45 var(--mc-font)}.jv-todo a{display:inline-block;padding:4px 0;color:var(--sec)}.jv-todo small{display:block;font-size:13px;color:var(--mc-muted)}
 .jv-look .mc-i{margin-top:1px;color:var(--sec)}.jv-look span{min-width:0;overflow-wrap:anywhere}.jv-look b{display:block}
 .jv-rest{max-width:78ch;margin:16px 0 0;color:var(--mc-muted);font-size:14.5px;line-height:1.65}
 .jv-say{display:inline-flex;align-items:center;gap:9px;min-height:42px;margin-top:16px;padding:8px 18px;border:0;border-radius:21px;background:var(--mc-blue-fill);color:var(--mc-on-fill);font:700 14.5px var(--mc-font)}
@@ -325,7 +326,7 @@ html[data-theme] [data-workspace] .thermal-panel{background:var(--mc-1);border-c
 @media(max-width:1180px){.hb:is(.w3,.w4){grid-column:span 6}.hb:is(.w5,.w7){grid-column:span 12}}
 @media(max-width:900px){
   main{margin-left:0}
-  html[data-theme] [data-workspace] .sidebar{width:270px;z-index:20}
+  html[data-theme] [data-workspace] .sidebar{width:270px;z-index:40}
   html[data-theme] [data-workspace] .sidebar .nav-item{min-height:44px}
   [data-workspace] .topbar .menu-toggle{display:grid;place-items:center;width:44px;min-width:44px;height:44px;margin-left:-10px;padding:0;border:0;background:none;color:var(--mc-ink)}
   html[data-theme] [data-workspace] .topbar{padding:0 18px}

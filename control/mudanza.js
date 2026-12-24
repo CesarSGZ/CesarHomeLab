@@ -177,7 +177,7 @@
 
   window.MudanzaLab = { async initialise(token) {
     csrf = token;
-    model = await import('/control/mudanza-model.js?v=20261127a');
+    model = await import('/control/mudanza-model.js?v=20270123a');
     S.view = read('view', 'mes'); S.filter = read('filter', 'open');
     const cached = read('cache', null);
     if (cached?.plan) { S.plan = cached.plan; S.ticks = cached.ticks || {}; paint(); }

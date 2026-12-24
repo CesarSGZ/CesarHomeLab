@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyOps, emptyDoc, scoreOffer, language, stats, followUp, summary, insights, groupBy, DIMENSIONS, closeGhosted, fits, isReply, compile} from '../control/empleo-model.js';
+import {applyOps, emptyDoc, scoreOffer, language, stats, followUp, toDo, summary, insights, groupBy, DIMENSIONS, closeGhosted, fits, isReply, compile} from '../control/empleo-model.js';
 import {onRequest as page} from '../functions/control/api/empleo/status.js';
 import {onRequest as door} from '../functions/api/empleo.js';
 import {accessForUser} from '../functions/_lib/auth.js';
@@ -212,4 +212,11 @@ test('each CV version keeps its file: upload, download, replace and delete', asy
   await page({request: post({ops: [{op: 'cv.delete', id: 'CV-A'}]}), env, data: owner});
   assert.ok(!env.rows.has('empleo-cv:CV-A'));
   assert.equal((await page({request: new Request('https://x/?cv=CV-A'), env, data: owner})).status, 404);
+});
+
+test('only an open process the company has answered is something to do, with its link', () => {
+  const app = (id, phase, more = {}) => ({id, phase, open: true, company: 'Vivero', title: 'Gardener', date: '2026-11-01', url: '', offer: '', ...more});
+  const doc = {offers: [{id: 'o1', url: 'https://example.com/o1'}], apps: [app('1', 'sent'), app('2', 'rejected'), app('3', 'interview', {open: false}), app('4', 'screen', {offer: 'o1'}), app('5', 'offer', {url: 'https://example.com/5'})]};
+  assert.deepEqual(toDo(doc).map(t => [t.app.id, t.url]), [['4', 'https://example.com/o1'], ['5', 'https://example.com/5']]);
+  assert.ok(toDo(doc).every(t => t.what));
 });
