@@ -374,7 +374,7 @@
     if (!S.ejercicio || !list.some(r => r.ejercicio === S.ejercicio)) S.ejercicio = (pending || list[0]).ejercicio;
     const r = list.find(x => x.ejercicio === S.ejercicio);
     const anyDone = list.some(x => todayRows(S.dia, x.ejercicio).length);
-    $('#tl-body').innerHTML = `${rivalStrip()}${carlitosStrip()}${dayRow}${paintHero(list)}<div class="tl-layout"><div>${paintFocus(r)}</div><aside class="tl-side">
+    $('#tl-body').innerHTML = `${rivalStrip()}${carlitosStrip()}${dayRow}${panels?.arrive() || ''}${paintHero(list)}<div class="tl-layout"><div>${paintFocus(r)}</div><aside class="tl-side">
       <div class="tl-side-head"><h3>Ejercicios</h3><span><button type="button" class="tl-link" data-act="new">Añadir</button><button type="button" class="tl-link" data-act="order">Cambiar orden</button></span></div>
       <ul class="tl-list">${list.map(x => { const s = setState(x); return `<li class="${s.complete ? 'done' : ''}${x === r ? ' current' : ''}"><button type="button" data-ex="${E(x.ejercicio)}"><span>${E(x.ejercicio)}</span><span class="tl-dots" aria-label="${s.done.length} de ${x.series} series">${Array.from({ length: x.series }, (_, i) => `<i class="${s.done.some(f => f[F.SERIE] === i + 1) ? 'ok' : s.skipped.includes(i + 1) ? 'skip' : ''}"></i>`).join('')}</span></button></li>`; }).join('')}</ul>
       ${anyDone ? '<button type="button" class="tl-secondary" data-act="finish">Terminar entreno</button>' : ''}
@@ -1125,19 +1125,23 @@
     const draft = S.draft[S.ejercicio];
     $('#tl-readout').innerHTML = paintReadout(model.e1rm(draft.kg, draft.reps, draft.rpe), model.marks(S.filas, S.ejercicio, today()));
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { paintRest(); if (S.rest) wakeLock(); flush(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { paintRest(); if (S.rest) wakeLock(); flush(); panels?.sync(); } });
   window.addEventListener('online', flush);
   setInterval(() => { if (S.rest) paintRest(); }, 500);
   setInterval(flush, 30000);
 
+  // New data from outside: repaint only when nobody is writing or choosing.
+  function calm() { if (S.connected === false || !S.rutina.length || document.activeElement?.matches?.('input, textarea, select') || !document.getElementById('tl-layer').hidden || app.querySelector('details[open]')) return; if (S.tab === 'hoy') keepDraft(); paint(); }
   window.TrainingLab = { async initialise(token) {
     csrf = token;
+    // Back from Google's permission page.
+    if (/[?&]salud=/.test(location.search)) { S.tab = 'cuerpo'; history.replaceState(null, '', `${location.pathname}#training`); }
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20270121a'), import('./training-plan-panel.js?v=20270121a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261225a'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
-        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, csrf: () => csrf, width: () => app.clientWidth, todayList: () => exercises(S.dia), challenge: challengeOf, accept: acceptChallenge,
+        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, width: () => app.clientWidth, todayList: () => exercises(S.dia), challenge: challengeOf, accept: acceptChallenge,
           addToday,
           async rename(from, to) { await flush(); if (S.queue.length) throw new Error('pending'); await call('POST', { action: 'rename', from, to }); renameHere(from, to); } });
         planner = createPlanner({ S, F, E, N, N0, today, shortDate, paint, showLayer, closeLayer, know, items: planItems, savePlan: saveRoutine, figure: panels.figure, ring: panels.ring, selected: panels.selected, swap: doSwap, todayNames: () => exercises(S.dia).map(x => x.ejercicio), addToday });

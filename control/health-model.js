@@ -4,18 +4,19 @@ export const FIELDS = {
   steps: { min: 0, max: 100000 }, sleep: { min: 30, max: 960 }, deep: { min: 0, max: 600 }, rem: { min: 0, max: 600 }, awake: { min: 0, max: 600 },
   rhr: { min: 25, max: 130 }, hrv: { min: 3, max: 300 }, weight: { min: 35, max: 250 }, fat: { min: 3, max: 70 },
   kcal: { min: 0, max: 12000 }, prot: { min: 0, max: 600 }, carb: { min: 0, max: 1500 }, lip: { min: 0, max: 600 },
-  active: { min: 0, max: 8000 }, total: { min: 0, max: 12000 }, energy: { min: 1, max: 5 }
+  active: { min: 0, max: 8000 }, total: { min: 0, max: 12000 }, energy: { min: 1, max: 5 },
+  resp: { min: 5, max: 40 }, spo2: { min: 70, max: 100 }, temp: { min: -6, max: 6 } // Breaths a minute, oxygen, and skin temperature against his usual.
 };
 const DAY = /^\d{4}-\d{2}-\d{2}$/, HOME = 'Europe/Berlin'; // Same clock as Madrid.
 const finite = v => (v === null || v === undefined || v === '' || !Number.isFinite(+v) ? null : +v);
 const ok = (f, v) => v !== null && v >= FIELDS[f].min && v <= FIELDS[f].max;
-const round = (f, v) => (['weight', 'fat'].includes(f) ? Math.round(v * 100) / 100 : Math.round(v));
+const round = (f, v) => (['weight', 'fat'].includes(f) ? Math.round(v * 100) / 100 : ['resp', 'spo2', 'temp'].includes(f) ? Math.round(v * 10) / 10 : Math.round(v));
 export const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
 export const mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 export const median = l => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
-export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null });
+export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {} });
 
 // ---------- Health Connect, sent by a bridge app ----------
 // The day a moment belongs to: its own offset if it has one; a UTC time is turned into the phone's zone.
@@ -105,6 +106,25 @@ function ingest(doc, op) {
   return { ...doc, days, raw, sources, received: op.now, last: { at: op.now, records: records.length, days: touched.size, kinds, keys: Object.keys(op.body || {}).slice(0, 30) } };
 }
 
+// ---------- Google Health, read by the server ----------
+// It gives whole days, already joined from every device, so each figure replaces the one before; what it does not bring stays.
+const GOOGLE_KIND = { 'daily-heart-rate-variability': 'hrv', 'daily-resting-heart-rate': 'rhr', 'active-energy-burned': 'active', 'total-calories': 'total', 'nutrition-log': 'food', 'body-fat': 'fat', sleep: 'sleep', steps: 'steps', weight: 'weight' };
+const KEEP_PULSE = 30;
+function fromGoogle(doc, op) {
+  const days = { ...doc.days }, sources = { ...doc.sources };
+  for (const [day, values] of Object.entries(op.days || {})) {
+    if (!DAY.test(day) || day > addDays(op.today, 1)) continue;
+    const d = { ...(days[day] || {}) };
+    // A night read again may have lost its stages: old ones never stay next to a new total.
+    if (ok('sleep', finite(values.sleep))) for (const f of ['deep', 'rem', 'awake']) delete d[f];
+    for (const [f, v] of Object.entries(values)) if (FIELDS[f] && ok(f, finite(v))) d[f] = round(f, +v);
+    if (Object.keys(d).length) days[day] = d;
+  }
+  for (const k of op.kinds || []) if (GOOGLE_KIND[k]) sources[GOOGLE_KIND[k]] = op.today;
+  const pulse = Object.fromEntries(Object.entries({ ...(doc.pulse || {}), ...(op.pulse || {}) }).filter(([d]) => DAY.test(d)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP_PULSE));
+  return { ...doc, days, sources, pulse, received: op.now };
+}
+
 // ---------- Changes the page and the bridge can make ----------
 export function cleanProfile(p) {
   const age = finite(p?.age), height = finite(p?.height), meals = finite(p?.meals);
@@ -121,6 +141,7 @@ export function applyOps(doc, ops) {
   let next = { ...emptyDoc(), ...doc };
   for (const op of ops) {
     if (op?.op === 'ingest') next = ingest(next, op);
+    else if (op?.op === 'google') next = fromGoogle(next, op);
     else if (op?.op === 'days') {
       const days = { ...next.days };
       for (const [day, values] of Object.entries(op.days || {})) {
@@ -243,7 +264,7 @@ export function analyse(doc, { libra = [], trained = [], today }) {
 export function lastNight(doc, today) {
   const d = doc.days[today] || {}, before = f => window_(addDays(today, -1), 30).map(x => doc.days[x]?.[f]).filter(v => v !== undefined);
   const out = {};
-  for (const f of ['sleep', 'hrv', 'rhr', 'energy']) { const l = before(f); out[f] = { now: d[f] ?? null, usual: l.length >= 5 ? median(l) : null, n: l.length }; }
+  for (const f of ['sleep', 'hrv', 'rhr', 'energy', 'resp', 'spo2', 'temp']) { const l = before(f); out[f] = { now: d[f] ?? null, usual: l.length >= 5 ? median(l) : null, n: l.length }; }
   return out;
 }
 // 0 to 100, only from what there is; null without a night or how he feels. A guide, not a measurement.
@@ -254,6 +275,28 @@ export function readiness(doc, today) {
   if (n.rhr.now && n.rhr.usual) parts.push({ id: 'rhr', w: 2, v: clamp(65 - (n.rhr.now - n.rhr.usual) * 6) });
   if (n.energy.now) parts.push({ id: 'energy', w: 3, v: (n.energy.now - 1) * 25 });
   return parts.length ? { score: Math.round(parts.reduce((t, p) => t + p.v * p.w, 0) / parts.reduce((t, p) => t + p.w, 0)), parts, night: n } : null;
+}
+
+// Fresh enough to go for a record: only with a week of his own normal to compare with.
+export function isFresh(doc, today) { const r = readiness(doc, today); return Boolean(r && r.score >= 78 && r.parts.some(p => p.id === 'sleep') && r.parts.some(p => p.id === 'hrv') && r.night.hrv.n >= 7); }
+
+// ---------- Pulse during a workout ----------
+// `sets` are { t, name } with the moment each one was written down, so the effort is just before it. The wrist is a rough
+// guide with weights: sets with little recording are left out.
+export function pulseReport(p, sets) {
+  const at = t => Math.floor((t - p.from) / 1000 / p.step), good = p.bpm.filter(v => v !== null);
+  if (!good.length) return null;
+  const cut = (a, b) => p.bpm.slice(Math.max(0, a), Math.max(0, b)).filter(v => v !== null), n = s => Math.round(s / p.step);
+  const list = sets.filter(s => s.t >= p.from - 6e4 && s.t <= p.to + 6e4).map((s, i, all) => {
+    const i0 = at(s.t), next = all[i + 1] ? at(all[i + 1].t) - n(45) : Infinity, near = cut(i0 - n(75), i0 + n(30));
+    if (near.length < 3) return { ...s, peak: null, drop: null };
+    const peak = Math.max(...near), top = p.bpm.lastIndexOf(peak, Math.max(0, i0 + n(30) - 1)), after = cut(top + n(60), top + n(60) + 2);
+    return { ...s, peak, drop: after.length && top + n(60) < next ? Math.max(0, peak - Math.round(mean(after))) : null };
+  });
+  const by = new Map(); for (const s of list) if (s.peak) by.set(s.name, [...(by.get(s.name) || []), s.peak]);
+  const drops = list.map(s => s.drop).filter(v => v !== null);
+  return { sets: list, avg: Math.round(mean(good)), max: Math.max(...good), cover: good.length / p.bpm.length, drop: drops.length >= 4 ? Math.round(median(drops)) : null,
+    lifts: [...by].filter(([, l]) => l.length >= 2).map(([name, l]) => ({ name, peak: Math.round(mean(l)), n: l.length })).sort((a, b) => b.peak - a.peak) };
 }
 
 // ---------- Simple meals that fit what is left ----------
