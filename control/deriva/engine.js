@@ -2165,7 +2165,7 @@ class Game {
     if (this.noAir) { this.toast('Sin oxígeno no hay habilidades: repara el purificador.'); return; }
     if (M.pactFlag(this.save, 'mute')) { this.toast('Voto de silencio: el pacto no te deja usar habilidades.'); return; }
     const p = this.player.pos, dmgBase = M.playerDamage(this.save) * Math.pow(M.MULT.explosivos, this.save.research.explosivos || 0) * Math.pow(1.065, this.save.wave);
-    const used = id === 'timestop' ? FR.timestop(this) : id === 'mecha' ? FR.mecha(this) : id === 'cage' ? this.tamer.throwCage() : GE.use(this, id); if (used === false) return;
+    const used = id === 'timestop' ? FR.timestop(this) : id === 'mecha' ? FR.mecha(this) : id === 'cage' ? this.tamer.throwCage() : GE.use(this, id); if (used === false) return; if (this.helmet?.on) this.helmet.hands.gesture('cast');
     if (id === 'supernova') {
       this.novaKills = 0; this.addShake(1.6); this.punch(0.4); this.slowmo(0.3, 1.2); this.flashScreen('#ffffff', 1); this.sound.boom(); this.ringFx(p.x, 0.5, p.z, 0xffffff, 18, 1.2); this.debris(p.x, 1, p.z, 0xffffff, 40, 10); this.flashLight.position.set(p.x, 3, p.z); this.flashLight.intensity = 80; this.flashLight.color.set(0xfff0d0);
       for (const e of [...this.enemies]) if (e.state !== 'approach' && dist2d(e.pos.x - p.x, e.pos.z - p.z) < 18) this.hitEnemy(e, dmgBase * 400, 'nova');
