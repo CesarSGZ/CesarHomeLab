@@ -31,6 +31,9 @@ import { ABILITY_ICON, EVENT_ICON, KIND_ICON, PANEL_ICON, RES_COLOR, entryIcon, 
 import { deepDown } from './deep.js';
 import { Raid } from './raid.js';
 import { Mercs, hero, poseHero } from './mercs.js';
+import { Brillo } from './brillo.js';
+import { die, wayOf } from './muertes.js';
+import { Trader, dealHtml } from './mercader.js';
 import { Tamer, corralHtml } from './domador.js';
 import { Marines, TRADES, dress } from './marines.js';
 import * as GE from './gear.js';
@@ -170,7 +173,7 @@ class Game {
     try { const v = Number(localStorage.getItem('deriva:px3')); if ([1, 2, 3].includes(v)) this.px = v; } catch {}
     this.camMode = 'importante'; try { const c = localStorage.getItem('deriva:cam'); if (['siempre', 'importante', 'nunca'].includes(c)) this.camMode = c; } catch {}
     { let c = null; try { c = JSON.parse(localStorage.getItem('deriva:nucleo')); } catch {} this.nucleo = new Nucleo(c, { onChange: id => { this.applyNucleo(id); this.saveNucleo(); } }); }
-    this.fmt = fmt; this.raid = null; this.coreFoes = []; this.coreSet = new Set(); this.coreHealLeft = Infinity; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.tamer = new Tamer(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.late = new LateModules(this); this.bindInput();
+    this.fmt = fmt; this.raid = null; this.coreFoes = []; this.coreSet = new Set(); this.coreHealLeft = Infinity; this.buildDom(); this.setupThree(); this.pw = new Powers(this); this.mercs = new Mercs(this); this.tamer = new Tamer(this); this.trader = new Trader(this); this.marines = new Marines(this); this.mono = new GE.Monoliths(this); this.helmet = new Helmet(this); this.late = new LateModules(this); this.bindInput();
     this.verTimer = setInterval(() => { if (this.active) this.checkVersion(); }, 60000);
     this.last = performance.now(); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
     this.load();
@@ -320,7 +323,7 @@ class Game {
   }
   // ---------------- Núcleo gráfico (fluidez.js): what each system's level means here ----------------
   applyNucleo(id) {
-    const v = this.nucleo.value(id);
+    if (id === 'brillo') return; const v = this.nucleo.value(id);
     if (id === 'nitidez') { if (this.renderer) this.resize(); }
     else if (id === 'luces') this.luz.level(v);
     else if (id === 'sombras') { const sh = this.sun.shadow; this.sun.castShadow = v.on; if (sh.mapSize.x !== v.size) { sh.mapSize.set(v.size, v.size); sh.map?.dispose(); sh.map = null; } }
@@ -331,8 +334,8 @@ class Game {
   drawFrame() {
     const sh = this.nucleo.value('sombras'); if (sh.on) this.renderer.shadowMap.needsUpdate = !this.sun.shadow.map || !(this.shadowN = ((this.shadowN || 0) + 1) % sh.every);
     this.shine();
-    if (this.helmet?.on) return this.helmet.render(this.helmetDt);
-    this.batcher.render(this.renderer, this.scene);
+    if (this.helmet?.on) this.helmet.render(this.helmetDt); else this.batcher.render(this.renderer, this.scene);
+    if (this.nucleo.shines && !(this.pixel > 1)) (this.brillo ||= new Brillo()).draw(this.renderer, this.helmet?.on ? 0.36 : 0.5); else if (this.brillo?.w) this.brillo.free();
   }
   // What lights the floor in this frame (luz.js), over the piece of station in view. Raids and the assaults on other bases bring their own lights.
   shine() {
@@ -566,7 +569,7 @@ class Game {
     const actions = {
       fullscreen: () => this.toggleFullscreen(), menu: () => this.togglePause(), speed: () => this.toggleSpeed(), zoomin: () => this.setZoom(this.zoom - 2), zoomout: () => this.setZoom(this.zoom + 2),
       version: () => this.updateGame(), orbital: () => this.openWar(), learnwar: () => this.openWar(true), modes: () => (this.home ? this.home() : this.toTitle()), station: () => this.titleStation(), resume: () => this.togglePause(false), continue: () => this.enterGame(), newgame: () => this.confirmNew(), reallynew: () => { if (b.dataset.sure) this.newRun(); else { b.dataset.sure = '1'; b.textContent = 'Seguro: empezar de cero'; } }, fallgo: () => this.fall(arg || null),
-      tropick: () => this.pickTrophy(arg), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
+      tropick: () => this.pickTrophy(arg), deal: () => this.pickDeal(arg), nodeal: () => this.pickDeal(null), backpick: () => this.pickBack(arg), trolater: () => { this.endChoosing(); this.toast('Los tienes esperando en el panel Trofeos.'); }, trochoose: () => this.chooseTrophy(),
       troswap: () => { const [boss, to] = arg.split(':'), from = this.save.trophies?.[boss]?.at(-1); if (from && M.swapTrophy(this.save, boss, from, to)) { this.powersChanged(); this.sound.build(); this.toast(`Ahora llevas «${M.powerDef(arg).name}».`); this.openPanel('trofeos'); } },
       pactsign: () => this.signPact(arg), pactbreak: () => this.breakPact(), sealpick: () => { if (M.takeSeal(this.save, arg)) { this.powersChanged(); this.sound.stinger?.('victory'); this.burst(0, 2, 0, M.PACTS[arg].color, 40, 5); this.toast(`Sello de «${M.PACTS[arg].name}»: ${M.PACTS[arg].seal.text}.`); this.openPanel('trofeos'); } },
       title: () => this.toTitle(), tool: () => this.setTool(this.tool === arg ? null : arg), panel: () => this.openPanel(this.panel === arg ? null : arg),
@@ -837,7 +840,7 @@ class Game {
     if (this.cruiser) { this.scene.remove(this.cruiser.mesh); this.cruiser = null; }
     for (const v of this.voids || []) this.scene.remove(v.obj); this.voids = [];
     for (const fx of [...this.effects, ...this.flares, ...this.strikes]) if (fx.obj) this.scene.remove(fx.obj);
-    this.mercs?.clear(); this.tamer?.clear(); this.marines?.clear(); this.mono?.clear();
+    this.mercs?.clear(); this.tamer?.clear(); this.trader?.clear(); this.marines?.clear(); this.mono?.clear();
     for (const a of [...this.allies, ...this.ships, ...this.pods, ...this.rifts]) this.scene.remove(a.mesh);
     this.allies = []; this.ships = []; this.pods = []; this.rifts = [];
     this._hz?.clear(); this.spRun = null; for (const d of this.dying || []) this.scene.remove(d.m); this.dying = [];
@@ -858,7 +861,7 @@ class Game {
     for (const r of s.robots) this.addRobot(r.type, new THREE.Vector3(r.x, 0, r.z), r.mode, r.hp, r);
     this.coreMax = M.coreMaxHp(s); this.coreHp = this.coreMax * s.core;
     const p = this.player; p.pos.set(0, 0, 3); p.hp = this.playerMax(); p.dead = 0; p.mesh.visible = true; this.camTarget.copy(p.pos);
-    this.pw.reset(); this.pw.refresh(); this.mercs.sync(); this.tamer.sync(); this.dressMarine(false);
+    this.pw.reset(); this.pw.refresh(); this.mercs.sync(); this.tamer.sync(); this.dressMarine(false); this.trader.sync();
     this.fieldsDirty = true; this.selected = null;
     this.renderTools(); this.renderAbilities(); this.renderNext(); this.updateHud(true);
   }
@@ -1003,7 +1006,7 @@ class Game {
   }
   petsChanged() { this.tamer.sync(); this.persist(); if (this.panel === 'corral') this.openPanel('corral'); }
   afterWave(n, best0) {
-    const s = this.save; let wait = 0; this.ageRobots(); this.tamer.won();
+    const s = this.save; let wait = 0; this.ageRobots(); this.tamer.won(); this.trader.won(n);
     if (n % 50 === 0 && n > best0) s.reforge = (s.reforge || 0) + 1;
     const won = M.settlePact(s); if (won) { const p = M.PACTS[won.id]; wait = 3.6; this.after(2.6, () => { this.sound.stinger?.('victory'); this.flashScreen('#fff4d0', 0.5); this.burst(0, 2, 0, p.color, 70, 7); this.cinematic({ eyebrow: 'PACTO CUMPLIDO', title: p.name.toUpperCase(), sub: `${won.full ? 'Su sello ya estaba al máximo' : `Sello ${'I'.repeat(won.level)}: ${p.seal.text}, para siempre`}. +${fmt(won.pay)} de chatarra.`, kind: 'win hito', secs: 3.6 }); }); }
     if (n >= M.JUMP_FROM && n % M.JUMP_EVERY === 0 && n > best0) { const at = 2.6 + wait; wait += 4.2; this.after(at, () => this.energyJump(n)); }
@@ -1011,6 +1014,16 @@ class Game {
     const docks = M.autoDocks(s); docks.forEach((id, i) => this.after(2.8 + wait + i * 4.4, () => this.autoDock(id))); wait += docks.length * 4.4;
     if (M.trophiesPending(s).length) this.after(3 + wait, () => { if (this.phase === 'build') this.chooseTrophy(); });
     if (won) this.pw.refresh();
+    if (M.traderDue(s)) { this.serialise(); if (M.openTrader(s).length) this.after(3 + wait, () => this.chooseDeal()); }
+  }
+  // The Strange Merchant and his three deals (mercader.js). Trophies and the way back go first; he waits.
+  chooseDeal() {
+    if (this.phase !== 'build' || this.mission || this.raid || !this.save.trader?.offer) return false; if (this.choosing) { this.after(2, () => this.chooseDeal()); return false; }
+    this.serialise(); if (!M.traderOffer(this.save).length) { M.refuseDeal(this.save); return false; } this.helmet?.exit(); this.trader.arrive(); this.choosing = true; this.openPanel(null); this.after(1.1, () => { if (this.choosing && this.phase === 'build' && this.save.trader?.offer) this.overlay(dealHtml(this)); }); return true;
+  }
+  pickDeal(id) {
+    if (this.phase !== 'build' || !this.save.trader?.offer) return; this.serialise(); const r = id ? M.takeDeal(this.save, id) : null; if (id && !r) return; if (!r) M.refuseDeal(this.save); this.endChoosing();
+    if (r) { this.trader.close(r); this.powersChanged(); this.checkAchievements(); } else { this.toast('«Volveré. Siempre vuelvo.»'); this.trader.leave(); } this.persist(true);
   }
   // A milestone beaten: the reactor drinks in the crystal of what is coming and gives more energy (M.energyJumps).
   energyJump(n) {
@@ -1066,7 +1079,7 @@ class Game {
     this.overlay(''); this.phase = 'build'; this.paused = false; this.stage.focus({ preventScroll: true });
     this.sound.start(); this.sound.setTension(0);
     this.renderTools(); this.renderAbilities(); this.renderNext(); this.updateHud(true); this.choosing = false;
-    if (this.save.back?.pick) setTimeout(() => this.chooseBack(), 900); else if (M.trophiesPending(this.save).length) setTimeout(() => this.chooseTrophy(), 900); else if (this.save.sealFree) setTimeout(() => this.toast(`Tienes ${this.save.sealFree} sello${this.save.sealFree > 1 ? 's' : ''} gratis por elegir en el panel Trofeos.`), 2500);
+    if (this.save.back?.pick) setTimeout(() => this.chooseBack(), 900); else if (M.trophiesPending(this.save).length) setTimeout(() => this.chooseTrophy(), 900); else if (this.save.trader?.offer) setTimeout(() => this.chooseDeal(), 900); else if (this.save.sealFree) setTimeout(() => this.toast(`Tienes ${this.save.sealFree} sello${this.save.sealFree > 1 ? 's' : ''} gratis por elegir en el panel Trofeos.`), 2500);
     if (this.save.wave === 0 && this.save.structures.length === 0) {
       this.whisper(M.WHISPERS.first);
       setTimeout(() => !this.helmet?.on && this.toast(this.touch ? 'Toca una torreta abajo y luego el suelo del hangar para construirla.' : 'Pulsa 1 y haz clic en el hangar para poner tu primera torreta. Tú disparas solo a lo que se acerque.'), 2500);
@@ -2154,7 +2167,7 @@ class Game {
     if (this.noAir) { this.toast('Sin oxígeno no hay habilidades: repara el purificador.'); return; }
     if (M.pactFlag(this.save, 'mute')) { this.toast('Voto de silencio: el pacto no te deja usar habilidades.'); return; }
     const p = this.player.pos, dmgBase = M.playerDamage(this.save) * Math.pow(M.MULT.explosivos, this.save.research.explosivos || 0) * Math.pow(1.065, this.save.wave);
-    const used = id === 'timestop' ? FR.timestop(this) : id === 'mecha' ? FR.mecha(this) : id === 'cage' ? this.tamer.throwCage() : GE.use(this, id); if (used === false) return;
+    const used = id === 'timestop' ? FR.timestop(this) : id === 'mecha' ? FR.mecha(this) : id === 'cage' ? this.tamer.throwCage() : GE.use(this, id); if (used === false) return; if (this.helmet?.on) this.helmet.hands.gesture('cast');
     if (id === 'supernova') {
       this.novaKills = 0; this.addShake(1.6); this.punch(0.4); this.slowmo(0.3, 1.2); this.flashScreen('#ffffff', 1); this.sound.boom(); this.ringFx(p.x, 0.5, p.z, 0xffffff, 18, 1.2); this.debris(p.x, 1, p.z, 0xffffff, 40, 10); this.flashLight.position.set(p.x, 3, p.z); this.flashLight.intensity = 80; this.flashLight.color.set(0xfff0d0);
       for (const e of [...this.enemies]) if (e.state !== 'approach' && dist2d(e.pos.x - p.x, e.pos.z - p.z) < 18) this.hitEnemy(e, dmgBase * 400, 'nova');
@@ -2397,7 +2410,7 @@ class Game {
     this.newsDone(this.newsQ.length); const fresh = M.newEnemiesIn(n, this.save);
     if (!this.mission) { const ls = [...new Set(this.schedule.filter(x => x.lead).map(x => x.type))]; if (ls.length) this.after(2.4, () => this.whisper(`VERA: Cabecillas: ${ls.map(t => `${M.ENEMIES[t].name} (${M.leadTag(M.ENEMIES[t]).toLowerCase()})`).join(', ')}.`)); }
     fresh.forEach((t, i) => { this.save.seen.push(t); if (M.WHISPERS.newEnemy[t]) setTimeout(() => this.whisper(M.WHISPERS.newEnemy[t]), 1500 + i * 6500); });
-    this.phase = 'wave'; this.nucleo.waveStart(); this.pw.waveStart(); this.retos.start(n); this.rules.start(n); if (!this.mission) { this.mercs.waveStart(); this.tamer.waveStart(); this.late.waveStart(); if (M.isOpen(this.save, 'monolith', n)) this.mono.start(n); else this.mono.clear(); } this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
+    this.phase = 'wave'; this.nucleo.waveStart(); this.pw.waveStart(); this.retos.start(n); this.rules.start(n); if (!this.mission) { this.mercs.waveStart(); this.trader.waveStart(); this.tamer.waveStart(); this.late.waveStart(); if (M.isOpen(this.save, 'monolith', n)) this.mono.start(n); else this.mono.clear(); } this.sound.alarm(); this.sound.setTension(0.6); this.letterbox(1.6); this.vignette('255,40,40', 0.5); this.stage.classList.remove('sweep'); void this.stage.offsetWidth; this.stage.classList.add('sweep');
     if (!this.mission) {
       for (let i = 0; i < ev.nests; i++) { const tiles = [...this.floor.values()].filter(t => M.AREAS[t.area]?.wide && !this.decor.has(M.tileKey(t.x, t.z)) && !this.structAt?.has(M.tileKey(t.x, t.z))); const t = tiles[Math.floor(Math.random() * tiles.length)]; if (t) { this.spawn({ type: 'nest' }, new THREE.Vector3(t.x, 0, t.z)); this.burst(t.x, 0.5, t.z, 0xff6fd8, 30, 3); } }
       if (ev.allies) setTimeout(() => { if (this.phase === 'wave') this.sendShip(false); }, 12000);
@@ -2435,7 +2448,7 @@ class Game {
     if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
     const va = this.variant; if (va && !item.sp && type === va.base && Math.random() < va.share) { e.def = { ...def, name: va.name, ...Object.fromEntries(va.flags.map(f => [f, f === 'splits' ? 'swarmer' : true])) }; e.hp *= va.hp; e.maxHp *= va.hp; e.variant = true; V.eliteAura(mesh, def.radius + 0.25, va.color); }
     if (item.gift && M.GIFTS[item.gift]) { e.gift = item.gift; e.dmg *= Math.min(1.6, Math.sqrt(Math.max(1, e.hk))) / Math.max(1, e.hk); DN.dress(e); }
-    if (item.escort) { e.escort = true; e.tag = `ESCOLTA DE ${M.setPieceFor(n)?.name.toUpperCase() || 'JEFE'}`; V.escortLook(mesh, (def.radius || 0.8) * 1.7); }
+    if (item.escort) { e.escort = true; e.caged = item.caged; e.tag = item.caged ? 'SUELTO POR EL MERCADER' : `ESCOLTA DE ${M.setPieceFor(n)?.name.toUpperCase() || 'JEFE'}`; V.escortLook(mesh, (def.radius || 0.8) * 1.7); }
     if (def.boss) { if (!e.escort) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2); if (!item.sp && this.phase === 'wave') this.after(0.05, () => { if (this.enemies.includes(e) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) { const c = ENEMY_COLOR[type] || 0xffffff; W.shockwave(this, e.pos.x, e.pos.z, { color: c, radius: 5, secs: 0.7, tilt: false }); W.cracks(this, e.pos.x, e.pos.z, { color: c, n: 5, len: 4, secs: 3 }); } }); }
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
     // In a crowd (over 200 alive) no ordinary one does: the shadow pass was half of the draw calls.
@@ -2800,7 +2813,7 @@ class Game {
     const keep = { fails: this.save.stats.fails, achievements: this.save.achievements, seen: this.save.seen, bread: this.save.bread, logSeen: this.save.logSeen, kills: this.save.stats.kills, lost: this.save.lost };
     // What you caught in a lost wave stays: it would hurt more than the defeat.
     const pets = this.save.pets;
-    this.save = M.normaliseSave(this.snapshot); if (pets) this.save.pets = pets; Object.assign(this.save.stats, { fails: keep.fails, kills: Math.max(this.save.stats.kills, keep.kills) }); this.save.achievements = keep.achievements; this.save.seen = keep.seen; if (keep.bread) this.save.bread = keep.bread; if (keep.logSeen) this.save.logSeen = keep.logSeen;
+    this.save = M.normaliseSave(this.snapshot); if (pets) this.save.pets = pets; if (this.save.trader?.boss) { delete this.save.trader.boss; this.after(1, () => this.toast('El Mercader ha recogido a su jefe. No te cobra nada.')); } Object.assign(this.save.stats, { fails: keep.fails, kills: Math.max(this.save.stats.kills, keep.kills) }); this.save.achievements = keep.achievements; this.save.seen = keep.seen; if (keep.bread) this.save.bread = keep.bread; if (keep.logSeen) this.save.logSeen = keep.logSeen;
     if (keep.lost) this.save.lost = true;
     this.abortWave();
     this.applySave();
@@ -3782,7 +3795,7 @@ class Game {
   }
   // Your marine's look follows its research (hero.js): a new body at each tier, announced.
   dressMarine(loud = true) {
-    const p = this.player, t = marineTier(this.save); if (p.mesh.userData.tier === t) return; const old = p.mesh, up = t > (old.userData.tier ?? -1); p.mesh = V.bake(marineBody(t)); p.mesh.position.copy(old.position); p.mesh.rotation.y = p.yaw; p.mesh.visible = old.visible; old.parent?.add(p.mesh); old.parent?.remove(old);
+    const p = this.player, t = marineTier(this.save); if (p.mesh.userData.tier === t) return; const old = p.mesh, up = t > (old.userData.tier ?? -1); p.mesh = V.bake(marineBody(t)); p.mesh.position.copy(old.position); p.mesh.rotation.y = p.yaw; p.mesh.visible = old.visible; old.parent?.add(p.mesh); old.parent?.remove(old); this.trader?.shade();
     if (loud && up && this.phase === 'build' && !this.raid) { this.ringFx(p.pos.x, 0.2, p.pos.z, 0xffe066, 3, 0.8); this.burst(p.pos.x, 0.8, p.pos.z, 0xffe066, 40, 4); this.sound.stinger?.('victory'); this.cinematic({ eyebrow: 'TU MARINE ASCIENDE', title: TIERS[t][0].toUpperCase(), sub: 'Armadura nueva. Sigue subiendo con la investigación de Marine.', kind: 'win hito', secs: 3 }); }
   }
   // Damage per second of your weapon, one barrel, without luck: what a turret at your controls, a giant's step or the wrecking ball are measured by.
@@ -4051,7 +4064,7 @@ class Game {
       }
       if (e.state === 'entering') {
         const en = e.entry, mid = new THREE.Vector3(en.x - en.nx * 0.5, 0, en.z - en.nz * 0.5), inPos = new THREE.Vector3(en.x - en.nx, 0, en.z - en.nz);
-        if (!e.through && e.pos.distanceTo(mid) < 0.3) e.through = true;
+        if (!e.through && e.pos.distanceTo(mid) < 0.3) { e.through = true; if (def.radius >= 0.6) this.barge(en, def); }
         goal = e.through ? inPos : mid;
         if (e.through && e.pos.distanceTo(inPos) < 0.25) e.state = 'inside';
       }
@@ -5206,17 +5219,22 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (m.userData.parts?.worm) { this.wormDeath(e); return; }
     if (m.userData.parts?.grand) { e.eat = null; e.drinking = e.pulling = false; e.lid = undefined; e.intro = 0; this.dying.push({ m, t: 0, grand: e, secs: e.def.eater ? 3.3 : 2.5 }); return; } // each one dies its own way (bosses.js, deadT)
     if (this.dying.length > 50 || e.def.frigate || e.def.static) { this.scene.remove(m); return; }
-    V.flash(m, true); this.dying.push({ m, t: 0, s0: m.scale.x, y0: m.position.y, rz: (Math.random() - 0.5) * 1.6, air: e.def.air });
+    { const l = Math.hypot(e.dir.x, e.dir.z) || 1; V.flash(m, true); this.dying.push({ m, t: 0, way: wayOf(e.def), s0: m.scale.x, x0: m.position.x, y0: m.position.y, z0: m.position.z, yaw: m.rotation.y, ax: -e.dir.x / l + (Math.random() - 0.5), az: -e.dir.z / l + (Math.random() - 0.5), rz: (Math.random() - 0.5) * 1.6, side: Math.random() < 0.7 ? -1 : 1, r: e.def.radius || 0.4, c: ENEMY_COLOR[e.type] || 0x9ff6ff }); }
     if ((e.def.radius || 0) >= 0.4 || e.elite) this.debris(e.pos.x, e.def.air ? 0.9 : 0.4, e.pos.z, ENEMY_COLOR[e.type] || 0x9ff6ff, e.def.boss ? 30 : 5, e.def.boss ? 7 : 3);
+  }
+  // A big one gets in: the doorway shakes, and dust and splinters fly inwards.
+  barge(en, def) {
+    const x = en.x - en.nx * 0.6, z = en.z - en.nz * 0.6, big = Math.min(1.6, def.radius); this.burst(x, 0.2, z, 0x9aa4b4, Math.round(8 * big), 2.6); this.burst(x, 1.1, z, 0xffc070, Math.round(5 * big), 3.4); if (this.time - (this.bargeT || 0) < 0.35) return; this.bargeT = this.time;
+    this.debris(x, 0.5, z, 0x5a6678, 4, 4); if (this.inView(x, z)) { this.ringFx(x, 0.12, z, 0xffb070, 1.2 + big, 0.4); this.addShake(0.08 * big); }
   }
   updateDying(dt) {
     if (!this.dying?.length) return;
     for (const d of this.dying) {
       d.t += dt; if (d.grand) { d.grand.deadT = d.t; V.animateEnemy(d.m, d.grand.type, this.animT, d.grand); if (d.t > d.secs) { this.scene.remove(d.m); d.done = true; } continue; }
       if (d.worm) { V.animateEnemy(d.m, d.worm.type, this.animT * 2.5, d.worm); if (d.t > 8) { this.scene.remove(d.m); d.done = true; } continue; }
-      const k = Math.min(1, d.t / 0.42); if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
-      d.m.scale.set(d.s0 * (1 + 0.3 * k), d.s0 * Math.max(0.02, 1 - k), d.s0 * (1 + 0.3 * k)); d.m.rotation.z = d.rz * k; d.m.position.y = d.air ? d.y0 - 1.4 * k * k : d.y0 - 0.15 * k;
-      if (k >= 1) { this.scene.remove(d.m); d.done = true; }
+      if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
+      const over = die(d); if (d.land) { d.land = false; this.burst(d.m.position.x, 0.15, d.m.position.z, 0x9aa4b4, d.r >= 0.5 ? 9 : 4, 2.2); if (d.r >= 0.7) this.addShake(0.06); } if (d.pop) { d.pop = false; this.burst(d.x0, 0.6, d.z0, d.c, 16, 4.5); }
+      if (over) { this.scene.remove(d.m); d.done = true; }
     }
     this.dying = this.dying.filter(d => !d.done);
   }
@@ -5478,7 +5496,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
       this.selRange.visible = range > 0.5; if (this.selRange.visible) { this.selRange.position.set(at.x, 0.04, at.z); this.selRange.scale.set(range, 1, range); }
     }
     const rob = sel?.kind === 'robot' ? sel.ref : null; this.postMark.visible = Boolean(rob && rob.mode === 'guard'); if (this.postMark.visible) { this.postMark.position.set(rob.post.x, 0.05, rob.post.z); this.postMark.rotation.z = t * 2; }
-    this.mercs.visuals(dt); this.tamer.visuals(dt); this.marines.visuals(t); this.mono.visuals(); GE.barrierVisual(this, dt); this.tickFx(dt);
+    this.mercs.visuals(dt); this.tamer.visuals(dt); this.trader.visuals(dt); this.marines.visuals(t); this.mono.visuals(); GE.barrierVisual(this, dt); this.tickFx(dt);
     if (visor) return;
     for (const l of this.labels) { const [x, y] = this.project(l.pos); l.el.style.transform = `translate(${x}px, ${y}px)`; }
     this.drawBars();

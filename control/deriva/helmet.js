@@ -2,6 +2,7 @@
 // attacks, seen from your marine's eyes (until December 2026 it was a separate, darker world where every creature looked the same and turrets were
 // little boxes). Round it goes the inside of the station (shell.js): tall walls, windows, roofs and door frames that from above would be in the way.
 // This file is the eyes, the hands (aim, build, repair, upgrade) and the visor: what is behind you, what hurts you and what falls.
+import { Hands } from './manos.js';
 import * as T from '../vendor/three.module.min.js';
 import { EYE_HEIGHT, Navigator } from './navigation.js';
 import { Shell, clearView } from './shell.js';
@@ -133,7 +134,7 @@ export class Helmet {
     }
     return Boolean(this.lock) || this.trigger;
   }
-  shot(charged) { this.kick = 1; this.hot = charged; const s = this.g.sound; s.blip(charged ? 156 : 118, 0.12, 0.08, 'triangle', 0.3); s.noise(0.09, 0.05, 900); }
+  shot(charged) { this.kick = 1; this.hot = charged; this.hands?.shot(charged); const s = this.g.sound; s.blip(charged ? 156 : 118, 0.12, 0.08, 'triangle', 0.3); s.noise(0.09, 0.05, 900); }
   // What of yours is under the sight, up close.
   lookAtOwn() {
     const g = this.g, p = g.player.pos, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), s = Math.tan(this.pitch);
@@ -188,7 +189,6 @@ export class Helmet {
     block(0,0.015,-0.36,0.084,0.085,0.26,steel);
     block(0,0.018,-0.48,0.109,0.11,0.11,dark);
     block(0,-0.091,-0.21,0.16,0.104,0.2,dark);
-    block(-0.109,-0.165,-0.07,0.125,0.14,0.42,steel).rotation.y = -0.58;
     for (let i=0; i<5; i++) {
       block(0,0.02,-0.21-i*0.035,0.155,0.119,0.022,steel);
       block(0,0.086,0.02+i*0.034,0.094,0.013,0.021,dark);
@@ -218,22 +218,6 @@ export class Helmet {
         this.gun.add(screw);
       }
     }
-    const glove=new T.MeshStandardMaterial({color:0x202c34,roughness:0.74});
-    const joint=new T.CapsuleGeometry(1,1.5,5,10);
-    for (let i=0;i<4;i++) {
-      const finger=new T.Mesh(joint,glove);
-      finger.scale.set(0.022,0.032,0.021);
-      finger.position.set(-0.085,-0.061,-0.32+i*0.044);
-      finger.rotation.z=-0.39;
-      this.gun.add(finger);
-      block(-0.108,-0.05,-0.32+i*0.044,0.026,0.048,0.034,steel).rotation.z=-0.39;
-    }
-    const thumb=new T.Mesh(joint,glove);
-    thumb.scale.set(0.025,0.046,0.024);
-    thumb.rotation.x=-1.24; thumb.position.set(-0.107,0.012,-0.19);
-    this.gun.add(thumb);
-    block(-0.15,-0.125,-0.073,0.16,0.136,0.085,dark).rotation.y=-0.52;
-    block(-0.151,-0.118,-0.073,0.162,0.136,0.015,glow,true).rotation.y=-0.52;
     const plate=document.createElement('canvas');
     plate.width=384;plate.height=104;
     const label=plate.getContext('2d');
@@ -248,10 +232,10 @@ export class Helmet {
     badge.rotation.y=-Math.PI/2;
     badge.position.set(-0.083,0.055,0.08);
     this.gun.add(badge);
-    this.flame = block(0,0.02,-0.58,0.11,0.12,0.21,0xffdf8b,true);
+    this.hands = new Hands(this);
   }
   render(dt) {
-    const g = this.g, p = g.player, c = this.eye, r = g.renderer, scene = g.scene, w = g.viewW, h = g.viewH; if (!w || !h) return; const t = this.elapsed += dt;
+    const g = this.g, p = g.player, c = this.eye, r = g.renderer, scene = g.scene, w = g.viewW, h = g.viewH; if (!w || !h) return; const t = this.elapsed += dt; this.dt = dt;
     this.zoom += ((this.focus ? 1 : 0) - this.zoom) * (1 - Math.exp(-16 * dt)); const a = this.zoom, building = Boolean(g.tool || g.dozer); this.lower = (this.lower || 0) + ((building ? 1 : 0) - (this.lower || 0)) * (1 - Math.exp(-12 * dt));
     if (p.moving) { const was = this.step; this.step += dt * 9; if (Math.floor(was / Math.PI) !== Math.floor(this.step / Math.PI)) g.sound.noise(0.07, 0.025, 260); }
     const bob = (p.moving ? Math.sin(this.step * 2) * 0.016 : Math.sin(t * 1.7) * 0.004) * (1 - a), jolt = Math.min(1, g.shake) ** 2 * 0.035;
@@ -277,10 +261,10 @@ export class Helmet {
   }
   // The rifle, low and to the right: it says «I shoot» without covering who you shoot at.
   hold(a, bob) {
-    if (this.g.gunner?.on) { this.g.gunner.hold(this); this.flame.visible = false; return; }
+    const H = this.hands, manned = Boolean(this.g.gunner?.on); H.arm.visible = !manned; const vent = H.tick(this.dt, a, this.lower); if (manned) { this.g.gunner.hold(this); H.flash.visible = H.long.visible = false; return; }
     if (this.kit) animateRifle(this.kit, this.g.animT || 0);
-    const g = this.gun, l = this.lower; g.scale.setScalar(0.47); g.position.set((0.27 + Math.sin(this.step) * 0.006) * (1 - a), -0.225 + 0.085 * a + bob * 0.6 - 0.22 * l, -0.5 + this.kick * 0.035); g.rotation.set(this.kick * 0.05 - 0.5 * l, 0.1 * (1 - a), -0.03 * (1 - a));
-    this.flame.visible = this.kick > 0.55; this.flame.material.color.set(this.hot ? 0xffb03a : 0x8cffff); this.flame.rotation.z = this.elapsed * 55;
+    const g = this.gun, l = this.lower; g.scale.setScalar(0.47); const q = 1 - 0.75 * a, G = H.lag; g.position.set((0.27 + Math.sin(this.step) * 0.008) * (1 - a) + G.x * 0.22 * q + H.side * 0.1 * q, -0.225 + 0.085 * a + bob * 0.6 - 0.22 * l - G.y * 0.2 * q - 0.03 * vent, -0.5 + this.kick * 0.03 + H.up * 0.22);
+    g.rotation.set(H.up * 0.75 * q - 0.5 * l + G.y * 0.7 * q + 0.16 * vent, 0.1 * (1 - a) + G.x * 0.8 * q + H.side * 0.5 * q, -0.03 * (1 - a) + H.side * 0.7 * q - H.tilt * 0.07 * q + G.x * 0.5 * q + 0.42 * vent);
   }
   // Where a bullet is seen to leave from, relative to the eye.
   muzzle() { return this.move(new T.Vector3(0.2 * (1 - this.zoom), -0.3, -0.5)); }

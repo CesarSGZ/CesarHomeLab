@@ -24,7 +24,7 @@ export class Sound {
     // And a limiter at the very end: with the music at full volume and a boss on, nothing crackles.
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
     this.master.connect(comp); comp.connect(lim); const end = ctx.createGain(); end.gain.value = 0.88; lim.connect(end); end.connect(ctx.destination);
-    this.musicBus = ctx.createGain(); this.musicBus.gain.value = this.music * 0.5; this.musicBus.connect(this.master);
+    this.musicBus = ctx.createGain(); this.musicBus.gain.value = this.music * 0.5 * (this.mute ? 0 : 1); this.musicBus.connect(this.master);
     // The effects have their own compressor and go straight to the limiter: a massacre no longer squashes the music.
     this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfx * 0.6; const sc = ctx.createDynamicsCompressor(); sc.threshold.value = -20; sc.ratio.value = 6; sc.attack.value = 0.003; sc.release.value = 0.12; const trim = ctx.createGain(); trim.gain.value = 0.62; this.sfxBus.connect(sc); sc.connect(trim); trim.connect(lim); // trim: the compressor's own make-up gain
     const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = noise.getChannelData(0);
@@ -38,9 +38,11 @@ export class Sound {
     this.music = music; this.sfx = sfx;
     try { localStorage.setItem('deriva:audio', JSON.stringify({ music, sfx })); } catch {}
     if (!this.ctx) return;
-    this.musicBus.gain.setTargetAtTime(music * 0.5, this.ctx.currentTime, 0.1);
+    this.musicBus.gain.setTargetAtTime(music * 0.5 * (this.mute ? 0 : 1), this.ctx.currentTime, 0.1);
     this.sfxBus.gain.setTargetAtTime(sfx * 0.6, this.ctx.currentTime, 0.1);
   }
+  // The Merchant took the music: silence, without touching the volume the player chose.
+  silence(on) { if (Boolean(this.mute) === Boolean(on)) return; this.mute = Boolean(on); if (this.ctx) this.musicBus.gain.setTargetAtTime(this.music * 0.5 * (on ? 0 : 1), this.ctx.currentTime, 0.8); }
   // Everything fades to k of its volume (time stopped, the Silence); 1 brings it back.
   hush(k) { if (this.ctx) this.master.gain.setTargetAtTime(0.9 * k, this.ctx.currentTime, k < 1 ? 0.12 : 0.4); }
   suspend(off) { if (!this.ctx) return; if (off) this.ctx.suspend?.(); else this.ctx.resume?.(); }

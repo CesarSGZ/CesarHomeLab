@@ -53,6 +53,7 @@ export function shop(M, s, { thrift = 1, rnd = Math.random, hurt = {} } = {}) {
   const price = it => (it.ok() ? it.c() / it.w : Infinity); for (const it of items) it.p = price(it);
   for (let i = 0; i < 6000; i++) { let b = null; for (const it of items) if (!it.out && it.p < Infinity && (!b || it.p < b.p)) b = it; if (!b) break; const c = b.c(), h = b.h?.() || 0; if (c > s.scrap - keep || h > s.shards) { b.out = true; if (c > (s.scrap - keep) * 4) break; continue; } b.f(); buy(b.k, c, h); b.p = price(b); }
   for (let t = M.trophiesPending(s); t.length; t = M.trophiesPending(s)) { const l = M.TROPHIES[t[0].boss].filter(x => !s.trophies?.[t[0].boss]?.includes(x.id)); if (!M.takeTrophy(s, t[0].boss, l[Math.floor(rnd() * l.length)].id)) break; }
+  if (s.trader?.offer) { const o = M.traderOffer(s); if (o.length) M.takeDeal(s, o[Math.floor(rnd() * o.length)], rnd); else M.refuseDeal(s); }
   if (s.back?.pick) { const o = M.backOffers ? M.backOffers(s) : Object.keys(M.BACK_BOONS); M.takeBack(s, o[Math.floor(rnd() * o.length)]); }
   // The planet raids are a world of their own (raidbot.js plays them): here they are won five waves after they open.
   if (M.raidWave) for (const [i, id] of Object.keys(M.MERCS).entries()) if (s.wave >= M.raidWave(i) + 5 && !s.mercs?.[id]) { (s.mercs ||= {})[id] = { l: 1, s: 0 }; s.raid = { ...s.raid, won: Math.max(s.raid?.won || 0, i + 1), tries: 0 }; }
@@ -75,7 +76,7 @@ export function grow(M, orig, at, { thrift = 1, lives = 1, seed = 1 } = {}) {
 
 export async function start(g, M, orig, { to = 1500, hands = 1, thrift = 1, pacts = 1, dt = 0.05, maxSecs = 480, stopAfter = 1e9, seed = 1, onWave = null } = {}) {
   let a = seed * 7919; const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const out = window.__career = { rows: [], falls: [], saves: {}, busy: true, t0: Date.now() }; g.persist = () => {}; g.chooseTrophy = () => false; g.chooseBack = () => false; g.checkVersion = () => {}; g.loadRaids = async () => {};
+  const out = window.__career = { rows: [], falls: [], saves: {}, busy: true, t0: Date.now() }; g.persist = () => {}; g.chooseTrophy = () => false; g.chooseBack = () => false; g.chooseDeal = () => false; g.checkVersion = () => {}; g.loadRaids = async () => {};
   const load = s => { g.timers = []; g.mission = null; g.save = M.normaliseSave(JSON.parse(JSON.stringify(s))); g.save.tutOff = true; g.abortWave(); g.applySave(); g.phase = 'build'; g.paused = false; g.choosing = false; g.newsQ = []; g.overlay(''); };
   const s0 = JSON.parse(JSON.stringify(orig)); s0.lost = false; delete s0.tries; delete s0.mission; s0.powV = 1; load(s0); let t0 = Date.now();
   while (g.save.wave < to && out.rows.length < stopAfter && !out.stop) {

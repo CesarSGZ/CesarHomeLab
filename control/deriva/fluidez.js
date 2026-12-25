@@ -31,12 +31,14 @@ const full = () => Object.fromEntries(IDS.map(id => [id, 3]));
 export function normaliseCore(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, lv = full();
   for (const id of IDS) { const v = Number(r.levels?.[id]); if (Number.isInteger(v) && v >= 0 && v <= 3) lv[id] = v; }
-  return { auto: r.auto !== false, target: TARGETS.includes(r.target) ? r.target : 60, guard: Object.hasOwn(GUARDS, r.guard) ? r.guard : 'nada', meter: Boolean(r.meter), levels: lv };
+  return { auto: r.auto !== false, target: TARGETS.includes(r.target) ? r.target : 60, guard: Object.hasOwn(GUARDS, r.guard) ? r.guard : 'nada', meter: Boolean(r.meter), glow: r.glow !== false, levels: lv };
 }
 
 export class Nucleo {
   constructor(raw, { onChange = () => {} } = {}) { Object.assign(this, normaliseCore(raw)); this.onChange = onChange; this.fps = 60; this.work = 0; this.worst = 0; this.resetWindow(); this.restart(); }
-  toJSON() { return { auto: this.auto, target: this.target, guard: this.guard, meter: this.meter, levels: { ...this.levels } }; }
+  toJSON() { return { auto: this.auto, target: this.target, guard: this.guard, meter: this.meter, glow: this.glow, levels: { ...this.levels } }; }
+  // The halo of what shines (brillo.js): only with everything full.
+  get shines() { return this.glow && IDS.every(id => this.levels[id] === 3); }
   value(id) { return VALUES[id][this.levels[id]]; }
   resetWindow() { this.t = 0; this.n = 0; this.cpu = 0; this.slow = 0; }
   // Forget what was learnt (a setting changed). bad / good: how long it has gone wrong or had room; rest: let the last change settle;
@@ -58,11 +60,13 @@ export class Nucleo {
     const want = Math.min(this.target, this.cap), goal = want * 0.92;
     if (this.fps < goal) {
       this.good = 0; this.bad += this.fps < goal * 0.75 ? 2 : 1; if (this.bad < 2) return; this.bad = 0;
+      // The halo goes first: nobody misses it as much as a notch of anything else.
+      if (this.shines) { this.glow = false; this.cutGlow = true; this.bad = 1; this.note = 'Quita el brillo'; this.onChange('brillo', 0, 1); return; }
       // It broke right after giving power back: that notch does not fit on this computer, so it waits longer before trying again.
       if (this.tried > 0) { this.wait = Math.min(120, this.wait * 2); this.tried = null; }
       // Four cuts, nothing gained and we are idle most of the frame: the limit is the screen or the battery saver, not the game. Put it all back.
       if (!this.base) this.base = { fps: this.fps, levels: { ...this.levels }, cuts: 0 };
-      else if (this.base.cuts >= 4 && this.fps < this.base.fps * 1.06 && this.work * this.fps < 0.45) { this.cap = this.fps; const l = this.base.levels; this.base = null; for (const id of IDS) if (!heavy(id, this.levels[id], l[id])) this.set(id, l[id]); this.note = `Tu pantalla va a ${Math.round(this.fps)} imágenes`; this.rest = 2; return; }
+      else if (this.base.cuts >= 4 && this.fps < this.base.fps * 1.06 && this.work * this.fps < 0.45) { this.cap = this.fps; const l = this.base.levels; this.base = null; if (this.cutGlow) this.glow = true; for (const id of IDS) if (!heavy(id, this.levels[id], l[id])) this.set(id, l[id]); this.note = `Tu pantalla va a ${Math.round(this.fps)} imágenes`; this.rest = 2; return; }
       if (!calm) { this.cut = true; const h = this.pick(true, -1); if (h && heavy(h, this.levels[h], this.levels[h] - 1)) this.owe = h; }
       const id = this.pick(calm, -1); if (id) { this.base.cuts++; this.change(id, -1); } return;
     }
@@ -82,7 +86,7 @@ export class Nucleo {
     if (can.includes(g)) return g; return [...can].reverse().reduce((a, b) => (lv[b] < lv[a] ? b : a));
   }
   set(id, v, why = '') { v = Math.max(0, Math.min(3, v)); if (!(id in SYSTEMS) || this.levels[id] === v) return; const from = this.levels[id]; this.levels[id] = v; this.note = why; this.onChange(id, v, from); }
-  preset(k) { const p = PRESETS[k]; if (!p) return; this.setAuto(false); IDS.forEach((id, i) => this.set(id, p.levels[i])); }
+  preset(k) { const p = PRESETS[k]; if (!p) return; this.setAuto(false); if (k === 'bonito') this.glow = true; IDS.forEach((id, i) => this.set(id, p.levels[i])); }
   presetNow() { return Object.keys(PRESETS).find(k => IDS.every((id, i) => PRESETS[k].levels[i] === this.levels[id])) || null; }
   setAuto(on) { this.auto = on; this.restart(); }
 }
