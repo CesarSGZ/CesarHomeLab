@@ -19,11 +19,12 @@ const FACTOR = {
 };
 const OUTCOME = { force: ['Fuerza', '%', 'Tu e1RM del día frente a tus tres últimas veces en los mismos ejercicios.'], sets: ['Series', 'series', 'Series que apuntas en el entreno.'], pace: ['Ritmo', 'min', 'Minutos por serie, descansos incluidos.'] };
 const hours = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`; };
+const span = m => (Math.round(m) < 60 ? `${Math.round(m)} min` : hours(m));
 const clockOf = h => `${Math.floor(h)}:${String(Math.round(h % 1 * 60) % 60).padStart(2, '0')}`;
 
 export function createPanels(ctx) {
   const { S, F, model, E, N, N0, today, shortDate, read, write } = ctx, P = { idea: {}, muscle: null, filter: 'todos', all: false, outcome: 'force', demo: false, meals: null, left: null, range: 365, busy: false };
-  let doc = H.applyOps(read('health', null) || {}, []), queue = read('health-queue', []), keyDate = null, secret = '', status = '', memo = {};
+  let doc = H.applyOps(read('health', null) || {}, []), queue = read('health-queue', []), keyDate = null, google = read('google', null), syncing = false, secret = '', status = '', memo = {};
   // Drawn at the size they are seen, so their text is never smaller than 12 px.
   const inner = () => { const w = ctx.width(); return Math.floor((matchMedia('(max-width:980px)').matches ? w : (w - 14) / 2) - 38); };
   const plural = (n, a, b) => `${N0(n)} ${n === 1 ? a : b}`, signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${N(Math.abs(v))}`, short = name => name.split(' · ')[0], rest = name => name.split(' · ').slice(1).join(' · ');
@@ -42,8 +43,18 @@ export function createPanels(ctx) {
     if (!data.ok) throw new Error(data.error || 'unavailable');
     return data;
   }
-  function take(data) { doc = H.applyOps(H.applyOps(data.health, []), queue); keyDate = data.key; write('health', doc); memo = {}; }
-  async function load() { await flush(); take(await call('GET')); }
+  function take(data) { doc = H.applyOps(H.applyOps(data.health, []), queue); keyDate = data.key; if (data.google) { google = data.google; write('google', google); } write('health', doc); memo = {}; }
+  async function load() { await flush(); take(await call('GET')); sync(); }
+  // Google Health is read by the server when he opens Training, at most every ten minutes. A workout is asked for until its pulse is whole.
+  const tailed = p => p.bpm.slice(-16, -4).some(v => v !== null);
+  const pulseWanted = () => [...new Set(S.filas.filter(f => f[F.ORIGEN] === 'app' && f[F.FECHA] > H.addDays(today(), -15)).map(f => f[F.FECHA]))].sort().reverse().map(day => ({ day, sets: model.sessionTimes(S.filas, day) })).filter(x => x.sets)
+    .map(x => ({ day: x.day, from: x.sets[0].t - 5 * 6e4, to: x.sets.at(-1).t + 3 * 6e4 })).filter(w => { const p = doc.pulse?.[w.day]; return !p || (H.daysBetween(w.day, today()) <= 3 && (p.to < w.to - 6e4 || !tailed(p))); }).slice(0, 6);
+  async function sync(force = false) {
+    if (!google?.connected || syncing) return;
+    syncing = true;
+    try { take(await call('POST', { action: 'google-sync', force, workouts: pulseWanted() })); } catch { if (force) status = 'No se ha podido actualizar. Prueba otra vez en un momento.'; }
+    syncing = false; ctx.calm();
+  }
   async function flush() {
     if (P.busy || !queue.length) return;
     P.busy = true; let went = false;
@@ -69,12 +80,12 @@ export function createPanels(ctx) {
 
   // ---------- Hoy: what to try on each lift ----------
   const learned = () => once('learn', () => C.learn(rows(), today())), ends = () => once('ends', () => C.outcomes(S.filas, doc.tries, today()));
-  const low = () => H.readiness(doc, today())?.score < 45;
+  const low = () => H.readiness(doc, today())?.score < 45, fresh = () => once('fresh', () => H.isFresh(doc, today()));
   // One look at the whole workout, so the proposals differ from one lift to the next.
   const ideas = () => once('ideas', () => {
     const week = new Map(I.coverage(rows(), today(), 7).map(m => [m.id, m.sets])), used = [], out = new Map();
     for (const r of ctx.todayList()) {
-      const report = I.liftReport(rows(), r.ejercicio, today(), { step: r.salto || 2.5, reps: r.reps || 8 }), l = C.propose(rows(), { ...r, series: r.planned || r.series }, report, today(), { learned: learned(), ends: ends(), used, weekSets: week.get(model.muscleOf(r.ejercicio, r.musculo)) ?? null, low: low() });
+      const report = I.liftReport(rows(), r.ejercicio, today(), { step: r.salto || 2.5, reps: r.reps || 8 }), l = C.propose(rows(), { ...r, series: r.planned || r.series }, report, today(), { learned: learned(), ends: ends(), used, weekSets: week.get(model.muscleOf(r.ejercicio, r.musculo)) ?? null, low: low(), fresh: fresh() });
       const taken = ctx.challenge(r.ejercicio)?.mode; if (taken || l[0]) used.push(taken || l[0].mode);
       out.set(r.ejercicio, { report, list: l });
     }
@@ -94,6 +105,17 @@ export function createPanels(ctx) {
   function challenge(r) {
     const c = ctx.challenge(r.ejercicio);
     return c ? `<div class="tp-reto"><span><small>Reto: ${E(c.name)}</small><b>${E(setsLine(c.sets))}</b></span><button type="button" class="tl-link" data-p="untry">Quitar</button></div>` : '';
+  }
+  // How he arrives, only from what the band sent: without a night there is nothing here and nothing is asked.
+  const against = (n, f, digits = 0) => { const x = n[f]; if (x.usual === null || x.now === null) return ''; const d = Math.round((x.now - x.usual) * 10 ** digits) / 10 ** digits; return d ? `${signed(d)}` : 'igual'; };
+  function arrive() {
+    if (S.filas.some(f => f[F.FECHA] === today() && f[F.ORIGEN] === 'app' && !model.isWalk(f))) return ''; // It is for deciding the workout: once it starts, it gets out of the way.
+    const n = H.lastNight(doc, today()), r = H.readiness(doc, today());
+    if (!r || (n.sleep.now === null && n.hrv.now === null && n.rhr.now === null)) return '';
+    const title = r.score < 45 ? 'Hoy, con calma' : r.score < 62 ? 'Llegas justo' : fresh() ? 'Hoy vas fresco' : r.score >= 78 ? 'Llegas muy bien' : 'Llegas bien';
+    const text = r.score < 45 ? 'Las propuestas de hoy son más suaves.' : fresh() ? 'Buen día para buscar una marca.' : n.hrv.now !== null && n.hrv.usual === null ? `Aprendiendo lo normal en ti: ${plural(Math.max(1, 5 - n.hrv.n), 'noche más', 'noches más')}.` : 'Entrena como tenías previsto.';
+    const item = (v, l, d) => (v ? `<li><b>${v}</b>${l}${d ? ` <em>${d}</em>` : ''}</li>` : '');
+    return `<section class="tl-now tp-arrive${r.score < 45 ? ' low' : ''}">${ring(r.score / 100, `<b>${r.score}</b><small>de 100</small>`, `Cómo llegas: ${r.score} de 100`, 104)}<div><h3>${title}</h3><p>${text}</p><ul>${item(n.sleep.now ? hours(n.sleep.now) : '', 'dormidas', '')}${item(n.hrv.now ? N0(n.hrv.now) : '', 'HRV', against(n, 'hrv'))}${item(n.rhr.now ? N0(n.rhr.now) : '', 'en reposo', against(n, 'rhr'))}</ul></div></section>`;
   }
   const minutes = list => I.sessionForecast(S.filas, S.dia, list.reduce((t, x) => t + x.series, 0), today())?.minutes || null;
 
@@ -158,7 +180,7 @@ export function createPanels(ctx) {
   // ---------- Cuerpo ----------
   function paintWeight(a) {
     const from = H.addDays(today(), -P.range), pts = a.points.filter(p => p[0] >= from), all = pts.length >= 2 ? pts : a.points.slice(-40);
-    const head = a.weight ? `<div class="tp-big"><b>${N(Math.round(a.weight * 10) / 10)}<small> kg</small></b><span>${a.line ? `${signed(Math.round(a.line.week * 100) / 100)} kg por semana` : `Último peso, ${shortDate(a.latest[0])}`}${a.goal?.weight ? `<br>Objetivo: ${N(a.goal.weight)} kg${a.eta ? `, hacia el ${shortDate(a.eta)}` : ''}` : ''}</span></div>${a.weightAge > 14 ? `<p class="tp-warn">Hace ${N0(a.weightAge)} días que no llega un peso. Llegará con Health Connect o con el CSV de Libra.</p>` : ''}` : '<p class="tp-line"><span>Sin pesos todavía.</span></p>';
+    const head = a.weight ? `<div class="tp-big"><b>${N(Math.round(a.weight * 10) / 10)}<small> kg</small></b><span>${a.line ? `${signed(Math.round(a.line.week * 100) / 100)} kg por semana` : `Último peso, ${shortDate(a.latest[0])}`}${a.goal?.weight ? `<br>Objetivo: ${N(a.goal.weight)} kg${a.eta ? `, hacia el ${shortDate(a.eta)}` : ''}` : ''}</span></div>${a.weightAge > 14 ? `<p class="tp-warn">Hace ${N0(a.weightAge)} días que no llega un peso. Llegará con Google Health o con el CSV de Libra.</p>` : ''}` : '<p class="tp-line"><span>Sin pesos todavía.</span></p>';
     return `<section class="tp-panel"><div class="tp-title"><h3>Peso</h3>${a.points.length ? `<div class="tp-seg" role="group" aria-label="Periodo">${[[90, '3 meses'], [365, '1 año'], [9999, 'Todo']].map(([n, l]) => `<button type="button" data-p="range" data-n="${n}" aria-pressed="${P.range === n}">${l}</button>`).join('')}</div>` : ''}</div>${head}${all.length >= 2 ? weightChart(all, a) : ''}</section>`;
   }
   function weightChart(pts, a) {
@@ -187,16 +209,64 @@ export function createPanels(ctx) {
   function paintMove() {
     const h = health(), days = Array.from({ length: 14 }, (_, i) => H.addDays(today(), i - 13)), take_ = f => days.map(d => ({ day: d, v: h.days[d]?.[f] || 0 })), sleep = take_('sleep').map(x => ({ ...x, v: x.v / 60 })), steps = take_('steps'), a = food(), out = [];
     if (sleep.some(x => x.v)) { const l = sleep.filter(x => x.v), avg = H.mean(l.map(x => x.v)); out.push(`<section class="tp-panel"><h3>Sueño</h3><div class="tp-big"><b>${hours(avg * 60)}</b><span>de media en ${plural(l.length, 'noche', 'noches')}</span></div>${bars(sleep, { unit: 'h', line: 7, lineText: '7 h', format: v => N(Math.round(v * 10) / 10) })}</section>`); }
-    if (steps.some(x => x.v)) out.push(`<section class="tp-panel"><h3>Pasos</h3><div class="tp-big"><b>${N0(Math.round((a.stepsNow || 0) / 100) * 100)}</b><span>al día esta semana${a.stepsBefore ? `<br>${signed(Math.round((a.stepsNow / a.stepsBefore - 1) * 100))} % frente a las 4 anteriores` : ''}</span></div>${bars(steps, { unit: 'pasos', line: a.steps28, lineText: 'tu media' })}</section>`);
+    const burnt = H.mean(days.slice(-8, -1).map(d => h.days[d]?.total).filter(v => v > 0));
+    if (steps.some(x => x.v)) out.push(`<section class="tp-panel"><h3>Pasos</h3><div class="tp-big"><b>${N0(Math.round((a.stepsNow || 0) / 100) * 100)}</b><span>al día esta semana${burnt ? `, unas ${N0(Math.round(burnt / 50) * 50)} kcal gastadas al día según la pulsera` : ''}${a.stepsBefore ? `<br>${signed(Math.round((a.stepsNow / a.stepsBefore - 1) * 100))} % frente a las 4 anteriores` : ''}</span></div>${bars(steps, { unit: 'pasos', line: a.steps28, lineText: 'tu media' })}</section>`);
     if (!out.length) out.push(`<section class="tp-panel"><h3>Sueño y pasos</h3><p class="tp-line"><span>Llegarán solos con el móvil o la pulsera.</span></p></section>`);
     return out.join('');
   }
+  // ---------- The night and the workout, from the band ----------
+  function paintNight() {
+    const day = [today(), H.addDays(today(), -1)].find(d => ['sleep', 'hrv', 'rhr'].some(f => doc.days[d]?.[f] !== undefined));
+    if (!day) return '';
+    const n = H.lastNight(doc, day), d = doc.days[day], r = H.readiness(doc, day), out = [];
+    if (d.sleep) {
+      const light = Math.max(0, d.sleep - (d.deep || 0) - (d.rem || 0)), parts = d.deep !== undefined ? [['deep', 'Profundo', d.deep], ['rem', 'REM', d.rem], ['light', 'Ligero', light], ['awake', 'Despierto', d.awake || 0]].filter(p => p[2] > 0) : [];
+      out.push(`<div class="tp-big"><b>${hours(d.sleep)}</b><span>${n.sleep.usual ? `${Math.abs(d.sleep - n.sleep.usual) < 10 ? 'Como sueles dormir' : `${span(Math.abs(d.sleep - n.sleep.usual))} ${d.sleep > n.sleep.usual ? 'más' : 'menos'} de lo normal en ti`}` : 'dormidas'}</span></div>`);
+      if (parts.length) out.push(`<div class="tp-stages" aria-hidden="true">${parts.map(([id, , v]) => `<i class="${id}" style="flex:${v}"></i>`).join('')}</div><ul class="tp-stage-key">${parts.map(([id, l, v]) => `<li class="${id}"><span>${l}</span><b>${span(v)}</b></li>`).join('')}</ul>`);
+    }
+    const row = (f, label, unit, digits = 0, base = '') => { const x = n[f]; if (x.now === null) return ''; const v = f === 'temp' ? signed(x.now) : N(x.now); return `<li><span>${label}<small>${base || (x.usual === null ? `${plural(x.n, 'noche', 'noches')} para comparar, hacen falta 5` : `Lo normal en ti: ${N(Math.round(x.usual * 10 ** digits) / 10 ** digits)}`)}</small></span><b>${v}<small> ${unit}</small></b></li>`; };
+    out.push(`<ul class="tp-vitals">${row('hrv', 'Variabilidad del pulso (HRV)', 'ms')}${row('rhr', 'Pulso en reposo', 'ppm')}${row('resp', 'Respiración', 'por min', 1)}${row('spo2', 'Oxígeno', '%', 1)}${row('temp', 'Temperatura de la piel', '°C', 1, 'Frente a tu media de 30 días')}</ul>`);
+    return `<section class="tp-panel"><div class="tp-title"><h3>${day === today() ? 'Esta noche' : 'La noche anterior'}</h3>${r ? `<span class="tp-pill ${r.score >= 62 ? 'up' : r.score < 45 ? 'hot' : ''}">Llegas ${r.score} de 100</span>` : ''}</div>${out.join('')}</section>`;
+  }
+  function paintPulse() {
+    const list = Object.keys(doc.pulse || {}).sort().reverse().filter(d => model.sessionTimes(S.filas, d)).slice(0, 5);
+    if (!list.length) return '';
+    const day = list.includes(P.pulse) ? P.pulse : list[0], p = doc.pulse[day], sets = model.sessionTimes(S.filas, day), r = H.pulseReport(p, sets);
+    if (!r) return '';
+    const w = Math.max(250, Math.min(700, inner())), h = 176, good = p.bpm.filter(v => v !== null), lo = Math.floor((Math.min(...good) - 4) / 20) * 20, hi = Math.ceil((r.max + 4) / 20) * 20, X = i => 30 + i / Math.max(1, p.bpm.length - 1) * (w - 38), Y = v => h - 22 - (v - lo) / (hi - lo) * (h - 34), at = t => (t - p.from) / 1000 / p.step;
+    // Where the band lost the pulse for over a minute, the line breaks instead of inventing it.
+    let path = '', last = -99; p.bpm.forEach((v, i) => { if (v === null) return; path += `${i - last > 60 / p.step ? 'M' : 'L'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; last = i; });
+    const grid = []; for (let k = lo; k <= hi; k += hi - lo > 100 ? 40 : 20) grid.push(`<line x1="30" x2="${w - 8}" y1="${Y(k)}" y2="${Y(k)}"/><text x="24" y="${Y(k) + 4}" text-anchor="end">${k}</text>`);
+    const mins = Math.round((p.to - p.from) / 6e4), step = mins > 100 ? 30 : mins > 45 ? 20 : 10, ticks = []; for (let m = 0; m <= mins - step / 3; m += step) ticks.push(`<text x="${X(m * 60 / p.step).toFixed(1)}" y="${h - 4}" text-anchor="${m ? 'middle' : 'start'}">${m ? m : '0 min'}</text>`);
+    const top = Math.max(...r.lifts.map(l => l.peak), 1), base = Math.min(...good);
+    return `<section class="tp-panel"><h3>Tu pulso entrenando</h3>${list.length > 1 ? `<div class="tp-seg" role="group" aria-label="Entreno">${list.map(d => `<button type="button" data-p="pulse" data-n="${d}" aria-pressed="${d === day}">${d === today() ? 'Hoy' : shortDate(d)}</button>`).join('')}</div>` : ''}
+      <ul class="tp-trio"><li><b>${r.avg}</b>de media</li><li><b>${r.max}</b>el más alto</li>${r.drop !== null ? `<li><b>−${r.drop}</b>en un minuto de descanso</li>` : ''}</ul>
+      <svg class="tp-pulse" viewBox="0 0 ${w} ${h}" role="img" aria-label="Pulso durante el entreno: media ${r.avg}, máximo ${r.max}">${grid.join('')}<path d="${path.replace(/^L/, 'M')}"/>${r.sets.filter(s => s.peak).map(s => `<circle cx="${X(at(s.t)).toFixed(1)}" cy="${Y(s.peak).toFixed(1)}" r="4"><title>${E(short(s.name))}: ${s.peak}${s.drop !== null ? `, baja ${s.drop} en un minuto` : ''}</title></circle>`).join('')}${ticks.join('')}</svg>
+      <p class="tp-small">Cada punto es una serie apuntada.${r.cover < 0.8 ? ' Faltan trozos: la pulsera no leyó bien el pulso o aún no lo ha enviado todo.' : ''}</p>
+      ${r.lifts.length > 1 ? `<h4>Lo que más te exige</h4><ul class="tp-works">${r.lifts.slice(0, 6).map(l => `<li><span>${E(short(l.name))}<small>${plural(l.n, 'serie', 'series')}</small></span><div><i style="width:${Math.max(4, (l.peak - base) / (top - base || 1) * 100).toFixed(0)}%"></i></div><b>${l.peak}</b></li>`).join('')}</ul>` : ''}
+      <details class="tp-more"><summary>Serie a serie</summary><ul class="tp-vitals">${r.sets.map(s => `<li><span>${E(short(s.name))}<small>${new Date(s.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${s.drop !== null ? `, baja ${s.drop} en un minuto` : ''}</small></span><b>${s.peak ?? '—'}</b></li>`).join('')}</ul></details><p class="tp-small">En la muñeca, con pesas, el pulso es orientativo.</p></section>`;
+  }
   const KIND = { steps: 'Pasos', sleep: 'Sueño', rhr: 'Pulso en reposo', hrv: 'HRV', weight: 'Peso', fat: 'Grasa corporal', food: 'Comida', active: 'Kcal activas', total: 'Kcal totales' };
-  function paintConnect() {
-    const got = Object.entries(doc.sources || {}), url = location.origin + DOOR;
-    return `<section class="tp-panel" id="tp-connect"><h3>Conectar tu Android</h3>
-      <div class="tp-flow" aria-hidden="true"><span>Pulsera, MyFitnessPal, Libra</span><i></i><span>Health Connect</span><i></i><span>Training</span></div>
+  const GOOGLE_ERROR = { google_expired: 'El permiso de Google ha caducado o lo has retirado. Vuelve a conectar.', google_client: 'Google no reconoce las claves guardadas en Cloudflare. Revísalas.', google_forbidden: 'Google no deja leer los datos. Comprueba que la API de Google Health está activada en tu proyecto.', google_unavailable: 'Google no ha respondido la última vez. Lo intento de nuevo al abrir Training.' };
+  const copy = (label, text) => `<div class="tp-copy"><small>${label}</small><code>${E(text)}</code><button type="button" class="tl-chip" data-p="copy" data-text="${E(text)}">Copiar</button></div>`;
+  const when = iso => { const d = new Date(iso), day = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); return `${day === today() ? 'hoy' : `el ${shortDate(day)}`} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; };
+  function paintGoogle() {
+    const g = google, got = Object.entries(doc.sources || {}), go = l => `<button type="button" class="tl-primary" data-p="google">${l}</button>`, link = (url, l) => `<a href="${url}" target="_blank" rel="noopener">${l}</a>`;
+    const flow = '<div class="tp-flow" aria-hidden="true"><span>Tu pulsera</span><i></i><span>Google Health</span><i></i><span>Training</span></div>', note = status ? `<p class="tp-line" role="status"><b>${E(status)}</b></p>` : '';
+    if (!g) return '';
+    if (g.connected) { const again = ['google_expired', 'google_client'].includes(g.error); return `<section class="tp-panel" id="tp-google"><div class="tp-title"><h3>Google Health</h3><span class="tp-pill ${g.error ? 'hot' : 'up'}">${again ? 'Sin conexión' : g.error ? 'Con problemas' : 'Conectado'}</span></div>
+      ${g.error ? `<p class="tp-warn">${GOOGLE_ERROR[g.error] || GOOGLE_ERROR.google_unavailable}</p>` : ''}<p class="tp-line"><span>${syncing ? 'Leyendo tus datos…' : g.synced ? `Última lectura, ${when(g.synced)}.` : 'Aún no se ha leído nada.'}${!got.length && g.synced && !g.error ? ' Google todavía no tiene datos tuyos: abre su app con la pulsera cerca.' : ''}</span></p>
       ${got.length ? `<ul class="tp-sources">${got.map(([k, d]) => `<li class="${H.daysBetween(d, today()) > 2 ? 'old' : ''}"><b>${KIND[k] || E(k)}</b><small>${d === today() ? 'hoy' : shortDate(d)}</small></li>`).join('')}</ul>` : ''}
+      ${g.missing.length ? `<p class="tp-warn">Te faltó marcar alguna casilla al dar permiso, así que no llega todo. Conéctalo otra vez y márcalas todas.</p>` : ''}
+      <div class="tp-acts">${again || g.missing.length ? go('Conectar otra vez') : `<button type="button" class="tl-secondary" data-p="google-sync"${syncing ? ' disabled' : ''}>Actualizar ahora</button>`}${g.food || again ? '' : '<button type="button" class="tl-secondary" data-p="google" data-food="1">Traer también la comida</button>'}</div>${g.food || again ? '' : '<p class="tp-small">La comida llega si conectas MyFitnessPal dentro de la app Google Health.</p>'}${note}
+      <button type="button" class="tl-link" data-p="google-end">Desconectar</button></section>`; }
+    if (g.ready) return `<section class="tp-panel" id="tp-google"><h3>Conecta tu pulsera</h3>${flow}<p class="tp-line"><span>Training leerá de Google Health tu sueño, tu pulso, tus pasos y tu peso para decirte cómo llegas y ajustar las propuestas. Solo lee, y lo guarda en tu base privada.</span></p>${go('Conectar Google Health')}<p class="tp-small">Google avisará de que no ha verificado la app: es la tuya. Pulsa «Configuración avanzada», sigue y marca todas las casillas.</p>${note}</section>`;
+    return `<section class="tp-panel" id="tp-google"><h3>Conecta tu pulsera</h3>${flow}<details class="tp-more"><summary>Preparar Google, una sola vez</summary><ol class="tp-steps"><li><b>Activa la API.</b> Crea un proyecto en Google Cloud y activa ${link('https://console.cloud.google.com/apis/library/health.googleapis.com', 'Google Health API')}.</li><li><b>Configura el permiso.</b> En ${link('https://console.cloud.google.com/auth/overview', 'Google Auth Platform')}, tipo de usuario «Externo».</li><li><b>Publícala.</b> En ${link('https://console.cloud.google.com/auth/audience', 'Público')}, pulsa «Publicar app». Si se queda en pruebas, el permiso caduca cada 7 días.</li><li><b>Crea el cliente.</b> En ${link('https://console.cloud.google.com/auth/clients', 'Clientes')}, tipo «Aplicación web», con esta dirección de redirección:</li></ol>${copy('Dirección', g.callback)}<ol class="tp-steps from5"><li><b>Guarda las dos claves en Cloudflare.</b> En ${link('https://dash.cloudflare.com/?to=/:account/pages/view/cesar-solla/settings/production', 'los ajustes de cesar-solla')}, como secretos de producción:</li></ol>${copy('ID', 'GOOGLE_HEALTH_CLIENT_ID')}${copy('Secreto', 'GOOGLE_HEALTH_CLIENT_SECRET')}<p class="tp-small">Empiezan a valer con la siguiente publicación de la web. Después, aquí saldrá el botón para conectar.</p></details></section>`;
+  }
+  function paintConnect() {
+    const url = location.origin + DOOR;
+    return `<section class="tp-panel" id="tp-connect"><h3>Con Health Connect</h3>
+      <div class="tp-flow" aria-hidden="true"><span>Pulsera, MyFitnessPal, Libra</span><i></i><span>Health Connect</span><i></i><span>Training</span></div>
       <ol class="tp-steps"><li><b>Junta todo en Health Connect.</b> Viene en Android 14 y posteriores. En los ajustes de la pulsera, de MyFitnessPal y de Libra, activa Health Connect.</li><li><b>Instala HC Webhook</b> desde Google Play. Lee Health Connect y lo manda aquí.</li><li><b>Pega la dirección y tu llave.</b> En la app, la llave va como cabecera (custom header).</li></ol>
       <div class="tp-copy"><small>Dirección</small><code>${E(url)}</code><button type="button" class="tl-chip" data-p="copy" data-text="${E(url)}">Copiar</button></div>
       ${secret ? `<div class="tp-copy"><small>Cabecera</small><code>Authorization</code><button type="button" class="tl-chip" data-p="copy" data-text="Authorization">Copiar</button></div><div class="tp-copy"><small>Valor</small><code>Bearer ${E(secret)}</code><button type="button" class="tl-chip" data-p="copy" data-text="Bearer ${E(secret)}">Copiar</button></div><p class="tp-small">La llave solo se ve ahora. Si la pierdes, crea otra.</p>` : `<button type="button" class="${keyDate ? 'tl-secondary' : 'tl-primary'}" data-p="key">${keyDate ? 'Crear otra llave' : 'Crear mi llave'}</button>${keyDate ? `<p class="tp-small">Llave creada el ${shortDate(keyDate.slice(0, 10))}. Al crear otra, la anterior deja de valer. <button type="button" class="tl-link" data-p="revoke">Quitarla</button></p>` : ''}`}
@@ -205,8 +275,8 @@ export function createPanels(ctx) {
   }
 // Sleep, steps, food and energy come from the phone or the band. Until something arrives, they are neither asked for nor shown.
   const connected = () => Object.values(doc.days).some(d => ['sleep', 'steps', 'kcal', 'hrv', 'rhr'].some(k => d[k] !== undefined));
-  const paintWaiting = () => `<section class="tp-panel tp-off"><h3>Sin datos conectados</h3><ul>${['Sueño', 'Energía', 'Pasos', 'Comida'].map(x => `<li>${x}</li>`).join('')}</ul><p class="tp-small">Aparecerán solos cuando conectes Health Connect. No hay que apuntar nada a mano.</p></section>`;
-  function paintHealth() { const a = food(), on = connected(); return `<div class="tp-grid"><div>${paintWeight(a)}${on ? paintFood(a) : ''}</div><div>${on ? paintMove() : paintWaiting()}<details class="tp-more"${secret || status ? ' open' : ''}><summary>Conectar el móvil</summary>${paintConnect()}</details></div></div>`; }
+  const paintWaiting = () => `<section class="tp-panel tp-off"><h3>Sin datos conectados</h3><ul>${['Sueño', 'Energía', 'Pasos', 'Comida'].map(x => `<li>${x}</li>`).join('')}</ul><p class="tp-small">Aparecerán solos cuando conectes la pulsera. No hay que apuntar nada a mano.</p></section>`;
+  function paintHealth() { const a = food(), on = connected(); return `<div class="tp-grid"><div>${paintNight()}${paintWeight(a)}${on ? paintFood(a) : ''}</div><div>${google?.connected ? '' : paintGoogle()}${paintPulse()}${on ? paintMove() : paintWaiting()}${google?.connected ? paintGoogle() : ''}<details class="tp-more"${secret || P.csv ? ' open' : ''}><summary>Otras formas: archivos o Health Connect</summary>${paintConnect()}</details></div></div>`; }
 
   // ---------- Layers and actions ----------
   const number = id => { const v = parseFloat(String(document.getElementById(id)?.value ?? '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
@@ -240,7 +310,7 @@ export function createPanels(ctx) {
     for (const file of files) try { for (const [d, v] of Object.entries(H.parseCsv(await file.text()))) days[d] = { ...days[d], ...v }; } catch { bad++; }
     const list = Object.entries(days), n = list.length;
     for (let i = 0; i < n; i += 1500) change({ op: 'days', days: Object.fromEntries(list.slice(i, i + 1500)) });
-    status = n ? `${plural(n, 'día guardado', 'días guardados')}${bad ? `, y ${plural(bad, 'archivo', 'archivos')} sin leer` : ''}.` : 'No encuentro en ese archivo una columna de fecha con peso, calorías o pasos.';
+    P.csv = true; status = n ? `${plural(n, 'día guardado', 'días guardados')}${bad ? `, y ${plural(bad, 'archivo', 'archivos')} sin leer` : ''}.` : 'No encuentro en ese archivo una columna de fecha con peso, calorías o pasos.';
     ctx.paint(); document.getElementById('tp-connect')?.scrollIntoView({ block: 'nearest' });
   }
   // Returns true when the tap was for this file.
@@ -255,6 +325,13 @@ export function createPanels(ctx) {
       case 'all': P.all = !P.all; return redraw();
       case 'outcome': P.outcome = d.n; return redraw();
       case 'range': P.range = +d.n; return redraw();
+      case 'pulse': P.pulse = d.n; return redraw();
+      case 'google': b.disabled = true; try { location.assign((await call('POST', { action: 'google-start', food: d.food === '1' })).url); } catch { status = 'No se ha podido abrir Google. Prueba otra vez.'; redraw(); } return true;
+      case 'google-sync': { const job = sync(true); redraw(); await job; return redraw(); }
+      case 'google-end': {
+        if (P.leaving !== true) { P.leaving = true; b.textContent = 'Pulsa otra vez para desconectar. Lo ya guardado se queda.'; return true; }
+        P.leaving = false; try { take(await call('POST', { action: 'google-end' })); } catch { status = 'No se ha podido desconectar.'; } return redraw();
+      }
       case 'add': ctx.addToday(d.name, d.group); return true;
       case 'fine': change({ op: 'review', key: I.findingKey(f) }); return redraw();
       case 'fix': fix(f, f.fix.reps, f.fix.kg); return redraw();
@@ -282,7 +359,7 @@ export function createPanels(ctx) {
     }
   }
   return {
-    load, flush, click, coach, challenge, minutes, figure, ring, selected: () => P.muscle, outcome: name => ends().find(x => x.fecha === today() && x.name === name)?.result, paintPatterns, paintHealth, reset: () => { memo = {}; },
+    load, flush, click, coach, arrive, sync: () => sync(), challenge, minutes, figure, ring, selected: () => P.muscle, outcome: name => ends().find(x => x.fecha === today() && x.name === name)?.result, paintPatterns, paintHealth, reset: () => { memo = {}; },
     body: id => { P.muscle = P.muscle === id ? null : id; ctx.paint(); },
     file: input => readFiles([...input.files]),
     bodyWeight: () => H.weights(doc, S.bodyWeight), pending: () => queue.length, findings,

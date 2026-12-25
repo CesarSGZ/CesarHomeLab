@@ -72,7 +72,7 @@ export function scoreboard(ends) {
 const jitter = text => { let h = 7; for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
 
 // The ideas for one lift, best first. «used» are the kinds already proposed today on other lifts, so a workout mixes them.
-export function propose(rows, r, report, today, { learned = {}, ends = [], used = [], weekSets = null, low = false } = {}) {
+export function propose(rows, r, report, today, { learned = {}, ends = [], used = [], weekSets = null, low = false, fresh = false } = {}) {
   if (!report) return [];
   const past = sessionMeasures(rows, r.ejercicio).filter(s => s.rm > 0 && s.fecha < today), recent = past.slice(-3).reverse().map(modeOf), n = Math.max(2, r.series || 4);
   const { step, snap } = loadsOf(rows, r.ejercicio, r.salto || 2.5), isolation = defaultMeasure(r.ejercicio) === 'volumen', board = scoreboard(ends);
@@ -100,6 +100,7 @@ export function propose(rows, r, report, today, { learned = {}, ends = [], used 
     s -= used.filter(u => u === o.mode).length * (o.mode === 'suave' ? 0.5 : 0.35);
     if (o.mode === 'suave') s += low ? 3 : report.away >= 90 ? 0.8 : away ? 0.45 : report.since >= 4 ? 0.9 : 0.45;
     if (away && ['fuerza', 'cima'].includes(o.mode)) s -= 0.4; // Back after weeks: reps before heavy loads.
+    if (fresh && !tired && !away && ['sube', 'fuerza', 'cima'].includes(o.mode)) s += 0.45; // Slept and recovered: a good day for a record.
     if (tired && ['cima', 'fuerza', 'extra', 'drop'].includes(o.mode)) s -= 0.3;
     o.score = s;
     o.proof = l && l.n >= 5 && Math.abs(l.effect) >= 0.25 ? { n: l.n, effect: l.mean } : null;

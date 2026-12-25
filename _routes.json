@@ -8,6 +8,7 @@
     "/api/carlitos",
     "/api/salud",
     "/api/entreno-salud",
+    "/api/google-health",
     "/api/tareas",
     "/api/empleo",
     "/assets/*.mp4"
