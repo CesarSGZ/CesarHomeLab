@@ -10,6 +10,8 @@ import { COOL_FLOOR, alertLoot, cleanRaidFields } from './deriva-raids.js';
 export * from './deriva-raids.js';
 import { ENCOUNTERS, ENCOUNTER_ENEMIES, ENCOUNTER_HORDE, FREAK_TRAITS, GOLD_FROM, encounterFor, goldFor } from './deriva-encounters.js';
 export * from './deriva-encounters.js';
+import { cleanPets } from './deriva-tamer.js';
+export * from './deriva-tamer.js';
 
 export const SAVE_VERSION = 5;
 // The map goes from -GRID to +GRID on both axes. It was 50 until the modules of the Eclipse (21-12-2026) needed room further out; the only
@@ -705,6 +707,7 @@ export const ABILITIES = Object.freeze({
   voidbomb: { name: 'Bomba de vacío', key: 'V', cool: 50, radius: 5, research: 'vacio', text: 'Abre un pozo que arrastra a todo hacia el centro y lo aplasta. Desde la oleada 300.' },
   timestop: { name: 'Tiempo muerto', key: '<', cool: 70, time: 4, research: 'cronos', text: 'Se para el tiempo para todos los Vítreos menos para ti, tus torretas y tus robots. Los jefes solo aguantan parados la mitad. Desde la oleada 455.' },
   mecha: { name: 'Exotitán', key: '.', cool: 120, time: 16, research: 'exotitan', text: 'Cae del cielo una armadura de diez metros y te subes: pisas, disparas cohetes y nada te tumba mientras dura. Al acabar, estalla. Desde la oleada 690.' },
+  cage: { name: 'Jaula', key: '+', cool: 8, open: 'tamer', text: 'La lanzas donde apuntas y se queda con el Vítreo más raro que muera dentro: sale una cría que lucha contigo. Una por oleada. Los tuyos, en el panel Corral.' },
   supernova: { name: 'Supernova', key: 'N', cool: 180, research: 'supernova', text: 'Arrasa a todo lo que hay en pantalla. Desde la oleada 900.' },
 });
 
@@ -1104,6 +1107,7 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'fusion', name: 'Cuatro en uno', text: 'Funde cuatro torretas iguales en una Mk II.' },
   { id: 'fusion_mk4', name: 'Sesenta y cuatro en uno', text: 'Crea una torreta Mk IV.' },
   { id: 'sintorretas', name: 'Solo máquinas', text: 'Supera una oleada de la 50 en adelante sin ninguna torreta (las barricadas no cuentan).' },
+  { id: 'domador', name: 'Buen chico', text: 'Atrapa a un Vítreo con la jaula.' }, { id: 'domador_arca', name: 'El arca', text: 'Atrapa a 25 especies distintas de Vítreo.' }, { id: 'domador_hibrido', name: 'Quimera', text: 'Funde a dos Vítreos del corral en uno.' }, { id: 'domador_oro', name: 'Oro vivo', text: 'Atrapa a El Dorado antes de que se escape.' },
   { id: 'granadero', name: 'Granadero', text: 'Elimina a 8 Vítreos con una sola granada.' },
   { id: 'orbital', name: 'Desde el cielo', text: 'Elimina a 20 Vítreos con un solo ataque orbital.' },
   { id: 'nova', name: 'Supernova', text: 'Elimina a 100 Vítreos con una sola supernova.' },
@@ -1978,7 +1982,7 @@ export function newSave(perks = {}) {
   const save = { v: SAVE_VERSION, gk: 1, wave: 0, best: 0, scrap: START.scrap + 250 * (perks.herencia || 0), shards: START.shards + 3 * (perks.archivista || 0), core: 1, reactor: 1,
     modules: {}, machines: {}, rubble: [], structures: [], robots: [], lamps: [], mines: [], research: {}, hatches: {}, holes: [], achievements: {}, seen: [],
     stats: { kills: 0, bosses: 0, built: 0, fails: 0, runs: 1, playMs: 0, elites: 0, welded: 0, lamps: 0, nests: 0, ships: 0, missions: 0, god: 0, hunters: 0, sappers: 0, lancers: 0, rubble: 0, mass: 0, mirrors: 0, devourers: 0, raids: 0, monos: 0, assaults: 0, assaultsWon: 0 }, memory: 0, perks: { ...perks },
-    favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, drip2: 0, updatedAt: 0 };
+    favor: 2 * (perks.contactos || 0), radio: { done: 0, last: 0 }, trophies: {}, seals: {}, powV: 1, drip: 0, drip2: 0, drip3: 0, updatedAt: 0 };
   if (perks.escolta) save.robots.push({ type: 'soldier', x: 0, z: 3, mode: 'follow', hp: 1 });
   if (perks.arsenal) Object.assign(save.research, { lanzallamas: 1, arco: 1, mortero: 1 });
   return save;
@@ -2123,6 +2127,7 @@ export function normaliseSave(input) {
   Object.assign(save, cleanRaidFields(input));
   { const owe = num(input.debt, 0, BIG, 0); if (owe > 0) save.debt = owe; }
   { const d = input.drip === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip, 0, 1e7, 0); save.drip = d; }
+  { const d = input.drip3 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip3, 0, 1e7, 0); save.drip3 = d; const c = cleanPets(input, ENEMIES); if (c) save.pets = c; }
   { const d = input.drip2 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip2, 0, 1e7, 0); save.drip2 = d; }
   if (input.reto && typeof input.reto === 'object') save.reto = { s: int(input.reto.s, 0, 1e6, 0), best: int(input.reto.best, 0, 1e6, 0), won: int(input.reto.won, 0, 1e7, 0) };
   if (input.rules && typeof input.rules === 'object') { save.rules = {}; for (const id of [...RULE_IDS, 'score']) if (input.rules[id] > 0) save.rules[id] = int(input.rules[id], 0, 1e12, 0); }
@@ -2279,9 +2284,11 @@ export const DRIP = Object.freeze([
   { id: 'crane', gen: 2, from: 95, after: 12, name: 'Pieza nueva: la grúa', text: 'Agarra al Vítreo más duro que alcanza y lo estampa donde más hay. Puedes tener pocas: elige bien el sitio.' },
   { id: 'fusion', gen: 2, from: 110, after: 4, name: 'Fusión de torretas', text: 'Cuatro torretas iguales se funden en una Mk II: pega como las cuatro y un 10 % más, ocupa una sola casilla y gasta la misma energía. Se separan cuando quieras. Toca una torreta, o «Fusionar todo» en Estación.' },
   { id: 'speaker', gen: 2, from: 130, after: 18, name: 'Pieza nueva: el altavoz', text: 'Golpea al ritmo de la música: cada medio compás, una onda que daña, empuja y frena. Dos que tocan a la vez en el mismo sitio pegan un 60 % más.' },
+  // The nights before 2027 (`gen` 3 counts from save.drip3).
+  { id: 'tamer', gen: 3, from: 40, after: 1, name: 'El Domador', text: 'Tienes una jaula por oleada (tecla «+»). Lánzala donde estén cayendo Vítreos y se queda con el más raro que muera dentro: sale una cría que lucha contigo con su propio instinto y crece en cada oleada que ganas. Están en el panel Corral: elige quién sale, y más adelante funde a dos en uno.' },
 ]);
 const DRIP_BY = Object.fromEntries(DRIP.map(d => [d.id, d]));
-export const opensAt = (save, id) => { const d = DRIP_BY[id]; const at = d?.gen === 2 ? save?.drip2 : save?.drip; return !d ? 0 : Math.max(d.from, at ? at + d.after : 0); };
+export const opensAt = (save, id) => { const d = DRIP_BY[id]; const at = d?.gen === 3 ? save?.drip3 : d?.gen === 2 ? save?.drip2 : save?.drip; return !d ? 0 : Math.max(d.from, at ? at + d.after : 0); };
 export const isOpen = (save, id, n = (save?.wave || 0) + 1) => Math.max(n, 0) >= opensAt(save, id);
 
 // Things that change how the game works and had no card of their own (now they get one, and they stay in the logbook).

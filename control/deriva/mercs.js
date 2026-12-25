@@ -123,6 +123,7 @@ export class Mercs {
   }
   hit(u, e, share, boss) { const g = this.g; if (!e || e.hp <= 0) return; const before = e.hp, d = Math.max(1, g.pw.dmgOf(e, Math.min(0.95, share * u.k), boss * u.k)); g.hitEnemy(e, d, 'ally'); u.dmg += Math.min(d, before); if (e.hp <= 0) u.kills++; }
   foes(at, r) { return this.g.enemies.filter(e => inside(e) && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r); }
+  cast(u, j, e) { return SKILLS[u.id][j](this, u, e); }
   play(u, act, secs, leap = 0) { u.act = act; u.actT = u.actD = secs; u.leap = leap; }
   fxRun(secs, step, objs = [], end = null) { for (const o of objs) this.g.scene.add(o); this.fx.push({ t: 0, secs, step, objs, end }); }
   tick(dt) {
@@ -131,13 +132,13 @@ export class Mercs {
     if (g.phase !== 'wave') { this.idle(dt); return; }
     for (const u of this.units) {
       if (u.down > 0) { u.down -= dt; if (u.down <= 0) { u.hp = u.maxHp; g.allies.push(u); g.ringFx(u.pos.x, 0.2, u.pos.z, u.def.color, 3, 0.7); g.burst(u.pos.x, 0.8, u.pos.z, u.def.color, 24, 4); } continue; }
-      u.cool -= dt; for (let j = 0; j < u.clocks.length; j++) u.clocks[j] -= dt; if (u.actT > 0) { u.actT -= dt; if (u.busy) continue; }
+      u.cool -= dt; for (let j = 0; j < u.clocks.length; j++) u.clocks[j] -= dt; if (u.actT > 0) { u.actT -= dt; if (u.busy) continue; } if (u.pet && u.busy) continue;
       // Where to go: with you, or at the thickest group of the station (looked up twice a second).
       if ((u.think = (u.think || 0) - dt) <= 0) { u.think = 0.5; u.target = this.pick(u); }
       const e = u.target && g.enemies.includes(u.target) && inside(u.target) ? u.target : null, d = e ? Math.hypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) : 99, reach = u.def.range + (e?.def.radius || 0);
       const home = u.m.m === 'follow' && !g.player.dead ? g.player.pos : null, goal = e && d > reach * 0.85 ? e.pos : !e && home && Math.hypot(home.x - u.pos.x, home.z - u.pos.z) > 3 ? home : null;
       if (e && u.def.range > 5 && d < 3) this.walk(u, { x: u.pos.x * 2 - e.pos.x, z: u.pos.z * 2 - e.pos.z }, dt, true); else if (goal) this.walk(u, goal, dt); else u.moving = false;
-      if (e) { u.dir.set(e.pos.x - u.pos.x, 0, e.pos.z - u.pos.z); if (d <= reach && u.cool <= 0) { u.cool = u.def.every; this.basic(u, e); } for (let j = 0; j < u.clocks.length; j++) if (u.clocks[j] <= 0 && !u.busy && (d < 11 || u.id === 'umbra')) { if (SKILLS[u.id][j](this, u, e) !== false) { u.clocks[j] = u.def.skills[j].every * (1 + Math.random() * 0.15); u.think = 0.2; } else u.clocks[j] = 1.5; break; } }
+      if (e) { u.dir.set(e.pos.x - u.pos.x, 0, e.pos.z - u.pos.z); if (d <= reach && u.cool <= 0) { u.cool = u.def.every; this.basic(u, e); } for (let j = 0; j < u.clocks.length; j++) if (u.clocks[j] <= 0 && !u.busy && (d < 11 || u.id === 'umbra')) { if (this.cast(u, j, e) !== false) { u.clocks[j] = u.def.skills[j].every * (1 + Math.random() * 0.15); u.think = 0.2; } else u.clocks[j] = 1.5; break; } }
     }
   }
   pick(u) {

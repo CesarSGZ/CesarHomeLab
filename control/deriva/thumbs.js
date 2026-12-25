@@ -14,12 +14,12 @@ export class Thumbs {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 0.1, 400); this.scene.add(new THREE.HemisphereLight(0xd8e4ff, 0x3a2a50, 2.1)); const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(3, 7, 6); const rim = new THREE.DirectionalLight(0x8ab8ff, 1.6); rim.position.set(-5, 3, -4); this.scene.add(sun, rim);
   }
   build(id) {
-    const [kind, type] = id.split(':'); let o, dir = [0.8, 0.62, 1.2], zoom = 1;
+    const [kind, type, look] = id.split(':'); let o, dir = [0.8, 0.62, 1.2], zoom = 1;
     if (kind === 'turret') { o = V.structure(type, 1); V.animateStructure(o, type, 0.6, { fired: 0, cool: 0 }); const p = o.userData.parts; if (p.dome) p.dome.visible = false; if (p.head) p.head.rotation.y = ['shield', 'medbay', 'beacon', 'arc', 'cryo', 'amplifier', 'singularity'].includes(type) ? 0.3 : 0.75; if (p.pips) p.pips.visible = false; dir = [0.35, 0.6, 1.2]; zoom = 0.93; }
     else if (kind === 'robot') { o = V.robot(type); V.animateRobot(o, type, 0.5, { seed: 0.3, cool: 0, mode: 'follow', lvl: 1 }); }
     else if (kind === 'merc') { o = hero(type); poseHero(o, 0.6, {}); dir = [0.45, 0.4, 1.3]; zoom = 0.8; }
     else if (kind === 'machine') { o = V.machine(type); V.animateMachine(o, type, 0.5, false); dir = [0.8, 0.7, 1.2]; }
-    else { o = V.enemy(type); try { V.animateEnemy(o, type, 0.7, { seed: 0.4, vis: 1, unfold: 1, roll: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), hp: 1, maxHp: 1, def: this.g.enemyDef(type), type }); } catch {} dir = [0.75, 0.5, 1.3]; zoom = 0.95; }
+    else { o = V.enemy(type); if (kind === 'pet') V.tamed(o, look === 'oro' ? 0xffdf70 : look === 'mix' ? 0xc8a0ff : 0x7fe8ff); try { V.animateEnemy(o, type, 0.7, { seed: 0.4, vis: 1, unfold: 1, roll: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), hp: 1, maxHp: 1, def: this.g.enemyDef(type), type }); } catch {} dir = [0.75, 0.5, 1.3]; zoom = 0.95; }
     return { o, dir, zoom };
   }
   draw(id) {

@@ -3,7 +3,7 @@
 // A new field that hundreds of them will carry goes here (undefined: not yet).
 export class Piece {
   type = ''; x = 0; z = 0; lvl = 0; maxHp = 0; hp = 0; mesh = null; cool = 0; fired = 0; off = 0; dead = false; flashT = 0; aim = 0; build = 0; buildMax = 1; scaf = null; star; rank; blinkAt; fu = 0; dir = 0; grab = null; gT = 0; op = 0; wait = 0; beat = -1; hook = null; from; to; beams = null;
-  dmg; kills; wdmg; wkills; rep; wrep; slw; wslow; boostK = 1; rateK = 1; rangeAdd = 0; stc = null; tgt = null; tgtT = 0; beam = null; rampK; hurtAt; sinkY; fixIt = null; wreckIt = null; stormed = false; volt; gustT; zapT; link; linkT; fenceT; bst; amp; raiseT; chargedT; hydraT; burrowT; prevW; lent = false;
+  dmg; kills; wdmg; wkills; rep; wrep; slw; wslow; safeT = 0; boostK = 1; rateK = 1; rangeAdd = 0; stc = null; tgt = null; tgtT = 0; beam = null; rampK; hurtAt; sinkY; fixIt = null; wreckIt = null; stormed = false; volt; gustT; zapT; link; linkT; fenceT; bst; amp; raiseT; chargedT; hydraT; burrowT; prevW; lent = false;
 }
 export class Foe {
   beatAt; noLoot; rush = false; lineAt = 0;
