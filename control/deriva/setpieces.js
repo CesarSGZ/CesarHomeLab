@@ -361,7 +361,7 @@ export class SetPieceRun {
     if (!this.fury && this.sp.enrage && this.t - this.arrive > this.sp.enrage) this.finalFury();
     if (e.vuln > 0) e.vuln -= dt;
     // While it lives nobody repairs the reactor, and it goes for it: every milestone is a race (El Peregrino keeps his own way).
-    { const per = e.maxHp / (this.minSecs || M.GREAT_SECS) * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per * 2, (e.room ?? per) + per * dt); }
+    { const per = e.maxHp / (this.minSecs || this.sp.secs || M.GREAT_SECS) * (e.vuln > 0 ? 1.5 : 1); e.room = Math.min(per * 2, (e.room ?? per) + per * dt); }
     if (!this.sp.solo && !this.sp.hunt) { if (!(e.intro > 0)) { this.atCore = 1; if (!e.def.eater && !e.drinking && !e.lid && (this.heartT = (this.heartT ?? M.HEART_EVERY) - dt) <= 0) this.strikeHeart(); } }
     // In its fury it pulses red every few seconds (only light: the attacks already come twice as fast).
     if (this.fury && (this.furyT = (this.furyT ?? 4) - dt) <= 0) { this.furyT = 4; W.shockwave(g, e.pos.x, e.pos.z, { color: 0xff2020, radius: 6, secs: 0.7, tilt: false }); }
@@ -423,9 +423,9 @@ export class SetPieceRun {
   // Damage the boss takes: nothing while protected by pillars, little through the dome (except your rifle), more when stunned.
   // The blow to the reactor every milestone boss has: it charges (a thread of light to the reactor that thickens) and strikes.
   strikeHeart() {
-    const g = this.g, e = this.boss, need = e.maxHp * M.HEART_CUT, from = e.hp, secs = M.HEART_CHARGE; this.heartT = M.HEART_EVERY - this.phase * 2; this.charging = true;
+    const g = this.g, e = this.boss, cut = this.sp.cut || M.HEART_CUT, need = e.maxHp * cut, from = e.hp, secs = M.HEART_CHARGE; this.heartT = M.HEART_EVERY - this.phase * 2; this.charging = true;
     const ray = new THREE.Mesh(V.BOX, new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.35, depthWrite: false })), white = new THREE.Mesh(V.BOX, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })); g.scene.add(ray, white); e.castT = 1.6; g.sound.alarm();
-    if (!this.toldHeart) { this.toldHeart = true; g.banner('¡VA A POR EL REACTOR!', `Está cargando. Quítale un ${M.HEART_CUT * 100} % de vida antes de que dispare y perderá el golpe. Cada uno duele más, y mientras viva el reactor no se repara.`, 'bad'); }
+    if (!this.toldHeart) { this.toldHeart = true; g.banner('¡VA A POR EL REACTOR!', `Está cargando. Quítale un ${fmt(Math.round(cut * 1000) / 10)} % de vida antes de que dispare y perderá el golpe. Cada uno duele más, y mientras viva el reactor no se repara.`, 'bad'); }
     g.hz.custom(h => {
       const gone = !g.enemies.includes(e) || !alive(g), k = Math.min(1, h.t / secs), x = e.pos.x, z = e.pos.z, L = Math.hypot(x, z) || 1; for (const [m, w] of [[ray, 0.15 + 0.75 * k], [white, 0.04 + 0.2 * k * k]]) { m.position.set(x / 2, 1.5, z / 2); m.rotation.y = Math.atan2(x, z); m.scale.set(w, w, L); } ray.material.opacity = 0.25 + 0.5 * k * Math.abs(Math.sin(h.t * (8 + 14 * k)));
       if (gone) { h.done = true; return; }
@@ -524,9 +524,9 @@ export class SoloRun extends SetPieceRun {
     super.update(dt);
     const g = this.g, e = this.boss; if (this.atCore > 0) this.atCore -= dt; if (!e || !g.enemies.includes(e) || e.intro > 0) return;
     // Chill fades by itself; its speed is what the chill leaves (shown on the boss bar).
-    e.chill = (e.chill || 0) * Math.exp(-M.SOLO_CHILL.fade * dt); e.speedNow = M.soloSpeedK(e.chill);
-    if (e.speedNow < 0.35) { this.say('cold'); if (Math.random() < dt * 14) g.burst(e.pos.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 2, e.pos.z + (Math.random() - 0.5) * 2, 0xaee9ff, 1, 0.6); }
-    if (e.speedNow < 0.15) this.say('crawl');
+    e.chill = (e.chill || 0) * Math.exp(-M.SOLO_CHILL.fade * dt); e.speedNow = M.soloSpeedK(e.chill, this.phase);
+    if (e.speedNow < 0.5) { this.say('cold'); if (Math.random() < dt * 14) g.burst(e.pos.x + (Math.random() - 0.5) * 2, 1 + Math.random() * 2, e.pos.z + (Math.random() - 0.5) * 2, 0xaee9ff, 1, 0.6); }
+    if (e.speedNow < 0.36) this.say('crawl');
     // Footsteps: dust and a shake that grows as it gets close to you.
     this.step += dt * 2.2 * e.speedNow * (e.speedK || 1);
     if (this.step >= 1) { this.step = 0; const d = g.player.dead ? 20 : Math.hypot(g.player.pos.x - e.pos.x, g.player.pos.z - e.pos.z); g.addShake(Math.max(0.05, 0.6 - d * 0.03)); g.ringFx(e.pos.x, 0.15, e.pos.z, 0x8a7a5a, 2.2, 0.5); g.debris(e.pos.x, 0.2, e.pos.z, 0x5a4a3a, 6, 3); }
