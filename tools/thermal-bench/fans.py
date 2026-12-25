@@ -4,7 +4,7 @@ Usa la LibreHardwareMonitorLib que trae FanControl y el controlador PawnIO. Va c
   <python con pythonnet> fans.py --probe           lista los controles y prueba cada orden unos segundos
   <python con pythonnet> fans.py --serve           obedece a run_session.py hasta que este termina
 
-Órdenes: 'normal' (manda la placa), 'top-off' (el de arriba parado), 'both-off' (arriba y abajo parados),
+Órdenes: 'normal' (manda la placa), 'top-off' (el del chipset parado, no el de arriba), 'both-off' (chipset y abajo parados),
 'cpu-slow' (procesador a unas 1.400 rpm), 'cpu-max' (procesador al 100 %) y 'quit'.
 Seguridad: vuelve a 'normal' si nadie renueva la orden en 10 s, si el procesador llega a 90 °C, si deja de
 leerse su temperatura y al salir. Si el proceso se mata a la fuerza, el último valor se queda puesto hasta reiniciar.
@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LINK = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Datos' / 'Terra' / 'ventiladores'
 LIB = Path(os.environ['ProgramFiles(x86)']) / 'FanControl'
-# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 arriba. 69 %: ~1.400 rpm en el ensayo sin carga, 1.541 en la S11 a plena carga
+# orden -> {control de la placa: %}. Controles: 0 procesador, 1 abajo, 2 chipset (no el de arriba: visto el 25-12-2026; 'top-off' para el del chipset y 'both-off' el de abajo y el del chipset). 69 %: ~1.400 rpm en el ensayo sin carga, 1.541 en la S11 a plena carga
 ORDERS = {'normal': {}, 'cpu-max': {0: 100.0}, 'cpu-slow': {0: 69.0}, 'top-off': {2: 0.0}, 'both-off': {1: 0.0, 2: 0.0}}
 STALE_S = 10
 CPU_LIMIT = 90.0
