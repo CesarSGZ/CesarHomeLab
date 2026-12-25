@@ -38,6 +38,9 @@ La app `/control/tareas/` comparte `todo.css` y los tokens: si cambian, sube su 
 
 ## Thermal Lab: la presentación se mantiene sola
 
+Proyecto cerrado el 25-12-2026: está en el grupo «Archivo» del menú (`story.closed` en sus datos). Lo de abajo solo hace falta si se reabre; OpenFOAM, ParaView, FanControl y PawnIO se desinstalaron ese día.
+Para archivar otro proyecto: mueve su botón a `nav-group` `archive`, su tarjeta de la portada al final como `hb-closed`, y di arriba de su página cuándo y con qué conclusión se cerró.
+
 La página del Thermal Lab (`/control/#thermal`) y su presentación para todo el mundo (botón «Ver la presentación»,
 `control/thermal-deck.js`) se pintan, en español e inglés, desde `control/data/terra-thermal-summary.json`. Las cifras salen de las medidas;
 el relato, de la sección `story`. La página y todos los gráficos están en `control/thermal-lab.js` (`window.ThermalCharts`, que también usa

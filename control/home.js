@@ -67,6 +67,7 @@
         <p class="hb-apps">${Object.entries(APPS).map(([k, l]) => `<span class="${a ? d.apps?.[k]?.health || '' : ''}"><i></i>${l}</span>`).join('')}</p>`;
     },
     thermal(data) {
+      const closed = data.story?.closed; if (closed) return `<p class="hb-line"><span>${E(closed.es)}</span><span>Cerrado el ${fmt(closed.date, { day: 'numeric', month: 'long', year: 'numeric' })}</span></p>`;
       const ab = data.story?.ab_tests, rows = (ab?.rows || []).filter(r => r.status === 'done' && r.cpu_combined_WpC), ref = rows.find(r => r.id === ab.reference) || rows[0], best = rows.at(-1);
       if (!ref || !best) return '<p class="hb-note">Aún no hay medidas.</p>';
       const top = Math.max(...rows.map(r => r.cpu_combined_WpC)), gain = Math.round((best.cpu_combined_WpC / ref.cpu_combined_WpC - 1) * 100), next = data.story.next_steps?.find(s => s.status === 'next');
