@@ -1042,7 +1042,7 @@ test('the graphics core gives way until the frames are there, guards what you as
   const { Nucleo, IDS } = await import('../control/deriva/fluidez.js');
   // A modest graphics card: every notch of sharpness and shadows costs; the processor is fine. The screen shows 60.
   const card = l => [Math.max(1 / 60, 0.008 + l.nitidez * 0.005 + l.sombras * 0.003), 0.004];
-  const n = new Nucleo(null); nucleoRun(n, 60, card); assert.ok(n.fps >= 55, `se queda en ${n.fps}`); assert.equal(n.levels.luces, 3, 'the lights (a hitch) are never touched in the middle of a wave');
+  const n = new Nucleo({ glow: false }); nucleoRun(n, 60, card); assert.ok(n.fps >= 55, `se queda en ${n.fps}`); assert.equal(n.levels.luces, 3, 'the lights (a hitch) are never touched in the middle of a wave');
   const g = new Nucleo({ guard: 'nitidez' }); nucleoRun(g, 12, card); assert.equal(g.levels.nitidez, 3, 'the guarded one goes last');
   const cuts = []; n.onChange = (id, v, from) => cuts.push(v - from); nucleoRun(n, 300, card); assert.ok(cuts.length < 14, `no baila: ${cuts.length} cambios en 5 minutos`);
   // When the fight calms down the power comes back.
@@ -1133,4 +1133,12 @@ test('no wave can go on for ever: cures share one purse and those left crumble',
   const M = await import('../control/deriva-model.js'), fs = await import('node:fs'); assert.ok(M.MEND.rate <= 0.03 && M.MEND.life <= 1 && M.MEND.bossRate < M.MEND.rate);
   let left = 1, t = 0; while (left > 0 && t < 400) { t += 0.5; left -= M.wearShare(t) * 0.5; } assert.ok(t > 40 && t < 90, `${t}`); assert.equal(M.wearK(-5), 1); assert.ok(M.wearK(60) > 8);
   for (const f of ['engine', 'dones', 'gear']) assert.doesNotMatch(fs.readFileSync(new URL(`../control/deriva/${f}.js`, import.meta.url), 'utf8'), /[eo]\.hp = Math\.min\([eo]\.maxHp, [eo]\.hp \+ [eo]\.maxHp \* (?:0\.0[234]|M\.MONO_HEAL|this\.bloodK)/);
+});
+test('the glow is the first thing the graphics core gives up, and only exists with everything full', async () => {
+  const { Nucleo } = await import('../control/deriva/fluidez.js'), n = new Nucleo(null); assert.ok(n.shines); for (let i = 0; i < 400 && n.glow; i++) n.frame(1 / 40, 0.004); assert.equal(n.glow, false); assert.ok(Object.values(n.levels).every(v => v === 3), 'before touching anything else'); assert.equal(new Nucleo(JSON.parse(JSON.stringify(n))).glow, false, 'remembered');
+  n.preset('bonito'); assert.ok(n.shines); n.set('luces', 2); assert.ok(!n.shines);
+});
+test('each family dies its own way, and every way ends', async () => {
+  const { die, wayOf, SECS } = await import('../control/deriva/muertes.js'), T = await import('../control/vendor/three.module.min.js'), used = new Set(); for (const d of Object.values(M.ENEMIES)) used.add(wayOf(d, 0.2)).add(wayOf(d, 0.8)); assert.deepEqual([...used].sort(), Object.keys(SECS).sort());
+  for (const way of used) for (const dt of [1 / 60, 0.3]) { const d = { m: new T.Object3D(), t: 0, way, s0: 1, x0: 0, y0: 0.9, z0: 0, yaw: 0, ax: 1, az: 0, rz: 0.5, side: 1 }; let n = 0; for (; n < 200; n++) { d.t += dt; const over = die(d); assert.ok([...d.m.position, ...d.m.scale].every(Number.isFinite)); if (over) break; } assert.ok(n < 80, way); }
 });

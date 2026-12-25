@@ -825,3 +825,11 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **Regla:** ningún trato vale mucho más de una oleada y media de ingresos.
 - El jefe suelto entra en `buildSchedule` con `caged: true` y en la clave de `waveSchedule`. La música se calla con `Sound.silence`, sin tocar el volumen guardado.
 - Los bots eligen al azar (`career.js`) y las pruebas apagan la pantalla con `g.chooseDeal = () => false`.
+
+## Manos, brillo y muertes (20270128b)
+
+- **Primera persona** (`control/deriva/manos.js`, `class Hands`): brazo izquierdo esculpido sobre el rifle, retroceso con dos muelles, el arma va un poco por detrás de la mirada, suelta vapor al dejar de disparar y la mano se suelta para lanzar habilidades o construir. Solo es imagen: ni daño, ni cadencia, ni puntería.
+  El brazo sale de `control/marea/arm.js`, horneado en `control/deriva/brazos.js` con `node tools/deriva-brazos.mjs` (los invitados no pueden leer los ficheros de Última Señal). Pruebas: `tests/deriva-manos.test.mjs`.
+- **Brillo** (`control/deriva/brillo.js`): halo alrededor de lo que brilla. Solo con los cinco sistemas del Núcleo gráfico al máximo (`Nucleo.shines`), y es lo primero que se quita si faltan fps (`glow`, se recuerda en el equipo; «Bonito» lo devuelve). Se suma sobre la imagen ya dibujada: apagado, el coste es el de antes. Encendido, 1,4 ms en una gráfica integrada y nada medible en una buena.
+- **Muertes** (`control/deriva/muertes.js`): seis maneras según la familia (`wayOf`): saltan, caen del aire, vuelcan, revientan, se van en humo o se quiebran. Solo mueven el cuerpo que ya existe.
+- **Entradas:** los grandes sacuden la compuerta al pasar (`barge`).

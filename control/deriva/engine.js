@@ -31,6 +31,8 @@ import { ABILITY_ICON, EVENT_ICON, KIND_ICON, PANEL_ICON, RES_COLOR, entryIcon, 
 import { deepDown } from './deep.js';
 import { Raid } from './raid.js';
 import { Mercs, hero, poseHero } from './mercs.js';
+import { Brillo } from './brillo.js';
+import { die, wayOf } from './muertes.js';
 import { Trader, dealHtml } from './mercader.js';
 import { Tamer, corralHtml } from './domador.js';
 import { Marines, TRADES, dress } from './marines.js';
@@ -321,7 +323,7 @@ class Game {
   }
   // ---------------- Núcleo gráfico (fluidez.js): what each system's level means here ----------------
   applyNucleo(id) {
-    const v = this.nucleo.value(id);
+    if (id === 'brillo') return; const v = this.nucleo.value(id);
     if (id === 'nitidez') { if (this.renderer) this.resize(); }
     else if (id === 'luces') this.luz.level(v);
     else if (id === 'sombras') { const sh = this.sun.shadow; this.sun.castShadow = v.on; if (sh.mapSize.x !== v.size) { sh.mapSize.set(v.size, v.size); sh.map?.dispose(); sh.map = null; } }
@@ -332,8 +334,8 @@ class Game {
   drawFrame() {
     const sh = this.nucleo.value('sombras'); if (sh.on) this.renderer.shadowMap.needsUpdate = !this.sun.shadow.map || !(this.shadowN = ((this.shadowN || 0) + 1) % sh.every);
     this.shine();
-    if (this.helmet?.on) return this.helmet.render(this.helmetDt);
-    this.batcher.render(this.renderer, this.scene);
+    if (this.helmet?.on) this.helmet.render(this.helmetDt); else this.batcher.render(this.renderer, this.scene);
+    if (this.nucleo.shines && !(this.pixel > 1)) (this.brillo ||= new Brillo()).draw(this.renderer, this.helmet?.on ? 0.36 : 0.5); else if (this.brillo?.w) this.brillo.free();
   }
   // What lights the floor in this frame (luz.js), over the piece of station in view. Raids and the assaults on other bases bring their own lights.
   shine() {
@@ -4062,7 +4064,7 @@ class Game {
       }
       if (e.state === 'entering') {
         const en = e.entry, mid = new THREE.Vector3(en.x - en.nx * 0.5, 0, en.z - en.nz * 0.5), inPos = new THREE.Vector3(en.x - en.nx, 0, en.z - en.nz);
-        if (!e.through && e.pos.distanceTo(mid) < 0.3) e.through = true;
+        if (!e.through && e.pos.distanceTo(mid) < 0.3) { e.through = true; if (def.radius >= 0.6) this.barge(en, def); }
         goal = e.through ? inPos : mid;
         if (e.through && e.pos.distanceTo(inPos) < 0.25) e.state = 'inside';
       }
@@ -5217,17 +5219,22 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     if (m.userData.parts?.worm) { this.wormDeath(e); return; }
     if (m.userData.parts?.grand) { e.eat = null; e.drinking = e.pulling = false; e.lid = undefined; e.intro = 0; this.dying.push({ m, t: 0, grand: e, secs: e.def.eater ? 3.3 : 2.5 }); return; } // each one dies its own way (bosses.js, deadT)
     if (this.dying.length > 50 || e.def.frigate || e.def.static) { this.scene.remove(m); return; }
-    V.flash(m, true); this.dying.push({ m, t: 0, s0: m.scale.x, y0: m.position.y, rz: (Math.random() - 0.5) * 1.6, air: e.def.air });
+    { const l = Math.hypot(e.dir.x, e.dir.z) || 1; V.flash(m, true); this.dying.push({ m, t: 0, way: wayOf(e.def), s0: m.scale.x, x0: m.position.x, y0: m.position.y, z0: m.position.z, yaw: m.rotation.y, ax: -e.dir.x / l + (Math.random() - 0.5), az: -e.dir.z / l + (Math.random() - 0.5), rz: (Math.random() - 0.5) * 1.6, side: Math.random() < 0.7 ? -1 : 1, r: e.def.radius || 0.4, c: ENEMY_COLOR[e.type] || 0x9ff6ff }); }
     if ((e.def.radius || 0) >= 0.4 || e.elite) this.debris(e.pos.x, e.def.air ? 0.9 : 0.4, e.pos.z, ENEMY_COLOR[e.type] || 0x9ff6ff, e.def.boss ? 30 : 5, e.def.boss ? 7 : 3);
+  }
+  // A big one gets in: the doorway shakes, and dust and splinters fly inwards.
+  barge(en, def) {
+    const x = en.x - en.nx * 0.6, z = en.z - en.nz * 0.6, big = Math.min(1.6, def.radius); this.burst(x, 0.2, z, 0x9aa4b4, Math.round(8 * big), 2.6); this.burst(x, 1.1, z, 0xffc070, Math.round(5 * big), 3.4); if (this.time - (this.bargeT || 0) < 0.35) return; this.bargeT = this.time;
+    this.debris(x, 0.5, z, 0x5a6678, 4, 4); if (this.inView(x, z)) { this.ringFx(x, 0.12, z, 0xffb070, 1.2 + big, 0.4); this.addShake(0.08 * big); }
   }
   updateDying(dt) {
     if (!this.dying?.length) return;
     for (const d of this.dying) {
       d.t += dt; if (d.grand) { d.grand.deadT = d.t; V.animateEnemy(d.m, d.grand.type, this.animT, d.grand); if (d.t > d.secs) { this.scene.remove(d.m); d.done = true; } continue; }
       if (d.worm) { V.animateEnemy(d.m, d.worm.type, this.animT * 2.5, d.worm); if (d.t > 8) { this.scene.remove(d.m); d.done = true; } continue; }
-      const k = Math.min(1, d.t / 0.42); if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
-      d.m.scale.set(d.s0 * (1 + 0.3 * k), d.s0 * Math.max(0.02, 1 - k), d.s0 * (1 + 0.3 * k)); d.m.rotation.z = d.rz * k; d.m.position.y = d.air ? d.y0 - 1.4 * k * k : d.y0 - 0.15 * k;
-      if (k >= 1) { this.scene.remove(d.m); d.done = true; }
+      if (d.t > 0.08 && !d.unflashed) { d.unflashed = true; V.flash(d.m, false); }
+      const over = die(d); if (d.land) { d.land = false; this.burst(d.m.position.x, 0.15, d.m.position.z, 0x9aa4b4, d.r >= 0.5 ? 9 : 4, 2.2); if (d.r >= 0.7) this.addShake(0.06); } if (d.pop) { d.pop = false; this.burst(d.x0, 0.6, d.z0, d.c, 16, 4.5); }
+      if (over) { this.scene.remove(d.m); d.done = true; }
     }
     this.dying = this.dying.filter(d => !d.done);
   }
