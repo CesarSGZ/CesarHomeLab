@@ -85,6 +85,16 @@ PAIRED_DRY = [
     ('A3', 215, 260, []),
     ('cool', 260, 330, []),        # nvidia-smi writes its file in ~30 s chunks: leave time for A3 to land
 ]
+# A-B-A-B-A con una sola carga, 54 min: dice de qué chip viene el calor que mueve un cambio de ventiladores.
+CPU_ONLY = [
+    ('idle', 0, 60, []),
+    ('A1', 60, 780, ['cpu@0+3120']),
+    ('B1', 780, 1380, []),
+    ('A2', 1380, 1980, []),
+    ('B2', 1980, 2580, []),
+    ('A3', 2580, 3180, []),
+    ('cool', 3180, 3240, []),
+]
 FAN_PYTHON = Path(os.environ['USERPROFILE']) / 'Desktop' / 'Claude' / 'Cache' / 'fan-venv' / 'Scripts' / 'python.exe'   # con pythonnet
 GPU_FIELDS = 'timestamp,temperature.gpu,power.draw,fan.speed,clocks.sm,utilization.gpu,pstate,clocks_event_reasons.active'
 
@@ -169,6 +179,7 @@ def main():
     ap.add_argument('--notes', default='')
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--plan', choices=['standard', 'ab', 'three'], default='standard')
+    ap.add_argument('--cpu-only', action='store_true', help='with --plan ab: only the CPU is loaded, 54 min')
     ap.add_argument('--warm', action='store_true', help='with --plan three: the PC is already hot and loaded, so the first A is 12 min')
     ap.add_argument('--change', default='', help='what to switch for the B blocks, said out loud')
     ap.add_argument('--back', default='Vuelve a dejar el ventilador como estaba')
@@ -176,6 +187,8 @@ def main():
     a = ap.parse_args()
     if a.fans and a.plan != 'ab':
         ap.error('--fans needs --plan ab')
+    if a.cpu_only and (a.plan != 'ab' or a.dry):
+        ap.error('--cpu-only needs --plan ab, without --dry')
     if a.plan == 'ab' and not (a.change or a.fans):
         ap.error('--plan ab needs --change or --fans')
 
@@ -183,7 +196,7 @@ def main():
     if a.plan == 'three':
         plan = THREE_DRY if a.dry else three(10, 720) if a.warm else THREE
     else:
-        plan = (PAIRED_DRY if a.dry else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
+        plan = (PAIRED_DRY if a.dry else CPU_ONLY if a.cpu_only else PAIRED) if a.plan == 'ab' else (DRY if a.dry else STANDARD)
     out = DATA / a.id
     out.mkdir(parents=True, exist_ok=False)
     markers = out / 'markers.csv'

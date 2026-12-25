@@ -39,14 +39,18 @@ export function page() {
   try { set('navigator', { userAgent: 'nadie', language: 'es', maxTouchPoints: 0, hardwareConcurrency: 8, vibrate: noop, getGamepads: () => [], clipboard: { writeText: async () => {} } }); } catch {}
 }
 // A repeatable Math.random for as long as `f` lasts (a wave has to come out the same every time it is tested).
-export async function seeded(seed, f) { const old = Math.random; let a = seed >>> 0; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; try { return await f(); } finally { Math.random = old; } }
+const dice = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+// What happens outside `seeded` (building the base, the waves before) is repeatable too: it decides how the seeded wave goes. DERIVA_SEMILLA=n plays
+// everything with other dice: a test that only passes with some of them is a weak test, so try a handful when you write one.
+const EXTRA = Number(process.env.DERIVA_SEMILLA) || 0; let inside = 0;
+export async function seeded(seed, f) { const old = Math.random; Math.random = dice(seed + EXTRA * 7919); inside++; try { return await f(); } finally { inside--; Math.random = old; } }
 // The engine with a save loaded, between waves. Whatever it writes to console.error is kept in `errors`.
 export async function station(save = null, root = '../../control/') {
-  page(); const { mount } = await import(`${root}deriva/engine.js`), M = await import(`${root}deriva-model.js`), errors = [], old = console.error; console.error = (...a) => errors.push(a.map(x => String(x?.stack || x)).join(' ').slice(0, 600));
+  page(); Math.random = dice(1 + EXTRA); const { mount } = await import(`${root}deriva/engine.js`), M = await import(`${root}deriva-model.js`), errors = [], old = console.error; console.error = (...a) => errors.push(a.map(x => String(x?.stack || x)).join(' ').slice(0, 600));
   const api = { version: 'prueba', latest: async () => '', load: async () => ({ save, version: 1, god: false }), store: async (s, v) => ({ version: v + 1 }), raids: async () => ({ incoming: [], outgoing: [], received: [], targets: [] }), ranking: async () => ({ players: [] }), rooms: async () => ({}), base: async () => null, log: async () => ({}) };
   const g = mount(new Node_(), { api, user: { id: 'prueba', username: 'prueba' } }); for (let i = 0; i < 200 && g.phase === 'loading'; i++) await new Promise(r => setTimeout(r, 5));
   g.persist = noop; g.chooseTrophy = () => false; g.chooseBack = () => false; g.checkVersion = noop; g.loadRaids = async () => {};
-  g.put = s => { g.timers = []; g.mission = null; g.save = M.normaliseSave(JSON.parse(JSON.stringify(s))); g.save.tutOff = true; g.abortWave(); g.applySave(); g.phase = 'build'; g.paused = false; g.choosing = false; g.newsQ = []; g.overlay(''); return g; };
+  g.put = s => { if (!inside) Math.random = dice(1 + EXTRA); g.timers = []; g.mission = null; g.save = M.normaliseSave(JSON.parse(JSON.stringify(s))); g.save.tutOff = true; g.abortWave(); g.applySave(); g.phase = 'build'; g.paused = false; g.choosing = false; g.newsQ = []; g.overlay(''); return g; };
   g.pass = (secs, dt = 0.05, each = null) => { let t = 0; while (t < secs && g.phase === 'wave') { g.update(dt); for (const x of g.timers) x.t -= dt; for (const x of [...g.timers]) if (x.t <= 0) { x.done = true; x.fn(); } g.timers = g.timers.filter(x => !x.done); each?.(t); t += dt; } return t; };
   return { g, M, errors, close: () => { console.error = old; } };
 }
