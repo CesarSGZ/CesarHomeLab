@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as V from './models.js';
 import { hero, poseHero } from './mercs.js';
+import { animateTrader, trader } from './mercader.js';
 
 const SIZE = 104, cache = new Map(), bad = new Set();
 export function th(id, cls = '') { const src = cache.get(id); return src ? `<img class="dv-th ${cls}" src="${src}" alt="" draggable="false">` : `<span class="dv-th ${cls}" data-th="${id}"></span>`; }
@@ -19,6 +20,7 @@ export class Thumbs {
     else if (kind === 'robot') { o = V.robot(type); V.animateRobot(o, type, 0.5, { seed: 0.3, cool: 0, mode: 'follow', lvl: 1 }); }
     else if (kind === 'merc') { o = hero(type); poseHero(o, 0.6, {}); dir = [0.45, 0.4, 1.3]; zoom = 0.8; }
     else if (kind === 'machine') { o = V.machine(type); V.animateMachine(o, type, 0.5, false); dir = [0.8, 0.7, 1.2]; }
+    else if (kind === 'npc') { o = trader(); animateTrader(o, 0.6); dir = [0.4, 0.3, 1.3]; zoom = 0.86; }
     else { o = V.enemy(type); if (kind === 'pet') V.tamed(o, look === 'oro' ? 0xffdf70 : look === 'mix' ? 0xc8a0ff : 0x7fe8ff); try { V.animateEnemy(o, type, 0.7, { seed: 0.4, vis: 1, unfold: 1, roll: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), hp: 1, maxHp: 1, def: this.g.enemyDef(type), type }); } catch {} dir = [0.75, 0.5, 1.3]; zoom = 0.95; }
     return { o, dir, zoom };
   }

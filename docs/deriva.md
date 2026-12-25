@@ -813,3 +813,15 @@ Reglas puras en `control/deriva-tamer.js`; figura, instintos y panel Corral en `
 - **Fuerza, medida y ajustada; no subirla:** parte del daño total en las oleadas 366-368: crías 2-6 %, tres de nivel 18 un 7-13 %, cuatro al máximo 12-17 %. Aguantan 14-28 s en lo más gordo (`petStand`) y vuelven en 12 s.
 - **Nada se pierde:** ni al caer, ni al perder la oleada, ni al empezar de nuevo (allí el nivel tiene tope por oleada). `cleanPets` limpia la partida al cargar.
 - **Primera persona:** el nombre encoge con la distancia, la cría no tapa la vista si se te echa encima y la captura la dice el visor.
+
+## El Mercader extraño (20270128b)
+
+Cada 40 oleadas (12, 52, 92…), entre una y la siguiente, atraca alguien junto al reactor y ofrece tres tratos: se coge uno o ninguno. Se va al empezar la oleada.
+Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `control/deriva/mercader.js`. Pruebas: `tests/deriva-mercader.test.mjs`.
+
+- **Cuándo:** abre en la 52 (`DRIP`, `gen: 3`, cuatro oleadas después en partidas avanzadas; la primera visita llega en cuanto abre). Nunca justo antes ni después de un jefe, ni en misiones, ni en la vuelta tras caer. Los trofeos van antes.
+- **La oferta se guarda** y sale de la oleada (`rng`), así que recargar no la cambia. `dealOk` descarta lo que no se puede cumplir.
+- **Tratos:** barajar (−6 a la mejor torreta, +9 al azar), jefe suelto en la próxima oleada (oleada y media de chatarra si se gana; si se pierde, desaparece), la música por tres oleadas (oleada y media de esquirlas), la sombra (+6 % de carrera; se puede devolver en otra visita), la caja (se abre a las diez oleadas ganadas) y cambiar a uno del corral por una especie nueva.
+- **Regla:** ningún trato vale mucho más de una oleada y media de ingresos.
+- El jefe suelto entra en `buildSchedule` con `caged: true` y en la clave de `waveSchedule`. La música se calla con `Sound.silence`, sin tocar el volumen guardado.
+- Los bots eligen al azar (`career.js`) y las pruebas apagan la pantalla con `g.chooseDeal = () => false`.

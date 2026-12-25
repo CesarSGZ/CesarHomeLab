@@ -12,6 +12,8 @@ import { ENCOUNTERS, ENCOUNTER_ENEMIES, ENCOUNTER_HORDE, FREAK_TRAITS, GOLD_FROM
 export * from './deriva-encounters.js';
 import { cleanPets } from './deriva-tamer.js';
 export * from './deriva-tamer.js';
+import { cleanTrader, traderBoss, traderSpeed } from './deriva-merchant.js';
+export * from './deriva-merchant.js';
 
 export const SAVE_VERSION = 5;
 // The map goes from -GRID to +GRID on both axes. It was 50 until the modules of the Eclipse (21-12-2026) needed room further out; the only
@@ -1107,7 +1109,7 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'fusion', name: 'Cuatro en uno', text: 'Funde cuatro torretas iguales en una Mk II.' },
   { id: 'fusion_mk4', name: 'Sesenta y cuatro en uno', text: 'Crea una torreta Mk IV.' },
   { id: 'sintorretas', name: 'Solo máquinas', text: 'Supera una oleada de la 50 en adelante sin ninguna torreta (las barricadas no cuentan).' },
-  { id: 'domador', name: 'Buen chico', text: 'Atrapa a un Vítreo con la jaula.' }, { id: 'domador_arca', name: 'El arca', text: 'Atrapa a 25 especies distintas de Vítreo.' }, { id: 'domador_hibrido', name: 'Quimera', text: 'Funde a dos Vítreos del corral en uno.' }, { id: 'domador_oro', name: 'Oro vivo', text: 'Atrapa a El Dorado antes de que se escape.' },
+  { id: 'domador', name: 'Buen chico', text: 'Atrapa a un Vítreo con la jaula.' }, { id: 'domador_arca', name: 'El arca', text: 'Atrapa a 25 especies distintas de Vítreo.' }, { id: 'domador_hibrido', name: 'Quimera', text: 'Funde a dos Vítreos del corral en uno.' }, { id: 'domador_oro', name: 'Oro vivo', text: 'Atrapa a El Dorado antes de que se escape.' }, { id: 'mercader', name: 'Trato hecho', text: 'Cierra un trato con el Mercader extraño.' }, { id: 'mercader_caja', name: 'No la agites', text: 'Gana diez oleadas con la caja al lado y descubre qué había dentro.' },
   { id: 'granadero', name: 'Granadero', text: 'Elimina a 8 Vítreos con una sola granada.' },
   { id: 'orbital', name: 'Desde el cielo', text: 'Elimina a 20 Vítreos con un solo ataque orbital.' },
   { id: 'nova', name: 'Supernova', text: 'Elimina a 100 Vítreos con una sola supernova.' },
@@ -1456,7 +1458,7 @@ export const robotRegen = research => 0.04 * (1 - Math.pow(0.9, research?.autorr
 export const rebuildK = research => ((research?.reconstruccion || 0) ? 0.6 * Math.pow(0.85, research.reconstruccion - 1) : 1);
 export const MAX_TRIES = 2; // first attempt + one retry
 // The marine: faster and tougher with research.
-export const playerSpeedK = save => 1 + 1.5 * (1 - Math.pow(0.94, save.research.zancada || 0)); // ever closer to +150 %
+export const playerSpeedK = save => (1 + 1.5 * (1 - Math.pow(0.94, save.research.zancada || 0))) * traderSpeed(save); // ever closer to +150 %
 // The marine's life grows with the Vítreos' damage (a plain hit stays a slice of it), and with Exoesqueleto.
 // Exoesqueleto used to multiply without end (×1.15 a level: ×820 at level 48), so nothing could ever bring the marine down.
 export const EXO_MAX = 5, exoK = l => 1 + (EXO_MAX - 1) * (1 - Math.pow(0.9625, Math.max(0, l || 0)));
@@ -1917,7 +1919,7 @@ export const killWeight = n => (n > HORDE_PEAK ? hordeUp(HORDE_PEAK) / horde(n) 
 export const shareK = n => Math.pow(killWeight(n), -0.85);
 const schedCache = new Map();
 export function waveSchedule(n, save) {
-  const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${pactFlag(save, 'horde') ? 'h' : ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
+  const key = `${n}|${save.mission || ''}|${save.noSolo ? 1 : 0}|${pactFlag(save, 'horde') ? 'h' : ''}|${traderBoss(save, n) || ''}|${waveBreaches(n, save).map(b => b.id).join(',')}`;
   if (schedCache.has(key)) return schedCache.get(key).map(e => ({ ...e }));
   const out = buildSchedule(n, save);
   if (schedCache.size > 40) schedCache.delete(schedCache.keys().next().value);
@@ -1973,6 +1975,7 @@ function buildSchedule(n, save) {
   // The pact «La marea negra»: 60 % more of them (not counted in the wave's life, which is what bosses are measured by).
   if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && !x.gift && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null, escort: true }));
+  { const type = traderBoss(save, n); if (type) list.push({ type, t: 8, breach: breaches[0].id, elite: false, mutation: null, escort: true, caged: true }); }
   return list.sort((a, b) => a.t - b.t);
 }
 export const newEnemiesIn = (n, save) => [...new Set([...waveSchedule(n, save).map(e => e.type), ...(waveEvents(n).nests && !save.mission ? ['nest'] : [])])].filter(t => !(save.seen || []).includes(t));
@@ -2127,7 +2130,7 @@ export function normaliseSave(input) {
   Object.assign(save, cleanRaidFields(input));
   { const owe = num(input.debt, 0, BIG, 0); if (owe > 0) save.debt = owe; }
   { const d = input.drip === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip, 0, 1e7, 0); save.drip = d; }
-  { const d = input.drip3 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip3, 0, 1e7, 0); save.drip3 = d; const c = cleanPets(input, ENEMIES); if (c) save.pets = c; }
+  { const d = input.drip3 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip3, 0, 1e7, 0); save.drip3 = d; const c = cleanPets(input, ENEMIES); if (c) save.pets = c; const t = cleanTrader(input, save.wave); if (t) save.trader = t; }
   { const d = input.drip2 === undefined ? (save.wave >= 12 ? save.wave + 1 : 0) : int(input.drip2, 0, 1e7, 0); save.drip2 = d; }
   if (input.reto && typeof input.reto === 'object') save.reto = { s: int(input.reto.s, 0, 1e6, 0), best: int(input.reto.best, 0, 1e6, 0), won: int(input.reto.won, 0, 1e7, 0) };
   if (input.rules && typeof input.rules === 'object') { save.rules = {}; for (const id of [...RULE_IDS, 'score']) if (input.rules[id] > 0) save.rules[id] = int(input.rules[id], 0, 1e12, 0); }
@@ -2285,6 +2288,7 @@ export const DRIP = Object.freeze([
   { id: 'fusion', gen: 2, from: 110, after: 4, name: 'Fusión de torretas', text: 'Cuatro torretas iguales se funden en una Mk II: pega como las cuatro y un 10 % más, ocupa una sola casilla y gasta la misma energía. Se separan cuando quieras. Toca una torreta, o «Fusionar todo» en Estación.' },
   { id: 'speaker', gen: 2, from: 130, after: 18, name: 'Pieza nueva: el altavoz', text: 'Golpea al ritmo de la música: cada medio compás, una onda que daña, empuja y frena. Dos que tocan a la vez en el mismo sitio pegan un 60 % más.' },
   // The nights before 2027 (`gen` 3 counts from save.drip3).
+  { id: 'merchant', gen: 3, from: 52, after: 4, name: 'El Mercader extraño', text: 'Cada cuarenta oleadas atraca alguien que no debería estar ahí. Trae tres tratos y coges uno, o ninguno. No cobra en chatarra: se lleva niveles, tu música o tu sombra. Se va cuando empiezas la oleada siguiente.' },
   { id: 'tamer', gen: 3, from: 40, after: 1, name: 'El Domador', text: 'Tienes una jaula por oleada (tecla «+»). Lánzala donde estén cayendo Vítreos y se queda con el más raro que muera dentro: sale una cría que lucha contigo con su propio instinto y crece en cada oleada que ganas. Están en el panel Corral: elige quién sale, y más adelante funde a dos en uno.' },
 ]);
 const DRIP_BY = Object.fromEntries(DRIP.map(d => [d.id, d]));
