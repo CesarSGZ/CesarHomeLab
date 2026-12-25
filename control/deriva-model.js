@@ -1893,6 +1893,26 @@ function addGifts(n, list, breaches) {
   const last = Math.max(10, ...list.map(e => e.t)) * 0.85;
   for (let i = 0; i < count; i++) { const type = kinds[Math.floor(r() * kinds.length)], gift = i === 0 ? ids[ids.length - 1] : ids[Math.floor(r() * ids.length)]; list.push({ type, gift, extra: true, hk: Math.max(0.6, Math.round(life * giftShare(n) / count / ENEMIES[type].hp * 100) / 100), t: Math.round((4 + last * (i + r()) / count) * 100) / 100, breach: breaches[Math.floor(r() * breaches.length)].id, elite: false, mutation: null }); }
 }
+// From 450 an ordinary wave ended with the reactor untouched, and more life or damage for everybody did not change that: it only made the bosses
+// impossible. What was missing is somebody who goes for it. A slice of the wave (it weighs the same) comes as two packs, each through one gate, that
+// ignore your defence and run to the reactor: one with the wave well under way and another near the end. The wave before 450 is the one of always.
+export const PACK_FROM = 450, PACK_KINDS = ['devourer', 'voidhopper', 'leech', 'voidling', 'nullmaw', 'lightmaw'];
+// Its shell: turrets, robots and allies together take at most a share of its life per second (`packSecs` to open it, whatever they are worth; more as the station grows); what you do
+// with your own hands goes through, up to `blow` of its life each time (a grenade does not wipe out the pack). A stronger defence is not enough by itself: they have to be slowed down, or met by you.
+// `packBite`: the share of the reactor that each of their blows takes, at least.
+export const PACK = Object.freeze({ burst: 0.1, speed: 1.3, blow: 0.3, mine: ['player', 'grenade', 'orbital', 'nova', 'giant', 'ball', 'god', 'self'] });
+export const packSecs = n => 18 + 22 * Math.max(0, Math.min(1, (n - 500) / 700)),
+  packBite = (n, took = 0) => (0.006 + 0.004 * Math.max(0, Math.min(1, (n - 500) / 700))) * (took < 0.25 ? 1 : 0.2); // `took`: what they have already taken in this wave; past a quarter they hardly bite, so a pack alone never brings the reactor down
+export const packShare = n => (n < PACK_FROM ? 0 : n < 850 ? 0.12 : 0.18);
+function addPacks(n, list, breaches) {
+  const sr = rng(n * 1471 + 13), worth = e => (e.lead || e.gift ? 0 : (ENEMIES[e.type]?.cost || 0) * (e.hk || 1)), total = list.reduce((t, e) => t + worth(e), 0), last = Math.max(...list.map(e => e.t)), kinds = PACK_KINDS.filter(t => ENEMIES[t].from <= n); if (!total) return;
+  let take = total * packShare(n); const each = take / 2; for (let i = list.length - 1; i >= 0 && take > 0; i--) if (!list[i].lead && !list[i].gift && sr() < 0.4) { take -= worth(list[i]); list.splice(i, 1); }
+  let before = null;
+  for (const at of [0.35, 0.7]) {
+    const pool = kinds.filter(t => t !== before), type = before = pool[Math.floor(sr() * pool.length)], cost = ENEMIES[type].cost, count = Math.max(3, Math.min(14, Math.round(each / cost / 2))), hk = Math.round(Math.max(0.6, Math.min(5, each / cost / count)) * 100) / 100, breach = breaches[Math.floor(sr() * breaches.length)].id;
+    for (let k = 0; k < count; k++) list.push({ type, pack: true, hk, t: Math.round((last * at + k * 0.22) * 100) / 100, breach, elite: false, mutation: null });
+  }
+}
 function addLeads(n, list, breaches) {
   const lr = rng(n * 1291 + 31), life = list.reduce((t, e) => t + (ENEMIES[e.type]?.hp || 0) * (e.hk || 1), 0), kinds = [...new Set(list.map(e => e.type))].filter(t => leadTag(ENEMIES[t]) && !ENEMIES[t].boss && !ENEMIES[t].static);
   if (!kinds.length || !life) return;
@@ -1972,6 +1992,7 @@ function buildSchedule(n, save) {
   }
   if (!save.mission && n >= LEAD_FROM && !bosses.length && !encounterFor(n)) addLeads(n, list, breaches);
   if (!save.mission) addGifts(n, list, breaches);
+  if (!save.mission && n >= PACK_FROM && !bosses.length && !encounterFor(n)) addPacks(n, list, breaches);
   // The pact «La marea negra»: 60 % more of them (not counted in the wave's life, which is what bosses are measured by).
   if (pactFlag(save, 'horde')) { const pr = rng(n * 613 + 9); for (const e of list.filter(x => !x.lead && !x.gift && pr() < 0.6)) list.push({ ...e, extra: true, t: Math.round((e.t + 3 + pr() * 6) * 100) / 100 }); }
   bosses.forEach((type, i) => list.push({ type, t: 5 + i * 10, breach: breaches[i % breaches.length].id, elite: false, mutation: null, escort: true }));
@@ -2423,33 +2444,33 @@ export const SETPIECES = Object.freeze([
     irrupt: true, intro: 'No busca tus torretas. Busca el reactor, en línea recta, y lo que haya en medio le da igual.', phases: [['stampede', 'charge', 'charge'], ['stampede', 'summon:ram', 'quake', 'charge'], ['charge', 'meteors', 'stampede', 'slam', 'charge']], enrage: 160 },
   { n: 800, id: 'nigromante', name: 'El Nigromante', title: 'El que no deja morir', base: 'gravelord', kin: 'necro', scale: 1.15, color: 0x6dff9c, life: 1.3, press: 1.3,
     intro: 'Lo que matas se vuelve a levantar. Y él se alimenta de tu reactor.', phases: [['reap', 'summon:wraith', 'drain'], ['reap', 'hack', 'crystal', 'summon:wraith'], ['split', 'drain', 'reap', 'hack']], enrage: 160 },
-  { n: 850, id: 'heraldo', name: 'El Heraldo de las Estrellas', title: 'El cielo cae', base: 'skyherald', kin: 'herald', scale: 1.05, color: 0xffe066, life: 1.3, press: 1.4,
+  { n: 850, id: 'heraldo', name: 'El Heraldo de las Estrellas', title: 'El cielo cae', base: 'skyherald', kin: 'herald', scale: 1.05, color: 0xffe066, life: 1.49, press: 1.61,
     intro: 'VERA: «Lluvia de meteoritos… no, espera. Los está llamando él».', phases: [['constellation', 'meteors', 'storm'], ['constellation', 'meteors', 'beam', 'storm'], ['meteors', 'meteors', 'constellation', 'pull', 'beam']], enrage: 160 },
-  { n: 900, id: 'fauces', name: 'Las Fauces Estelares', title: 'El hambre', base: 'greatmaw', kin: 'starmaw', scale: 1.15, color: 0x7a40ff, life: 1.4, press: 1.4,
+  { n: 900, id: 'fauces', name: 'Las Fauces Estelares', title: 'El hambre', base: 'greatmaw', kin: 'starmaw', scale: 1.15, color: 0x7a40ff, life: 1.54, press: 1.54,
     irrupt: true, intro: 'Una boca del tamaño de un hangar. Lo que se acerca, se lo come.', phases: [['devour', 'pull', 'beam'], ['devour', 'pull', 'drain', 'meteors'], ['pull', 'meteors', 'devour', 'split', 'drain']], enrage: 170 },
-  { n: 950, id: 'prisma', name: 'El Prisma Roto', title: 'Mil reflejos', base: 'shatterprism', kin: 'prism', scale: 1.15, color: 0xe8f1ff, life: 1.4, press: 1.4,
+  { n: 950, id: 'prisma', name: 'El Prisma Roto', title: 'Mil reflejos', base: 'shatterprism', kin: 'prism', scale: 1.15, color: 0xe8f1ff, life: 1.61, press: 1.61,
     intro: 'Cada disparo que le das vuelve multiplicado. Y hay tres como él… o eso parece.', phases: [['refract', 'beam', 'beam'], ['refract', 'split', 'shield', 'beam'], ['beam', 'hack', 'refract', 'crystal', 'split']], enrage: 170 },
-  { n: 1000, id: 'eco', name: 'El Eco', title: 'Todos vuelven', base: 'echoking', kin: 'echo', scale: 1.15, color: 0xffffff, life: 1.6, press: 1.5,
+  { n: 1000, id: 'eco', name: 'El Eco', title: 'Todos vuelven', base: 'echoking', kin: 'echo', scale: 1.15, color: 0xffffff, life: 1.76, press: 1.65,
     irrupt: true, intro: 'Mil oleadas. Todo lo que has vencido vuelve a la vez, dentro de una sola cosa.', phases: [['memory', 'slam', 'eggs', 'hack'], ['memory', 'burrow', 'beam', 'pylons'], ['drain', 'meteors', 'memory', 'split', 'pull']], enrage: 180 },
-  { n: 1050, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'Huracán de chatarra', base: 'stormeye', kin: 'stormcaller', scale: 1.6, color: 0x7fd0ff, life: 1.6, press: 1.4,
+  { n: 1050, id: 'tormenta', name: 'El Ojo de la Tormenta', title: 'Huracán de chatarra', base: 'stormeye', kin: 'stormcaller', scale: 1.6, color: 0x7fd0ff, life: 1.76, press: 1.54,
     intro: 'VERA: «Viene un huracán. En el vacío, sí. En su centro estarás a salvo… mientras el centro no se mueva».', phases: [['eyewall', 'storm', 'gale'], ['eyewall', 'storm', 'pull', 'gale'], ['eyewall', 'gale', 'storm', 'blackout', 'pull']], enrage: 180 },
-  { n: 1100, id: 'arquitecta', name: 'La Arquitecta', title: 'Lo que dibuja, existe', base: 'archon', kin: 'architect', scale: 1.6, color: 0x9fe8ff, life: 1.6, press: 1.4,
+  { n: 1100, id: 'arquitecta', name: 'La Arquitecta', title: 'Lo que dibuja, existe', base: 'archon', kin: 'architect', scale: 1.6, color: 0x9fe8ff, life: 1.76, press: 1.54,
     intro: 'No rompe nada. Dibuja encima de lo tuyo lo que ella quiere que haya.', phases: [['blueprint', 'crystal', 'beam'], ['blueprint', 'pylons', 'crystal', 'erase'], ['blueprint', 'erase', 'constellation', 'crystal', 'beam']], enrage: 180 },
-  { n: 1150, id: 'ermitano', name: 'El Ermitaño', title: 'Busca casa', base: 'hermit', kin: 'carapace', scale: 1.6, color: 0xff9a50, life: 1.7, press: 1.4,
+  { n: 1150, id: 'ermitano', name: 'El Ermitaño', title: 'Busca casa', base: 'hermit', kin: 'carapace', scale: 1.6, color: 0xff9a50, life: 1.95, press: 1.61,
     irrupt: true, intro: 'Perdió su concha hace mil años y desde entonces se prueba las de los demás. Le ha gustado la tuya.', phases: [['borrow', 'slam', 'burrow'], ['borrow', 'charge', 'quake', 'slam'], ['borrow', 'burrow', 'slam', 'charge', 'quake']], enrage: 180 },
-  { n: 1200, id: 'gris', name: 'La Marea Gris', title: 'Todo es material', base: 'greytide', kin: 'shardstorm', scale: 1.55, color: 0xff6a4a, life: 1.7, press: 1.4,
+  { n: 1200, id: 'gris', name: 'La Marea Gris', title: 'Todo es material', base: 'greytide', kin: 'shardstorm', scale: 1.55, color: 0xff6a4a, life: 1.95, press: 1.61,
     intro: 'VERA: «No detecto un enemigo. Detecto trescientos sesenta… no, uno. No, trescientos sesenta».', phases: [['assimilate', 'slam', 'locusts'], ['assimilate', 'sinkhole', 'slam', 'split'], ['assimilate', 'locusts', 'slam', 'sinkhole', 'split']], enrage: 180 },
-  { n: 1250, id: 'tahur', name: 'El Tahúr', title: 'La banca siempre gana', base: 'dealer', kin: 'phantom', scale: 1.6, color: 0xffd060, life: 1.7, press: 1.4,
+  { n: 1250, id: 'tahur', name: 'El Tahúr', title: 'La banca siempre gana', base: 'dealer', kin: 'phantom', scale: 1.6, color: 0xffd060, life: 1.95, press: 1.61,
     intro: '«Tres cartas. Una para ti. Las otras dos, para la próxima vez.»', phases: [['deal', 'split', 'storm'], ['deal', 'hack', 'pull', 'split'], ['deal', 'hymn', 'split', 'hack', 'storm']], enrage: 180 },
-  { n: 1300, id: 'cetus', name: 'Cetus', title: 'La ballena negra', base: 'cetus', kin: 'tidecaller', scale: 1.65, color: 0x6fe8ff, life: 1.8, press: 1.4,
+  { n: 1300, id: 'cetus', name: 'Cetus', title: 'La ballena negra', base: 'cetus', kin: 'tidecaller', scale: 1.65, color: 0x6fe8ff, life: 2.07, press: 1.61,
     intro: 'Primero se oye el canto, por debajo del suelo. Luego el suelo deja de estar.', phases: [['breach', 'gale', 'pull'], ['breach', 'storm', 'pull', 'quake'], ['breach', 'gale', 'breach', 'pull', 'quake']], enrage: 180 },
-  { n: 1350, id: 'recaudador', name: 'El Recaudador', title: 'Vengo por lo mío', base: 'vault', kin: 'bulwark', scale: 1.5, color: 0xffc040, life: 1.8, press: 1.5,
+  { n: 1350, id: 'recaudador', name: 'El Recaudador', title: 'Vengo por lo mío', base: 'vault', kin: 'bulwark', scale: 1.5, color: 0xffc040, life: 2.16, press: 1.8,
     intro: '«Mil trescientas cincuenta oleadas y ni un solo pago. Abra la puerta, por favor.»', phases: [['toll', 'slam', 'charge'], ['toll', 'broadside', 'quake', 'charge'], ['toll', 'broadside', 'slam', 'charge', 'meteors']], enrage: 180 },
   { n: 1400, id: 'pendulo', name: 'El Péndulo', title: 'Cuenta atrás', base: 'pendulum', kin: 'ram', scale: 1.55, color: 0xff8a40, life: 1.6, press: 1.5,
     intro: 'Lleva bajando desde antes de que hubiera estación. Hoy ha llegado al suelo.', phases: [['swing', 'quake', 'meteors'], ['swing', 'constellation', 'quake', 'crystal'], ['swing', 'meteors', 'constellation', 'quake', 'hack']], enrage: 180 },
-  { n: 1450, id: 'jugador', name: 'El Otro Jugador', title: 'Partida a dos', base: 'player2', kin: 'mimic', scale: 1.6, color: 0x9fffc8, life: 1.9, press: 1.5,
+  { n: 1450, id: 'jugador', name: 'El Otro Jugador', title: 'Partida a dos', base: 'player2', kin: 'mimic', scale: 1.6, color: 0x9fffc8, life: 2.28, press: 1.8, secs: 80, cut: 0.042,
     intro: 'Alguien ha abierto esta misma partida en otra pantalla. Y juega con los de fuera.', phases: [['select', 'grab', 'summon:brute'], ['select', 'grab', 'erase', 'meteors'], ['select', 'grab', 'erase', 'summon:brute', 'pylons']], enrage: 180 },
-  { n: 1500, id: 'lazaro', name: 'LÁZARO, la primera', title: 'Vuestra estación, antes que vosotros', base: 'lazarus', kin: 'colossling', scale: 1.75, color: 0x5af0e0, life: 2.1, press: 1.6,
+  { n: 1500, id: 'lazaro', name: 'LÁZARO, la primera', title: 'Vuestra estación, antes que vosotros', base: 'lazarus', kin: 'colossling', scale: 1.75, color: 0x5af0e0, life: 2.6, press: 2, secs: 100, cut: 0.037,
     irrupt: true, intro: 'RADIO: «Aquí estación Lázaro. Somos ciento doce. Abrid las compuertas». La señal tiene doscientos años. La vuestra es la segunda que se llama así.', phases: [['roomfist', 'slam', 'salvage'], ['roomfist', 'broadside', 'salvage', 'quake'], ['roomfist', 'beam', 'salvage', 'roomfist', 'meteors']], enrage: 200 },
 ]);
 // Which set piece (if any) a wave brings: the twenty, and after 1000 they come back stronger («Retorno»), each with one
@@ -2505,7 +2526,7 @@ const scaleSp = sp => ({ ...sp, life: sp.life * SP_K * 0.7 / MILESTONE_HORDE, pr
 // wave (no events, variants, meteors, nests, frigates). His life is `life` × what the wave would have been (soloLife); he walks
 // straight to the reactor (through what you built), and only chill slows him. The engine plays it (setpieces.js, SoloRun).
 export const SOLO_AT = 450;
-export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.28, press: 1.4,
+export const SOLO = Object.freeze({ id: 'peregrino', base: 'pilgrim', name: 'El Peregrino', title: 'Solo viene a por el corazón', color: 0xffc860, scale: 2.2, life: 0.5, press: 1.7,
   intro: 'Los sensores solo marcan una firma. Una. No viene a por tus torretas: viene a por el reactor.',
   phases: [['stride'], ['stride', 'quake'], ['stride', 'quake', 'meteors']] });
 export function soloBossFor(n) {
@@ -2514,8 +2535,10 @@ export function soloBossFor(n) {
   return { ...SOLO, solo: true, n, tier, life: SOLO.life * (1 + 0.1 * (tier - 1)), name: tier > 1 ? `${SOLO.name} · ${ROMAN[tier] || tier}` : SOLO.name };
 }
 // Chill: every slowing hit adds 1 (arc coils, Escarcha bullets, electrified walls), it fades by itself, and the more there is the slower.
-export const SOLO_CHILL = { fade: 0.8, k: 0.15, min: 0.1, max: 400 };
-export const soloSpeedK = chill => Math.max(SOLO_CHILL.min, 1 / (1 + SOLO_CHILL.k * Math.max(0, chill || 0)));
+// min: how slow the coldest cold leaves him, in each of his phases: wounded, he breaks the ice. Until December 2026 it was 0.1 for the whole fight
+// and he died forty tiles from the reactor, without touching it, whatever his life was.
+export const SOLO_CHILL = { fade: 0.8, k: 0.15, min: [0.34, 0.6, 0.9], max: 400 };
+export const soloSpeedK = (chill, phase = 0) => Math.max(SOLO_CHILL.min[Math.max(0, Math.min(2, phase))], 1 / (1 + SOLO_CHILL.k * Math.max(0, chill || 0)));
 // What it leaves when it falls: the kill loot of the wave it replaces.
 export const soloLoot = (n, save) => killLoot(n, save);
 export const killLoot = (n, save) => { let scrap = 0, shards = 0; for (const e of waveSchedule(n, { ...save, noSolo: true })) { const k = e.hk || 1; scrap += killScrap(e.type, n, save, e.elite) * k; shards += killShards(e.type, n, e.elite) * k; } return { scrap, shards }; };
@@ -2547,7 +2570,9 @@ export const SP_ATTACKS = Object.freeze({
   eyewall: 'El ojo', blueprint: 'Planos', borrow: 'Mudanza', assimilate: 'Asimilar', deal: 'Elige carta', breach: 'Salto', toll: 'Recaudación', swing: 'Tres pasadas', select: 'Selecciona y vende', grab: 'La coge y la estampa', roomfist: 'Puño de hangar', salvage: 'Se reconstruye',
 });
 // Every other milestone boss goes for the reactor itself every HEART_EVERY seconds (less in each phase): it charges for a moment
-// and hits it, harder each time (HEART_CORE). Take HEART_CUT of its life while it charges and the blow is lost.
+// and hits it, harder each time (HEART_CORE). Take HEART_CUT of its life (or `cut`, if the boss has its own) while it charges and the
+// blow is lost. With the 2 s it may have saved up, it can lose at most 4.6 / GREAT_SECS
+// in that time (7.6 %; 4.6 % with `secs: 100`): a `cut` over that could not be stopped by anybody.
 export const HEART_CORE = [0.05, 0.02], HEART_EVERY = 14, HEART_CUT = 0.03, HEART_CHARGE = 2.6;
 // No milestone boss falls in less than GREAT_SECS, however strong you are: each second it can
 // only lose 1/GREAT_SECS of its life. A player back from a rebirth killed El Tragamundos in 8 s, before its first bite.

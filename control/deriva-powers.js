@@ -70,7 +70,7 @@ export const TROPHIES = Object.freeze({
   primigenio: [
     T('reflejos', 'mirror', 'Reflejos', 'Tus 4 mejores torretas tienen un doble del otro lado: todo su daño cuenta dos veces.'),
     T('desfase', 'ghost', 'Desfase', 'Uno de cada ocho golpes atraviesa tus torretas y robots sin hacerles nada.'),
-    T('otrolado', 'portal', 'Al otro lado', 'El Vítreo que llega al reactor aparece de vuelta en la puerta por la que entró (una vez cada uno).'),
+    T('otrolado', 'portal', 'Al otro lado', 'El Vítreo que llega al reactor aparece de vuelta en la puerta por la que entró (una vez cada uno; a jefes, élites con corona y manadas no).'),
   ],
   coro: [
     T('canon', 'note', 'En canon', 'Cada 20 s tu estación canta: todas las torretas disparan un 80 % más rápido durante 4 s.'),

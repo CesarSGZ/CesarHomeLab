@@ -2389,7 +2389,7 @@ class Game {
     this.missionOffer = null; this.growFrost();
     this.eclipse = !this.mission && ev.eclipse; this.stormT = 15 + Math.random() * 10; this.storm = null;
     for (const l of this.lamps) { l.off = false; l.pool.visible = true; }
-    this.schedule = M.waveSchedule(n, this.save); this.waveLife = M.waveLife(this.schedule, n); this.spawnIdx = 0; this.waveT = 0;
+    this.packAt = -99; this.packTook = 0; this.packSecs = M.packSecs(n); this.schedule = M.waveSchedule(n, this.save); this.waveLife = M.waveLife(this.schedule, n); this.spawnIdx = 0; this.waveT = 0;
     for (const x of [...this.structures, ...this.robots]) { x.wdmg = 0; x.wrep = 0; x.wkills = 0; x.wslow = 0; }
     this.allyStats = { landed: 0, squads: 0 };
     if (!this.mission && M.frigateArrives(this.save, n)) this.incomingFor(n).forEach((raid, i) => this.after(12 + i * 10 + Math.random() * 4, () => { if (this.phase === 'wave') this.frigateArrive(raid); }));
@@ -2448,6 +2448,7 @@ class Game {
     if (def.anomaly) { e.def = { ...def, ...M.anomalyFlags(Math.floor(e.seed * 1e9)) }; V.eliteAura(mesh, def.radius + 0.2, 0xff6fd8); }
     const va = this.variant; if (va && !item.sp && type === va.base && Math.random() < va.share) { e.def = { ...def, name: va.name, ...Object.fromEntries(va.flags.map(f => [f, f === 'splits' ? 'swarmer' : true])) }; e.hp *= va.hp; e.maxHp *= va.hp; e.variant = true; V.eliteAura(mesh, def.radius + 0.25, va.color); }
     if (item.gift && M.GIFTS[item.gift]) { e.gift = item.gift; e.dmg *= Math.min(1.6, Math.sqrt(Math.max(1, e.hk))) / Math.max(1, e.hk); DN.dress(e); }
+    if (item.pack && !this.mission) this.packIn(e, mesh);
     if (item.escort) { e.escort = true; e.caged = item.caged; e.tag = item.caged ? 'SUELTO POR EL MERCADER' : `ESCOLTA DE ${M.setPieceFor(n)?.name.toUpperCase() || 'JEFE'}`; V.escortLook(mesh, (def.radius || 0.8) * 1.7); }
     if (def.boss) { if (!e.escort) V.bossCrown(mesh, ENEMY_COLOR[type] || 0xffffff, (def.radius || 0.8) * 2.2); if (!item.sp && this.phase === 'wave') this.after(0.05, () => { if (this.enemies.includes(e) && this.floor.has(M.tileKey(Math.round(e.pos.x), Math.round(e.pos.z)))) { const c = ENEMY_COLOR[type] || 0xffffff; W.shockwave(this, e.pos.x, e.pos.z, { color: c, radius: 5, secs: 0.7, tilt: false }); W.cracks(this, e.pos.x, e.pos.z, { color: c, n: 5, len: 4, secs: 3 }); } }); }
     // Only big creatures cast shadows: it halves the draw calls when hundreds are on screen.
@@ -3234,6 +3235,7 @@ class Game {
       <div class="dv-foes">${shown.map(([t, c]) => `<span class="dv-foe" title="${esc(M.ENEMIES[t].text || '')}">${thumb(`enemy:${t}`)}${c}× ${esc(M.ENEMIES[t].name)}${fresh.includes(t) ? ' <em>NUEVO</em>' : ''}</span>`).join('')}${foes.length > shown.length ? `<span class="dv-foe more">+${foes.length - shown.length} tipos</span>` : ''}</div>
       ${(ls => (ls.length ? `<div class="dv-leads"><small>CABECILLAS</small>${ls.map(t => `<button type="button" data-act="bpick" data-arg="${t}" title="${esc(M.ENEMIES[t].text || '')}">${thumb(`enemy:${t}`)}<span><b>${esc(M.ENEMIES[t].name)}</b>${esc(M.leadTag(M.ENEMIES[t]))}</span></button>`).join('')}</div>` : ''))([...new Set(sched.filter(x => x.lead).map(x => x.type))])}
       <details class="dv-more" ${this.nextMore ? 'open' : ''}><summary>Más detalles</summary>
+      ${(k => (k ? `<p class="warn">⚠ ${k} manadas irán directas al reactor. Su coraza aguanta a torretas y robots; tus disparos y habilidades la atraviesan.</p>` : ''))(new Set(sched.filter(e => e.pack).map(e => e.type)).size)}
       ${elites || muts ? `<p class="warn">${elites ? `${elites} de élite` : ''}${elites && muts ? ' · ' : ''}${muts ? `${muts} mutados` : ''}</p>` : ''}
       ${(ad => (ad && ad.wave === n && !this.mission ? `<p class="warn">Adaptados: ${ad.turret ? 'tus torretas les hacen un 40 % menos esta oleada' : 'tus robots les hacen un 40 % menos esta oleada'}. Mezcla defensas.</p>` : ''))(s.adapt)}
       ${(tp => (tp.t || tp.b ? `<p class="warn">${tp.t ? `${tp.t} reflectantes (las torretas casi no les hacen nada)` : ''}${tp.t && tp.b ? ' · ' : ''}${tp.b ? `${tp.b} antirrobot (los robots casi no les hacen nada)` : ''}</p>` : ''))({ t: sched.filter(e => e.mutation === 'turretproof').length, b: sched.filter(e => e.mutation === 'botproof').length })}
@@ -3927,8 +3929,8 @@ class Game {
     if (e.noChase > 0) return null;
     const p = this.player, def = e.def, reach = def.range + def.radius * e.scale;
     if (e.rush) return this.coreDistance(e.pos) < reach ? { kind: 'core' } : null; // the last charge: nothing else matters to it
-    if (!def.boss) for (const r of this.robots) { const taunt = M.ROBOTS[r.type].taunt && (r.stc?.st || this.robotStatsOf(r)).taunt; if (taunt && dist2d(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < taunt) return { kind: 'robot', ref: r, chase: true }; }
-    const lure = this.lured(e); if (lure) return { kind: 'lure', at: lure };
+    if (!def.boss && !e.pack) for (const r of this.robots) { const taunt = M.ROBOTS[r.type].taunt && (r.stc?.st || this.robotStatsOf(r)).taunt; if (taunt && dist2d(r.pos.x - e.pos.x, r.pos.z - e.pos.z) < taunt) return { kind: 'robot', ref: r, chase: true }; }
+    const lure = !e.pack && this.lured(e); if (lure) return { kind: 'lure', at: lure };
     if (def.corerunner) return this.coreDistance(e.pos) < reach ? { kind: 'core' } : null;
     if (def.disruptor) {
       let best = null, bd = def.range;
@@ -4021,7 +4023,7 @@ class Game {
     const frozen = this.godFlag('freeze');
     for (const e of list) {
       if (frozen || FR.stopped(this, e)) { if (e.flashT > 0 && (e.flashT -= dt) <= 0) V.flash(e.mesh, false); continue; }
-      const def = e.def; e.slow = Math.max(0, e.slow - dt); e.hitT = Math.max(0, e.hitT - dt);
+      const def = e.def; e.slow = Math.max(0, e.slow - dt); e.hitT = Math.max(0, e.hitT - dt); if (e.pack) e.give = Math.min(M.PACK.burst, e.give + dt / this.packSecs);
       if (def.spRole) { SP.spStatic(this, e, dt); continue; }
       if (def.frigate) { this.updateFrigate(e, dt); continue; }
       if (def.sentry) { this.updateSentry(e, dt); continue; }
@@ -4153,7 +4155,7 @@ class Game {
     if (e.def.bloat) { this.explode(e); return; }
     const dmg = (this.frenzy && dist2d(e.pos.x - this.frenzy.x, e.pos.z - this.frenzy.z) < this.frenzy.radius ? this.frenzy.k : 1) * (e.rush ? M.CHARGE.bite : 1) * e.dmg * (e.def.robothunter && (t.kind === 'robot' || t.kind === 'ally') ? 3 : 1) * (e.def.mechhunter && ((t.kind === 'robot' && t.ref.type === 'mechanic') || (t.kind === 'structure' && t.ref.type === 'medbay')) ? 3 : 1) * (e.def.shredder && (t.kind === 'structure' || t.kind === 'robot') ? 3 : 1) * (e.def.corerunner && t.kind === 'core' ? 4 : 1);
     if (t.kind === 'player') this.hurtPlayer(dmg, e);
-    else if (t.kind === 'core') { e.coreT = this.waveT; this.coreBlame = e.type; this.hurtCore(dmg * M.coreCrowdK(this.coreFoes.length) * M.wearBite(this.wearT), e.pos); }
+    else if (t.kind === 'core') { const was = this.coreHp; e.coreT = this.waveT; this.coreBlame = e.type; this.hurtCore(dmg * M.coreCrowdK(this.coreFoes.length) * M.wearBite(this.wearT), e.pos, e.pack ? M.packBite(this.save.wave + 1, this.packTook) : 0); if (e.pack) this.packTook += Math.max(0, was - this.coreHp) / (this.coreMax || 1); }
     else if (t.kind === 'structure') { const w = t.ref.type === 'wall' && !t.ref.dead ? t.ref : null; if (this.damageStructure(t.ref, dmg)) this.feed(e); if (w) this.wallStrikeBack(w, e); }
     else if (t.kind === 'machine') { if (this.damageMachine(t.ref, dmg)) this.feed(e); }
     else if (t.kind === 'robot') { if (this.damageRobot(t.ref, dmg)) this.feed(e); }
@@ -4162,7 +4164,7 @@ class Game {
   }
   note(text, tone = '') { if (this.bb && this.phase === 'wave' && this.bb.events.length < 60) this.bb.events.push({ t: this.waveT, text, tone }); }
   // (A milestone boss is not compressed: its blows are already a share, strikeHeart.)
-  hurtCore(dmg, from) { if (this.godFlag('invincible')) return; if (!this.mission) { const ne = M.effWave(this.save, this.save.wave + 1); const raw = dmg / M.coreRampK(ne); dmg = this.spRun?.boss && this.coreBlame === this.spRun.boss.type ? raw : this.coreMax * M.coreShare(raw / (this.coreMax || 1), ne); } if (this.bb) { const who = this.coreBlame || 'disparos'; this.bb.coreBy[who] = (this.bb.coreBy[who] || 0) + dmg; if (!this.bb.firstCore) { this.bb.firstCore = this.waveT; this.note(`Primer golpe al reactor (${who === 'disparos' ? 'un disparo' : M.ENEMIES[who]?.name || who})`, 'bad'); } } this.coreBlame = null; this.noteHurt(0, 2, dmg, this.coreMax / 3); this.vignette('255,30,30', Math.min(0.55, 0.15 + (dmg / (this.coreMax || 1)) * 25)); this.coreHp -= dmg; this.waveStats.coreHit = true; this.shake = Math.max(this.shake, 0.12); if (from) this.burst(from.x * 0.6, 1, from.z * 0.6, 0x3ff0d0, 6, 2); V.flash(this.reactor, true); this.reactorFlash = 0.06; if (this.coreHp < this.coreMax * 0.3) FR.lastBeat(this); }
+  hurtCore(dmg, from, least = 0) { if (this.godFlag('invincible')) return; if (!this.mission) { const ne = M.effWave(this.save, this.save.wave + 1); const raw = dmg / M.coreRampK(ne); dmg = this.spRun?.boss && this.coreBlame === this.spRun.boss.type ? raw : Math.max(this.coreMax * least, this.coreMax * M.coreShare(raw / (this.coreMax || 1), ne)); } if (this.bb) { const who = this.coreBlame || 'disparos'; this.bb.coreBy[who] = (this.bb.coreBy[who] || 0) + dmg; if (!this.bb.firstCore) { this.bb.firstCore = this.waveT; this.note(`Primer golpe al reactor (${who === 'disparos' ? 'un disparo' : M.ENEMIES[who]?.name || who})`, 'bad'); } } this.coreBlame = null; this.noteHurt(0, 2, dmg, this.coreMax / 3); this.vignette('255,30,30', Math.min(0.55, 0.15 + (dmg / (this.coreMax || 1)) * 25)); this.coreHp -= dmg; this.waveStats.coreHit = true; this.shake = Math.max(this.shake, 0.12); if (from) this.burst(from.x * 0.6, 1, from.z * 0.6, 0x3ff0d0, 6, 2); V.flash(this.reactor, true); this.reactorFlash = 0.06; if (this.coreHp < this.coreMax * 0.3) FR.lastBeat(this); }
   areaDamage(x, z, radius, dmg, opts = {}) {
     // opts.cap: at most this share of the life of each piece per blow (station events), wear multiplier included.
     const cap = opts.cap, wear = cap ? M.breakK(M.effWave(this.save)) : 1, hit = (max, k) => Math.min(dmg * k, max * cap);
@@ -4623,6 +4625,12 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   // Slowing counts in the analysis like damage does: seconds of slow put on Vítreos (a horde copy counts as its share, a boss ×4).
   slowCredit(e, secs, by = this.by) { if (!by || this.mission || this.phase !== 'wave') return; const v = secs * (e.hk || 1) * (e.def.boss ? 4 : 1); by.wslow = (by.wslow || 0) + v; by.slw = (by.slw || 0) + v; }
+  // One of a pack that goes for the reactor (deriva-model.js, addPacks): its shell, its mark on the floor and, with the first of each pack, the warning.
+  packIn(e, mesh) {
+    e.pack = true; e.give = M.PACK.burst; e.speedK *= M.PACK.speed; V.eliteAura(mesh, e.def.radius + 0.25, 0xff7a2a); if (this.waveT - (this.packAt ?? -99) < 6 && this.waveT >= this.packAt) return;
+    this.packAt = this.waveT; const h = e.hatch?.def, at = e.entry || e.pos; this.ping(at.x, at.z, 'Manada', '#ff7a2a'); this.note(`Una manada va al reactor${h ? ` por ${h.name}` : ''}`, 'warn'); this.sound.blip(150, 0.5, 0.12, 'sawtooth', 0.6);
+    this.whisper(`VERA: «Manada directa al reactor${h ? ` por ${h.name}` : ''}. Las torretas apenas le abren la coraza: ${this.save.wave < 460 ? 'frénala con frío o páralos tú, tus disparos y habilidades sí la atraviesan' : 'páralos tú'}.»`);
+  }
   hitEnemy(e, dmg, source) {
     if (e.hp <= 0) return;
     if (e.inv > 0 && source !== 'god') { if (Math.random() < 0.1) this.burst(e.pos.x, 1.2, e.pos.z, 0x9ff6ff, 2, 1.5); return; }
@@ -4644,6 +4652,8 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     // What a milestone boss is protected by (pillars, dome), weak to (stunned) or counting (drain, feast). Until December 2026
     // nobody called this: pillars and domes did nothing and the drain could not be broken.
     if (e.spBoss && e.sp?.adjustHit && source !== 'god' && source !== 'self') { dmg = e.sp.adjustHit(e, dmg, source); if (!(dmg > 0)) return; }
+    if (e.pack && !M.PACK.mine.includes(source)) { const k = 1 - Math.min(0.8, e.armor), room = e.give * e.maxHp; if (dmg * k > room) { dmg = room / k; if (Math.random() < 0.05) this.burst(e.pos.x, 0.8, e.pos.z, 0xff9a4a, 2, 1.6); } e.give -= dmg * k / e.maxHp; if (!(dmg > 0)) return; }
+    else if (e.pack && source !== 'god') dmg = Math.min(dmg, M.PACK.blow * e.maxHp / (1 - Math.min(0.8, e.armor)));
     const dealt = dmg * (1 - Math.min(0.8, e.armor)), by = (source === 'turret' || source === 'robot') ? this.by : null;
     if (by && e.def.mirror) { const back = Math.min(dealt * 0.5, (by.maxHp || 0) * M.MIRROR_BACK); if (this.structures.includes(by) && !by.dead) this.damageStructure(by, back, true); else if (this.robots.includes(by)) this.damageRobot(by, back, true); if (Math.random() < 0.2) this.burst(e.pos.x, 0.8, e.pos.z, 0xe8f1ff, 3, 2); }
     if (by) { const real = Math.min(dealt, e.hp); by.dmg = (by.dmg || 0) + real; by.wdmg = (by.wdmg || 0) + real; if (e.hp - dealt <= 0) { by.kills = (by.kills || 0) + 1; by.wkills = (by.wkills || 0) + 1; } }

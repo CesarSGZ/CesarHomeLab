@@ -858,7 +858,7 @@ test('El Peregrino: the boss of wave 450, alone in it; only chill slows it', () 
     assert.equal(M.waveSchedule(n, M.newSave()).length, 0, 'nothing else in the wave'); assert.ok(M.waveSchedule(n, { ...M.newSave(), noSolo: true }).length > 0);
     assert.equal(M.stationEventsFor(n).length, 0); assert.equal(M.variantFor(n), null); assert.equal(M.irruptionFor(n), null); assert.equal(M.boardingsFor(n).length, 0);
   }
-  assert.ok(M.soloSpeedK(0) === 1 && M.soloSpeedK(20) < 0.3 && M.soloSpeedK(1e6) >= M.SOLO_CHILL.min, 'chill slows it down to a floor');
+  assert.ok(M.soloSpeedK(0) === 1 && M.soloSpeedK(20) < 0.4 && M.soloSpeedK(1e6) === M.SOLO_CHILL.min[0] && M.soloSpeedK(1e6, 2) > M.soloSpeedK(1e6, 1) && M.soloSpeedK(1e6, 1) > M.soloSpeedK(1e6), 'chill slows it down to a floor');
   const s = M.newSave(); s.wave = 449; assert.ok(M.soloLife(450, s) > 0 && M.soloLoot(450, s).scrap > 0);
   assert.ok(M.newsFor(s).some(c => c.id === 'solo:450' && c.type === 'pilgrim'), 'announced in the preparation');
   assert.ok(M.ACHIEVEMENTS.some(a => a.id === 'hito_peregrino') && M.ACHIEVEMENTS.some(a => a.id === 'peregrino_lejos'));

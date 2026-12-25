@@ -833,3 +833,16 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **Brillo** (`control/deriva/brillo.js`): halo alrededor de lo que brilla. Solo con los cinco sistemas del Núcleo gráfico al máximo (`Nucleo.shines`), y es lo primero que se quita si faltan fps (`glow`, se recuerda en el equipo; «Bonito» lo devuelve). Se suma sobre la imagen ya dibujada: apagado, el coste es el de antes. Encendido, 1,4 ms en una gráfica integrada y nada medible en una buena.
 - **Muertes** (`control/deriva/muertes.js`): seis maneras según la familia (`wayOf`): saltan, caen del aire, vuelcan, revientan, se van en humo o se quiebran. Solo mueven el cuerpo que ya existe.
 - **Entradas:** los grandes sacuden la compuerta al pasar (`barge`).
+
+## Manadas al reactor y jefes 850-1450 (20270128c)
+
+- **Problema:** desde la 450 las oleadas normales acababan con el reactor al 100 %. Subir vida y daño a todos no lo arreglaba y hacía imposibles los jefes.
+- **Manadas** (`addPacks`, `PACK`): cada oleada normal desde la 450 aparta un 12 % de su peso (18 % desde la 850) para dos grupos de los que van al reactor, cada uno por una compuerta, al 35 % y al 70 % de la oleada. De la 1 a la 449 las oleadas son idénticas a las de antes (`tests/deriva-manadas.test.mjs`, con huella).
+- **Coraza:** torretas, robots y aliados juntos solo abren una parte de su vida por segundo (`packSecs`: 18 s, 40 s desde la 1200), valgan lo que valgan. Los disparos y habilidades del jugador la atraviesan, hasta un 30 % por golpe. No hacen caso a señuelos ni cebos. Se responde con frío, muros y yendo tú.
+- **Mordisco** (`packBite`): del 0,6 % al 1 % del reactor por golpe; cuando ya han quitado un cuarto en esa oleada, casi nada. Solas no tumban el reactor.
+- Se ven con un aro naranja; la ficha de la oleada lo avisa y VERA dice por qué compuerta entran.
+- **Jefes:** más vida y presión del 850 al 1500 (menos el 1400). Del 500 al 800, igual.
+- **El Peregrino (450)** moría a cuarenta casillas del reactor porque el frío lo dejaba al 10 % de velocidad, tuviera la vida que tuviera. Ahora rompe el hielo en cada fase (`SOLO_CHILL.min`: 34 %, 60 % y 90 %) y llega al final del combate.
+- **El Otro Jugador (1450) y LÁZARO (1500):** duran más (`secs`: 80 y 100 s como mínimo) y su golpe al reactor cuesta más de cortar (`cut`: 4,2 % y 3,7 %). Subir solo la vida no hacía nada: la defensa les cortaba todos los golpes.
+- Medido con una partida crecida y alguien al mando (0,7), reactor al ganar: 450 0,49-0,84 · 850 0,46 · 1000 0,17 · 1100 pierde y 0,33 · 1450 0,46-0,69 · 1500 0,58. Oleadas normales: media 0,93, mínimo 0,27.
+- Para mirar qué les pasa: contar mordiscos y distancia mínima al reactor por manada, no solo si se gana.

@@ -255,7 +255,7 @@ export class Powers {
       if (heavy && e.def.air && !e.heavy && soft(e)) { e.heavy = true; e.speedK *= 0.65; }
       if (e.state !== 'inside' || !inside(e) || !e.entry || !soft(e)) continue;
       if (gate && !e.gated) { e.gated = true; g.burst(e.pos.x, 0.8, e.pos.z, 0x7a40ff, 4, 2); this.hurt(e, 0.2, 0); }
-      if (far && !e.sent && !e.lead && g.coreDistance(e.pos) < 2.2) { e.sent = true; g.burst(e.pos.x, 0.9, e.pos.z, 0x7a40ff, 12, 3); e.pos.set(e.entry.x - e.entry.nx, 0, e.entry.z - e.entry.nz); e.target = null; e.anchor = null; g.burst(e.pos.x, 0.9, e.pos.z, 0x7a40ff, 12, 3); this.flare('primigenio:otrolado'); }
+      if (far && !e.sent && !e.lead && !e.pack && g.coreDistance(e.pos) < 2.2) { e.sent = true; g.burst(e.pos.x, 0.9, e.pos.z, 0x7a40ff, 12, 3); e.pos.set(e.entry.x - e.entry.nx, 0, e.entry.z - e.entry.nz); e.target = null; e.anchor = null; g.burst(e.pos.x, 0.9, e.pos.z, 0x7a40ff, 12, 3); this.flare('primigenio:otrolado'); }
     }
     if (this.has('heraldo:constelacion')) { const l = this.guns(); for (const s of l) { const kinds = new Set(); for (const o of l) if (Math.abs(o.x - s.x) <= 4 && Math.abs(o.z - s.z) <= 4) kinds.add(o.type); s.starK = kinds.size >= 4 ? 1.2 : 1; } }
     if (this.has('devoraluz:cura')) for (const s of g.structures) if (!s.dead && s.hp < s.maxHp && g.lamps.some(l => !l.off && dist(l, s) <= 3)) s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.008 * dt);
