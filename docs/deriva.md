@@ -800,3 +800,16 @@ oleadas sin algo que no se haya visto (lo vigila `tests/deriva-lejos.test.mjs`).
 
 Medido con la partida de César crecida hasta cada jefe y todo fusionado, con alguien jugando (`partida.mjs --manos 0.7`): duran de 170 a 230 segundos; dos se pierden por poco
 y las demás se ganan con el reactor entre el 21 y el 78 %.
+
+## El Domador (20270128a)
+
+Una jaula lanzada en plena pelea (tecla «+», habilidad `cage`) se queda con el Vítreo más raro que muera dentro: una cría que lucha con el jugador, crece y se funde con otra.
+Reglas puras en `control/deriva-tamer.js`; figura, instintos y panel Corral en `control/deriva/domador.js` (`class Tamer extends Mercs`). Pruebas: `tests/deriva-domador.test.mjs`.
+
+- **Cuándo abre:** en la oleada 40 de una partida nueva; en las avanzadas, una oleada después de llegar (`DRIP`, `save.drip3`). No sale en misiones ni en asaltos.
+- **Jaula:** abierta 6 s, una por oleada (dos con 22 especies). Si no cae nadie dentro, no se gasta.
+- **Corral:** caben 8, de nivel 1 a 30, y luchan de 2 a 4 según las especies conocidas. Escalones (`PET_STEPS`): 3 fundir, 8 vuelven antes, 14 tercera correa, 22 dos jaulas, 32 jaula ancha, 44 más brillantes, 58 cuarta correa.
+- **Instintos:** 13, uno por familia de Vítreos (`INSTINCTS`); al fundir dos, la cría conserva el cuerpo de una y suma el instinto de la otra. Una especie nueva cae en uno sola (`instinctOf`).
+- **Fuerza, medida y ajustada; no subirla:** parte del daño total en las oleadas 366-368: crías 2-6 %, tres de nivel 18 un 7-13 %, cuatro al máximo 12-17 %. Aguantan 14-28 s en lo más gordo (`petStand`) y vuelven en 12 s.
+- **Nada se pierde:** ni al caer, ni al perder la oleada, ni al empezar de nuevo (allí el nivel tiene tope por oleada). `cleanPets` limpia la partida al cargar.
+- **Primera persona:** el nombre encoge con la distancia, la cría no tapa la vista si se te echa encima y la captura la dice el visor.
