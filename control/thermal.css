@@ -46,6 +46,8 @@ html[data-theme=day] :is(.thermal-view,.tl-deck){--gpu:var(--mc-orange);--cpu:va
 .lab-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 56px;align-items:end;padding-bottom:28px}
 .thermal-view .lab-hero h2{max-width:22ch;font-size:clamp(36px,4.6vw,64px);font-weight:700;line-height:.98;letter-spacing:-.015em}
 .lab-hero p{max-width:66ch;margin-top:22px;color:var(--tl-muted);font-size:17px}
+.thermal-view .lab-hero .lab-closed{margin-top:18px;padding-top:16px;border-top:1px solid var(--mc-line2);font-size:15px}
+.lab-closed b{display:block;color:var(--mc-ink)}
 .lab-hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
 
 /* La caja con el aire: lo primero y lo más grande */

@@ -20,4 +20,6 @@ html[data-theme=day]{
 /* The colour says what kind of section it is: day to day, laboratories, systems, games. */
 #thermal,#backtest,[data-group=labs]{--sec:var(--mc-violet);--sec-fill:var(--mc-violet-fill)}
 #infrastructure,#pdf,#github,#cuentas,[data-group=systems]{--sec:var(--mc-green);--sec-fill:var(--mc-green-fill)}
+/* Closed projects: neutral. */
+[data-group=archive]{--sec:var(--mc-muted);--sec-fill:var(--mc-muted)}
 #deriva,#doors,[data-group=play]{--sec:var(--mc-orange);--sec-fill:var(--mc-orange-fill)}

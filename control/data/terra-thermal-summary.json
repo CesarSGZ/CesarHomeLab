@@ -2990,14 +2990,14 @@
       },
       {
         "id": "use",
-        "status": "next",
+        "status": "done",
         "title": {
           "es": "Predecir y medir",
           "en": "Predict, then measure"
         },
         "detail": {
-          "es": "Tres cambios medidos: el modelo acierta 6 de 18. Falta entender por qué falla al parar los ventiladores de la caja.",
-          "en": "Three changes measured: the model gets 6 of 18 right. Next is finding out why it fails when the case fans stop."
+          "es": "Tres cambios medidos: el modelo acierta 6 de 18. Sirve para comparar canales, no para decidir sobre los ventiladores de la caja.",
+          "en": "Three changes measured: the model gets 6 of 18 right. It is good for comparing ducts, not for deciding on case fans."
         }
       }
     ],
@@ -3229,6 +3229,12 @@
         "kind": "test",
         "title": "El calor que el modelo no veía es de la gráfica",
         "detail": "Prueba de 54 minutos con solo el procesador a tope, parando dos veces los dos ventiladores de la caja. Casi no se nota: 0,6 °C, frente a 8,5 con la gráfica cargada. Los ventiladores de la caja apartan del procesador el calor de la gráfica. Falta saber por dónde le llega."
+      },
+      {
+        "date": "2026-12-25",
+        "kind": "page",
+        "title": "Proyecto cerrado",
+        "detail": "El PC se queda con los dos canales y el ventilador de abajo en marcha. La página pasa al archivo, con todas las medidas."
       }
     ],
     "next_steps": [
@@ -3365,14 +3371,14 @@
         }
       },
       {
-        "status": "next",
+        "status": "open",
         "title": {
-          "es": "Averiguar por qué falla con los ventiladores parados",
-          "en": "Find out why it fails with the fans stopped"
+          "es": "Sin responder: por dónde llega el calor de la gráfica al procesador",
+          "en": "Unanswered: which route the GPU heat takes to the CPU"
         },
         "detail": {
-          "es": "El calor es de la gráfica. Al parar los dos ventiladores de la caja, el procesador empeora 8,5 °C a igual potencia si la gráfica trabaja, y 0,6 °C, dentro del ruido, si está en reposo. El modelo suma por ese calor una cantidad fija que no depende de los ventiladores. Falta saber por dónde llega y corregirlo.",
-          "en": "The heat comes from the GPU. With both case fans stopped, the CPU gets 8.5 °C worse at equal power when the GPU is working, and 0.6 °C, within the noise, when it is idle. The model adds a fixed amount for that heat, whatever the fans do. What is left is to find its route and correct the model."
+          "es": "El calor es de la gráfica. Al parar los dos ventiladores de la caja, el procesador empeora 8,5 °C a igual potencia si la gráfica trabaja, y 0,6 °C, dentro del ruido, si está en reposo. El modelo suma por ese calor una cantidad fija que no depende de los ventiladores. El proyecto se cierra sin saber por dónde llega.",
+          "en": "The heat comes from the GPU. With both case fans stopped, the CPU gets 8.5 °C worse at equal power when the GPU is working, and 0.6 °C, within the noise, when it is idle. The model adds a fixed amount for that heat, whatever the fans do. The project closes without knowing its route."
         }
       }
     ],
@@ -16009,6 +16015,11 @@
         "hits": 6,
         "n": 18
       }
+    },
+    "closed": {
+      "date": "2026-12-25",
+      "es": "Con los dos canales impresos, la gráfica va 3,1 °C más fría y el procesador enfría un 19 % mejor.",
+      "en": "With both printed ducts the GPU runs 3.1 °C cooler and the CPU cools 19 % better."
     }
   }
 }

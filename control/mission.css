@@ -85,6 +85,8 @@ html[data-theme] [data-workspace] :is(.module-action,.galaxy-syncbar button){bac
 .hb-open strong{font-weight:700}
 .hb-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--sec-fill) 20%,var(--mc-1));color:var(--sec)}
 .hb-go{margin-left:auto;color:var(--mc-muted)}.hb:hover .hb-go{color:var(--sec)}
+.hb-open em{color:var(--mc-muted);font-style:normal;font-size:13px}
+.hb-closed .hb-line{flex-wrap:wrap}.hb-closed .hb-line span:first-child{color:var(--mc-ink)}
 .hb-body{display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
 .hb-body p,.hb-body ul,.hb-body ol{margin:0;padding:0;list-style:none}
 .hb-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}

@@ -12,11 +12,11 @@ test('the Thermal Lab dataset carries the story the presentation is drawn from',
   }
 });
 
-test('there is always a next step', () => {
-  const pending = story.next_steps.filter(step => step.status !== 'done');
-  assert.ok(pending.length > 0, 'at least one step is still to do');
-  assert.equal(story.next_steps.filter(step => step.status === 'next').length, 1, 'exactly one step is marked next');
-  assert.equal(story.phases.filter(phase => phase.status === 'next').length, 1, 'exactly one phase is current');
+test('there is a next step while the project is open, and none once it is closed', () => {
+  const pending = list => list.filter(x => x.status === 'next').length, wanted = story.closed ? 0 : 1;
+  assert.equal(pending(story.next_steps), wanted, 'steps marked next');
+  assert.equal(pending(story.phases), wanted, 'current phase');
+  if (story.closed) assert.ok(/^\d{4}-\d\d-\d\d$/.test(story.closed.date) && story.closed.es && story.closed.en, 'the closing says when and what was learnt');
   for (const step of story.next_steps) {
     assert.ok(step.title.es && step.title.en && step.detail.es && step.detail.en, 'every step is written in Spanish and English');
   }
