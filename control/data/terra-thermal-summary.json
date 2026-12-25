@@ -1,6 +1,6 @@
 {
   "schema_version": "1.4.0",
-  "generated_at": "2026-12-24T00:00:00+00:00",
+  "generated_at": "2026-12-25T00:00:00+00:00",
   "project": {
     "id": "terra-powerplant-lab",
     "title": "Terra Powerplant Lab",
@@ -2919,7 +2919,7 @@
     }
   },
   "story": {
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "limits": {
       "cpu_C": 95,
       "cpu_basis": "temperatura máxima que AMD fija para el Ryzen 7 9800X3D"
@@ -3223,6 +3223,12 @@
         "kind": "test",
         "title": "Tres cambios medidos: el modelo acierta 6 de 18",
         "detail": "Más de dos horas a plena carga, con cada cambio medido dos veces. Parar el ventilador de arriba cuesta alrededor de 1 °C. Parar los dos de la caja le quita unos 10 W al procesador, y el modelo decía que no le afectaba. Con el del procesador más lento acierta el procesador y exagera el resto. Ese ventilador se quedó en 1.540 rpm en vez de las 1.400 previstas. Un primer intento se cortó por un fallo del programa y no se usa."
+      },
+      {
+        "date": "2026-12-25",
+        "kind": "test",
+        "title": "El calor que el modelo no veía es de la gráfica",
+        "detail": "Prueba de 54 minutos con solo el procesador a tope, parando dos veces los dos ventiladores de la caja. Casi no se nota: 0,6 °C, frente a 8,5 con la gráfica cargada. Los ventiladores de la caja apartan del procesador el calor de la gráfica. Falta saber por dónde le llega."
       }
     ],
     "next_steps": [
@@ -3365,8 +3371,8 @@
           "en": "Find out why it fails with the fans stopped"
         },
         "detail": {
-          "es": "El modelo daba por hecho que los canales aíslan al procesador del aire de la caja, y la medida lo desmiente. Hay que buscar por dónde le llega ese calor. El modelo corregido necesitará otra prueba que no haya visto.",
-          "en": "The model assumed the ducts isolate the CPU from the air in the case, and the measurement disproves it. The job is to find how that heat reaches it. The corrected model will need another test it has not seen."
+          "es": "El calor es de la gráfica. Al parar los dos ventiladores de la caja, el procesador empeora 8,5 °C a igual potencia si la gráfica trabaja, y 0,6 °C, dentro del ruido, si está en reposo. El modelo suma por ese calor una cantidad fija que no depende de los ventiladores. Falta saber por dónde llega y corregirlo.",
+          "en": "The heat comes from the GPU. With both case fans stopped, the CPU gets 8.5 °C worse at equal power when the GPU is working, and 0.6 °C, within the noise, when it is idle. The model adds a fixed amount for that heat, whatever the fans do. What is left is to find its route and correct the model."
         }
       }
     ],
@@ -3445,7 +3451,7 @@
       {
         "tone": "info",
         "title": "Los ventiladores de la caja sí importan",
-        "detail": "Con los dos parados, el procesador pierde unos 10 W y la memoria sube casi 5 °C, aunque los canales traigan aire de fuera. Parar solo el de arriba cuesta alrededor de 1 °C: es el único ruido que sale casi gratis.",
+        "detail": "Con los dos parados y todo cargado, el procesador pierde unos 10 W y la memoria sube casi 5 °C: le llega calor de la gráfica. Con la gráfica en reposo casi no se nota. Parar solo el de arriba cuesta alrededor de 1 °C.",
         "metric": "best_saving"
       },
       {
