@@ -15889,8 +15889,8 @@
               "hi": 0.2
             }
           ],
-          "drop_es": "No se llegó a medir tal cual. Se pararon el de abajo y el del chipset; el de arriba siguió encendido. Aun así, el procesador empeoró 8,5 °C a igual potencia, y el modelo no esperaba nada ni parando los dos de la caja.",
-          "drop_en": "Not measured as written. The bottom and chipset fans were stopped; the top one kept running. Even so the CPU got 8.5 °C worse at equal power, and the model expected nothing even with both case fans off."
+          "drop_es": "No se llegó a medir tal cual. Se pararon el de abajo y el del chipset; el de arriba no se tocó. Aun así, el procesador empeoró 8,5 °C a igual potencia, y el modelo no esperaba nada ni parando los dos de la caja.",
+          "drop_en": "Not measured as written. The bottom and chipset fans were stopped; the top one was left alone. Even so the CPU got 8.5 °C worse at equal power, and the model expected nothing even with both case fans off."
         },
         {
           "id": "cpu-slow",
