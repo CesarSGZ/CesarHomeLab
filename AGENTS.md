@@ -103,6 +103,17 @@ El modelo y todas las operaciones están en `control/empleo-model.js` (`applyOps
   el documento y `search`; `POST` acepta `{"ops":[...]}` (`offers.add`, `offer.put`, `app.put`…) o `{"search":{...}}` para cambiar los ajustes.
 - Claude no envía candidaturas ni usa cuentas de otras personas. `node --test tests/empleo.test.mjs` cubre el modelo, el robot y la API.
 
+## Training y Google Health
+
+Los datos de la pulsera llegan por la API oficial de Google Health, solo lectura. `functions/_lib/google-health.js` lleva el permiso (OAuth con PKCE) y la lectura;
+`control/google-health.js` traduce cada tipo de dato, sin red; `functions/api/google-health.js` es la vuelta desde Google. Todo acaba en el mismo documento de salud
+que Health Connect (`control/health-model.js`, operación `google`).
+
+- Secretos de Cloudflare: `GOOGLE_HEALTH_CLIENT_ID` y `GOOGLE_HEALTH_CLIENT_SECRET`. El permiso se guarda cifrado en D1 y nunca sale del servidor. Si cambia el secreto, hay que volver a conectar.
+- Se lee al abrir Training, como mucho cada 10 minutos, repasando los 3 últimos días; la primera vez, 90. No hay tareas programadas.
+- La comida es un permiso aparte (`nutrition.readonly`): las guías de Google lo nombran, pero su lista técnica no.
+- Sin datos no se enseña ni se pide nada. `node --test tests/google-health.test.mjs`, con datos inventados.
+
 ## CV: la página pública y el vídeo
 
 La página (`index.html`), el CV para imprimir (`cv.html`) y los dos PDF salen de un solo fichero: **`cv-data.js`**. Ahí están los

@@ -124,9 +124,15 @@ export function workoutReport(rows, fecha, planned = {}) {
   return { ...summary(rows, fecha), records, previous: previous?.tonnes ? previous : null, minutes: minutes && minutes <= 300 ? minutes : null, muscles,
     extra: sets.filter(x => x.planned && x.work > x.planned), short: sets.filter(x => x.planned && x.work < x.planned - 1), drops: sets.filter(x => x.drops) };
 }
-// How long each workout lasted, for every day logged in the app, old ones too: from the first set's time to the last
+// The moments of each set of a day's main sitting (sessionTimes), and how long each workout lasted, for every day logged in the app, old ones too: from the first set's time to the last
 // (both inside their ids), plus 2 minutes for the first set. A gap over 75 minutes splits the day in two sittings
 // (morning and evening): the one with more sets is the workout. Fewer than 3 sets, under 8 minutes or over 5 hours is not measured.
+export function sessionTimes(rows, fecha) {
+  const l = rows.filter(r => r[F.FECHA] === fecha).map(r => ({ t: loggedAt(r[F.ID]), name: r[F.EJ] })).filter(x => x.t).sort((a, b) => a.t - b.t), sittings = [];
+  for (const x of l) { if (!sittings.length || x.t - sittings.at(-1).at(-1).t > 75 * 6e4) sittings.push([]); sittings.at(-1).push(x); }
+  const s = sittings.sort((a, b) => b.length - a.length)[0];
+  return s?.length >= 3 && s.at(-1).t - s[0].t <= 4.5 * 36e5 ? s : null;
+}
 export function sessionDurations(rows) {
   const byDate = new Map();
   for (const r of rows) {
