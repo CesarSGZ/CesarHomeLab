@@ -687,6 +687,14 @@ export function eliteAura(g, radius, color = 0xff2a2a) {
 }
 // The ordinary boss that comes with a milestone (César: «hay que indicarlo y debería ser visualmente distinto»): the whole body goes
 // steel blue and, instead of a crown, shields turn round it. Materials are shared by tint, so it costs nothing to draw.
+// The ones you have tamed (domador.js): the same body in another colour, lit a little from inside so it is seen in any light. Shared by colour.
+const tames = new Map();
+export function tamed(root, color = 0x7fe8ff) {
+  const c = new THREE.Color(color); root.traverse(o => {
+    if (!o.isMesh || !o.material?.color || Array.isArray(o.material)) return; const m = o.material, k = `${m.uuid}|${color}`; let t = tames.get(k); o.castShadow = false;
+    if (!t) { t = m.clone(); if (m.vertexColors) t.color.copy(c).multiplyScalar(1.3); else { const l = t.color.getHSL({}).l; t.color.copy(c).multiplyScalar(0.3 + l); } if (t.emissive) { const on = t.emissive.getHex(); t.emissive.copy(c).multiplyScalar(on ? 0.6 : 0.17); if (!on) t.emissiveIntensity = 1; } t.userData = { shared: true }; tames.set(k, t); } o.material = t;
+  }); return root;
+}
 const tints = new Map();
 export function escortLook(g, radius = 1.4, tint = 0x6f9dff) {
   g.traverse(o => {
