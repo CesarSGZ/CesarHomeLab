@@ -7,6 +7,7 @@
     "/api/pique",
     "/api/carlitos",
     "/api/salud",
+    "/api/rewind",
     "/api/entreno-salud",
     "/api/google-health",
     "/api/tareas",
