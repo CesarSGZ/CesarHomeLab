@@ -1,0 +1,9 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>app.homelab</groupId><artifactId>prueba</artifactId><version>1</version>
+<properties><maven.compiler.source>17</maven.compiler.source><maven.compiler.target>17</maven.compiler.target><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
+<repositories><repository><id>google</id><url>https://maven.google.com</url></repository></repositories>
+<dependencies><dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version></dependency><dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.16</version></dependency>
+<dependency><groupId>app.homelab</groupId><artifactId>android</artifactId><version>16</version><scope>system</scope><systemPath>${cache.android}/android-all.jar</systemPath></dependency>
+<dependency><groupId>aar</groupId><artifactId>monitor</artifactId><version>1</version><scope>system</scope><systemPath>${cache.android}/aar/monitor-1.8.0.jar</systemPath></dependency>
+<dependency><groupId>aar</groupId><artifactId>tracing</artifactId><version>1</version><scope>system</scope><systemPath>${cache.android}/aar/tracing-1.1.0.jar</systemPath></dependency></dependencies>
+<build><plugins><plugin><groupId>org.codehaus.mojo</groupId><artifactId>build-helper-maven-plugin</artifactId><version>3.6.0</version><executions><execution><phase>generate-sources</phase><goals><goal>add-source</goal></goals><configuration><sources><source>../src</source><source>../sal/gen</source></sources></configuration></execution></executions></plugin>
+<plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version><configuration><trimStackTrace>true</trimStackTrace></configuration></plugin></plugins></build></project>

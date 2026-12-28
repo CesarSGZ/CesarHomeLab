@@ -16,3 +16,7 @@ video/*/audio/*.wav
 
 # Notas locales de estado: el repo es público
 ESTADO.md
+
+# Training para Android: lo que genera la construcción
+tools/training-apk/sal/
+tools/training-apk/prueba/target/

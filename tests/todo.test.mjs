@@ -169,7 +169,7 @@ test('the Tareas app installs on its own and comes back after signing in', async
   assert.equal(manifest.start_url, '/control/tareas/'); assert.equal(manifest.scope, '/control/tareas/'); assert.equal(manifest.display, 'standalone');
   for (const icon of manifest.icons) assert.ok(readFileSync(new URL('..' + icon.src, import.meta.url)).length > 1000, icon.src);
   const middleware = readFileSync(new URL('../functions/control/_middleware.js', import.meta.url), 'utf8');
-  assert.match(middleware, /"\/control\/tareas\/manifest\.webmanifest"/); assert.match(middleware, /app=tareas/);
+  assert.match(middleware, /"\/control\/tareas\/manifest\.webmanifest"/); assert.match(middleware, /\?app=/);
   assert.match(readFileSync(new URL('../control/login.js', import.meta.url), 'utf8'), /'\/control\/tareas\/'/);
   const mc = JSON.parse(readFileSync(new URL('../control/manifest.webmanifest', import.meta.url), 'utf8'));
   assert.equal(mc.shortcuts[0].url, '/control/tareas/');

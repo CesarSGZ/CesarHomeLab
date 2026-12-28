@@ -3,7 +3,8 @@
 // engines, video sources, docs, tests, config) stays in the repository only.
 // Pages Functions are still bundled from ./functions at the project root, so
 // their imports from control/ keep working at build time.
-import {appendFileSync,cpSync,existsSync,mkdirSync,readdirSync,rmSync,statSync} from 'node:fs';
+import {appendFileSync,cpSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {dirname,extname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -27,6 +28,13 @@ export function videoHeaders(directory=out){
     .map(name=>`\n/assets/${name.replaceAll('\\','/')}\n  X-File-Size: ${statSync(join(directory,'assets',name)).size}\n`).join('');
 }
 
+// The Training app keeps its page as one piece: its version is what its files say, so any change reaches the phone by itself.
+export function stampTraining(directory=out){
+  const file=join(directory,'control/entreno/sw.js'),worker=readFileSync(file,'utf8'),hash=createHash('sha256').update(worker);
+  for(const [,path] of worker.split('const SHELL')[1].split('];')[0].matchAll(/'([^']+)'/g))hash.update(path).update(readFileSync(join(directory,path.endsWith('/')?path+'index.html':path)));
+  writeFileSync(file,worker.replace("const VERSION = 'dev'",`const VERSION = '${hash.digest('hex').slice(0,12)}'`));
+}
+
 export function buildPagesDist(){
   rmSync(out,{recursive:true,force:true});
   mkdirSync(out);
@@ -35,6 +43,7 @@ export function buildPagesDist(){
     if(!existsSync(join(root,name)))throw new Error(`missing public directory ${name}`);
     cpSync(join(root,name),join(out,name),{recursive:true});
   }
+  stampTraining();
   appendFileSync(join(out,'_headers'),videoHeaders());
   return out;
 }

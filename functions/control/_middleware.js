@@ -42,8 +42,9 @@ export async function onRequest(context) {
     if (isApi) {
       return json({ ok: false, error: "not_authenticated" }, { status: 401 });
     }
-    // The Tareas app comes back to itself after signing in.
-    const appQuery = url.pathname.startsWith("/control/tareas") ? "?app=tareas" : inviteQuery;
+    // The Tareas and Training apps come back to themselves after signing in.
+    const app = /^\/control\/(tareas|entreno)(\/|$)/.exec(url.pathname)?.[1];
+    const appQuery = app ? `?app=${app}` : inviteQuery;
     return Response.redirect(`${url.origin}/control/login${appQuery}`, 302);
   }
 
