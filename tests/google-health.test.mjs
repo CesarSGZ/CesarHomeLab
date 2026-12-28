@@ -128,6 +128,7 @@ test('The whole history comes in stretches, once, and each call stays small', as
     if (url.includes('/token')) return Response.json({ access_token: 'a', refresh_token: 'b', scope: SCOPES.join(' ') });
     if (url.includes('/floors/')) return Response.json({}, { status: 403 });
     if (url.includes('/distance/') && calls % 3 === 0) return Response.json({}, { status: 500 });
+    if (url.includes(':rollUp')) { const r = JSON.parse(init.body).range; assert.ok((Date.parse(r.endTime) - Date.parse(r.startTime)) / 864e5 <= 14, 'Google refuses more than 14 days'); return Response.json({}); }
     if (!url.includes('/steps/')) return Response.json({});
     const { range } = JSON.parse(init.body), iso = d => `${d.date.year}-${String(d.date.month).padStart(2, '0')}-${String(d.date.day).padStart(2, '0')}`, rollupDataPoints = [];
     assert.ok((Date.parse(iso(range.end)) - Date.parse(iso(range.start))) / 864e5 <= 90);
