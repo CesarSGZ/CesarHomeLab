@@ -2,7 +2,6 @@
 <resources>
     <color name="fondo">#121A2A</color>
     <color name="fondo_dia">#F1F5F8</color>
-    <color name="icono">#16243C</color>
     <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@color/fondo</item>

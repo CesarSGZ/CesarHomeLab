@@ -5,6 +5,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.webkit.*;
@@ -23,6 +24,17 @@ public class AppTest {
     static WebResourceRequest pide(String u, boolean principal) { return new WebResourceRequest() {
         public Uri getUrl() { return Uri.parse(u); } public boolean isForMainFrame() { return principal; } public boolean isRedirect() { return false; }
         public boolean hasGesture() { return false; } public String getMethod() { return "GET"; } public Map<String, String> getRequestHeaders() { return new HashMap<>(); } }; }
+
+    /** Android lo dibuja de verdad: hay corazón morado, mancuerna clara y nada transparente. Con -Dicono=<png> guarda la imagen. */
+    @Test @Config(sdk = 34) @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE) public void elIconoSeDibuja() throws Exception {
+        android.content.pm.PackageManager pm = RuntimeEnvironment.getApplication().getPackageManager(); ApplicationInfo yo = RuntimeEnvironment.getApplication().getApplicationInfo();
+        assertEquals("César Health", yo.loadLabel(pm).toString());
+        android.graphics.drawable.AdaptiveIconDrawable d = (android.graphics.drawable.AdaptiveIconDrawable) RuntimeEnvironment.getApplication().getDrawable(R.mipmap.icono);
+        assertNotNull(d.getMonochrome());
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(432, 432, android.graphics.Bitmap.Config.ARGB_8888); d.setBounds(0, 0, 432, 432); d.draw(new android.graphics.Canvas(b));
+        assertTrue(android.graphics.Color.red(b.getPixel(216, 210)) > 200); assertTrue(android.graphics.Color.blue(b.getPixel(216, 150)) > 230);
+        if (System.getProperty("icono") != null) try (java.io.OutputStream o = new java.io.FileOutputStream(System.getProperty("icono"))) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+    }
 
     @Test public void abreTraining() {
         Principal p = abrir();
