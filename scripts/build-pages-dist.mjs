@@ -30,9 +30,10 @@ export function videoHeaders(directory=out){
 
 // The Training app keeps its page as one piece: its version is what its files say, so any change reaches the phone by itself.
 export function stampTraining(directory=out){
-  const file=join(directory,'control/entreno/sw.js'),worker=readFileSync(file,'utf8'),hash=createHash('sha256').update(worker);
-  for(const [,path] of worker.split('const SHELL')[1].split('];')[0].matchAll(/'([^']+)'/g))hash.update(path).update(readFileSync(join(directory,path.endsWith('/')?path+'index.html':path)));
-  writeFileSync(file,worker.replace("const VERSION = 'dev'",`const VERSION = '${hash.digest('hex').slice(0,12)}'`));
+  const file=join(directory,'control/entreno/sw.js'),worker=readFileSync(file,'utf8'),sums={};
+  for(const [,path] of worker.split('const SHELL')[1].split('];')[0].matchAll(/'([^']+)'/g))sums[path]=createHash('sha256').update(readFileSync(join(directory,path.endsWith('/')?path+'index.html':path))).digest('hex').slice(0,16);
+  const version=createHash('sha256').update(worker+JSON.stringify(sums)).digest('hex').slice(0,12);
+  writeFileSync(file,worker.replace("const VERSION = 'dev'",`const VERSION = '${version}'`).replace('const SUMS = {}',`const SUMS = ${JSON.stringify(sums)}`));
 }
 
 export function buildPagesDist(){
