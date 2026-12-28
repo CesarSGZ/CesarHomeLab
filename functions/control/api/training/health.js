@@ -9,7 +9,7 @@ import { publicDoc } from '../../../../control/health-model.js';
 
 const MAX_BODY = 1_500_000, MAX_OPS = 50, OPS = new Set(['days', 'profile', 'goal', 'review', 'mark', 'try']);
 
-export async function onRequest({ request, env, data }) {
+export async function onRequest({ request, env, data, waitUntil }) {
   if (!['GET', 'POST'].includes(request.method)) return methodNotAllowed(['GET', 'POST']);
   if (!data.session) return json({ ok: false, error: 'not_authenticated' }, { status: 401 });
   if (!userCan(data.session.user, 'training:read')) return json({ ok: false, error: 'not_authorised' }, { status: 403 });
@@ -27,7 +27,8 @@ export async function onRequest({ request, env, data }) {
     if (body?.action === 'google-start') return json({ ok: true, url: await startLink(env, origin, { food: body.food === true }) });
     if (body?.action === 'google-sync') { const doc = await syncLink(env, { force: body.force === true, workouts: body.workouts }); return await answer(doc || (await readDoc(env)).doc); }
     if (body?.action === 'google-past') return await answer((await pastLink(env)) || (await readDoc(env)).doc);
-    if (body?.action === 'sheet-save') { const done = await saveToSheet(env); return json({ ok: true, ...done, sheet: await sheetInfo(env) }); }
+    // It goes on if he closes the app halfway: what the Sheet has taken must be written down as taken.
+    if (body?.action === 'sheet-save') { const job = saveToSheet(env); waitUntil?.(job.catch(() => {})); const done = await job; return json({ ok: true, ...done, sheet: await sheetInfo(env) }); }
     if (body?.action === 'libra-connect') return await answer((await libraConnect(env, body.token)) || (await readDoc(env)).doc);
     if (body?.action === 'libra-sync') return await answer((await libraSync(env, { force: body.force === true })) || (await readDoc(env)).doc);
     if (body?.action === 'libra-end') { await libraEnd(env); return await answer((await readDoc(env)).doc); }
