@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { addDays, applyOps, emptyDoc, isFresh, pulseReport } from '../control/health-model.js';
-import { FOOD_SCOPE, SCOPES, TYPES, readDays, readPulse, requestFor } from '../control/google-health.js';
+import { FOOD_SCOPE, SCOPES, TYPES, readDays, readHours, readMoves, readPulse, requestFor } from '../control/google-health.js';
 import { F, sessionTimes } from '../control/training-model.js';
 import { onRequest as back } from '../functions/api/google-health.js';
 import { onRequest as page } from '../functions/control/api/training/health.js';
@@ -13,17 +13,17 @@ const T = madridToday(), type = id => TYPES.find(t => t.id === id), D = iso => {
 const night = (day, over = {}) => ({ sleep: { interval: { startTime: `${addDays(day, -1)}T22:30:00Z`, endTime: `${day}T06:30:00Z`, endUtcOffset: '3600s' }, type: 'STAGES', summary: { minutesAsleep: '450', minutesAwake: '30', stagesSummary: [{ type: 'DEEP', minutes: '80' }, { type: 'REM', minutes: '100' }, { type: 'LIGHT', minutes: '270' }, { type: 'AWAKE', minutes: '30' }] }, ...over } });
 
 test('Each type is read from the shapes Google documents', () => {
-  assert.deepEqual(readDays(type('sleep'), [night('2026-11-20')]), { '2026-11-20': { sleep: 450, deep: 80, rem: 100, awake: 30 } });
+  assert.deepEqual(readDays(type('sleep'), [night('2026-11-20')]), { '2026-11-20': { sleep: 450, bed: -30, wake: 450, deep: 80, rem: 100, awake: 30 } });
   assert.deepEqual(readDays(type('steps'), [{ civilStartTime: { date: D('2026-11-20'), time: {} }, steps: { countSum: '3822' } }, { civilStartTime: { date: D('2026-11-19') } }]), { '2026-11-20': { steps: 3822 } });
   assert.deepEqual(readDays(type('daily-heart-rate-variability'), [{ dailyHeartRateVariability: { date: D('2026-11-20'), averageHeartRateVariabilityMilliseconds: 61.4 } }]), { '2026-11-20': { hrv: 61.4 } });
   assert.deepEqual(readDays(type('weight'), [80200, 80600].map(weightGrams => ({ weight: { weightGrams, sampleTime: { physicalTime: '2026-11-19T23:30:00Z', utcOffset: '3600s' } } }))), { '2026-11-20': { weight: 80.4 } });
   assert.deepEqual(readDays(type('nutrition-log'), [{ civilStartTime: { date: D('2026-11-20') }, nutritionLog: { energy: { kcalSum: 2400 }, totalCarbohydrate: { gramsSum: 250 }, totalFat: { gramsSum: 70 }, nutrients: [{ nutrient: 'PROTEIN', quantity: { gramsSum: 160 } }] } }]), { '2026-11-20': { kcal: 2400, prot: 160, carb: 250, lip: 70 } });
 });
 test('Naps do not count as the night, a night in two pieces adds up and one without stages has none', () => {
-  assert.deepEqual(readDays(type('sleep'), [night(T, { metadata: { nap: true } })]), {});
+  assert.deepEqual(readDays(type('sleep'), [night(T, { metadata: { nap: true } })]), { [T]: { nap: 450 } });
   assert.equal(readDays(type('sleep'), [night(T), night(T, { summary: { minutesAsleep: '60' } })])[T].sleep, 510);
   const stages = [{ type: 'ASLEEP', startTime: `${T}T00:00:00Z`, endTime: `${T}T05:00:00Z` }];
-  assert.deepEqual(readDays(type('sleep'), [night(T, { summary: undefined, stages })]), { [T]: { sleep: 300 } });
+  assert.deepEqual(readDays(type('sleep'), [night(T, { summary: undefined, stages })]), { [T]: { sleep: 300, bed: -30, wake: 450 } });
 });
 test('Requests: closed-open dates, and never a longer range than Google allows', () => {
   const r = requestFor(type('steps'), '2026-11-19', '2026-11-20', addDays);
@@ -109,6 +109,35 @@ test('A partial permission, an expired one and an API still off are told apart',
   const later = () => { const r = env.CONTROL_DB.rows.get('cesar-google-health'), p = JSON.parse(r.payload); p.tried = null; r.payload = JSON.stringify(p); };
   later(); g.set.api = 403; assert.equal((await ask(env, { action: 'google-sync' })).google.error, 'google_forbidden');
   later(); g.set.grant = 400; const out = await ask(env, { action: 'google-sync' }); assert.equal(out.google.error, 'google_expired'); assert.equal(out.health.days[T].sleep, 450);
+});
+test('Hours fall on his own clock, workouts keep what they bring, and every new metric is read', () => {
+  assert.deepEqual(readHours([['2026-11-19T22:00:00Z', 99], ['2026-11-19T23:00:00Z', 52.4], ['2026-11-20T22:00:00Z', 60], ['2026-11-20T23:00:00Z', 70]].map(([startTime, v]) => ({ startTime, heartRate: { beatsPerMinuteAvg: v } })), '2026-11-20', '2026-11-20'), { '2026-11-20': [52, ...Array(22).fill(null), 60] });
+  const m = readMoves([{ exercise: { interval: { startTime: '2026-11-20T17:00:00Z', endTime: '2026-11-20T17:40:00Z', startUtcOffset: '3600s' }, exerciseType: 'WALKING', activeDuration: '2100s', metricsSummary: { caloriesKcal: 150, averageHeartRateBeatsPerMinute: '104', distanceMillimeters: 3100000 } } }]);
+  const doc = applyOps(emptyDoc(), [{ op: 'google', today: T, now: 'x', kinds: ['exercise'], moves: m, hours: { '2026-11-20': Array(24).fill(61), nope: [], '2026-11-21': [1] } }]);
+  assert.deepEqual(doc.moves['2026-11-20'], [{ kind: 'WALKING', name: '', at: 1080, min: 35, kcal: 150, hr: 104, km: 3.1 }]); assert.deepEqual(Object.keys(doc.hours), ['2026-11-20']);
+  const roll = (id, value) => readDays(type(id), [{ civilStartTime: { date: D('2026-11-20') }, ...value }])['2026-11-20'];
+  assert.deepEqual(roll('heart-rate-day', { heartRate: { beatsPerMinuteMin: 48, beatsPerMinuteAvg: 66, beatsPerMinuteMax: 151 } }), { hrmin: 48, hravg: 66, hrmax: 151 });
+  assert.deepEqual(roll('active-zone-minutes', { activeZoneMinutes: { sumInCardioHeartZone: '20', sumInFatBurnHeartZone: '11' } }), { azm: 31 }); assert.deepEqual(roll('distance', { distance: { millimetersSum: '6200000' } }), { dist: 6.2 });
+  assert.deepEqual(roll('sedentary-period', { sedentaryPeriod: { durationSum: '36000s' } }), { sed: 600 }); assert.equal(roll('active-zone-minutes', {}), undefined);
+  assert.deepEqual(readDays(type('daily-vo2-max'), [{ dailyVo2Max: { date: D('2026-11-20'), vo2Max: 44.2 } }]), { '2026-11-20': { vo2: 44.2 } });
+});
+test('The whole history comes in stretches, once, and each call stays small', async t => {
+  const env = make(), real = globalThis.fetch, start = addDays(T, -800); let calls = 0; t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url); calls++;
+    if (url.includes('/token')) return Response.json({ access_token: 'a', refresh_token: 'b', scope: SCOPES.join(' ') });
+    if (url.includes('/floors/')) return Response.json({}, { status: 403 });
+    if (url.includes('/distance/') && calls % 3 === 0) return Response.json({}, { status: 500 });
+    if (!url.includes('/steps/')) return Response.json({});
+    const { range } = JSON.parse(init.body), iso = d => `${d.date.year}-${String(d.date.month).padStart(2, '0')}-${String(d.date.day).padStart(2, '0')}`, rollupDataPoints = [];
+    assert.ok((Date.parse(iso(range.end)) - Date.parse(iso(range.start))) / 864e5 <= 90);
+    for (let d = iso(range.start); d < iso(range.end); d = addDays(d, 1)) if (d >= start) rollupDataPoints.push({ civilStartTime: { date: D(d) }, steps: { countSum: '6000' } });
+    return Response.json({ rollupDataPoints });
+  };
+  await connect(env); let r = await ask(env, { action: 'google-sync' }), rounds = 0; assert.equal(r.google.past.done, false);
+  while (!r.google.past.done && rounds < 60) { calls = 0; r = await ask(env, { action: 'google-past' }); rounds++; assert.ok(calls <= 45, `${calls} requests in one call`); }
+  assert.equal(r.google.past.done, true); assert.equal(r.google.past.base, start); assert.equal(Object.keys(r.health.days).length, 801); assert.equal(r.health.sources.steps, T);
+  calls = 0; await ask(env, { action: 'google-past' }); assert.equal(calls, 0, 'never again');
 });
 test('Without keys there is no link; guests never get in; the way back is routed', async () => {
   const env = { CONTROL_DB: database() }; assert.equal((await ask(env)).google.ready, false); assert.equal((await ask(env, { action: 'google-start' })).error, 'google_not_ready');

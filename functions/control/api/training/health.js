@@ -2,7 +2,7 @@
 import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, methodNotAllowed } from '../../../_lib/http.js';
 import { agentKeyInfo, newAgentKey, readDoc, revokeAgentKey, writeOps } from '../../../_lib/training-health-store.js';
-import { endLink, linkInfo, startLink, syncLink } from '../../../_lib/google-health.js';
+import { endLink, linkInfo, pastLink, startLink, syncLink } from '../../../_lib/google-health.js';
 import { publicDoc } from '../../../../control/health-model.js';
 
 const MAX_BODY = 1_500_000, MAX_OPS = 50, OPS = new Set(['days', 'profile', 'goal', 'review', 'mark', 'try']);
@@ -24,6 +24,7 @@ export async function onRequest({ request, env, data }) {
     if (body?.action === 'revoke-key') { await revokeAgentKey(env); return json({ ok: true }); }
     if (body?.action === 'google-start') return json({ ok: true, url: await startLink(env, origin, { food: body.food === true }) });
     if (body?.action === 'google-sync') { const doc = await syncLink(env, { force: body.force === true, workouts: body.workouts }); return await answer(doc || (await readDoc(env)).doc); }
+    if (body?.action === 'google-past') return await answer((await pastLink(env)) || (await readDoc(env)).doc);
     if (body?.action === 'google-end') { await endLink(env); return await answer((await readDoc(env)).doc); }
     if (!Array.isArray(body?.ops) || !body.ops.length || body.ops.length > MAX_OPS || !body.ops.every(o => OPS.has(o?.op))) return json({ ok: false, error: 'invalid_ops' }, { status: 400 });
     return await answer(await writeOps(env, body.ops));

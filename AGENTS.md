@@ -114,8 +114,18 @@ que Health Connect (`control/health-model.js`, operación `google`).
 
 - Secretos de Cloudflare: `GOOGLE_HEALTH_CLIENT_ID` y `GOOGLE_HEALTH_CLIENT_SECRET`. El permiso se guarda cifrado en D1 y nunca sale del servidor. Si cambia el secreto, hay que volver a conectar.
 - Se lee al abrir Training, como mucho cada 10 minutos, repasando los 3 últimos días; la primera vez, 90. No hay tareas programadas.
+- El histórico anterior se trae una sola vez, hacia atrás (`pastLink`, acción `google-past`): la página lo pide por tramos hasta terminar, con unas 30 peticiones por llamada
+  por el límite de Cloudflare. Los pasos van primero y dicen dónde empieza todo. Google limita a 14 días los tramos de pulso y minutos activos, y a 90 el resto.
+- `days` guarda un registro por día, `hours` el pulso medio de cada hora y `moves` las actividades. Nada se borra.
 - La comida es un permiso aparte (`nutrition.readonly`): las guías de Google lo nombran, pero su lista técnica no.
 - Sin datos no se enseña ni se pide nada. `node --test tests/google-health.test.mjs`, con datos inventados.
+
+### Salud y Gimnasio
+
+Training tiene dos lados. Salud (`control/health-panel.js`): Tu día, Métricas, Análisis y Cuerpo. Gimnasio: Hoy, Plan, Patrones y Evolución. Abre en Salud, salvo a mitad de un entreno.
+`control/health-insights.js` es la lógica, sin red ni pantalla: catálogo de métricas (`METRICS`; una nueva va ahí, en `FIELDS` y en `TYPES`), históricos, cambios y relaciones.
+Las relaciones se comparan contra los días de alrededor y los del mismo día de la semana, con corrección por mirar muchas a la vez, y nunca se cuentan como causa.
+Pruebas: `node --test tests/health-insights.test.mjs`.
 
 ## Training como app de Android
 

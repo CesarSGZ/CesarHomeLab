@@ -3,6 +3,7 @@
 import * as H from './health-model.js';
 import * as I from './training-insights.js';
 import * as C from './training-coach.js';
+import { createHealthPanel } from './health-panel.js';
 
 const API = '/control/api/training/health', DOOR = '/api/entreno-salud';
 const RIGHT = {
@@ -54,7 +55,20 @@ export function createPanels(ctx) {
     if (!google?.connected || syncing) return;
     syncing = true;
     try { take(await call('POST', { action: 'google-sync', force, workouts: pulseWanted() })); } catch { if (force) status = 'No se ha podido actualizar. Prueba otra vez en un momento.'; }
-    syncing = false; ctx.calm();
+    syncing = false; ctx.calm(); dig();
+  }
+  // His whole history in Google, once: the page asks for one stretch after another until there is nothing older.
+  let digging = false;
+  async function dig() {
+    if (digging || !google?.connected || !google.past || google.past.done) return;
+    digging = true; let stuck = 0;
+    for (let i = 0; i < 200 && stuck < 5 && google?.connected && !google.past?.done; i++) {
+      const before = google.past?.share; try { take(await call('POST', { action: 'google-past' })); } catch { break; }
+      if (i % 4 === 0) ctx.calm();
+      // Google allows so many requests a minute: calm between calls, and a longer rest if one brought nothing.
+      if (google?.past?.done) break; const still = google?.past?.share === before; stuck = still ? stuck + 1 : 0; await new Promise(r => setTimeout(r, stuck > 1 ? 20000 : 1200));
+    }
+    digging = false; ctx.calm();
   }
   async function flush() {
     if (P.busy || !queue.length) return;
@@ -74,10 +88,6 @@ export function createPanels(ctx) {
     return `<svg class="tp-spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="1RM estimado: de ${N0(v[0])} a ${N0(v.at(-1))} kg"><path d="${l.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.value).toFixed(1)}`).join('')}"/><circle cx="${X(l.length - 1)}" cy="${Y(v.at(-1))}" r="3.5"/></svg>`;
   }
   const ring = (share, inside, label, size = 132) => { const r = 52, c = 2 * Math.PI * r; return `<div class="tp-ring" style="width:${size}px" role="img" aria-label="${E(label)}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}"/><circle class="on${share > 1.08 ? ' over' : ''}" cx="60" cy="60" r="${r}" stroke-dasharray="${(Math.min(1, share) * c).toFixed(1)} ${c.toFixed(1)}"/></svg><div>${inside}</div></div>`; };
-  function bars(list, { unit, line = null, lineText = '', format = N0 }) {
-    const w = Math.max(250, Math.min(700, inner())), h = 128, top = Math.max(...list.map(x => x.v || 0), line || 0) * 1.02 || 1, bw = w / list.length, Y = v => h - 20 - v / top * (h - 40);
-    return `<svg class="tp-bars" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(unit)} por día">${line ? `<line x1="0" x2="${w}" y1="${Y(line)}" y2="${Y(line)}"/><text x="${w}" y="11" text-anchor="end">Línea: ${E(lineText)}</text>` : ''}${list.map((x, i) => `${x.v ? `<rect class="${line && x.v >= line ? 'good' : ''}" x="${(i * bw + 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" y="${Y(x.v).toFixed(1)}" height="${(h - 20 - Y(x.v)).toFixed(1)}" rx="3"><title>${shortDate(x.day)}: ${format(x.v)} ${E(unit)}</title></rect>` : ''}${i % 2 === (list.length - 1) % 2 ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle">${+x.day.slice(8)}</text>` : ''}`).join('')}</svg>`;
-  }
 
   // ---------- Hoy: what to try on each lift ----------
   const learned = () => once('learn', () => C.learn(rows(), today())), ends = () => once('ends', () => C.outcomes(S.filas, doc.tries, today()));
@@ -207,14 +217,6 @@ export function createPanels(ctx) {
       ${ideas.length ? `<ul class="tp-meals">${ideas.map(m => `<li><details><summary><b>${E(m.name)}</b><small>${m.minutes} min</small><span>${N0(m.kcal)} kcal · ${m.prot} g prot.</span></summary><p>${m.foods.map(f => `${f.grams} g de ${E(f.name)}`).join(', ')}.</p><p class="tp-small">${m.carb} g de hidratos y ${m.lip} g de grasa. Valores aproximados, en crudo salvo que se diga.</p></details></li>`).join('')}</ul>` : '<p class="tp-line"><span>Ya has llegado a tus calorías de hoy.</span></p>'}</section>`;
   }
   const goalPicker = a => `<div class="tp-seg wide" role="group" aria-label="Objetivo">${Object.entries(GOALS).map(([id, l]) => `<button type="button" data-p="goal-kind" data-n="${id}" aria-pressed="${(P.goal || a.goal?.kind || 'keep') === id}">${l}</button>`).join('')}</div>`;
-  function paintMove() {
-    const h = health(), days = Array.from({ length: 14 }, (_, i) => H.addDays(today(), i - 13)), take_ = f => days.map(d => ({ day: d, v: h.days[d]?.[f] || 0 })), sleep = take_('sleep').map(x => ({ ...x, v: x.v / 60 })), steps = take_('steps'), a = food(), out = [];
-    if (sleep.some(x => x.v)) { const l = sleep.filter(x => x.v), avg = H.mean(l.map(x => x.v)); out.push(`<section class="tp-panel"><h3>Sueño</h3><div class="tp-big"><b>${hours(avg * 60)}</b><span>de media en ${plural(l.length, 'noche', 'noches')}</span></div>${bars(sleep, { unit: 'h', line: 7, lineText: '7 h', format: v => N(Math.round(v * 10) / 10) })}</section>`); }
-    const burnt = H.mean(days.slice(-8, -1).map(d => h.days[d]?.total).filter(v => v > 0));
-    if (steps.some(x => x.v)) out.push(`<section class="tp-panel"><h3>Pasos</h3><div class="tp-big"><b>${N0(Math.round((a.stepsNow || 0) / 100) * 100)}</b><span>al día esta semana${burnt ? `, unas ${N0(Math.round(burnt / 50) * 50)} kcal gastadas al día según la pulsera` : ''}${a.stepsBefore ? `<br>${signed(Math.round((a.stepsNow / a.stepsBefore - 1) * 100))} % frente a las 4 anteriores` : ''}</span></div>${bars(steps, { unit: 'pasos', line: a.steps28, lineText: 'tu media' })}</section>`);
-    if (!out.length) out.push(`<section class="tp-panel"><h3>Sueño y pasos</h3><p class="tp-line"><span>Llegarán solos con el móvil o la pulsera.</span></p></section>`);
-    return out.join('');
-  }
   // ---------- The night and the workout, from the band ----------
   function paintNight() {
     const day = [today(), H.addDays(today(), -1)].find(d => ['sleep', 'hrv', 'rhr'].some(f => doc.days[d]?.[f] !== undefined));
@@ -247,7 +249,7 @@ export function createPanels(ctx) {
       ${r.lifts.length > 1 ? `<h4>Lo que más te exige</h4><ul class="tp-works">${r.lifts.slice(0, 6).map(l => `<li><span>${E(short(l.name))}<small>${plural(l.n, 'serie', 'series')}</small></span><div><i style="width:${Math.max(4, (l.peak - base) / (top - base || 1) * 100).toFixed(0)}%"></i></div><b>${l.peak}</b></li>`).join('')}</ul>` : ''}
       <details class="tp-more"><summary>Serie a serie</summary><ul class="tp-vitals">${r.sets.map(s => `<li><span>${E(short(s.name))}<small>${new Date(s.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${s.drop !== null ? `, baja ${s.drop} en un minuto` : ''}</small></span><b>${s.peak ?? '—'}</b></li>`).join('')}</ul></details><p class="tp-small">En la muñeca, con pesas, el pulso es orientativo.</p></section>`;
   }
-  const KIND = { steps: 'Pasos', sleep: 'Sueño', rhr: 'Pulso en reposo', hrv: 'HRV', weight: 'Peso', fat: 'Grasa corporal', food: 'Comida', active: 'Kcal activas', total: 'Kcal totales' };
+  const KIND = { steps: 'Pasos', sleep: 'Sueño', rhr: 'Pulso en reposo', hrv: 'HRV', weight: 'Peso', fat: 'Grasa corporal', food: 'Comida', active: 'Kcal activas', total: 'Kcal totales', resp: 'Respiración', spo2: 'Oxígeno', temp: 'Temperatura', heart: 'Pulso', dist: 'Distancia', floors: 'Pisos', azm: 'Zona activa', vo2: 'VO₂ máx', water: 'Agua', moves: 'Actividades' };
   const GOOGLE_ERROR = { google_expired: 'El permiso de Google ha caducado o lo has retirado. Vuelve a conectar.', google_client: 'Google no reconoce las claves guardadas en Cloudflare. Revísalas.', google_forbidden: 'Google no deja leer los datos. Comprueba que la API de Google Health está activada en tu proyecto.', google_unavailable: 'Google no ha respondido la última vez. Lo intento de nuevo al abrir Training.' };
   const copy = (label, text) => `<div class="tp-copy"><small>${label}</small><code>${E(text)}</code><button type="button" class="tl-chip" data-p="copy" data-text="${E(text)}">Copiar</button></div>`;
   const when = iso => { const d = new Date(iso), day = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); return `${day === today() ? 'hoy' : `el ${shortDate(day)}`} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; };
@@ -276,8 +278,7 @@ export function createPanels(ctx) {
   }
 // Sleep, steps, food and energy come from the phone or the band. Until something arrives, they are neither asked for nor shown.
   const connected = () => Object.values(doc.days).some(d => ['sleep', 'steps', 'kcal', 'hrv', 'rhr'].some(k => d[k] !== undefined));
-  const paintWaiting = () => `<section class="tp-panel tp-off"><h3>Sin datos conectados</h3><ul>${['Sueño', 'Energía', 'Pasos', 'Comida'].map(x => `<li>${x}</li>`).join('')}</ul><p class="tp-small">Aparecerán solos cuando conectes la pulsera. No hay que apuntar nada a mano.</p></section>`;
-  function paintHealth() { const a = food(), on = connected(); return `<div class="tp-grid"><div>${paintNight()}${paintWeight(a)}${on ? paintFood(a) : ''}</div><div>${google?.connected ? '' : paintGoogle()}${paintPulse()}${on ? paintMove() : paintWaiting()}${google?.connected ? paintGoogle() : ''}<details class="tp-more"${secret || P.csv ? ' open' : ''}><summary>Otras formas: archivos o Health Connect</summary>${paintConnect()}</details></div></div>`; }
+  function paintHealth() { const a = food(), on = connected(); return `<div class="tp-grid"><div>${paintWeight(a)}${on ? paintFood(a) : ''}</div><div>${google?.connected ? '' : paintGoogle()}${google?.connected ? paintGoogle() : ''}<details class="tp-more"${secret || P.csv ? ' open' : ''}><summary>Otras formas: archivos o Health Connect</summary>${paintConnect()}</details></div></div>`; }
 
   // ---------- Layers and actions ----------
   const number = id => { const v = parseFloat(String(document.getElementById(id)?.value ?? '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
@@ -314,8 +315,10 @@ export function createPanels(ctx) {
     P.csv = true; status = n ? `${plural(n, 'día guardado', 'días guardados')}${bad ? `, y ${plural(bad, 'archivo', 'archivos')} sin leer` : ''}.` : 'No encuentro en ese archivo una columna de fecha con peso, calorías o pasos.';
     ctx.paint(); document.getElementById('tp-connect')?.scrollIntoView({ block: 'nearest' });
   }
+  const side = createHealthPanel({ S, F, model, E, N, N0, today, shortDate, ring, inner, once, doc: () => doc, google: () => google, readiness: () => H.readiness(doc, today()), gym: ctx.gym, paint: ctx.paint, paintNight, paintPulse, paintGoogle });
   // Returns true when the tap was for this file.
   async function click(b) {
+    if (b.dataset.hp) return side.click(b);
     const d = b.dataset, f = findings()[+d.n], redraw = () => { ctx.paint(); return true; };
     if (d.p !== 'copy' && d.p !== 'same-gym') status = '';
     switch (d.p) {
@@ -360,7 +363,7 @@ export function createPanels(ctx) {
     }
   }
   return {
-    load, flush, click, coach, arrive, sync: () => sync(), challenge, minutes, figure, ring, selected: () => P.muscle, outcome: name => ends().find(x => x.fecha === today() && x.name === name)?.result, paintPatterns, paintHealth, reset: () => { memo = {}; },
+    load, flush, click, coach, arrive, sync: () => sync(), challenge, minutes, figure, ring, selected: () => P.muscle, outcome: name => ends().find(x => x.fecha === today() && x.name === name)?.result, paintPatterns, paintHealth, paintDay: side.paintDay, paintMetrics: side.paintMetrics, paintAnalysis: side.paintAnalysis, reset: () => { memo = {}; },
     body: id => { P.muscle = P.muscle === id ? null : id; ctx.paint(); },
     file: input => readFiles([...input.files]),
     bodyWeight: () => H.weights(doc, S.bodyWeight), pending: () => queue.length, findings,

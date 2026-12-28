@@ -9,7 +9,7 @@
     done: ['Entreno apuntado. El Excel ya no tiene que adivinar nada.', 'Hecho. Ahora come, que el músculo no se hace con Python.', 'Sesión cerrada. Díselo a Marialópoda, que le hará ilusión.']
   };
   let model, F, coachModel = null, panels = null, planner = null, csrf = '', S = {
-    connected: null, rutina: [], alternativas: [], filas: [], bodyWeight: [], tab: 'hoy', dia: null, ejercicio: null, draft: {}, chosen: {},
+    connected: null, rutina: [], alternativas: [], filas: [], bodyWeight: [], tab: 'dia', dia: null, ejercicio: null, draft: {}, chosen: {},
     muscle: null, chart: null, measures: {}, strength: null, allEx: false, recentMore: false, more: false, editing: null, rest: null, restSeconds: 150, busy: false, error: '', hello: '', queue: [], recent: [], plan: null, swaps: {}, kind: {}
   };
   const read = (k, d) => { try { const v = localStorage.getItem('training.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
@@ -335,6 +335,13 @@
   }
 
   // ---------- Paint ----------
+  // Two sides: his health, which is the front page, and the gym. In the middle of a workout it opens in the gym.
+  const HEALTH = [['dia', 'Tu día'], ['metricas', 'Métricas'], ['analisis', 'Análisis'], ['cuerpo', 'Cuerpo']], GYM = [['hoy', 'Hoy'], ['plan', 'Plan'], ['patrones', 'Patrones'], ['evo', 'Evolución']];
+  const working = () => { const l = S.filas.filter(f => f[F.FECHA] === today() && /^a[0-9a-z]{6,}$/.test(String(f[F.ID]))).map(f => parseInt(String(f[F.ID]).slice(1, -5), 36)); return l.length > 0 && Date.now() - Math.max(...l) < 40 * 6e4; };
+  function gymToday() {
+    const list = exercises(S.dia), sets = S.filas.filter(f => f[F.FECHA] === today() && !model.isWalk(f)).length, total = list.reduce((t, x) => t + x.series, 0);
+    return list.length ? { name: days().find(d => d.dia === S.dia)?.nombre || `Día ${S.dia}`, done: sets > 0, sets, text: `${list.length} ejercicios, ${total} series` } : null;
+  }
   function paint() {
     if (S.connected === false) return paintConnect();
     if (!S.rutina.length) { app.innerHTML = `<h2>Rutina vacía.</h2><p class="tl-note">Rellena la pestaña Rutina de tu Sheet y vuelve aquí.</p>`; return; }
@@ -342,14 +349,15 @@
     if (S.dia === null) S.dia = suggestedDay();
     if (!S.hello) S.hello = hello();
     panels?.reset();
-    const TABS = [['hoy', 'Hoy'], ['plan', 'Plan'], ['patrones', 'Patrones'], ['cuerpo', 'Cuerpo'], ['evo', 'Evolución']], title = S.tab === 'hoy' ? `Día ${S.dia}` : TABS.find(t => t[0] === S.tab)[1];
-    app.innerHTML = `<header class="tl-head"><div><h2>${title}</h2>${S.tab === 'hoy' ? `<p class="tl-hello">${E(S.hello)}</p>` : ''}</div>${weekStrip()}</header>
+    if (!panels && HEALTH.some(t => t[0] === S.tab)) S.tab = 'hoy';
+    const salud = HEALTH.some(t => t[0] === S.tab), TABS = salud ? HEALTH : GYM, title = S.tab === 'hoy' ? `Día ${S.dia}` : TABS.find(t => t[0] === S.tab)[1], date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    app.innerHTML = `${panels ? `<div class="tl-worlds" role="group" aria-label="Parte de la app"><button type="button" data-tab="dia" aria-pressed="${salud}">Salud</button><button type="button" data-tab="hoy" aria-pressed="${!salud}">Gimnasio</button></div>` : ''}<header class="tl-head"><div><h2>${title}</h2>${S.tab === 'hoy' ? `<p class="tl-hello">${E(S.hello)}</p>` : S.tab === 'dia' ? `<p class="tl-hello">${date.charAt(0).toUpperCase()}${date.slice(1)}.</p>` : ''}</div>${salud ? '' : weekStrip()}</header>
       <div class="tl-tabs" role="tablist">${TABS.map(([id, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${label}</button>`).join('')}</div><span class="tl-pending" id="tl-pending" hidden></span>
       ${S.error ? `<p class="tl-error" role="status">${E(S.error)}</p>` : ''}
       <div id="tl-body"></div>`;
-    if (S.tab === 'plan') $('#tl-body').innerHTML = planner ? planner.paint() : '';
+    if (salud) $('#tl-body').innerHTML = { dia: panels.paintDay, metricas: panels.paintMetrics, analisis: panels.paintAnalysis, cuerpo: panels.paintHealth }[S.tab]();
+    else if (S.tab === 'plan') $('#tl-body').innerHTML = planner ? planner.paint() : '';
     else if (S.tab === 'patrones') $('#tl-body').innerHTML = panels ? panels.paintPatterns() : '';
-    else if (S.tab === 'cuerpo') $('#tl-body').innerHTML = panels ? panels.paintHealth() : '';
     else if (S.tab === 'hoy') paintToday(); else paintEvolution();
     paintRest(); paintPending();
   }
@@ -1060,7 +1068,7 @@
     if (b.dataset.cx) return undefined;
     const d = b.dataset;
     if (d.pl) { keepDraft(); return planner?.click(b); }
-    if (d.p) { keepDraft(); return panels?.click(b); }
+    if (d.p || d.hp) { keepDraft(); return panels?.click(b); }
     if (d.tab) { keepDraft(); S.tab = d.tab; paint(); if (app.getBoundingClientRect().top < 0) app.scrollIntoView({ block: 'start' }); return undefined; }
     if (d.day) { keepDraft(); S.dia = +d.day; S.ejercicio = null; return paint(); }
     if (d.ex) { keepDraft(); S.ejercicio = d.ex; return paint(); }
@@ -1155,13 +1163,13 @@
   window.TrainingLab = { async initialise(token) {
     csrf = token;
     // Back from Google's permission page.
-    if (/[?&]salud=/.test(location.search)) { S.tab = 'cuerpo'; history.replaceState(null, '', `${location.pathname}#training`); }
+    if (/[?&]salud=/.test(location.search)) { S.tab = 'dia'; history.replaceState(null, '', `${location.pathname}#training`); }
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261228a'), import('./training-plan-panel.js?v=20261225a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261228b'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
-        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), challenge: challengeOf, accept: acceptChallenge,
+        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), gym: gymToday, challenge: challengeOf, accept: acceptChallenge,
           addToday,
           async rename(from, to) { await flush(); if (S.queue.length) throw new Error('pending'); await call('POST', { action: 'rename', from, to }); renameHere(from, to); } });
         planner = createPlanner({ S, F, E, N, N0, today, shortDate, paint, showLayer, closeLayer, know, items: planItems, savePlan: saveRoutine, figure: panels.figure, ring: panels.ring, selected: panels.selected, swap: doSwap, todayNames: () => exercises(S.dia).map(x => x.ejercicio), addToday });
@@ -1170,7 +1178,7 @@
       // Swaps used to last one day: today's carry on.
       if (S.plan?.fecha === today() && Object.keys(S.plan.cambios || {}).length) { S.swaps = { ...S.plan.cambios, ...S.swaps }; S.plan.cambios = {}; saveSwaps(); savePlan(); }
       const cache = read('cache', null);
-      if (cache) { Object.assign(S, cache); S.connected = true; paint(); }
+      if (cache) { Object.assign(S, cache); S.connected = true; if (working()) S.tab = 'hoy'; paint(); }
       await flush();
       try { await load(); } catch (error) {
         if (!cache && error.message !== 'session') throw error;
