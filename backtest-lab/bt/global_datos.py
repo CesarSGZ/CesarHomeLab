@@ -34,6 +34,18 @@ COSTE_CAMBIO_DIVISA = 0.0003        # IBKR cobra ~0,002 % + diferencial; se redo
 TRAMOS_SLIPPAGE = ((50e6, 0.0003), (10e6, 0.0006), (2e6, 0.0012), (5e5, 0.0025), (0, 0.005))
 
 
+# Días del calendario en que Wall Street no abrió aunque otra bolsa sí (los rellena cargar()). Las revisiones semanales
+# no pueden caer en ellos: sin precios de EE. UU. la estrategia vería las ventas pero ninguna compra.
+SIN_EEUU = set()
+
+
+def dias_sin_eeuu(close, zona):
+    """Fechas con menos del 20 % de las acciones de EE. UU. que cotizan normalmente (mediana de las 20 sesiones de antes)."""
+    n = close.loc[:, (zona.reindex(close.columns) == "EE. UU.").values].notna().sum(axis=1)
+    normal = n.rolling(20, min_periods=5).median().shift(1)
+    return set(n.index[(n < 0.2 * normal).values])
+
+
 @dataclass
 class DatosGlobales:
     open: pd.DataFrame          # apertura local (ajustada por splits)
@@ -184,6 +196,9 @@ def cargar(desde="2006-01-01", min_sesiones=120, bajas=False) -> DatosGlobales:
     divs, splits = ancha("dividends").fillna(0), ancha("stock_splits").fillna(0)
     correcciones = _corregir_splits_ancho(close, splits, [open_, high, low])
     limpieza = _limpiar(close, [open_, high, low], volume)
+
+    SIN_EEUU.clear()
+    SIN_EEUU.update(dias_sin_eeuu(close, uni["zona"]))
 
     open_ = open_.where(open_ > 0)
     prev = close.ffill().shift(1)

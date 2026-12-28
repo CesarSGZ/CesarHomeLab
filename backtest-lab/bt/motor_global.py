@@ -14,7 +14,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from .global_datos import TRAMOS_SLIPPAGE
+from .global_datos import SIN_EEUU, TRAMOS_SLIPPAGE
 
 
 @dataclass
@@ -51,6 +51,8 @@ class ResultadoG:
 
 
 def fechas_revision(indice):
+    """Último día de cada semana en que abrió Wall Street."""
+    indice = indice[~indice.isin(list(SIN_EEUU))]
     s = pd.Series(indice, index=indice)
     return set(s.groupby(indice.to_period("W-FRI")).max().values)
 
