@@ -74,18 +74,27 @@ function guardarTabla_(t) {
   t.columnas.forEach(function (c) { if (cabecera.indexOf(c) < 0) cabecera.push(c); });
   if (hoja.getMaxColumns() < cabecera.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), cabecera.length - hoja.getMaxColumns());
   hoja.getRange(1, 1, 1, cabecera.length).setValues([cabecera]).setFontWeight('bold');
-  var lugar = t.columnas.map(function (c) { return cabecera.indexOf(c); }), ultima = hoja.getLastRow(), posiciones = {}, nuevas = [];
-  if (ultima > 1) hoja.getRange(2, 1, ultima - 1, 1).getValues().forEach(function (v, i) { posiciones[fechaTexto_(v[0])] = i + 2; });
+  // Todo se lee de una vez y se escribe por tramos seguidos: celda a celda, este libro tarda minutos y bloquea las series del gimnasio.
+  // Las columnas que añadas a la derecha de las nuestras no se tocan.
+  var lugar = t.columnas.map(function (c) { return cabecera.indexOf(c); }), ancho = Math.max.apply(null, lugar) + 1, ultima = hoja.getLastRow(), posiciones = {};
+  var datos = ultima > 1 ? hoja.getRange(2, 1, ultima - 1, ancho).getValues() : [], antes = datos.length, tocadas = [];
+  datos.forEach(function (v, i) { posiciones[fechaTexto_(v[0])] = i; });
   t.filas.forEach(function (f) {
-    var fila = posiciones[f[0]], valores = fila ? hoja.getRange(fila, 1, 1, cabecera.length).getValues()[0] : cabecera.map(function () { return ''; });
-    f.forEach(function (v, i) { if (v !== '') valores[lugar[i]] = v; });
-    valores[0] = f[0];
-    if (fila) hoja.getRange(fila, 1, 1, cabecera.length).setValues([valores]); else nuevas.push(valores);
+    var i = posiciones[f[0]];
+    if (i === undefined) { i = posiciones[f[0]] = datos.length; datos.push(cabecera.slice(0, ancho).map(function () { return ''; })); }
+    f.forEach(function (v, k) { if (v !== '') datos[i][lugar[k]] = v; });
+    datos[i][0] = f[0]; tocadas.push(i);
   });
-  if (!nuevas.length) return;
-  hoja.getRange(ultima + 1, 1, nuevas.length, 1).setNumberFormat('@');
-  hoja.getRange(ultima + 1, 1, nuevas.length, cabecera.length).setValues(nuevas);
-  hoja.getRange(2, 1, ultima - 1 + nuevas.length, cabecera.length).sort(1);
+  tocadas.sort(function (a, b) { return a - b; });
+  if (hoja.getMaxRows() < datos.length + 1) hoja.insertRowsAfter(hoja.getMaxRows(), datos.length + 1 - hoja.getMaxRows() + 200);
+  if (datos.length > antes) hoja.getRange(antes + 2, 1, datos.length - antes, 1).setNumberFormat('@');
+  for (var a = 0; a < tocadas.length;) {
+    var b = a; while (b + 1 < tocadas.length && tocadas[b + 1] - tocadas[b] <= 1) b++;
+    hoja.getRange(tocadas[a] + 2, 1, tocadas[b] - tocadas[a] + 1, ancho).setValues(datos.slice(tocadas[a], tocadas[b] + 1));
+    a = b + 1;
+  }
+  // Solo se ordena si ha entrado algo de en medio, no al añadir un día más.
+  for (var k = Math.max(1, antes); k < datos.length; k++) if (fechaTexto_(datos[k][0]) < fechaTexto_(datos[k - 1][0])) { hoja.getRange(2, 1, datos.length, cabecera.length).sort(1); break; }
 }
 
 // Un ejercicio creado desde la app queda como alternativa; si el nombre ya existe no se duplica.

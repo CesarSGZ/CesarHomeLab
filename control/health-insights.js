@@ -101,7 +101,9 @@ export function trends(days, today) {
     const end = wholeDay(f, today), need = m.sparse || f === 'weight' ? 5 : 12, cut = (a, b) => { const l = pointsFor(days, f, addDays(end, a), addDays(end, b)); return Object.assign(l.map(p => p.v), { worn: worn(days, l.map(p => p.day)) }); }, now = cut(-27, 0), then = cut(-55, -28), year = cut(-392, -365);
     if (now.length < need) continue;
     const add = (kind, old) => { const a = mean(now), b = mean(old), diff = a - b; // Another device counts differently: that is not a change in him.
-      if (m.group === 'move' && Math.abs(now.worn - old.worn) > 0.25) return; if (old.length < need || Math.abs(diff) < m.min) return; const p = chance(now, old); if (p > 0.03) return; out.push({ f, kind, now: a, then: b, diff, tone: Math.sign(diff) * m.good, size: Math.abs(diff) / m.min, p }); };
+      if (m.group === 'move' && Math.abs(now.worn - old.worn) > 0.25) return;
+      // Google has changed how it reckons the calories burnt: from one year to another they are not the same thing.
+      if (f === 'total' && kind === 'year') return; if (old.length < need || Math.abs(diff) < m.min) return; const p = chance(now, old); if (p > 0.03) return; out.push({ f, kind, now: a, then: b, diff, tone: Math.sign(diff) * m.good, size: Math.abs(diff) / m.min, p }); };
     add('month', then); add('year', year);
   }
   return out.sort((a, b) => b.size - a.size);
