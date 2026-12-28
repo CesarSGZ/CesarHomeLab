@@ -96,8 +96,8 @@ export function createHealthPanel(ctx) {
     return `<section class="hp-past" role="status"><b>Trayendo tu histórico de Google</b><div><i style="width:${Math.max(3, Math.round((g.past.share || 0) * 100))}%"></i></div><small>Solo pasa una vez. Puedes seguir usando la app.</small></section>`;
   }
   function paintDay() {
-    const top = notes().filter((n, i, l) => l.findIndex(o => o.f === n.f) === i).slice(0, 3);
-    return `${rings()}${past()}${gym()}<div class="tp-grid"><div>${ctx.google()?.connected ? '' : ctx.paintGoogle()}${top.length ? `<section class="tp-panel"><h3>Lo que veo</h3><ul class="hp-notes">${top.map(card).join('')}</ul><button type="button" class="tl-link" data-tab="analisis">Ver todo el análisis</button></section>` : ''}${tiles()}${moves()}</div><div>${ctx.paintNight()}${pulseDay()}${ctx.paintPulse()}</div></div>`;
+    const top = notes().filter((n, i, l) => l.findIndex(o => o.f === n.f) === i).slice(0, 3), body = `${ctx.paintNight()}${pulseDay()}${ctx.paintPulse()}`;
+    return `${rings()}${past()}${gym()}<div class="tp-grid"><div>${ctx.google()?.connected ? '' : ctx.paintGoogle()}${top.length ? `<section class="tp-panel"><h3>Lo que veo</h3><ul class="hp-notes">${top.map(card).join('')}</ul><button type="button" class="tl-link" data-tab="analisis">Ver todo el análisis</button></section>` : ''}${tiles()}${body ? moves() : ''}</div><div>${body || moves()}</div></div>`;
   }
 
   // ---------- Métricas ----------

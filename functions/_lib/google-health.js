@@ -120,20 +120,22 @@ export async function syncLink(env, { force = false, workouts = [] } = {}) {
 // ---------- Everything before that, once ----------
 // Google sets no limit on how far back to read, so it goes backwards a stretch at a time, in as many calls from the page as it
 // takes: each one stays far from Cloudflare's limit of requests. Steps go first and say where his story begins.
-const FLOOR = '2014-10-01', BUDGET = 30;
+// PAST goes up when a type is added or fixed: only what has not reached its beginning is asked for again.
+const FLOOR = '2014-10-01', BUDGET = 30, PAST = 2;
 const stretch = t => (t.how === 'reconcile' ? (t.pageSize === 25 ? 60 : 360) : t.span);
 const reached = (past, type, today) => past.at[type.id] || addDays(today, 1);
 const floorOf = (past, type) => (type.how === 'reconcile' || type.id === 'steps' ? FLOOR : type.out === 'hours' ? past.pulse : past.base) || FLOOR;
 const allowedBy = link => TYPES.filter(t => link.scopes.some(s => s.endsWith(`.${t.scope}.readonly`)));
 function pastInfo(link) {
   if (!link.token) return null;
-  const past = link.past; if (!past) return { done: false, share: 0 }; if (past.done) return { done: true, base: past.base };
+  const past = link.past; if (!past) return { done: false, share: 0 }; if (past.done && past.v === PAST) return { done: true, base: past.base };
   const l = allowedBy(link), days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
   return { done: false, share: Math.round(l.reduce((t, x) => t + (past.bad[x.id] >= 4 ? 1 : Math.min(1, days(reached(past, x, past.today), past.today) / Math.max(1, days(floorOf(past, x), past.today)))), 0) / l.length * 1e4) / 1e4 };
 }
 export async function pastLink(env) {
-  const link = await readLink(env); if (!link.token || link.past?.done) return null;
-  const today = link.past?.today || madridToday(), past = { at: {}, bad: {}, ...link.past, today }, types = allowedBy(link), token = await accessToken(env, link);
+  const link = await readLink(env); if (!link.token || (link.past?.done && link.past.v === PAST)) return null;
+  const today = link.past?.today || madridToday(), past = { at: {}, bad: {}, ...link.past, today }, types = allowedBy(link); if (past.v !== PAST) Object.assign(past, { v: PAST, bad: {}, done: false });
+  const token = await accessToken(env, link);
   const got = { days: {}, hours: {}, moves: {} }; let spent = 0, doc = (await readDoc(env)).doc;
   const over = t => reached(past, t, today) <= floorOf(past, t) || past.bad[t.id] >= 4;
   const steps = types.find(t => t.id === 'steps' && !over(t)), day = types.find(t => t.id === 'heart-rate-day' && !over(t));

@@ -44,14 +44,14 @@ export const TYPES = [
   total('hydration-log', 'hydrationLog', 'nutrition', v => ({ water: number(v.amountConsumed?.millilitersSum) || null })),
   // The pulse has two readings: the day's lowest, mean and highest, and the mean of each hour.
   { ...total('heart-rate-day', 'heartRate', HEALTH, v => ({ hrmin: number(v.beatsPerMinuteMin), hravg: number(v.beatsPerMinuteAvg), hrmax: number(v.beatsPerMinuteMax) }), 14), api: 'heart-rate' },
-  { id: 'heart-rate-hours', api: 'heart-rate', scope: HEALTH, how: 'rollUp', span: 14, first: 14, out: 'hours' },
+  { id: 'heart-rate-hours', api: 'heart-rate', scope: HEALTH, how: 'rollUp', span: 13, first: 13, out: 'hours' },
   { id: 'exercise', scope: MOVE, how: 'reconcile', pageSize: 25, out: 'moves', filter: (a, b) => `exercise.interval.civil_start_time >= "${a}" AND exercise.interval.civil_start_time < "${b}"` }
 ];
 // One call, for the days from «from» up to and including «to» (both dates).
 export function requestFor(type, from, to, addDays, pageToken = '') {
   const end = addDays(to, 1), base = `users/me/dataTypes/${type.api || type.id}/dataPoints:${type.how}`;
-  // Two hours early: his midnight comes before the one in UTC. What falls on other days is dropped when reading.
-  if (type.how === 'rollUp') return { path: base, body: { range: { startTime: `${addDays(from, -1)}T22:00:00Z`, endTime: `${end}T00:00:00Z` }, windowSize: '3600s', ...(pageToken ? { pageToken } : {}) } };
+  // Two hours early: his midnight comes before the one in UTC. What falls on other days is dropped when reading. Google refuses more than 14 days, those hours included.
+  if (type.how === 'rollUp') return { path: base, body: { range: { startTime: `${addDays(from, -1)}T22:00:00Z`, endTime: new Date(Math.min(Date.now(), Date.parse(`${end}T00:00:00Z`))).toISOString() }, windowSize: '3600s', ...(pageToken ? { pageToken } : {}) } };
   if (type.how === 'dailyRollUp') return { path: base, body: { range: { start: civil(from), end: civil(end) }, windowSizeDays: 1, ...(pageToken ? { pageToken } : {}) } };
   const q = new URLSearchParams({ filter: type.filter(from, end), pageSize: String(type.pageSize || 1000), ...(pageToken ? { pageToken } : {}) });
   return { path: `${base}?${q}` };
