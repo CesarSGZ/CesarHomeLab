@@ -117,6 +117,18 @@ que Health Connect (`control/health-model.js`, operación `google`).
 - La comida es un permiso aparte (`nutrition.readonly`): las guías de Google lo nombran, pero su lista técnica no.
 - Sin datos no se enseña ni se pide nada. `node --test tests/google-health.test.mjs`, con datos inventados.
 
+## Training como app de Android
+
+`/control/entreno/` es Training solo en la página, el mismo código que la sección de Mission Control. La app de Android (`tools/training-apk/`) la abre y añade lo que un
+navegador no puede: el descanso pita con el móvil bloqueado y se instala sus versiones nuevas. Los datos y las conexiones son del servidor: no hay nada que conectar en la app.
+
+- Los cambios de Training llegan solos a la app. `control/entreno/sw.js` guarda la página entera para abrir sin cobertura; su versión la calcula la compilación con el contenido de los ficheros.
+  Si Training carga un fichero nuevo, añádelo a `SHELL` (la prueba avisa).
+- Solo si cambia algo de `tools/training-apk/` hace falta una APK nueva: `bash tools/training-apk/construye.sh <versión> "Qué trae"`, con un número mayor que el de
+  `control/entreno/app.json`. Al publicarla, la app enseña el aviso y se actualiza.
+- La clave de la firma vive fuera del repo, en el PC de César. Sin ella no se puede actualizar una app ya instalada: no se pierde y no se sube.
+- Pruebas: `node --test tests/training-app.test.mjs` y, tras construir, `mvn test -Dcache.android=<carpeta con android-all.jar>` en `tools/training-apk/prueba`.
+
 ## CV: la página pública y el vídeo
 
 La página (`index.html`), el CV para imprimir (`cv.html`) y los dos PDF salen de un solo fichero: **`cv-data.js`**. Ahí están los

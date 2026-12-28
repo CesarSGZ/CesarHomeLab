@@ -38,6 +38,7 @@ export function createPanels(ctx) {
 
   // ---------- Network: a change shows at once and is sent when it can ----------
   async function call(method, body) {
+    if (method === 'POST') await ctx.renew?.();
     const r = await fetch(API, { method, credentials: 'same-origin', headers: { accept: 'application/json', ...(method === 'POST' ? { 'x-csrf-token': ctx.csrf(), 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const data = JSON.parse(await r.text());
     if (!data.ok) throw new Error(data.error || 'unavailable');

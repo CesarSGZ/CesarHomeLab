@@ -1,0 +1,12 @@
+/* Training on its own: only what the page around it needs. */
+html{background:var(--mc-bg)}
+html[data-theme] body[data-workspace]{display:block;margin:0;min-height:100dvh;color:var(--mc-ink);background:var(--mc-bg);font-family:var(--mc-font);-webkit-tap-highlight-color:transparent}
+html[data-theme] [data-workspace] main{display:block;margin:0;padding:0}
+@media(max-width:620px){[data-workspace] .view{padding:calc(16px + env(safe-area-inset-top)) 16px 28px}}
+.app-foot{display:flex;justify-content:center;gap:8px;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.app-foot button{min-height:44px;padding:0 14px;border:0;background:none;color:var(--mc-muted);font:400 14px var(--mc-font);cursor:pointer}
+#app-news{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--mc-blue-fill);color:var(--mc-on-fill);font:400 14px/1.35 var(--mc-font)}
+#app-news[hidden]{display:none}
+#app-news div{flex:1;min-width:0}
+#app-news b{display:block;font-size:16px}
+#app-news button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--mc-on-fill);color:#fff;font:700 14px var(--mc-font);cursor:pointer}

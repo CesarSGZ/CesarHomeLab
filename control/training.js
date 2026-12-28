@@ -1,7 +1,9 @@
 (() => {
   const app = document.getElementById('training-app');
   if (!app) return;
-  const API = '/control/api/training/status';
+  const API = '/control/api/training/status', LOGIN = location.pathname.startsWith('/control/entreno') ? '/control/login?app=entreno' : '/control/login';
+  // Inside the Android app, the rest alarm is the phone's: it rings with the screen locked.
+  const phone = window.Android?.descanso ? window.Android : null;
   const PHRASES = {
     record: ['Esto va al historial y no se borra.', 'Nuevo techo. Mañana será suelo.', 'Marialópoda te lo va a reconocer. En privado.', 'Ni el 2022 tuyo se lo cree.'],
     done: ['Entreno apuntado. El Excel ya no tiene que adivinar nada.', 'Hecho. Ahora come, que el músculo no se hace con Python.', 'Sesión cerrada. Díselo a Marialópoda, que le hará ilusión.']
@@ -252,9 +254,18 @@
   }
 
   // ---------- Network ----------
+  // The Training app may open without signal, and so without a token: it asks for one before the first change goes up.
+  async function renew() {
+    if (csrf) return;
+    const response = await fetch('/control/api/session', { credentials: 'same-origin', headers: { accept: 'application/json' } });
+    if (response.status === 401) { location.replace(LOGIN); throw new Error('session'); }
+    csrf = (await response.json()).csrfToken || '';
+  }
   async function call(method, body) {
-    const response = await fetch(API, { method, credentials: 'same-origin', headers: { accept: 'application/json', ...(method === 'POST' ? { 'x-csrf-token': csrf, 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
-    if (response.status === 401) { location.replace('/control/login'); throw new Error('session'); }
+    if (method === 'POST') await renew();
+    // A phone with one bar can leave a request hanging: it is let go, and the change waits in the queue.
+    const response = await fetch(API, { method, signal: AbortSignal.timeout(60000), credentials: 'same-origin', headers: { accept: 'application/json', ...(method === 'POST' ? { 'x-csrf-token': csrf, 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    if (response.status === 401) { location.replace(LOGIN); throw new Error('session'); }
     const result = await response.json();
     if (!result.ok) throw new Error(result.error || 'unavailable');
     return result;
@@ -284,7 +295,7 @@
   async function sendOps(ops, budget) {
     try { await call('POST', { action: 'ops', ops }); return ops; }
     catch (error) {
-      if (error instanceof TypeError || error.message === 'session' || --budget.left < 0) return [];
+      if (error instanceof TypeError || error.name === 'TimeoutError' || error.message === 'session' || --budget.left < 0) return [];
       if (ops.length === 1) return [];
       const half = ops.length >> 1;
       return [...await sendOps(ops.slice(0, half), budget), ...await sendOps(ops.slice(half), budget)];
@@ -732,7 +743,16 @@
   }
 
   // ---------- Rest timer: stores the end time, so a sleeping phone still shows the truth ----------
+  let told = 0;
+  function tellPhone() {
+    const end = S.rest?.end || 0;
+    if (!phone || end === told) return;
+    told = end;
+    const left = Math.round((end - Date.now()) / 1000), r = exercises(S.dia).find(x => x.ejercicio === S.ejercicio);
+    if (left > 0) phone.descanso(left, r ? `${r.ejercicio}, serie ${draftFor(r).serie}` : 'La siguiente serie'); else phone.cancelar();
+  }
   function paintRest() {
+    tellPhone();
     const node = $('#tl-rest');
     if (!node) return;
     if (!S.rest || S.tab !== 'hoy' || !document.getElementById('training')?.classList.contains('active')) { node.hidden = true; return; }
@@ -741,7 +761,7 @@
     node.querySelector('b').textContent = over ? 'Ya' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     node.querySelector('span').textContent = over ? 'A por la siguiente.' : S.rest.phrase;
     node.classList.toggle('over', over);
-    if (over && !S.rest.warned) { S.rest.warned = true; beep(); }
+    if (over && !S.rest.warned) { S.rest.warned = true; if (!phone) beep(); }
   }
   let audio = null, lock = null;
   function beep() {
@@ -1139,9 +1159,9 @@
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261225a'), import('./training-plan-panel.js?v=20261225a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261228a'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
-        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, width: () => app.clientWidth, todayList: () => exercises(S.dia), challenge: challengeOf, accept: acceptChallenge,
+        panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), challenge: challengeOf, accept: acceptChallenge,
           addToday,
           async rename(from, to) { await flush(); if (S.queue.length) throw new Error('pending'); await call('POST', { action: 'rename', from, to }); renameHere(from, to); } });
         planner = createPlanner({ S, F, E, N, N0, today, shortDate, paint, showLayer, closeLayer, know, items: planItems, savePlan: saveRoutine, figure: panels.figure, ring: panels.ring, selected: panels.selected, swap: doSwap, todayNames: () => exercises(S.dia).map(x => x.ejercicio), addToday });
