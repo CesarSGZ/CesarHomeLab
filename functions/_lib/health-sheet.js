@@ -3,7 +3,7 @@
 import { METRICS, joinDays } from '../../control/health-insights.js';
 import { readDoc } from './training-health-store.js';
 
-const STATE = 'cesar-salud-sheet', LAB = 'training-lab', BATCH = 400;
+const STATE = 'cesar-salud-sheet', LAB = 'training-lab', BATCH = 150, WAIT = 60e3;
 const read = async (env, name) => { const row = await env.CONTROL_DB.prepare('SELECT payload FROM personal_datasets WHERE name = ?').bind(name).first(); return row ? JSON.parse(row.payload) : null; };
 const save = (env, state) => env.CONTROL_DB.prepare('INSERT INTO personal_datasets(name,payload,updated_at) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at').bind(STATE, JSON.stringify(state), new Date().toISOString()).run();
 const clock = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -24,15 +24,18 @@ export async function sheetInfo(env) { const s = await read(env, STATE); return 
 // One stretch; the page calls again while something is left.
 export async function saveToSheet(env) {
   const lab = await read(env, LAB); if (!lab?.sheet) return { left: 0 };
-  const { doc } = await readDoc(env), state = (await read(env, STATE)) || {}, sums = { ...(state.sums || {}) }; let room = BATCH, left = 0; const send = [];
+  const { doc } = await readDoc(env), state = (await read(env, STATE)) || {};
+  // One at a time: two copies at once would wait for each other, and so would the sets he is logging.
+  if (state.busy && Date.now() - state.busy < WAIT) return { left: 0 };
+  const sums = { ...(state.sums || {}) }; let room = BATCH, left = 0; const send = [];
   for (const t of sheetTables(doc, lab.bodyWeight || [])) {
     const known = sums[t.hoja] || {}, seen = new Set(), rows = t.filas.filter(r => { if (seen.has(r[0])) return false; seen.add(r[0]); return known[r[0]] !== sum(r); }), now = rows.slice(0, room);
     room -= now.length; left += rows.length - now.length; if (now.length) { send.push({ ...t, filas: now }); sums[t.hoja] = { ...known, ...Object.fromEntries(now.map(r => [r[0], sum(r)])) }; }
   }
   if (!send.length) return { left: 0 };
-  let error = null;
+  await save(env, { ...state, busy: Date.now() }); let error = null;
   try {
-    const r = await fetch(lab.sheet.url, { method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(25_000), headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: lab.sheet.key, tablas: send }) }), result = await r.json();
+    const r = await fetch(lab.sheet.url, { method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(50_000), headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: lab.sheet.key, tablas: send }) }), result = await r.json();
     // The first version of the script answers ok without knowing what a table is.
     if (!result.ok) error = 'sheet_unavailable'; else if (result.tablas === undefined) error = 'sheet_old';
   } catch { error = 'sheet_unavailable'; }
