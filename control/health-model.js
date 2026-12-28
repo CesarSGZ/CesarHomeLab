@@ -5,18 +5,21 @@ export const FIELDS = {
   rhr: { min: 25, max: 130 }, hrv: { min: 3, max: 300 }, weight: { min: 35, max: 250 }, fat: { min: 3, max: 70 },
   kcal: { min: 0, max: 12000 }, prot: { min: 0, max: 600 }, carb: { min: 0, max: 1500 }, lip: { min: 0, max: 600 },
   active: { min: 0, max: 8000 }, total: { min: 0, max: 12000 }, energy: { min: 1, max: 5 },
-  resp: { min: 5, max: 40 }, spo2: { min: 70, max: 100 }, temp: { min: -6, max: 6 } // Breaths a minute, oxygen, and skin temperature against his usual.
+  resp: { min: 5, max: 40 }, spo2: { min: 70, max: 100 }, temp: { min: -6, max: 6 }, // Breaths a minute, oxygen, and skin temperature against his usual.
+  nap: { min: 1, max: 600 }, bed: { min: -720, max: 720 }, wake: { min: 0, max: 1200 }, // Minutes from the midnight of the day he wakes up: 23:30 is -30.
+  hrvdeep: { min: 3, max: 300 }, spo2min: { min: 50, max: 100 }, hrmin: { min: 25, max: 150 }, hravg: { min: 30, max: 200 }, hrmax: { min: 40, max: 240 }, vo2: { min: 10, max: 90 },
+  dist: { min: 0, max: 200 }, floors: { min: 0, max: 1000 }, azm: { min: 0, max: 1440 }, mod: { min: 0, max: 1440 }, vig: { min: 0, max: 1440 }, sed: { min: 0, max: 1440 }, water: { min: 0, max: 15000 }
 };
 const DAY = /^\d{4}-\d{2}-\d{2}$/, HOME = 'Europe/Berlin'; // Same clock as Madrid.
 const finite = v => (v === null || v === undefined || v === '' || !Number.isFinite(+v) ? null : +v);
 const ok = (f, v) => v !== null && v >= FIELDS[f].min && v <= FIELDS[f].max;
-const round = (f, v) => (['weight', 'fat'].includes(f) ? Math.round(v * 100) / 100 : ['resp', 'spo2', 'temp'].includes(f) ? Math.round(v * 10) / 10 : Math.round(v));
+const round = (f, v) => (['weight', 'fat', 'dist'].includes(f) ? Math.round(v * 100) / 100 : ['resp', 'spo2', 'spo2min', 'temp', 'vo2'].includes(f) ? Math.round(v * 10) / 10 : Math.round(v));
 export const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
 export const mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 export const median = l => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
-export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {} });
+export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {}, hours: {}, moves: {} });
 
 // ---------- Health Connect, sent by a bridge app ----------
 // The day a moment belongs to: its own offset if it has one; a UTC time is turned into the phone's zone.
@@ -108,7 +111,11 @@ function ingest(doc, op) {
 
 // ---------- Google Health, read by the server ----------
 // It gives whole days, already joined from every device, so each figure replaces the one before; what it does not bring stays.
-const GOOGLE_KIND = { 'daily-heart-rate-variability': 'hrv', 'daily-resting-heart-rate': 'rhr', 'active-energy-burned': 'active', 'total-calories': 'total', 'nutrition-log': 'food', 'body-fat': 'fat', sleep: 'sleep', steps: 'steps', weight: 'weight' };
+const GOOGLE_KIND = { 'daily-heart-rate-variability': 'hrv', 'daily-resting-heart-rate': 'rhr', 'active-energy-burned': 'active', 'total-calories': 'total', 'nutrition-log': 'food', 'body-fat': 'fat', sleep: 'sleep', steps: 'steps', weight: 'weight',
+  'daily-respiratory-rate': 'resp', 'daily-oxygen-saturation': 'spo2', 'daily-sleep-temperature-derivations': 'temp', 'heart-rate-day': 'heart', distance: 'dist', floors: 'floors', 'active-zone-minutes': 'azm', 'daily-vo2-max': 'vo2', 'hydration-log': 'water', exercise: 'moves' };
+// The pulse of each hour (24 numbers a day) and the workouts the band noticed: kept for good, like the days.
+const cleanHours = l => (Array.isArray(l) && l.length === 24 ? l.map(v => (finite(v) !== null && v >= 25 && v <= 240 ? Math.round(v) : null)) : null);
+const cleanMove = m => { const n = (v, top) => (finite(v) !== null && v > 0 && v <= top ? +v : null), out = { kind: String(m?.kind || '').slice(0, 60), name: String(m?.name || '').slice(0, 60), at: Math.round(finite(m?.at) ?? 0), min: Math.round(n(m?.min, 1440) || 0) }; for (const [f, top] of [['kcal', 9000], ['hr', 240], ['km', 400], ['azm', 1440]]) { const v = n(m?.[f], top); if (v) out[f] = f === 'km' ? Math.round(v * 100) / 100 : Math.round(v); } return out.min ? out : null; };
 const KEEP_PULSE = 30;
 function fromGoogle(doc, op) {
   const days = { ...doc.days }, sources = { ...doc.sources };
@@ -116,13 +123,16 @@ function fromGoogle(doc, op) {
     if (!DAY.test(day) || day > addDays(op.today, 1)) continue;
     const d = { ...(days[day] || {}) };
     // A night read again may have lost its stages: old ones never stay next to a new total.
-    if (ok('sleep', finite(values.sleep))) for (const f of ['deep', 'rem', 'awake']) delete d[f];
+    if (ok('sleep', finite(values.sleep))) for (const f of ['deep', 'rem', 'awake', 'bed', 'wake']) delete d[f];
     for (const [f, v] of Object.entries(values)) if (FIELDS[f] && ok(f, finite(v))) d[f] = round(f, +v);
     if (Object.keys(d).length) days[day] = d;
   }
   for (const k of op.kinds || []) if (GOOGLE_KIND[k]) sources[GOOGLE_KIND[k]] = op.today;
   const pulse = Object.fromEntries(Object.entries({ ...(doc.pulse || {}), ...(op.pulse || {}) }).filter(([d]) => DAY.test(d)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP_PULSE));
-  return { ...doc, days, sources, pulse, received: op.now };
+  const hours = { ...(doc.hours || {}) }, moves = { ...(doc.moves || {}) }, fine = day => DAY.test(day) && day <= addDays(op.today, 1);
+  for (const [day, l] of Object.entries(op.hours || {})) { const c = fine(day) && cleanHours(l); if (c && c.some(v => v !== null)) hours[day] = c; }
+  for (const [day, l] of Object.entries(op.moves || {})) { const c = fine(day) && Array.isArray(l) ? l.map(cleanMove).filter(Boolean).slice(0, 12) : []; if (c.length) moves[day] = c; }
+  return { ...doc, days, sources, pulse, hours, moves, received: op.now };
 }
 
 // ---------- Changes the page and the bridge can make ----------

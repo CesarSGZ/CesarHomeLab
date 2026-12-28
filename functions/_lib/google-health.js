@@ -1,7 +1,7 @@
 // The link with Google Health: permission (OAuth 2 with PKCE), the reading and nothing else. Only read access is asked for.
 // The client id and secret are Cloudflare secrets; his permission is one encrypted row that never leaves the server.
 import { addDays } from '../../control/health-model.js';
-import { FOOD_SCOPE, SCOPES, TYPES, pointsOf, pulseRequest, readDays, readPulse, requestFor } from '../../control/google-health.js';
+import { FOOD_SCOPE, SCOPES, TYPES, pointsOf, pulseRequest, readDays, readHours, readMoves, readPulse, requestFor } from '../../control/google-health.js';
 import { decryptSecret, encryptSecret } from './crypto-store.js';
 import { sha256 } from './auth.js';
 import { madridToday } from './rivalry.js';
@@ -23,7 +23,7 @@ async function saveLink(env, link) {
 // What the page may know: never a key, a permission or a state.
 export async function linkInfo(env, origin) {
   const link = await readLink(env);
-  return { ready: Boolean(config(env)), connected: Boolean(link.token), since: link.connected || null, synced: link.synced || null, error: link.error || null, missing: link.token ? SCOPES.filter(s => !link.scopes.includes(s)).map(s => s.split('.').at(-2)) : [], food: Boolean(link.scopes?.includes(FOOD_SCOPE)), callback: origin + CALLBACK };
+  return { ready: Boolean(config(env)), connected: Boolean(link.token), since: link.connected || null, synced: link.synced || null, past: pastInfo(link), error: link.error || null, missing: link.token ? SCOPES.filter(s => !link.scopes.includes(s)).map(s => s.split('.').at(-2)) : [], food: Boolean(link.scopes?.includes(FOOD_SCOPE)), callback: origin + CALLBACK };
 }
 
 // ---------- Permission ----------
@@ -72,13 +72,19 @@ async function ask(token, { path, body }) {
     throw Object.assign(new Error('google_unavailable'), { status: r.status });
   }
 }
-async function readType(token, type, from, today) {
+// What one type says, put with the rest: days, hours or workouts.
+function gather(into, type, points, from, to) {
+  const got = type.out === 'hours' ? readHours(points, from, to) : type.out === 'moves' ? readMoves(points) : readDays(type, points);
+  if (type.out) Object.assign(into[type.out], got); else for (const [day, values] of Object.entries(got)) Object.assign(into.days[day] ||= {}, values);
+  return Object.keys(got).length;
+}
+async function readType(token, type, from, today, count = () => {}) {
   const points = [];
   for (let a = from; a <= today; a = addDays(a, type.span || 400)) {
     const last = addDays(a, (type.span || 400) - 1), b = last < today ? last : today; let page = '';
-    for (let i = 0; i < MAX_PAGES; i++) { const answer = await ask(token, requestFor(type, a, b, addDays, page)); points.push(...pointsOf(answer)); page = answer.nextPageToken || ''; if (!page) break; }
+    for (let i = 0; i < MAX_PAGES; i++) { count(); const answer = await ask(token, requestFor(type, a, b, addDays, page)); points.push(...pointsOf(answer)); page = answer.nextPageToken || ''; if (!page) break; }
   }
-  return readDays(type, points);
+  return points;
 }
 // A workout is asked for again until the band has sent all of it to Google.
 const cleanWorkouts = (list, now) => (Array.isArray(list) ? list : []).slice(0, 6).filter(w => /^\d{4}-\d{2}-\d{2}$/.test(String(w?.day)) && Number.isFinite(w.from) && Number.isFinite(w.to) && w.to > w.from && w.to - w.from <= 5 * 36e5 && w.from > now - 60 * 864e5 && w.from < now)
@@ -90,13 +96,12 @@ export async function syncLink(env, { force = false, workouts = [] } = {}) {
   const close = async (error, extra = {}) => { const latest = await readLink(env); if (latest.connected === link.connected) await saveLink(env, { ...latest, ...extra, error }); };
   let token;
   try { token = await accessToken(env, link); } catch (error) { await close(/^google_/.test(error.message) ? error.message : 'google_unavailable'); return null; }
-  const allowed = TYPES.filter(t => link.scopes.some(s => s.endsWith(`.${t.scope}.readonly`))), done = { ...link.done }, first = addDays(today, 1 - FIRST_DAYS), days = {}, kinds = [], pulse = {}, failed = [];
+  const allowed = TYPES.filter(t => link.scopes.some(s => s.endsWith(`.${t.scope}.readonly`))), done = { ...link.done }, got = { days: {}, hours: {}, moves: {} }, kinds = [], pulse = {}, failed = [];
   const store = (await readDoc(env)).doc, wanted = allowed.some(t => t.scope === 'health_metrics_and_measurements') ? cleanWorkouts(workouts, now) : [];
   const jobs = [...allowed.map(type => async () => {
     try {
-      const from = done[type.id] ? addDays(done[type.id], -OVERLAP) : first, got = await readType(token, type, from < first ? first : from, today);
-      for (const [day, values] of Object.entries(got)) Object.assign(days[day] ||= {}, values);
-      if (Object.keys(got).length) kinds.push(type.id);
+      const first = addDays(today, 1 - (type.first || FIRST_DAYS)), last = done[type.id] ? addDays(done[type.id], -OVERLAP) : first, from = last < first ? first : last;
+      if (gather(got, type, await readType(token, type, from, today), from, today)) kinds.push(type.id);
       done[type.id] = today;
     } catch (error) { failed.push([type.id, error.status]); }
   }), ...wanted.map(w => async () => {
@@ -105,9 +110,48 @@ export async function syncLink(env, { force = false, workouts = [] } = {}) {
   // Four at a time: quick, and far from Google's limits.
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()(); }));
   let doc = null;
-  if (Object.keys(days).length || Object.keys(pulse).length) doc = await writeOps(env, [{ op: 'google', days, pulse, kinds, today, now: new Date(now).toISOString() }]);
+  if ([...Object.values(got), pulse].some(o => Object.keys(o).length)) doc = await writeOps(env, [{ op: 'google', ...got, pulse, kinds, today, now: new Date(now).toISOString() }]);
   const lost = failed.length >= allowed.length + wanted.length || failed.filter(f => f[0] !== 'heart-rate').length === allowed.length;
   // 403 on everything usually means the API is still off in his Google project.
   await close(lost ? (failed.every(f => f[1] === 403) ? 'google_forbidden' : 'google_unavailable') : null, { done, ...(lost ? {} : { synced: new Date(now).toISOString() }) });
+  return doc;
+}
+
+// ---------- Everything before that, once ----------
+// Google sets no limit on how far back to read, so it goes backwards a stretch at a time, in as many calls from the page as it
+// takes: each one stays far from Cloudflare's limit of requests. Steps go first and say where his story begins.
+const FLOOR = '2014-10-01', BUDGET = 30;
+const stretch = t => (t.how === 'reconcile' ? (t.pageSize === 25 ? 60 : 360) : t.span);
+const reached = (past, type, today) => past.at[type.id] || addDays(today, 1);
+const floorOf = (past, type) => (type.how === 'reconcile' || type.id === 'steps' ? FLOOR : type.out === 'hours' ? past.pulse : past.base) || FLOOR;
+const allowedBy = link => TYPES.filter(t => link.scopes.some(s => s.endsWith(`.${t.scope}.readonly`)));
+function pastInfo(link) {
+  if (!link.token) return null;
+  const past = link.past; if (!past) return { done: false, share: 0 }; if (past.done) return { done: true, base: past.base };
+  const l = allowedBy(link), days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+  return { done: false, share: Math.round(l.reduce((t, x) => t + (past.bad[x.id] >= 4 ? 1 : Math.min(1, days(reached(past, x, past.today), past.today) / Math.max(1, days(floorOf(past, x), past.today)))), 0) / l.length * 1e4) / 1e4 };
+}
+export async function pastLink(env) {
+  const link = await readLink(env); if (!link.token || link.past?.done) return null;
+  const today = link.past?.today || madridToday(), past = { at: {}, bad: {}, ...link.past, today }, types = allowedBy(link), token = await accessToken(env, link);
+  const got = { days: {}, hours: {}, moves: {} }; let spent = 0, doc = (await readDoc(env)).doc;
+  const over = t => reached(past, t, today) <= floorOf(past, t) || past.bad[t.id] >= 4;
+  const steps = types.find(t => t.id === 'steps' && !over(t)), day = types.find(t => t.id === 'heart-rate-day' && !over(t));
+  const queue = steps ? [steps] : types.filter(t => !over(t) && !(t.out === 'hours' && day));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length && spent < BUDGET) {
+      const type = queue.shift(), to = addDays(reached(past, type, today), -1), least = floorOf(past, type), start = addDays(to, 1 - stretch(type)), from = start < least ? least : start;
+      try { gather(got, type, await readType(token, type, from, to, () => { spent++; }), from, to); past.at[type.id] = from; past.bad[type.id] = 0; if (!over(type)) queue.push(type); }
+      // A type his band or his permission does not have is left; a stumble is tried again in the next call, and if Google asks to slow down nothing is counted against it.
+      catch (error) { if (error.status === 429) { queue.length = 0; return; } past.bad[type.id] = [400, 403, 404].includes(error.status) ? 9 : (past.bad[type.id] || 0) + 1; }
+    }
+  }));
+  try { if (Object.values(got).some(o => Object.keys(o).length)) doc = await writeOps(env, [{ op: 'google', ...got, kinds: [], today: madridToday(), now: new Date().toISOString() }]); }
+  catch (error) { if (error.message !== 'too_large') throw error; past.done = past.full = true; }
+  const began = f => Object.keys(doc.days).filter(d => f.some(k => doc.days[d][k] > 0)).sort()[0] || addDays(today, -FIRST_DAYS);
+  if (!types.some(t => t.id === 'steps' && !over(t))) past.base ||= began(['steps', 'weight', 'sleep']);
+  if (past.base && !types.some(t => t.id === 'heart-rate-day' && !over(t))) past.pulse ||= began(['hravg']);
+  if (past.base && types.every(over)) past.done = true;
+  const latest = await readLink(env); if (latest.connected === link.connected) await saveLink(env, { ...latest, past });
   return doc;
 }

@@ -8,7 +8,7 @@ const SHELL = [
   '/theme.js', '/theme.css', '/assets/favicon.svg',
   '/control/mission-tokens.css', '/control/control.css', '/control/refinement.css', '/control/training.css', '/control/flight-control.css', '/control/rounded.css', '/control/mission.css',
   '/control/training.js', '/control/training-model.js', '/control/training-coach.js', '/control/training-insights.js', '/control/training-panels.js',
-  '/control/training-plan.js', '/control/training-plan-panel.js', '/control/health-model.js'
+  '/control/training-plan.js', '/control/training-plan-panel.js', '/control/health-model.js', '/control/health-panel.js', '/control/health-insights.js'
 ];
 // All or nothing: while a new version spreads, Cloudflare may still send an old file, or the home page in place of a new one. If one is not
 // what it should be, the copy it had stays and it tries again the next time it opens. Each file is read whole at once: left half read, they block each other.

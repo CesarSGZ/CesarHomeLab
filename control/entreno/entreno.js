@@ -18,12 +18,13 @@
   });
   dress();
 
-  // ---------- The phone's back button: closes what is open, then goes to Hoy; false lets the app go to the background ----------
+  // ---------- The phone's back button: closes what is open, then goes to the first tab, then to Salud; false lets the app go to the background ----------
   window.atras = () => {
     const layer = $('tl-layer');
     if (layer && !layer.hidden) { const b = layer.querySelector('[data-act^="close"], [data-pl="cancel"]'); if (b) b.click(); else layer.click(); return true; }
-    const today = document.querySelector('#training-app [data-tab="hoy"][aria-selected="false"]');
-    if (today) { today.click(); return true; }
+    const first = document.querySelector('#training-app .tl-tabs button'), front = document.querySelector('#training-app .tl-worlds [data-tab="dia"][aria-pressed="false"]');
+    const to = first?.getAttribute('aria-selected') === 'false' ? first : front;
+    if (to) { to.click(); return true; }
     return false;
   };
 
