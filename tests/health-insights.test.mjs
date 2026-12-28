@@ -21,6 +21,10 @@ test('A real change is told and noise is not', () => {
   assert.deepEqual(l.map(x => [x.f, x.kind, x.tone]), [['steps', 'month', 1]]); assert.ok(Math.abs(l[0].diff - 2500) < 250);
   assert.deepEqual(X.trends(make(20, () => ({ steps: 5 })), T), []);
 });
+test('Going from the phone to the band is not walking more', () => {
+  const l = band => X.trends(make(60, i => ({ steps: (i <= 28 ? 9000 : 6500) + wob(i, 800), ...(band(i) ? { hravg: 70 } : {}) })), T).length;
+  assert.equal(l(i => i <= 28), 0); assert.equal(l(() => true), 1); assert.equal(l(() => false), 1);
+});
 test('A strange night stands out only with enough nights to compare', () => {
   const days = make(30, i => ({ rhr: 54 + Math.round(wob(i, 1)) })); days[T].rhr = 63;
   assert.deepEqual(X.alerts(days, T).map(a => [a.f, a.bad]), [['rhr', true]]); days[T].rhr = 54; assert.deepEqual(X.alerts(days, T), []);
