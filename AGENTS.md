@@ -146,6 +146,7 @@ navegador no puede: el descanso pita con el móvil bloqueado y se instala sus ve
   Si Training carga un fichero nuevo, añádelo a `SHELL` (la prueba avisa).
 - Solo si cambia algo de `tools/training-apk/` hace falta una APK nueva: `bash tools/training-apk/construye.sh <versión> "Qué trae"`, con un número mayor que el de
   `control/entreno/app.json`. Al publicarla, la app enseña el aviso y se actualiza.
+- En el móvil se llama César Health. El icono, en píxeles, lo dibuja `tools/training-apk/icono.py`: cambia ahí el dibujo y vuelve a construir. El paquete `app.homelab.training` no se cambia nunca: sería otra app.
 - La clave de la firma vive fuera del repo, en el PC de César. Sin ella no se puede actualizar una app ya instalada: no se pierde y no se sube.
 - Pruebas: `node --test tests/training-app.test.mjs` y, tras construir, `mvn test -Dcache.android=<carpeta con android-all.jar>` en `tools/training-apk/prueba`.
 
