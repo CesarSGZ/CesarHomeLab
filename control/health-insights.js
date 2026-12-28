@@ -94,7 +94,7 @@ export function chance(a, b, runs = 800) {
   return (hits + 1) / (runs + 1);
 }
 // Days with a pulse are days with something on the wrist; on the rest the phone counted, and only while he carried it.
-const worn = (days, l) => l.filter(d => days[d]?.hravg !== undefined || days[d]?.rhr !== undefined).length / (l.length || 1);
+export const worn = (days, l) => l.filter(d => days[d]?.hravg !== undefined || days[d]?.rhr !== undefined).length / (l.length || 1);
 export function trends(days, today) {
   const out = [];
   for (const [f, m] of Object.entries(METRICS)) {
@@ -135,11 +135,14 @@ export const LINKS = [
   ['sleep', 'steps', 0], ['hrv', 'steps', 0], ['gym', 'steps', 0], ['gym', 'steps', 1], ['sleep', 'kcal', 0], ['steps', 'kcal', 0], ['gym', 'kcal', 0]
 ];
 export const SIDE = 14;
-export function links(days, today, back = 365) {
+// The rest of the pairs, to find what nobody thought of. Never two of the same family: more steps are more distance, and that says nothing.
+const CAUSES = { move: ['steps', 'azm', 'vig', 'sed'], food: ['kcal', 'prot', 'carb', 'lip', 'water'], gym: ['gym'], sleep: ['sleep', 'deep', 'rem', 'bed', 'wake', 'nap'], heart: ['hrv', 'rhr'] }, EFFECTS = { sleep: ['sleep', 'deep', 'rem', 'awake'], heart: ['hrv', 'rhr'], body: ['weight', 'resp', 'temp'], move: ['steps', 'azm'], food: ['kcal', 'prot'] };
+export const EXTRA = Object.entries(CAUSES).flatMap(([a, xs]) => Object.entries(EFFECTS).filter(([b]) => b !== a).flatMap(([b, ys]) => xs.flatMap(x => ys.map(y => [x, y, ['sleep', 'heart'].includes(a) || (a === 'gym' && b === 'food') || (a === 'move' && b === 'food') ? 0 : 1])))).filter(p => !LINKS.some(l => l.join() === p.join()));
+export function links(days, today, back = 365, list = LINKS) {
   const from = addDays(today, -back), first = Object.keys(days).filter(d => days[d].gymsets > 0 && d >= from).sort()[0], cache = {};
   // Against his own two weeks around: a whole good season does not pass for the effect of one day.
   const flat = f => cache[f] ||= (() => { const l = pointsFor(days, f, from, wholeDay(f, today)), out = new Map(); l.forEach((p, i) => { const near = []; for (let k = i - 1; k >= 0 && daysBetween(l[k].day, p.day) <= 14; k--) near.push(l[k].v); for (let k = i + 1; k < l.length && daysBetween(p.day, l[k].day) <= 14; k++) near.push(l[k].v); if (near.length >= 6) out.set(p.day, { v: p.v, r: p.v - median(near) }); }); return out; })();
-  const out = LINKS.map(([x, y, lag]) => {
+  const out = list.map(([x, y, lag]) => {
     const after = flat(y), gym = x === 'gym', cause = gym ? null : flat(x), raw = [];
     for (const [d, a] of after) { const before = addDays(d, -lag), c = gym ? (first && before >= first ? { r: days[before]?.gymsets > 0 ? 1 : -1 } : null) : cause.get(before); if (c) raw.push({ day: d, x: c.r, y: a.r }); }
     // Saturdays are Saturdays: each day is measured against the others of its weekday, or a weekday habit would pass for an effect.
@@ -150,7 +153,7 @@ export function links(days, today, back = 365) {
     });
     const high = pairs.filter(p => p.x > 0).map(p => p.y), low = pairs.filter(p => p.x < 0).map(p => p.y), base = { x, y, lag, n: pairs.length, least: Math.min(high.length, low.length) };
     if (base.least < SIDE) return { ...base, level: 'faltan' };
-    return { ...base, phone: gym && METRICS[y].group === 'move' && worn(days, pairs.map(p => p.day)) < 0.75, high: high.length, low: low.length, diff: mean(high) - mean(low), p: chance(high, low, 1200) };
+    const quick = chance(high, low, 250); return { ...base, phone: gym && METRICS[y].group === 'move' && worn(days, pairs.map(p => p.day)) < 0.75, high: high.length, low: low.length, diff: mean(high) - mean(low), p: quick > 0.12 ? quick : chance(high, low, list.length > 40 ? 3000 : 1200) };
   });
   // Looking at many pairs finds something by luck: the bar rises with the number of pairs (Benjamini-Hochberg).
   const tested = out.filter(l => l.p !== undefined).sort((a, b) => a.p - b.p); let q = 1;

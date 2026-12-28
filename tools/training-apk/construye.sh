@@ -13,7 +13,7 @@ python -c "import zipfile;z=zipfile.ZipFile('sal/base.apk','a',zipfile.ZIP_DEFLA
 if [ ! -f $D/training.p12 ]; then mkdir -p $D; python -c "import secrets;print(secrets.token_hex(24),end='')" > $D/clave-firma.txt; "$J/keytool" -genkeypair -keystore $D/training.p12 -storetype PKCS12 -storepass:file $D/clave-firma.txt -alias training -keyalg RSA -keysize 3072 -validity 18250 -dname "CN=Training"; fi
 "$J/javac" -cp $H/apksig-8.13.2.jar -d sal/firma firma/Firma.java
 "$J/java" -cp "$H/apksig-8.13.2.jar;sal/firma" Firma sal/base.apk $OUT/Training.apk $D/training.p12 $D/clave-firma.txt
-V=$V NOTAS=$NOTAS python -c "import json,os;open('$OUT/app.json','w',encoding='utf-8',newline='\n').write(json.dumps({'version':int(os.environ['V']),'notes':os.environ['NOTAS']},ensure_ascii=False)+'\n')"
+V=$V NOTAS=$NOTAS python -c "import json,os;a=json.load(open('$OUT/app.json',encoding='utf-8'));open('$OUT/app.json','w',encoding='utf-8',newline='\n').write(json.dumps({**a,'version':int(os.environ['V']),'notes':os.environ['NOTAS']},ensure_ascii=False)+'\n')"
 $A dump badging $OUT/Training.apk | grep -E "^package|sdkV|targetS|uses-perm|launchable|application:"
 python -c "
 import zipfile,struct

@@ -19,7 +19,7 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - 
 export const mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 export const median = l => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
-export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {}, hours: {}, moves: {} });
+export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {}, hours: {}, moves: {}, libra: {} });
 
 // ---------- Health Connect, sent by a bridge app ----------
 // The day a moment belongs to: its own offset if it has one; a UTC time is turned into the phone's zone.
@@ -117,6 +117,13 @@ const GOOGLE_KIND = { 'daily-heart-rate-variability': 'hrv', 'daily-resting-hear
 const cleanHours = l => (Array.isArray(l) && l.length === 24 ? l.map(v => (finite(v) !== null && v >= 25 && v <= 240 ? Math.round(v) : null)) : null);
 const cleanMove = m => { const n = (v, top) => (finite(v) !== null && v > 0 && v <= top ? +v : null), out = { kind: String(m?.kind || '').slice(0, 60), name: String(m?.name || '').slice(0, 60), at: Math.round(finite(m?.at) ?? 0), min: Math.round(n(m?.min, 1440) || 0) }; for (const [f, top] of [['kcal', 9000], ['hr', 240], ['km', 400], ['azm', 1440]]) { const v = n(m?.[f], top); if (v) out[f] = f === 'km' ? Math.round(v * 100) / 100 : Math.round(v); } return out.min ? out : null; };
 const KEEP_PULSE = 30;
+// Libra is where his weight lives: `libra` remembers which entry each day came from. What he deletes there, within the stretch read, goes here too.
+function fromLibra(doc, op) {
+  const days = { ...doc.days }, libra = { ...(doc.libra || {}) }, entries = op.entries || {};
+  if (op.from) for (const day of Object.keys(libra)) if (day >= op.from && !entries[day]) { delete libra[day]; const { weight, ...d } = days[day] || {}; if (Object.keys(d).length) days[day] = d; else delete days[day]; }
+  for (const [day, e] of Object.entries(entries)) { if (!DAY.test(day) || day > addDays(op.today, 1) || !ok('weight', finite(e?.kg))) continue; days[day] = { ...(days[day] || {}), weight: round('weight', +e.kg), ...(ok('fat', finite(e.fat)) ? { fat: round('fat', +e.fat) } : {}) }; libra[day] = String(e.id || '').slice(0, 40); }
+  return { ...doc, days, libra, sources: { ...doc.sources, ...(Object.keys(entries).length ? { weight: op.today } : {}) }, received: op.now };
+}
 function fromGoogle(doc, op) {
   const days = { ...doc.days }, sources = { ...doc.sources };
   for (const [day, values] of Object.entries(op.days || {})) {
@@ -124,7 +131,7 @@ function fromGoogle(doc, op) {
     const d = { ...(days[day] || {}) };
     // A night read again may have lost its stages: old ones never stay next to a new total.
     if (ok('sleep', finite(values.sleep))) for (const f of ['deep', 'rem', 'awake', 'bed', 'wake']) delete d[f];
-    for (const [f, v] of Object.entries(values)) if (FIELDS[f] && ok(f, finite(v))) d[f] = round(f, +v);
+    for (const [f, v] of Object.entries(values)) if (FIELDS[f] && ok(f, finite(v)) && !(f === 'weight' && doc.libra?.[day])) d[f] = round(f, +v);
     if (Object.keys(d).length) days[day] = d;
   }
   for (const k of op.kinds || []) if (GOOGLE_KIND[k]) sources[GOOGLE_KIND[k]] = op.today;
@@ -152,12 +159,13 @@ export function applyOps(doc, ops) {
   for (const op of ops) {
     if (op?.op === 'ingest') next = ingest(next, op);
     else if (op?.op === 'google') next = fromGoogle(next, op);
+    else if (op?.op === 'libra') next = fromLibra(next, op);
     else if (op?.op === 'days') {
       const days = { ...next.days };
       for (const [day, values] of Object.entries(op.days || {})) {
         if (!DAY.test(day)) throw new Error('invalid_day');
         const clean = { ...(days[day] || {}) };
-        for (const [f, v] of Object.entries(values || {})) { if (!FIELDS[f]) continue; if (v === null) delete clean[f]; else if (ok(f, finite(v))) clean[f] = round(f, +v); }
+        for (const [f, v] of Object.entries(values || {})) { if (!FIELDS[f]) continue; if (v === null) { delete clean[f]; if (f === 'weight' && next.libra?.[day]) { const { [day]: gone, ...rest } = next.libra; next = { ...next, libra: rest }; } } else if (ok(f, finite(v))) clean[f] = round(f, +v); }
         if (Object.keys(clean).length) days[day] = clean; else delete days[day];
       }
       next = { ...next, days };
