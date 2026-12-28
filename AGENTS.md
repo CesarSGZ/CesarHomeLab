@@ -125,7 +125,17 @@ que Health Connect (`control/health-model.js`, operación `google`).
 Training tiene dos lados. Salud (`control/health-panel.js`): Tu día, Métricas, Análisis y Cuerpo. Gimnasio: Hoy, Plan, Patrones y Evolución. Abre en Salud, salvo a mitad de un entreno.
 `control/health-insights.js` es la lógica, sin red ni pantalla: catálogo de métricas (`METRICS`; una nueva va ahí, en `FIELDS` y en `TYPES`), históricos, cambios y relaciones.
 Las relaciones se comparan contra los días de alrededor y los del mismo día de la semana, con corrección por mirar muchas a la vez, y nunca se cuentan como causa.
-Pruebas: `node --test tests/health-insights.test.mjs`.
+
+`control/health-coach.js` responde a cómo va: peso y objetivo con su margen, lo que come según la báscula, el déficit de cada semana y por qué cambia, los días sin apuntar,
+corazón, sueño, mañana y hallazgos. `control/health-coach-panel.js` lo dibuja. Toda estimación lleva su margen, no es un diagnóstico y, si faltan datos, dice cuáles.
+Pruebas: `node --test tests/health-insights.test.mjs tests/health-coach.test.mjs`.
+
+### Libra y la copia en Google Sheets
+
+- `functions/_lib/libra.js` lee y escribe en Libra con el código que César genera allí (Ajustes, Libra Cloud, Libra Cloud API). Se guarda cifrado con `TOKEN_ENCRYPTION_SECRET` o,
+  si no está, con el secreto de Google. Libra manda sobre el peso de Google. Lo que no se puede subir espera en `pending`. La API es experimental.
+- `functions/_lib/health-sheet.js` copia en su Sheet las pestañas «Salud», «Salud actividades» y «Salud pulso por horas»: solo las filas que cambian, y nunca borra.
+  Necesita la versión de `training-backend/Code.gs` con `guardarTabla_`; con una anterior, la app dice que falta actualizar el script.
 
 ## Training como app de Android
 

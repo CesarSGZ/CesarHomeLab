@@ -1,1 +1,5 @@
-{"version": 1, "notes": "Primera versión."}
+{
+  "version": 1,
+  "notes": "Primera versión.",
+  "web": { "id": "2026-12-28", "notes": "Salud: tu peso y tu objetivo, predicciones, corazón, sueño y hallazgos." }
+}

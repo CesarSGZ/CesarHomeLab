@@ -1068,7 +1068,7 @@
     if (b.dataset.cx) return undefined;
     const d = b.dataset;
     if (d.pl) { keepDraft(); return planner?.click(b); }
-    if (d.p || d.hp) { keepDraft(); return panels?.click(b); }
+    if (d.p || d.hp || d.hc) { keepDraft(); return panels?.click(b); }
     if (d.tab) { keepDraft(); S.tab = d.tab; paint(); if (app.getBoundingClientRect().top < 0) app.scrollIntoView({ block: 'start' }); return undefined; }
     if (d.day) { keepDraft(); S.dia = +d.day; S.ejercicio = null; return paint(); }
     if (d.ex) { keepDraft(); S.ejercicio = d.ex; return paint(); }
@@ -1167,7 +1167,7 @@
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261228b'), import('./training-plan-panel.js?v=20261225a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261228c'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
         panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), gym: gymToday, challenge: challengeOf, accept: acceptChallenge,
           addToday,

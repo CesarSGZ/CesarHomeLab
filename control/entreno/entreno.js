@@ -28,23 +28,25 @@
     return false;
   };
 
-  // ---------- New version of the Android app ----------
+  // ---------- What is new: of the Android app, and of the page it shows ----------
   let news = null, waiting = false, asking = false;
-  const tell = (title, text, button) => {
+  const tell = (title, text, button, act = update) => {
     const node = $('app-news');
     node.innerHTML = '<div><b></b><span></span></div>';
     node.querySelector('b').textContent = title; node.querySelector('span').textContent = text;
-    if (button) { const b = document.createElement('button'); b.type = 'button'; b.textContent = button; b.addEventListener('click', update); node.append(b); }
+    if (button) { const b = document.createElement('button'); b.type = 'button'; b.textContent = button; b.addEventListener('click', act); node.append(b); }
     node.hidden = false;
   };
   const offer = () => tell('Hay una versión nueva', news.notes, 'Actualizar');
   async function look() {
-    if (!phone) return;
     try {
       const r = await fetch('/control/entreno/app.json', { cache: 'no-store', credentials: 'same-origin' });
       if (!r.ok || r.redirected) return;
       const found = await r.json();
-      if (found.version > phone.version()) { news = found; if (!waiting) offer(); }
+      if (phone && found.version > phone.version()) { news = found; if (!waiting) offer(); return; }
+      // The page updates itself; this says what has changed, once.
+      let seen = null; try { seen = localStorage.getItem('entreno-novedades'); } catch { /* it will say it again */ }
+      if (found.web && !fresh && $('app-news').hidden && seen !== found.web.id) tell('Novedades', found.web.notes, 'Vale', () => { try { localStorage.setItem('entreno-novedades', found.web.id); } catch { /* same */ } $('app-news').hidden = true; });
     } catch { /* no signal: next time */ }
   }
   function update() {
@@ -54,6 +56,10 @@
     phone.actualizar();
   }
   window.falloInstalar = cancelled => { waiting = false; tell(cancelled ? 'Actualización cancelada' : 'No se ha podido actualizar', cancelled ? 'Puedes hacerla cuando quieras.' : 'Prueba otra vez con mejor conexión.', 'Actualizar'); };
+
+  // Set when a newer page is ready behind the one he sees.
+  let fresh = false;
+  const ready = () => { fresh = true; if (!news && !waiting) tell('Hay una versión nueva', 'Se actualiza en un segundo y no pierdes nada.', 'Actualizar', () => location.reload()); };
 
   // ---------- Start ----------
   let token = '';
@@ -79,17 +85,17 @@
   // ---------- Offline copy, and new versions of the page itself ----------
   if (!('serviceWorker' in navigator)) return;
   const had = Boolean(navigator.serviceWorker.controller);
-  let worker = null, fresh = false, left = 0, looked = Date.now();
+  let worker = null, left = 0, looked = Date.now();
   navigator.serviceWorker.register('/control/entreno/sw.js', { scope: '/control/entreno/' }).then(r => { worker = r; }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!had) return;
     // Just opened: change now, before he starts. Later it waits until he has been away for a while, never in the middle of a workout.
-    if (Date.now() - opened < 8000 && !document.activeElement?.matches?.('input, textarea, select')) location.reload(); else fresh = true;
+    if (Date.now() - opened < 8000 && !document.activeElement?.matches?.('input, textarea, select')) location.reload(); else ready();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { left = Date.now(); return; }
     if (asking && phone.puedeInstalar()) update();
     if (fresh && left && Date.now() - left > HOUR / 2) return location.reload();
-    if (Date.now() - looked > HOUR) { looked = Date.now(); worker?.update().catch(() => {}); look(); }
+    if (Date.now() - looked > HOUR / 6) { looked = Date.now(); worker?.update().catch(() => {}); look(); }
   });
 })();

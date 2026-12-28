@@ -51,6 +51,7 @@ function doPost(e) {
     if (cuerpo.rutina) reemplazar_('Rutina', COLS_RUTINA, cuerpo.rutina);
     if (cuerpo.alternativas) reemplazar_('Alternativas', COLS_ALTERNATIVAS, cuerpo.alternativas);
     aplicar_(cuerpo.ops || []);
+    if (cuerpo.tablas) return responder_({ ok: true, tablas: cuerpo.tablas.map(guardarTabla_).length });
     return responder_({ ok: true });
   } finally {
     cerrojo.releaseLock();
@@ -61,6 +62,30 @@ function reemplazar_(nombre, columnas, filas) {
   var hoja = SpreadsheetApp.getActive().getSheetByName(nombre);
   if (hoja.getLastRow() > 1) hoja.getRange(2, 1, hoja.getLastRow() - 1, columnas.length).clearContent();
   if (filas.length) hoja.getRange(2, 1, filas.length, columnas.length).setValues(filas);
+}
+
+// Salud: cada fila se guarda por su primera columna. Si ya está, se actualiza; si no, se añade. Nunca se borra nada.
+// Las columnas las manda la app, así que una métrica nueva no obliga a tocar este código. Solo escribe en pestañas que empiezan por «Salud».
+function guardarTabla_(t) {
+  if (!/^Salud( |$)/.test(t.hoja) || !t.filas.length) return;
+  var libro = SpreadsheetApp.getActive(), hoja = libro.getSheetByName(t.hoja);
+  if (!hoja) { hoja = libro.insertSheet(t.hoja, libro.getNumSheets()); hoja.setFrozenRows(1); hoja.setFrozenColumns(1); }
+  var cabecera = hoja.getLastRow() ? hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0].map(String) : [];
+  t.columnas.forEach(function (c) { if (cabecera.indexOf(c) < 0) cabecera.push(c); });
+  if (hoja.getMaxColumns() < cabecera.length) hoja.insertColumnsAfter(hoja.getMaxColumns(), cabecera.length - hoja.getMaxColumns());
+  hoja.getRange(1, 1, 1, cabecera.length).setValues([cabecera]).setFontWeight('bold');
+  var lugar = t.columnas.map(function (c) { return cabecera.indexOf(c); }), ultima = hoja.getLastRow(), posiciones = {}, nuevas = [];
+  if (ultima > 1) hoja.getRange(2, 1, ultima - 1, 1).getValues().forEach(function (v, i) { posiciones[fechaTexto_(v[0])] = i + 2; });
+  t.filas.forEach(function (f) {
+    var fila = posiciones[f[0]], valores = fila ? hoja.getRange(fila, 1, 1, cabecera.length).getValues()[0] : cabecera.map(function () { return ''; });
+    f.forEach(function (v, i) { if (v !== '') valores[lugar[i]] = v; });
+    valores[0] = f[0];
+    if (fila) hoja.getRange(fila, 1, 1, cabecera.length).setValues([valores]); else nuevas.push(valores);
+  });
+  if (!nuevas.length) return;
+  hoja.getRange(ultima + 1, 1, nuevas.length, 1).setNumberFormat('@');
+  hoja.getRange(ultima + 1, 1, nuevas.length, cabecera.length).setValues(nuevas);
+  hoja.getRange(2, 1, ultima - 1 + nuevas.length, cabecera.length).sort(1);
 }
 
 // Un ejercicio creado desde la app queda como alternativa; si el nombre ya existe no se duplica.

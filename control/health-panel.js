@@ -6,7 +6,8 @@ import { addDays, daysBetween } from './health-model.js';
 const RANGES = [[30, '1 mes'], [182, '6 meses'], [365, '1 año'], [0, 'Todo']], WEEK = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], DAYS = ['los lunes', 'los martes', 'los miércoles', 'los jueves', 'los viernes', 'los sábados', 'los domingos'];
 const SPORT = { WALKING: 'Caminata', RUNNING: 'Carrera', TREADMILL_RUNNING: 'Cinta', TREADMILL: 'Cinta', BIKING: 'Bici', OUTDOOR_BIKING: 'Bici', STATIONARY_BIKING: 'Bici estática', SPINNING: 'Spinning', WEIGHTLIFTING: 'Pesas', WEIGHTS: 'Pesas', STRENGTH_TRAINING: 'Fuerza', HIKING: 'Senderismo', SWIMMING: 'Natación', ELLIPTICAL: 'Elíptica', HIIT: 'HIIT', YOGA: 'Yoga', SPORT: 'Deporte', WORKOUT: 'Entreno', ACTIVITY: 'Actividad' };
 // How each pair reads: before a high and a low, and the change in what comes after.
-const WHEN = { steps: ['andas más', 'andar más'], azm: ['te mueves con más intensidad', 'moverte con más intensidad'], gym: ['entrenas', 'entrenar'], bed: ['te duermes más tarde', 'dormirte más tarde'], kcal: ['comes más', 'comer más'], carb: ['comes más hidratos', 'comer más hidratos'], sleep: ['duermes más', 'dormir más'], hrv: ['despiertas con la HRV alta', 'despertar con la HRV alta'] };
+const WHEN = { steps: ['andas más', 'andar más'], azm: ['te mueves con más intensidad', 'moverte con más intensidad'], gym: ['entrenas', 'entrenar'], bed: ['te duermes más tarde', 'dormirte más tarde'], kcal: ['comes más', 'comer más'], carb: ['comes más hidratos', 'comer más hidratos'], sleep: ['duermes más', 'dormir más'], hrv: ['despiertas con la HRV alta', 'despertar con la HRV alta'],
+  vig: ['haces más ejercicio intenso', 'hacer ejercicio intenso'], sed: ['pasas más rato sentado', 'estar sentado'], prot: ['comes más proteína', 'comer más proteína'], lip: ['comes más grasa', 'comer más grasa'], water: ['bebes más agua', 'beber más agua'], deep: ['tienes más sueño profundo', 'dormir profundo'], rem: ['tienes más sueño REM', 'el sueño REM'], wake: ['te despiertas más tarde', 'despertarte más tarde'], nap: ['la siesta es más larga', 'la siesta'], rhr: ['despiertas con el pulso alto', 'despertar con el pulso alto'] };
 
 export function createHealthPanel(ctx) {
   const { S, F, model, E, N, N0, today, shortDate } = ctx, P = { f: null, range: 182, still: false };
@@ -15,6 +16,8 @@ export function createHealthPanel(ctx) {
   const gymDays = () => { const out = {}; for (const r of S.filas) { if (model.isWalk(r)) continue; const d = out[r[F.FECHA]] ||= { kg: 0, sets: 0 }; d.sets++; d.kg += model.movedKg(r) || 0; } for (const d of Object.values(out)) d.kg = Math.round(d.kg); return out; };
   const days = () => once('h-days', () => X.joinDays(doc(), { gym: gymDays(), weights: S.bodyWeight || [] }));
   const have = () => once('h-have', () => { const out = {}; for (const f of Object.keys(X.METRICS)) { const l = X.pointsFor(days(), f); if (l.length) out[f] = { n: l.length, from: l[0].day, last: l.at(-1) }; } return out; });
+  // These take a moment: they are worked out again only when the data changes.
+  const kept = {}, slow = (k, make) => { const d = doc(), stamp = `${today()}|${d.received}|${S.filas.length}|${S.bodyWeight?.length}|${JSON.stringify([d.goal, d.profile, d.marks, d.days[today()]])}`; if (kept[k]?.stamp !== stamp) kept[k] = { stamp, value: make() }; return kept[k].value; };
   const hm = m => { const t = Math.round(m), h = Math.floor(t / 60); return h ? `${h} h${t % 60 ? ` ${String(t % 60).padStart(2, '0')}` : ''}` : `${t} min`; };
   const clock = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const round = (m, v) => Math.round(v * 10 ** (m.digits || 0)) / 10 ** (m.digits || 0);
@@ -58,6 +61,8 @@ export function createHealthPanel(ctx) {
     return `<h4>Tu semana tipo</h4><div class="hp-week" role="img" aria-label="Lo normal cada día de la semana">${l.map((v, i) => `<div class="${i === top ? 'top' : ''}"><i style="height:${Math.max(4, (v - lo) / (hi - lo) * 74).toFixed(0)}px"></i><b>${WEEK[i]}</b></div>`).join('')}</div><p class="tp-small">Más ${DAYS[top]}, ${show(f, hi)}. Menos ${DAYS[low]}, ${show(f, l[low])}. Lo normal de los últimos seis meses.</p>`;
   }
 
+  const coach = ctx.createCoachPanel({ ...ctx, days, slow, show, gap, clock, hm, long, month });
+
   // ---------- Tu día ----------
   const HEAD = ['steps', 'dist', 'azm', 'active', 'total', 'floors', 'sed', 'rhr', 'hrv', 'hravg', 'vo2', 'spo2', 'resp', 'temp', 'nap', 'weight', 'kcal', 'prot', 'water'];
   function rings() {
@@ -96,8 +101,8 @@ export function createHealthPanel(ctx) {
     return `<section class="hp-past" role="status"><b>Trayendo tu histórico de Google</b><div><i style="width:${Math.max(3, Math.round((g.past.share || 0) * 100))}%"></i></div><small>Solo pasa una vez. Puedes seguir usando la app.</small></section>`;
   }
   function paintDay() {
-    const top = notes().filter(n => n.kind !== 'year').filter((n, i, l) => l.findIndex(o => o.f === n.f) === i).slice(0, 3), body = `${ctx.paintNight()}${pulseDay()}${ctx.paintPulse()}`;
-    return `${rings()}${past()}${gym()}<div class="tp-grid"><div>${ctx.google()?.connected ? '' : ctx.paintGoogle()}${top.length ? `<section class="tp-panel"><h3>Lo que veo</h3><ul class="hp-notes">${top.map(card).join('')}</ul><button type="button" class="tl-link" data-tab="analisis">Ver todo el análisis</button></section>` : ''}${tiles()}${body ? moves() : ''}</div><div>${body || moves()}</div></div>`;
+    const odd = coach.strain(), news = coach.ofToday(), top = [...(odd ? [odd] : []), ...notes()].filter(n => n.kind !== 'year').filter((n, i, l) => l.findIndex(o => o.f === n.f) === i).slice(0, 3), body = `${ctx.paintNight()}${pulseDay()}${ctx.paintPulse()}`;
+    return `${rings()}${past()}${gym()}<div class="tp-grid"><div>${coach.paintWay()}${ctx.google()?.connected ? '' : ctx.paintGoogle()}${top.length ? `<section class="tp-panel"><h3>Lo que veo</h3><ul class="hp-notes">${top.map(card).join('')}</ul><button type="button" class="tl-link" data-tab="analisis">Ver todo el análisis</button></section>` : ''}${news ? `<section class="tp-panel"><h3>¿Lo sabías?</h3><ul class="hp-notes">${card(news)}</ul></section>` : ''}${tiles()}${body ? moves() : ''}</div><div>${body || moves()}</div></div>`;
   }
 
   // ---------- Métricas ----------
@@ -120,9 +125,7 @@ export function createHealthPanel(ctx) {
   }
 
   // ---------- Análisis ----------
-  // These take a moment: they are worked out again only when the data changes.
-  const kept = {}, slow = (k, make) => { const stamp = `${today()}|${doc().received}|${S.filas.length}|${S.bodyWeight?.length}`; if (kept[k]?.stamp !== stamp) kept[k] = { stamp, value: make() }; return kept[k].value; };
-  const trends = () => slow('trends', () => X.trends(days(), today())), links = () => slow('links', () => X.links(days(), today()));
+  const trends = () => slow('trends', () => X.trends(days(), today())), links = () => slow('links', () => X.links(days(), today())), extra = () => slow('extra', () => X.links(days(), today(), 365, X.EXTRA));
   function notes() {
     return once('h-notes', () => {
       const out = [], d = days(), name = f => X.METRICS[f].name;
@@ -135,13 +138,13 @@ export function createHealthPanel(ctx) {
     });
   }
   const card = n => `<li class="${n.tone}"><button type="button" data-hp="metric" data-n="${n.f}"><i aria-hidden="true"></i><span><b>${E(n.title)}</b><small>${E(n.text)}</small></span></button></li>`;
-  const pair = l => { const m = X.METRICS[l.y], more = m.kind === 'clock' ? (l.diff > 0 ? 'más tarde' : 'más pronto') : l.diff > 0 ? 'más' : 'menos', night = l.lag === 1 && ['sleep', 'deep', 'rem', 'hrv', 'rhr'].includes(l.y); return { title: `Cuando ${WHEN[l.x][0]}`, text: `${m.short || m.name}: ${gap(l.y, l.diff)} ${more}${night ? ' esa noche' : l.lag === 1 ? ' al día siguiente' : ' ese día'}` }; };
+  const pair = l => { const m = X.METRICS[l.y], more = m.kind === 'clock' ? (l.diff > 0 ? 'más tarde' : 'más pronto') : l.diff > 0 ? 'más' : 'menos', night = ['sleep', 'deep', 'rem', 'awake', 'hrv', 'rhr', 'resp', 'temp'].includes(l.y); return { title: `Cuando ${WHEN[l.x][0]}`, text: `${m.short || m.name}: ${gap(l.y, l.diff)} ${more}${l.y === 'weight' ? (l.lag ? ' a la mañana siguiente' : ' esa mañana') : night ? ' esa noche' : l.lag === 1 ? ' al día siguiente' : ' ese día'}` }; };
   const pairName = l => { const x = WHEN[l.x][1]; return `${x.charAt(0).toUpperCase()}${x.slice(1)} y ${(X.METRICS[l.y].short || X.METRICS[l.y].name).replace(/^(?!HRV|VO)./, c => c.toLowerCase())}${l.lag && ['steps', 'kcal'].includes(l.y) ? ' del día siguiente' : ''}`; };
   function paintAnalysis() {
-    const n = notes(), l = links(), order = { claro: 0, apunta: 1 }, found = l.filter(x => x.level in order).sort((a, b) => order[a.level] - order[b.level] || a.p - b.p), none = l.filter(x => x.level === 'nada'), waiting = l.filter(x => x.level === 'faltan').sort((a, b) => b.least - a.least), pack = (title, list, empty) => (list.length || empty ? `<h4>${title}</h4>${list.length ? `<ul class="hp-notes">${list.slice(0, P.still ? 40 : 6).map(card).join('')}</ul>` : `<p class="tp-small">${empty}</p>`}` : '');
+    const n = notes(), l = links(), order = { claro: 0, apunta: 1 }, found = [...l.filter(x => x.level in order), ...extra().filter(x => x.level === 'claro').slice(0, 4)].sort((a, b) => order[a.level] - order[b.level] || a.p - b.p), none = l.filter(x => x.level === 'nada'), waiting = l.filter(x => x.level === 'faltan').sort((a, b) => b.least - a.least), pack = (title, list, empty) => (list.length || empty ? `<h4>${title}</h4>${list.length ? `<ul class="hp-notes">${list.slice(0, P.still ? 40 : 6).map(card).join('')}</ul>` : `<p class="tp-small">${empty}</p>`}` : '');
     const now = n.filter(x => !x.kind), monthly = n.filter(x => x.kind === 'month'), yearly = n.filter(x => x.kind === 'year');
-    return `<div class="tp-grid"><div><section class="tp-panel"><h3>Qué está cambiando</h3>${pack('Ahora mismo', now)}${pack('En el último mes', monthly, 'Nada se ha movido lo bastante como para contarlo.')}${pack('Frente a hace un año', yearly)}${yearly.length ? '<p class="tp-small">Si entonces medías con otro aparato, parte de la diferencia puede ser esa.</p>' : ''}${!P.still && Math.max(monthly.length, yearly.length) > 6 ? '<button type="button" class="tl-link" data-hp="still">Ver todos los cambios</button>' : ''}</section></div>
-      <div><section class="tp-panel"><h3>Qué va con qué</h3><p class="tp-small">Cruzo tus métricas entre sí, y con el gimnasio, comparando cada día con los de alrededor y con los de su mismo día de la semana.</p>
+    return `<div class="tp-grid"><div>${coach.paintFindings(card)}${coach.paintNext()}<section class="tp-panel"><h3>Qué está cambiando</h3>${pack('Ahora mismo', now)}${pack('En el último mes', monthly, 'Nada se ha movido lo bastante como para contarlo.')}${pack('Frente a hace un año', yearly)}${yearly.length ? '<p class="tp-small">Si entonces medías con otro aparato, parte de la diferencia puede ser esa.</p>' : ''}${!P.still && Math.max(monthly.length, yearly.length) > 6 ? '<button type="button" class="tl-link" data-hp="still">Ver todos los cambios</button>' : ''}</section></div>
+      <div>${coach.paintHeart()}${coach.paintSleep()}<section class="tp-panel"><h3>Qué va con qué</h3><p class="tp-small">Cruzo ${N0(X.LINKS.length + X.EXTRA.length)} parejas de métricas, gimnasio incluido, comparando cada día con los de alrededor y con los de su mismo día de la semana.</p>
       ${found.map(x => { const t = pair(x); return `<article class="tp-pattern ${x.level}"><h4>${t.title}<span class="tp-pill ${x.level === 'claro' ? 'up' : ''}">${x.level === 'claro' ? 'Patrón claro' : 'Apunta a algo'}</span></h4><p class="tp-line"><b>${E(t.text)}</b><span>Comparando ${x.high} días contra ${x.low}.${x.phone ? ' Ojo: casi todos los contó el móvil. Si lo dejas en la taquilla, esos pasos faltan.' : ''}</span></p></article>`; }).join('') || `<p class="tp-line"><b>Todavía sin conclusiones</b><span>${none.length ? 'Lo que he podido comparar no muestra diferencias claras.' : 'Hacen falta unas semanas con la pulsera.'}</span></p>`}
       ${found.length ? '<p class="tp-small">Van juntas, pero eso no demuestra que una cause la otra. Sirve para saber qué probar.</p>' : ''}
       ${none.length ? `<details class="tp-more"><summary>Comparado, sin diferencia clara: ${none.length}</summary><ul class="tp-none">${none.map(x => `<li><span>${E(pairName(x))}<small>${x.n} días</small></span><b>${x.diff > 0 ? '+' : '−'}${gap(x.y, x.diff)}</b></li>`).join('')}</ul></details>` : ''}
@@ -156,5 +159,5 @@ export function createHealthPanel(ctx) {
     if (d.hp === 'csv') { const url = URL.createObjectURL(new Blob(['\ufeff' + X.toCsv(days())], { type: 'text/csv' })), a = document.createElement('a'); a.href = url; a.download = `salud-${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); return true; }
     return false;
   }
-  return { paintDay, paintMetrics, paintAnalysis, click };
+  return { coach, paintDay, paintMetrics, paintAnalysis, click };
 }

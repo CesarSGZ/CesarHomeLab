@@ -3,6 +3,7 @@
 import * as H from './health-model.js';
 import * as I from './training-insights.js';
 import * as C from './training-coach.js';
+import { createCoachPanel } from './health-coach-panel.js';
 import { createHealthPanel } from './health-panel.js';
 
 const API = '/control/api/training/health', DOOR = '/api/entreno-salud';
@@ -45,8 +46,9 @@ export function createPanels(ctx) {
     if (!data.ok) throw new Error(data.error || 'unavailable');
     return data;
   }
-  function take(data) { doc = H.applyOps(H.applyOps(data.health, []), queue); keyDate = data.key; if (data.google) { google = data.google; write('google', google); } write('health', doc); memo = {}; }
-  async function load() { await flush(); take(await call('GET')); sync(); }
+  function take(data) { doc = H.applyOps(H.applyOps(data.health, []), queue); keyDate = data.key; if (data.sheet !== undefined) sheet = data.sheet; if (data.libra) { libra = data.libra; write('libra', libra); } if (data.google) { google = data.google; write('google', google); } write('health', doc); memo = {}; }
+  let libra = read('libra', null);
+  async function load() { await flush(); take(await call('GET')); sync(); if (libra?.connected) { try { take(await call('POST', { action: 'libra-sync' })); ctx.calm(); } catch { /* next time */ } } }
   // Google Health is read by the server when he opens Training, at most every ten minutes. A workout is asked for until its pulse is whole.
   const tailed = p => p.bpm.slice(-16, -4).some(v => v !== null);
   const pulseWanted = () => [...new Set(S.filas.filter(f => f[F.ORIGEN] === 'app' && f[F.FECHA] > H.addDays(today(), -15)).map(f => f[F.FECHA]))].sort().reverse().map(day => ({ day, sets: model.sessionTimes(S.filas, day) })).filter(x => x.sets)
@@ -58,9 +60,15 @@ export function createPanels(ctx) {
     syncing = false; ctx.calm(); dig();
   }
   // His whole history in Google, once: the page asks for one stretch after another until there is nothing older.
-  let digging = false;
+  let digging = false, sheet = null, storing = false;
+  // And a copy of it all in his Sheet, once the history is complete: only the rows that changed.
+  async function store() {
+    if (storing || !google?.connected || !google.past?.done || queue.length) return; storing = true;
+    for (let i = 0; i < 40; i++) { try { const r = await call('POST', { action: 'sheet-save' }); sheet = r.sheet; if (r.error || !r.left) break; } catch { break; } }
+    storing = false; ctx.calm();
+  }
   async function dig() {
-    if (digging || !google?.connected || !google.past || google.past.done) return;
+    if (digging || !google?.connected || !google.past) return; if (google.past.done) return store();
     digging = true; let stuck = 0;
     for (let i = 0; i < 200 && stuck < 5 && google?.connected && !google.past?.done; i++) {
       const before = google.past?.share; try { take(await call('POST', { action: 'google-past' })); } catch { break; }
@@ -68,7 +76,7 @@ export function createPanels(ctx) {
       // Google allows so many requests a minute: calm between calls, and a longer rest if one brought nothing.
       if (google?.past?.done) break; const still = google?.past?.share === before; stuck = still ? stuck + 1 : 0; await new Promise(r => setTimeout(r, stuck > 1 ? 20000 : 1200));
     }
-    digging = false; ctx.calm();
+    digging = false; ctx.calm(); store();
   }
   async function flush() {
     if (P.busy || !queue.length) return;
@@ -278,7 +286,18 @@ export function createPanels(ctx) {
   }
 // Sleep, steps, food and energy come from the phone or the band. Until something arrives, they are neither asked for nor shown.
   const connected = () => Object.values(doc.days).some(d => ['sleep', 'steps', 'kcal', 'hrv', 'rhr'].some(k => d[k] !== undefined));
-  function paintHealth() { const a = food(), on = connected(); return `<div class="tp-grid"><div>${paintWeight(a)}${on ? paintFood(a) : ''}</div><div>${google?.connected ? '' : paintGoogle()}${google?.connected ? paintGoogle() : ''}<details class="tp-more"${secret || P.csv ? ' open' : ''}><summary>Otras formas: archivos o Health Connect</summary>${paintConnect()}</details></div></div>`; }
+  // ---------- Libra ----------
+  const LIBRA_ERROR = { libra_token: 'Libra no acepta ese código. Genera otro y pégalo entero.', libra_unavailable: 'Libra no ha respondido. Se repite solo al abrir la app.' };
+  const paintLibra = () => `<section class="tp-panel"><div class="tp-title"><h3>Libra</h3>${libra?.connected ? `<span class="tp-pill ${libra.error ? 'hot' : 'up'}">${libra.error ? 'Revisar' : 'Conectada'}</span>` : ''}</div>${libra?.connected && libra.error !== 'libra_token' ? `<p class="tp-line"><span>${libra.error ? LIBRA_ERROR[libra.error] || LIBRA_ERROR.libra_unavailable : `Los pesos van y vienen solos. ${libra.synced ? `Última lectura, ${when(libra.synced)}.` : ''}`}${libra.waiting ? ` ${plural(libra.waiting, 'peso espera', 'pesos esperan')} para subir.` : ''}</span></p><div class="tp-acts"><button type="button" class="tl-secondary" data-p="libra-sync">Actualizar ahora</button><button type="button" class="tl-link" data-p="libra-end">Desconectar</button></div>`
+    : `<p class="tp-line"><span>Una vez y listo: lo que apuntes en Libra sale aquí, y lo que apuntes aquí se escribe en Libra.</span></p><ol class="hc-steps"><li>Abre Libra y entra en Ajustes, Libra Cloud.</li><li>Arriba a la derecha, abre el menú y elige «Libra Cloud API».</li><li>Genera el código, cópialo y pégalo aquí.</li></ol><div class="tp-form"><label>Código de Libra<input id="tp-libra" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div><button type="button" class="tl-primary" data-p="libra-connect">Conectar Libra</button>`}${libraNote ? `<p class="tl-error" role="status">${E(libraNote)}</p>` : ''}</section>`;
+  let libraNote = '';
+  // ---------- A weigh-in ----------
+  function layerWeigh() {
+    const list = food().points, last = list.at(-1)?.[1] || 75;
+    ctx.showLayer(`<div class="tl-card plain" role="dialog" aria-label="Apuntar peso"><h3>Tu peso de hoy</h3><div class="hc-weigh"><button type="button" data-p="weigh-step" data-n="-0.1" aria-label="100 gramos menos">−</button><input id="tp-w" inputmode="decimal" value="${N(Math.round((doc.days[today()]?.weight ?? last) * 10) / 10)}" autocomplete="off" aria-label="Peso en kilos"><button type="button" data-p="weigh-step" data-n="0.1" aria-label="100 gramos más">+</button></div><p class="tl-note">${libra?.connected ? 'Se guarda aquí y en Libra.' : 'Se guarda aquí. Si conectas Libra, también allí.'} Mejor en ayunas y siempre a la misma hora.</p><button type="button" class="tl-primary" data-p="weigh-save">Guardar</button>${list.length ? `<h4>Últimos pesos</h4><ul class="tp-vitals">${list.slice(-5).reverse().map(([d, k]) => `<li><span>${d === today() ? 'Hoy' : shortDate(d)}</span><b>${N(k)}<small> kg</small></b>${doc.days[d]?.weight ? `<button type="button" class="tl-link" data-p="weigh-drop" data-n="${d}">Borrar</button>` : ''}</li>`).join('')}</ul>` : ''}<button type="button" class="tl-link center" data-act="close">Cerrar</button></div>`);
+  }
+  const paintSheet = () => (!google?.connected ? '' : `<section class="tp-panel"><div class="tp-title"><h3>Tu Google Sheet</h3>${sheet?.saved && !sheet.error ? '<span class="tp-pill up">Guardando</span>' : ''}</div><p class="tp-line"><span>${sheet?.error === 'sheet_old' ? 'Falta poner al día el script de tu Sheet para guardar ahí la salud. Mientras, está todo guardado en la app.' : sheet?.error ? 'La última copia no ha llegado. Se repite sola al abrir la app.' : sheet?.saved ? `${N0(sheet.days)} días guardados, con las actividades y el pulso por horas. Última copia, ${when(sheet.saved)}.` : 'La copia empieza en cuanto termine de llegar tu histórico.'}</span></p></section>`);
+  function paintHealth() { const a = food(), on = connected(); return `<div class="tp-grid"><div>${side.coach.paintGoal()}${side.coach.paintBalance()}${paintWeight(a)}${side.coach.paintSimulator()}</div><div>${on ? paintFood(a) : ''}${side.coach.paintGaps()}${paintLibra()}${google?.connected ? '' : paintGoogle()}${google?.connected ? paintGoogle() : ''}${paintSheet()}<details class="tp-more"${secret || P.csv ? ' open' : ''}><summary>Otras formas: archivos o Health Connect</summary>${paintConnect()}</details></div></div>`; }
 
   // ---------- Layers and actions ----------
   const number = id => { const v = parseFloat(String(document.getElementById(id)?.value ?? '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
@@ -315,10 +334,11 @@ export function createPanels(ctx) {
     P.csv = true; status = n ? `${plural(n, 'día guardado', 'días guardados')}${bad ? `, y ${plural(bad, 'archivo', 'archivos')} sin leer` : ''}.` : 'No encuentro en ese archivo una columna de fecha con peso, calorías o pasos.';
     ctx.paint(); document.getElementById('tp-connect')?.scrollIntoView({ block: 'nearest' });
   }
-  const side = createHealthPanel({ S, F, model, E, N, N0, today, shortDate, ring, inner, once, doc: () => doc, google: () => google, readiness: () => H.readiness(doc, today()), gym: ctx.gym, paint: ctx.paint, paintNight, paintPulse, paintGoogle });
+  const side = createHealthPanel({ S, F, model, E, N, N0, today, shortDate, ring, inner, once, doc: () => doc, google: () => google, readiness: () => H.readiness(doc, today()), gym: ctx.gym, paint: ctx.paint, food, createCoachPanel, paintNight, paintPulse, paintGoogle });
   // Returns true when the tap was for this file.
   async function click(b) {
     if (b.dataset.hp) return side.click(b);
+    if (b.dataset.hc) return side.coach.click(b);
     const d = b.dataset, f = findings()[+d.n], redraw = () => { ctx.paint(); return true; };
     if (d.p !== 'copy' && d.p !== 'same-gym') status = '';
     switch (d.p) {
@@ -345,6 +365,13 @@ export function createPanels(ctx) {
       case 'same-gym': await join(b, f.names.map(n => [n, n.split(' · ').map(x => (x === f.name ? f.to : x)).join(' · ')]), f); return true;
       case 'left': { const a = food(), now = P.left || { ...a.left }; now[d.f] = Math.max(0, Math.round((now[d.f] + +d.n) / 10) * 10); if (d.f === 'kcal') { const s = Math.max(0, now.kcal - now.prot * 4); now.carb = Math.round(s * 0.62 / 4); now.lip = Math.round(s * 0.38 / 9); } P.left = now; return redraw(); }
       case 'meals': P.meals = Math.max(1, Math.min(6, (P.meals || mealsLeft(food())) + +d.n)); return redraw();
+      case 'weigh': layerWeigh(); return true;
+      case 'weigh-step': { const i = document.getElementById('tp-w'), v = number('tp-w'); if (i && v !== null) i.value = N(Math.round((v + +d.n) * 10) / 10); return true; }
+      case 'weigh-save': { const v = number('tp-w'); if (v === null || v < 30 || v > 300) { document.getElementById('tp-w')?.focus(); return true; } change({ op: 'days', days: { [today()]: { weight: Math.round(v * 100) / 100 } } }); ctx.closeLayer(); return redraw(); }
+      case 'weigh-drop': if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = doc.libra?.[d.n] ? '¿Borrar también en Libra?' : '¿Seguro?'; return true; } change({ op: 'days', days: { [d.n]: { weight: null } } }); ctx.closeLayer(); return redraw();
+      case 'libra-connect': { const token = document.getElementById('tp-libra')?.value.trim(); if (!token) { libraNote = 'Pega primero el código.'; return redraw(); } b.disabled = true; b.textContent = 'Leyendo tus pesos'; try { take(await call('POST', { action: 'libra-connect', token })); libraNote = libra?.error ? LIBRA_ERROR[libra.error] || '' : ''; } catch (error) { libraNote = LIBRA_ERROR[error.message] || LIBRA_ERROR.libra_unavailable; } return redraw(); }
+      case 'libra-sync': b.disabled = true; try { take(await call('POST', { action: 'libra-sync', force: true })); } catch { libraNote = LIBRA_ERROR.libra_unavailable; } return redraw();
+      case 'libra-end': if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Pulsa otra vez. Los pesos se quedan.'; return true; } try { take(await call('POST', { action: 'libra-end' })); } catch { libraNote = 'No se ha podido desconectar.'; } return redraw();
       case 'goal': layerGoal(); return true;
       case 'goal-kind': P.goal = d.n; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return true;
       case 'save-goal': case 'profile': {
