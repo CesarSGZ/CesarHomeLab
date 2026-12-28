@@ -30,7 +30,9 @@ export async function saveToSheet(env) {
   const sums = { ...(state.sums || {}) }; let room = BATCH, left = 0; const send = [];
   for (const t of sheetTables(doc, lab.bodyWeight || [])) {
     const known = sums[t.hoja] || {}, seen = new Set(), rows = t.filas.filter(r => { if (seen.has(r[0])) return false; seen.add(r[0]); return known[r[0]] !== sum(r); }), now = rows.slice(0, room);
-    room -= now.length; left += rows.length - now.length; if (now.length) { send.push({ ...t, filas: now }); sums[t.hoja] = { ...known, ...Object.fromEntries(now.map(r => [r[0], sum(r)])) }; }
+    room -= now.length; left += rows.length - now.length; if (now.length) { 
+      // An empty cell leaves the Sheet as it was, and null clears it: a weigh-in he deletes goes from both.
+      const kg = t.columnas.indexOf('Peso (kg)'); send.push({ ...t, filas: now.map(r => (kg > 0 && known[r[0]] && r[kg] === '' ? r.with(kg, null) : r)) }); sums[t.hoja] = { ...known, ...Object.fromEntries(now.map(r => [r[0], sum(r)])) }; }
   }
   if (!send.length) return { left: 0 };
   await save(env, { ...state, busy: Date.now() }); let error = null;
