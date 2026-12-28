@@ -1,6 +1,7 @@
 // Training offline: the whole page is kept as one piece, so it opens at once and without signal, and never mixes two versions.
-// The build writes a new VERSION when any of these files changes (scripts/build-pages-dist.mjs); the workouts live in training.js's own queue.
+// The build writes a new VERSION, and what each file must be, when any of them changes (scripts/build-pages-dist.mjs); the workouts live in training.js's own queue.
 const VERSION = 'dev';
+const SUMS = {};
 const CACHE = `entreno-${VERSION}`, FONTS = 'entreno-fonts';
 const SHELL = [
   '/control/entreno/', '/control/entreno/entreno.js', '/control/entreno/entreno.css',
@@ -9,9 +10,11 @@ const SHELL = [
   '/control/training.js', '/control/training-model.js', '/control/training-coach.js', '/control/training-insights.js', '/control/training-panels.js',
   '/control/training-plan.js', '/control/training-plan-panel.js', '/control/health-model.js'
 ];
-// All or nothing, and never the sign-in page in place of a file. Each file is read whole at once: left half read, they block each other.
+// All or nothing: while a new version spreads, Cloudflare may still send an old file, or the home page in place of a new one. If one is not
+// what it should be, the copy it had stays and it tries again the next time it opens. Each file is read whole at once: left half read, they block each other.
+const sum = async body => [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
 async function keep() {
-  const all = await Promise.all(SHELL.map(async path => { const r = await fetch(path, { cache: 'reload', credentials: 'same-origin' }); if (!r.ok || r.redirected) throw new Error(path); return [path, new Response(await r.blob(), { headers: r.headers })]; }));
+  const all = await Promise.all(SHELL.map(async path => { const r = await fetch(path, { cache: 'reload', credentials: 'same-origin' }); if (!r.ok || r.redirected) throw new Error(path); const body = await r.arrayBuffer(); if (SUMS[path] && SUMS[path] !== await sum(body)) throw new Error(path); return [path, new Response(body, { headers: r.headers })]; }));
   const cache = await caches.open(CACHE);
   await Promise.all(all.map(([path, r]) => cache.put(path, r)));
 }
