@@ -93,12 +93,15 @@ export function chance(a, b, runs = 800) {
   }
   return (hits + 1) / (runs + 1);
 }
+// Days with a pulse are days with something on the wrist; on the rest the phone counted, and only while he carried it.
+const worn = (days, l) => l.filter(d => days[d]?.hravg !== undefined || days[d]?.rhr !== undefined).length / (l.length || 1);
 export function trends(days, today) {
   const out = [];
   for (const [f, m] of Object.entries(METRICS)) {
-    const end = wholeDay(f, today), need = m.sparse || f === 'weight' ? 5 : 12, cut = (a, b) => pointsFor(days, f, addDays(end, a), addDays(end, b)).map(p => p.v), now = cut(-27, 0), then = cut(-55, -28), year = cut(-392, -365);
+    const end = wholeDay(f, today), need = m.sparse || f === 'weight' ? 5 : 12, cut = (a, b) => { const l = pointsFor(days, f, addDays(end, a), addDays(end, b)); return Object.assign(l.map(p => p.v), { worn: worn(days, l.map(p => p.day)) }); }, now = cut(-27, 0), then = cut(-55, -28), year = cut(-392, -365);
     if (now.length < need) continue;
-    const add = (kind, old) => { const a = mean(now), b = mean(old), diff = a - b; if (old.length < need || Math.abs(diff) < m.min) return; const p = chance(now, old); if (p > 0.03) return; out.push({ f, kind, now: a, then: b, diff, tone: Math.sign(diff) * m.good, size: Math.abs(diff) / m.min, p }); };
+    const add = (kind, old) => { const a = mean(now), b = mean(old), diff = a - b; // Another device counts differently: that is not a change in him.
+      if (m.group === 'move' && Math.abs(now.worn - old.worn) > 0.25) return; if (old.length < need || Math.abs(diff) < m.min) return; const p = chance(now, old); if (p > 0.03) return; out.push({ f, kind, now: a, then: b, diff, tone: Math.sign(diff) * m.good, size: Math.abs(diff) / m.min, p }); };
     add('month', then); add('year', year);
   }
   return out.sort((a, b) => b.size - a.size);
@@ -147,7 +150,7 @@ export function links(days, today, back = 365) {
     });
     const high = pairs.filter(p => p.x > 0).map(p => p.y), low = pairs.filter(p => p.x < 0).map(p => p.y), base = { x, y, lag, n: pairs.length, least: Math.min(high.length, low.length) };
     if (base.least < SIDE) return { ...base, level: 'faltan' };
-    return { ...base, high: high.length, low: low.length, diff: mean(high) - mean(low), p: chance(high, low, 1200) };
+    return { ...base, phone: gym && METRICS[y].group === 'move' && worn(days, pairs.map(p => p.day)) < 0.75, high: high.length, low: low.length, diff: mean(high) - mean(low), p: chance(high, low, 1200) };
   });
   // Looking at many pairs finds something by luck: the bar rises with the number of pairs (Benjamini-Hochberg).
   const tested = out.filter(l => l.p !== undefined).sort((a, b) => a.p - b.p); let q = 1;
