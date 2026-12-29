@@ -6,11 +6,11 @@ import { onRequest as pdf } from '../functions/control/api/pdf.js';
 
 const owner = { username: 'CesarVapor' }, guest = { username: 'Amigo' };
 
-test('guests reach DERIVA and nothing of the other two games', () => {
-  for (const path of ['/control/api/marea/islas', '/control/api/marea/salas', '/control/api/deriva/salas', '/control/marea/menu.js', '/control/marea.css', '/control/marea-model.js', '/control/deriva/orbital.js', '/control/deriva/orbital-hud.js']) {
+test('guests reach DERIVA and Aniquilación Planetaria, and nothing of Última Señal', () => {
+  for (const path of ['/control/api/marea/islas', '/control/api/marea/salas', '/control/marea/menu.js', '/control/marea.css', '/control/marea-model.js']) {
     assert.equal(gameAllowed(path, guest), false, path); assert.equal(gameAllowed(path, owner), true, path);
   }
-  for (const path of ['/control/', '/control/deriva.js', '/control/deriva.css', '/control/deriva/engine.js', '/control/deriva-model.js', '/control/deriva/img/modo-marea.webp', '/control/api/deriva/save', '/control/api/deriva/raids', '/control/api/deriva/ranking', '/control/api/deriva/log']) assert.equal(gameAllowed(path, guest), true, path);
+  for (const path of ['/control/', '/control/api/deriva/salas', '/control/deriva/orbital.js', '/control/deriva/orbital-hud.js', '/control/deriva-orbital.js', '/control/deriva.js', '/control/deriva.css', '/control/deriva/engine.js', '/control/deriva-model.js', '/control/deriva/img/modo-marea.webp', '/control/api/deriva/save', '/control/api/deriva/raids', '/control/api/deriva/ranking', '/control/api/deriva/log']) assert.equal(gameAllowed(path, guest), true, path);
 });
 
 test('the PDF tools are the owner\'s, and only a private Tailscale address is accepted', async () => {

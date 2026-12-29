@@ -75,8 +75,8 @@ export function userCan(user, capability) {
   return accessForUser(user).capabilities.includes(capability);
 }
 
-// Click Noiz: guests only play DERIVA. Everything of the other two games (their pages and their APIs) asks for games:all.
-const OTHER_GAMES = /^\/control\/(api\/marea\/|api\/deriva\/salas|marea|deriva\/orbital)/;
+// Click Noiz: guests play DERIVA and Aniquilación Planetaria. Everything of Última Señal (its pages and its APIs) asks for games:all.
+const OTHER_GAMES = /^\/control\/(api\/marea\/|marea)/;
 export const gameAllowed = (pathname, user) => !OTHER_GAMES.test(pathname) || userCan(user, "games:all");
 
 export async function sha256(value) {
