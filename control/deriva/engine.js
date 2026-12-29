@@ -265,7 +265,7 @@ class Game {
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 });
     sun.shadow.bias = -0.0015; scene.add(sun, sun.target);
-    this.coreLight = new THREE.PointLight(0x3ff0d0, 30, 12, 1.6); this.coreLight.position.set(0, 2.2, 0); this.home = scene; this.luz = new Luz(); this.redSpots = RED_SPOTS; // only the sky, the sun and the torch are real lights: the rest goes through luz.js
+    this.coreLight = new THREE.PointLight(0x3ff0d0, 30, 12, 1.6); this.coreLight.position.set(0, 2.2, 0); this.mainScene = scene; this.luz = new Luz(); this.redSpots = RED_SPOTS; // only the sky, the sun and the torch are real lights: the rest goes through luz.js
     this.flashlight = new THREE.SpotLight(0xfff1d6, 0, 12, 0.5, 0.45, 1.2); scene.add(this.flashlight, this.flashlight.target);
     this.playerLight = new THREE.PointLight(0xa8e6ff, 4, 3.5, 1.8);
     this.flashLight = new THREE.PointLight(0xffffff, 0, 6, 1.8);
@@ -340,7 +340,7 @@ class Game {
   }
   // What lights the floor in this frame (luz.js), over the piece of station in view. Raids and the assaults on other bases bring their own lights.
   shine() {
-    if (this.scene !== this.home) { luzOn(0); return; } const L = this.luz, visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget;
+    if (this.scene !== this.mainScene || !this.floor) { luzOn(0); return; } const L = this.luz, visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget;
     if (visor) L.begin(c.x, c.z, 34, 34); else L.begin(c.x, c.z, this.camera.right + 3, this.camera.top / 0.73 + 4);
     L.walls(this.floor); stationLights(this, L, this.animT, ENEMY_COLOR); L.paint(this.renderer); luzOn(1);
   }
@@ -871,7 +871,8 @@ class Game {
     this.renderTools(); this.renderAbilities(); this.renderNext(); this.updateHud(true);
   }
   // What was chosen in Click Noiz: the station, the war or its tutorial.
-  play(what) { if (what === 'war' || what === 'tutor') this.openWar(what === 'tutor'); else if (this.phase === 'title') this.titleStation(); }
+  // From the door of the games. The station may be half way through its own game: it is put away (saved) before the war opens on top of it.
+  play(what) { const war = what === 'war' || what === 'tutor'; if (!war) { if (this.war) this.war.leave(true); if (this.phase === 'title') this.titleStation(); return; } if (this.war) return; if (this.phase !== 'title') { this.persist(true); this.toTitle(); } this.openWar(what === 'tutor'); }
   toTitle() {
     if ((this.phase === 'wave' || this.phase === 'failed') && this.snapshot) this.restoreSnapshot();
     this.phase = 'title'; this.paused = false; this.openPanel(null); this.sound.setTension(0);
@@ -5287,7 +5288,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
 
   // ---------------- Effects ----------------
   // Would anybody see something small here? (What is out of view is not drawn: no sparks for it.)
-  inView(x, z, r = 0) { const visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget; return this.scene !== this.home || (Math.abs(x - c.x) < (visor ? 34 : this.camera.right + 4) + r && Math.abs(z - c.z) < (visor ? 34 : this.camera.top / 0.73 + 5) + r); }
+  inView(x, z, r = 0) { const visor = this.helmet?.on, c = visor ? this.player.pos : this.camTarget; return this.scene !== this.mainScene || (Math.abs(x - c.x) < (visor ? 34 : this.camera.right + 4) + r && Math.abs(z - c.z) < (visor ? 34 : this.camera.top / 0.73 + 5) + r); }
   burst(x, y, z, color, n, speed = 2) {
     if (!this.inView(x, z)) return;
     if (this.fxK < 1) { n *= this.fxK; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (!n) return; }
@@ -5548,7 +5549,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   // The shots in the air: a tracer for the fast ones, a ball for what the Vítreos spit and for shells; and the flash of every gun that has just fired.
   drawShots(B) {
-    if (this.raid && this.scene !== this.home) return; const visor = this.helmet?.on;
+    if (this.raid && this.scene !== this.mainScene) return; const visor = this.helmet?.on;
     for (const b of this.bullets) {
       if (b.unseen || !this.inView(b.pos.x, b.pos.z)) continue; const p = b.at; let { x, z } = p; if (this.dv) { this.warpVec(TMP.set(x, p.y, z)); x = TMP.x; z = TMP.z; }
       if (b.big) { B.ball(x, p.y, z, b.shell ? 0.42 : 0.5, b.color, 0.95, 0.42, 0.75); const v = b.vel, l = 0.5 / Math.max(1, Math.hypot(v.x, v.y, v.z)); B.trail(x - v.x * l * 1.6, p.y - v.y * l * 1.6, z - v.z * l * 1.6, x, p.y, z, 0.16, b.color, 0.7, 0.2); continue; }

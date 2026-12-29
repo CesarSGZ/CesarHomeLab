@@ -5,7 +5,7 @@ import * as O from '../deriva-orbital.js';
 import { TIME, UP } from './orbital-world.js';
 
 // how many to a cell, how tall, base and tip; stone: pebbles instead of blades.
-const KIND = { templado: [10, 0.34, 0x2c5a1e, 0x9cc458], selva: [11, 0.42, 0x14502a, 0x7cc850], toxico: [5, 0.38, 0x4a5a1a, 0xd0e858], desierto: [2, 0.3, 0x8a6a34, 0xe0c078], hielo: [3, 0.22, 0x86a8c0, 0xf4fcff], volcan: [2, 0.1, 0x241c1e, 0x4a3a38, 1], luna: [2, 0.1, 0x707078, 0xb8b8c0, 1], asteroide: [2, 0.1, 0x6a5c50, 0xa89888, 1], cristal: [3, 0.24, 0x4a40a0, 0xb8f0ff] };
+const KIND = { sabana: [9, 0.44, 0x5a5a24, 0xd2c468], templado: [10, 0.34, 0x2c5a1e, 0x9cc458], selva: [11, 0.42, 0x14502a, 0x7cc850], toxico: [5, 0.38, 0x4a5a1a, 0xd0e858], desierto: [2, 0.3, 0x8a6a34, 0xe0c078], hielo: [3, 0.22, 0x86a8c0, 0xf4fcff], volcan: [2, 0.1, 0x241c1e, 0x4a3a38, 1], luna: [2, 0.1, 0x707078, 0xb8b8c0, 1], asteroide: [2, 0.1, 0x6a5c50, 0xa89888, 1], cristal: [3, 0.24, 0x4a40a0, 0xb8f0ff] };
 export class Grass {
   constructor(max = 20000) { this.max = max; this.cells = new Map(); this.at = null; this.mid = { value: new THREE.Vector3() }; this.far = { value: 24 }; }
   make(w) {
