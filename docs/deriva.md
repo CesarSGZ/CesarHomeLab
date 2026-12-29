@@ -751,8 +751,9 @@ poco con las filas `gen: 2` de `DRIP`: `save.drip2` es la oleada en que cada par
 y quien empieza, a su hora (`opensAt`). Las pruebas están en `tests/deriva-novedades.test.mjs` y juegan de verdad con `helpers/sin-pantalla.mjs`.
 
 - **Fusión** (`piezas.js`, `s.fu` en cada pieza): cuatro torretas iguales pasan a ser una Mk II, cuatro Mk II una Mk III y cuatro Mk III una Mk IV (`FUSE_AT`: desde la
-  110, 260 y 500). La fusionada tiene la vida, la energía y el valor de las cuatro y un 5-13 % más de pegada (`fuseStats`); dispara a varios a la vez para que no se
-  desperdicie el golpe. Igualar niveles cuesta la diferencia. Se deshace gratis («Separar»). «Fusionar todo» está en Estación. Sirve para el lag (una base de la
+  110, 260 y 500). Solo se unen **cuatro que se tocan**, en fila o en cuadrado de 2×2 (`mates`, `groups`): nunca se coge una que esté en otro sitio. Por cada nivel pega `FUSE_K` (×1,6) sobre las
+  cuatro, aguanta `FUSE_HP` (×1,5) y llega una casilla más; gasta la energía de las cuatro. Dispara a varios a la vez para que no se desperdicie el golpe. Igualar niveles cuesta la
+  diferencia. Se deshace gratis («Separar»). El botón de Estación une solo los grupos ya preparados. Sirve para el lag (una base de la
   oleada 1000 pasa de 2052 piezas a 321) y para ver mejor la base. `fu` va siempre de último parámetro en las funciones del modelo.
 - **Cuatro piezas que hacen lo que ninguna torreta**, con tope por oleada (`pieceMax`): cinta (`belt`, empuja a quien la pisa; F o el botón la gira), escotilla
   (`trap`, tira al vacío a quien cabe), grúa (`crane`, coge a uno y lo suelta sobre los demás) y altavoz (`speaker`, golpea con el ritmo de la música). Las dos
@@ -943,3 +944,16 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
   se recupera al tocarla. Desde otro sitio sale un aviso y la L lleva allí. `strike` es el golpe; `CRACK` (2,6 s), lo que tarda en abrirse. Los trozos de corteza se mantienen enteros y solo se suelta una parte.
 - **Comandantes** (`caps`): estrella del color de su dueño en el mapamundi, la lista de mundos, el sistema y el planeta, con su nombre. Los rivales, solo si se ven; si no, la estrella hueca marca dónde se vieron por última vez.
 - **Ancla:** daño 135 (70), alcance 18 (10), visión 21 (16) y vida 2.800 (2.600). Cuesta 1.300 (1.100) y sigue siendo la más lenta.
+
+### Fusión de cerca, robots por salas, qué se suma y dificultad (`20270129l`)
+
+- **Repartir (H)** (`spreadRobots`): los mismos de cada tipo en cada sala grande (`bigZones`), hasta donde alcance; lo que sobra de un tipo sigue donde acabó el anterior, así que ninguna sala tiene
+  más de uno de diferencia. Los mecánicos también; el Guardián se queda contigo. Cada robot tiene su sitio dentro de la sala.
+- **Qué se suma:** balizas y escudos, no (cuenta el mejor); amplificadores, sí; torres de reparación, casi nada (`MECH_CAP`). Lo dicen los textos, la Bitácora y, en el panel de cada pieza, «Lo que le llega» (`helpHtml`).
+- **Fusión de lo que ayuda:** el doble de radio por nivel y además más efecto: baliza y torre de reparación ×1,25, amplificador ×1,5, escudo `shieldK` (quita 50 %, 60 %, 68 %, 74 %). `shielded` usa el radio
+  de la fusionada (antes no lo hacía). El panel enseña una tabla de antes y después (`fuseTable`) y marca en amarillo las cuatro que se unirían (`mark`).
+- **Bitácora:** tres secciones nuevas (fusionar y combinar, tus crías, caer) y botones directos (`HOT`). `keys` son otras palabras con las que se busca; `at` usa la oleada en que cada partida abrió ese sistema.
+- **Dificultad** (`EDGE`, `edge(n)`): va encima del apretón, desde la oleada 30. En tres días se habían ganado 67 oleadas de 67, casi todas con el reactor entero, y en el motor las partidas de ese día
+  aguantaban ×4 de vida y ×2,5 de golpe. Medido con `partida.mjs --manos 0.7` y esas partidas: sin fusionar, la de la 307 baja al 27-34 % del reactor y fusionando se queda en 82-100 %. Los jefes
+  no la llevan: ya eran un muro. `sim.mjs` la descuenta, porque no juega fusión, equipo, trofeos ni crías: la dificultad de verdad se mide en el motor (`--fusion 1` une torretas como alguien que piensa).
+  Partidas enteras desde la oleada 1 (cuatro, con más y menos habilidad): nada aprieta hasta la 110, primera caída entre la 122 y la 133, y las siguientes hacia la 150-180 y la 200, cada vez más lejos.

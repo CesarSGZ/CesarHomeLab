@@ -377,8 +377,8 @@ export class SetPieceRun {
   // The creature itself: its life is a share of the whole wave's.
   raise(t, secs) {
     const g = this.g, sp = this.sp, e = g.spawn({ type: sp.base, sp: true }, new THREE.Vector3(t.x, 0, t.z)), ne = M.effWave(g.save, this.n); this.boss = e;
-    this.life = Math.max(e.maxHp * 0.01, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life);
-    e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5 / (1 + M.TROPHY_GUARD * M.trophyCount(g.save)); e.vis = 1; e.inv = e.intro = secs; e.rise = 1; e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale);
+    this.life = Math.max(e.maxHp * 0.01, (g.waveLife || M.waveLife(g.schedule || [], ne)) * sp.life / M.edge(ne).hp);
+    e.sp = this; e.spBoss = true; e.state = 'inside'; e.hp = e.maxHp = this.life; e.dmg *= M.bossK(ne) * 1.5 / M.edge(ne).dmg / (1 + M.TROPHY_GUARD * M.trophyCount(g.save)); e.vis = 1; e.inv = e.intro = secs; e.rise = 1; e.baseScale = sp.scale; e.mesh.scale.setScalar(sp.scale);
     if (!g.save.seen.includes(sp.base)) g.save.seen.push(sp.base); return e;
   }
   enter(at = null) {

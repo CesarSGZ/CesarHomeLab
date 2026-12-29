@@ -13,6 +13,8 @@
 // the optimal player reads the next-wave card and re-splits the whole defence every wave (local search on the mix).
 // A player of skill s blends the clueless habits (only pulse turrets, nothing else) with that best answer, and is worse
 // at everything else too: loot, placement, focos, missions, research and specialities.
+// M.edge (29-12-2026) is left out on purpose: it is what real games have over this simulator, which plays no fusion, equipment, trophies, cubs nor
+// challenges. How hard the game is with it is measured in the engine: partida.mjs with the games of the day, with and without --fusion 1.
 import * as M from '../../control/deriva-model.js';
 
 // ---------- What each piece is good at ----------
@@ -63,14 +65,14 @@ export function waveInfo(n) {
   const hp = { swarm: 0, normal: 0, heavy: 0 }; let scrap = 0, shards = 0, tp = 0, bp = 0, stealth = 0, mirror = 0, breaks = 0, hunts = 0, off = 0, press = 0, groundHp = 0, groundPress = 0, mh = 0, jam = 0;
   for (const e of M.waveSchedule(n, probe)) {
     const d = M.ENEMIES[e.type], armor = Math.min(0.8, (d.armor || 0) + (e.mutation === 'armored' ? 0.3 : 0));
-    const hk = e.hk || 1, h = (d.splits ? 1.4 : 1) * (d.shieldaura ? 2.2 : 1) * (d.anomaly ? 1.3 : 1) * d.hp * M.hpScale(n) * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) * M.bossEvoK(e.type, n) : 1);
+    const hk = e.hk || 1, h = (d.splits ? 1.4 : 1) * (d.shieldaura ? 2.2 : 1) * (d.anomaly ? 1.3 : 1) * d.hp * M.hpScale(n) / M.edge(n).hp * hk * (e.elite ? 2.5 : 1) * (e.mutation === 'shielded' ? 1.6 : 1) * (e.mutation === 'phasing' ? 1.3 : 1) / (1 - armor) * (d.boss ? M.bossHpK(n, e.type) * M.bossEvoK(e.type, n) : 1);
     const cls = d.boss || armor >= 0.3 || d.hp >= 800 ? 'heavy' : d.hp <= 60 ? 'swarm' : 'normal';
     hp[cls] += h; scrap += d.scrap * hk * (e.elite ? 3 : 1); shards += M.killShards(e.type, n, e.elite) * hk;
     if (e.mutation === 'turretproof') tp += h; if (e.mutation === 'botproof') bp += h;
     if (d.stalker) stealth += h; if (d.mirror) mirror += h;
     if (d.sapper || d.breaker || d.shredder) breaks += h; if (d.robothunter) hunts += h; if (d.mechhunter) mh += h; if (d.jammer) jam += h;
     if (d.emp || d.disruptor || d.freezer || d.blackout) off += h;
-    const pr = (d.dmg || 0) * (d.rate || 1) * M.dmgScale(n) * (e.elite ? 1.4 : 1) * (d.boss ? M.bossK(n) : 1) * (e.mutation === 'volatile' ? 1.3 : 1) * hk; press += pr;
+    const pr = (d.dmg || 0) * (d.rate || 1) * M.dmgScale(n) / M.edge(n).dmg * (e.elite ? 1.4 : 1) * (d.boss ? M.bossK(n) : 1) * (e.mutation === 'volatile' ? 1.3 : 1) * hk; press += pr;
     if (!d.air && !d.drill && e.breach !== 'rift') { groundHp += h; groundPress += pr; }
   }
   // Milestone set piece (M.setPieceFor): a boss worth `life` × the wave's life on top, and attacks that press harder (and,

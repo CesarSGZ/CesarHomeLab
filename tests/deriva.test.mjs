@@ -271,7 +271,7 @@ test('balance: difficulty climbs exponentially; even playing perfectly walls aro
     assert.ok(w >= lo && w <= hi, `skill ${s} stalls between ${lo} and ${hi} (got ${w})`);
     assert.ok(w >= last, `better play never stalls earlier (${s}: ${w} < ${last})`); last = w;
   }
-  for (const j of [50, 100, 300]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) < 1.25, `no jump on the boss's wave ${j}`);
+  for (const j of [50, 100, 300]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) < 1.28, `no jump on the boss's wave ${j}`);
   for (const j of [51, 76, 101, 501]) assert.ok(M.hpScale(j) / M.hpScale(j - 1) > 1.25 && M.hpScale(j + 1) / M.hpScale(j) < 1.2, `wave ${j} is a threat jump (the one after the boss), and the next waves are flatter`);
   // Legacy: about fifty waves more for everyone, never a free pass.
   for (const s of [0, 0.5, 0.9]) {
@@ -712,7 +712,8 @@ test('news cards explain each new thing once, and old saves are not flooded', ()
 test('the squeeze and the milestones: harder from 20, a boss every 50 waves, and a normal player never sees 750', async () => {
   assert.deepEqual(M.ramp(20), { hp: 1, dmg: 1 }, 'the first 20 waves are as they were'); assert.ok(M.ramp(80).hp > 1.1 && M.ramp(80).hp < 1.3);
   assert.ok(Math.abs(M.ramp(262).dmg - 55) < 1e-6 && Math.abs(M.ramp(284).hp - 9.8) < 1e-6 && Math.abs(M.ramp(300).hp - 10.6) < 1e-6, 'the knots measured on the engine with a real save');
-  assert.ok(M.coreRampK(262) > 7 && M.coreRampK(262) < 8, 'the reactor only feels the square root of the squeeze');
+  assert.ok(Math.abs(M.coreRampK(262) - Math.sqrt(M.ramp(262).dmg * M.edge(262).dmg)) < 1e-9, 'the reactor only feels the square root of the squeeze');
+  assert.deepEqual(M.edge(30), { hp: 1, dmg: 1 }, 'nothing changes for somebody who starts'); assert.ok(M.edge(300).hp > 5 && M.edge(1500).hp > 5); for (let n = 2; n < 1600; n++) assert.ok(M.hpScale(n) >= M.hpScale(n - 1) && M.dmgScale(n) >= M.dmgScale(n - 1), `wave ${n} is never softer than the one before`);
   for (let n = 50; n <= M.MILESTONE_CYCLE; n += 50) { if (M.soloBossFor(n)) continue; const sp = M.setPieceFor(n); assert.ok(sp && sp.n === n && sp.name && sp.title && sp.intro && sp.phases.length === 3, `a set piece at ${n}`); assert.ok(M.ENEMIES[sp.base], `${sp.id} is built on a real creature`); assert.ok(M.achievementInfo(`hito_${sp.id}`), `${sp.id} has its achievement`); for (const id of sp.phases.flat()) { const [a, t] = id.split(':'); assert.ok(M.SP_ATTACKS[a], `${sp.id}: attack ${a}`); if (t) assert.ok(M.ENEMIES[t], `${sp.id}: summons ${t}`); } }
   assert.equal(M.setPieceFor(125), null); assert.ok(M.setPieceFor(M.MILESTONE_CYCLE + 100).name.includes('Retorno'), 'after 1500 they come back stronger'); assert.equal(new Set(M.SETPIECES.map(x => x.base)).size, M.SETPIECES.length, 'thirty bosses, thirty bodies');
   assert.ok(M.setPieceFor(1400).life > M.setPieceFor(300).life); assert.equal(M.nextSetPiece(401).id, 'peregrino');
