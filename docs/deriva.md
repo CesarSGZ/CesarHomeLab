@@ -905,6 +905,7 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 ### Colas, sitios por jugador y la caída del Comandante (`20270129e`)
 
 - **Colas**: cada unidad y cada fábrica guardan hasta `QUEUE` (400) órdenes. Antes eran 60 y lo que pasaba de ahí se perdía sin decir nada; ahora, si se llena, sale un aviso (`full`).
+  Con el tope de unidades alcanzado, las fábricas esperan y siguen solas cuando cae alguna; desde `20270129f` también se avisa.
 - **Sitio y equipo de cada jugador** (`sys.seats`, `[{b, x, y, z, team}]`, hasta 8): en el creador, «Dónde sale cada jugador». Se elige un jugador y se toca el mapa plano del mundo (`drawMap`, `putSeat`), que rechaza
   mar, montaña, islas pequeñas y sitios a menos de 12 unidades; `spread` los reparte. `cleanSystem` los limpia y fija la semilla de esos mundos, porque un sitio no vale en otro terreno.
   `seating` dice qué sitio tiene cada bando y `takeSeat` lo cambia: quien manda en la sala puede intercambiarlos, un invitado solo coger uno libre. El equipo va con el sitio.
