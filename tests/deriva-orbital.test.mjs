@@ -76,8 +76,9 @@ test('engines: a moon goes round another world with everybody on it, and comes b
   const S = two('gemelos'), l = land(S, 2, 3, 'propulsor'), who = land(S, 2, 1, 'soldado', 7)[0]; O.order(S, 0, { k: 'sm', m: 2, t: 0, o: 1 }); assert.equal(S.bodies[2].smash, null, 'already there'); O.order(S, 0, { k: 'sm', m: 2, t: 1, o: 1 }); assert.ok(S.bodies[2].smash.o); run(S, 505); assert.equal(S.bodies[2].orbit, 1); assert.ok(!S.bodies[1].dead && !S.bodies[2].dead && who.hp > 0); assert.ok(Math.abs(S.bodies[2].dist - S.bodies[3].dist) > 48, 'clear of the moon that was there');
   O.order(S, 0, { k: 'sm', m: 2, t: 0 }); assert.ok(S.bodies[2].smash); l[0].hp = 0; run(S, 10); assert.equal(S.bodies[2].smash, null); assert.ok(!S.bodies[0].dead);
 });
-test('a small rock leaves a crater on a big world; the size says how many engines', () => {
-  const S = two('granmundo'), foe = cap(S, 1); assert.equal(S.bodies[1].need, 3); land(S, 1, 3, 'propulsor'); const far = cap(S, 0); O.order(S, 0, { k: 'sm', m: 1, t: 0, p: foe }); run(S, 505); assert.ok(S.bodies[1].dead && !S.bodies[0].dead); assert.equal(S.bodies[0].scars.length, 1); assert.ok(!S.sides[1].alive); assert.equal(S.sides[0].alive, O.chord(far, foe) * S.bodies[0].R > 0 && far.hp > 0);
+test('only a tiny moon leaves a crater: with more than one engine it breaks any world', () => {
+  { const S = two('granmundo'); assert.equal(S.bodies[1].need, 3); land(S, 1, 3, 'propulsor'); O.order(S, 0, { k: 'sm', m: 1, t: 0, p: cap(S, 1) }); run(S, 505); assert.ok(S.bodies[0].dead && S.bodies[1].dead && S.over); }
+  const S = two('llanura'), foe = cap(S, 1); assert.equal(S.bodies[1].need, 1); land(S, 1, 1, 'propulsor'); const far = cap(S, 0); O.order(S, 0, { k: 'sm', m: 1, t: 0, p: foe }); run(S, 505); assert.ok(S.bodies[1].dead && !S.bodies[0].dead); assert.equal(S.bodies[0].scars.length, 1); assert.ok(!S.sides[1].alive); assert.equal(S.sides[0].alive, O.chord(far, foe) * S.bodies[0].R > 0 && far.hp > 0);
   const A = two('cinturon'); assert.equal(A.bodies[1].need, 1); assert.equal(O.engines('templado', 60), 0); assert.match(O.placeProblem(A, 0, 'propulsor', 0, at(A, 0, 0.5)), /motores/);
 });
 test('the drill breaks the world it stands on; the crystal weapon wants its five places', () => {
@@ -131,6 +132,10 @@ test('también en los sistemas hechos se elige dónde sale cada uno: solo, y en 
 });
 test('con varios mundos alrededor de la estrella, ninguno hace de centro', () => {
   for (const id of Object.keys(O.MAPS)) { const S = O.newGame({ map: id, seed: 3, sides: [{ team: 0 }, { team: 1 }] }), l = S.bodies.filter(b => b.orbit === null); if (l.length < 2) { assert.equal(S.star, 0); assert.equal(l[0].dist, 0); continue; } assert.ok(S.star >= 44); for (const b of l) assert.ok(b.dist > S.star + b.R, `${id} ${b.name}`); }
+});
+test('al subir y bajar de un transporte queda dicho quién, para poder verlo', () => {
+  const S = two('gemelas'), c = cap(S, 0), R = S.bodies[c.b].R, l = O.add(S, 0, 'lanzadera', c.b, O.offset(c, 6, 0, R)), u = O.add(S, 0, 'soldado', c.b, O.offset(c, 8, 0, R)), ev = []; O.order(S, 0, { k: 'ld', u: [u.i], t: l.i }); for (let i = 0; i < 80; i++) { O.step(S); ev.push(...(S.ev || [])); S.ev = []; }
+  const a = ev.find(e => e.k === 'aboard'); assert.equal(a.i, u.i); assert.equal(a.to, l.i); assert.equal(l.in.length, 1); O.order(S, 0, { k: 'mv', u: [l.i], p: { b: c.b, ...O.offset(c, 12, 4, R) } }); for (let i = 0; i < 120; i++) { O.step(S); ev.push(...(S.ev || [])); S.ev = []; } const d = ev.find(e => e.k === 'ashore'); assert.equal(d.from, l.i); assert.equal(O.byId(S, d.i).k, 'soldado');
 });
 test('una cola larga se hace entera, y si se llena se avisa', () => {
   const S = O.newGame({ map: 'llanura', seed: 7, wild: 0, sides: [{ team: 0, bot: null }, { team: 1, bot: null }] }), c = S.ents.find(e => e.s === 0 && e.k === 'capitana'), R = S.bodies[c.b].R; S.ev = [];
