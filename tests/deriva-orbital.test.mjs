@@ -117,6 +117,11 @@ test('un sistema dice dónde sale cada jugador y de qué equipo es', async () =>
   caps.forEach((c, i) => assert.ok(O.chord(c, sys.seats[i]) * S.bodies[c.b].R < 12, `el ${i + 1} sale en su sitio`));
   const M = O.newGame({ map: 'propio', sys: { ...sys, seats: sys.seats.slice(0, 1) }, seed: 3, wild: 0, land: true, sides: [{ team: 0, seat: 0 }, { team: 1 }] }); assert.ok(M.land.ok[0] && !M.land.ok[1], 'solo elige quien no tiene sitio'); assert.ok(M.land.zones.every(z => z.s === 1));
 });
+test('se puede destruir lo propio, y nada más que lo propio', () => {
+  const S = O.newGame({ map: 'llanura', seed: 7, wild: 0, sides: [{ team: 0, bot: null }, { team: 1, bot: null }] }), of = s => S.ents.find(e => e.s === s && e.k === 'capitana'), c = of(0), R = S.bodies[c.b].R;
+  const a = O.add(S, 0, 'ancla', c.b, O.offset(c, 20, 0, R)), g = O.add(S, 0, 'generador', c.b, O.offset(c, 0, 20, R)), f = O.add(S, 1, 'soldado', c.b, O.offset(c, -30, 0, R)); O.order(S, 0, { k: 'sd', u: [a.i, g.i, f.i, of(1).i] }); O.step(S);
+  assert.ok(!O.byId(S, a.i) && !O.byId(S, g.i)); assert.ok(O.byId(S, f.i) && of(1), 'lo del rival no se toca'); assert.ok(!S.over); O.order(S, 0, { k: 'sd', u: [c.i] }); for (let i = 0; i < 30; i++) O.step(S); assert.ok(!S.sides[0].alive, 'sin Comandante se pierde');
+});
 test('una cola larga se hace entera, y si se llena se avisa', () => {
   const S = O.newGame({ map: 'llanura', seed: 7, wild: 0, sides: [{ team: 0, bot: null }, { team: 1, bot: null }] }), c = S.ents.find(e => e.s === 0 && e.k === 'capitana'), R = S.bodies[c.b].R; S.ev = [];
   for (let i = 0; i < 90; i++) O.order(S, 0, { k: 'bd', u: [c.i], b: 'muro', q: 1, p: { b: c.b, ...O.offset(c, (i % 15 - 7) * 2.4, Math.floor(i / 15) * 2.4 + 6, R) } }); assert.equal(c.q.length, 90); assert.ok(!S.ev.some(e => e.k === 'full'));

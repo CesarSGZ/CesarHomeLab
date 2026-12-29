@@ -912,3 +912,12 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
   Quien tiene sitio no elige zona; si lo tienen todos, no hay fase de aterrizaje. Un sistema sin sitios funciona como siempre.
 - **La caída** (`deriva/orbital-drop.js`): la cápsula baja ardiendo, frena, golpea, se abre en cuatro pétalos y sale el Comandante. Es solo dibujo: en las reglas ya está en el suelo. Dura 5 s y se salta con
   cualquier tecla o clic. Solo se ven las cápsulas de tu bando y tus aliados, para no delatar dónde cae el rival. Si se entra tarde o se vuelve a entrar, no sale.
+
+### Órbita alta, alcances y Suprimir (`20270129g`)
+
+- **Altura de la órbita** (`orbit(R)` en `deriva/orbital.js`): 0,28 del radio del mundo, entre 13 y 26; antes eran 9 en todos. Solo es dibujo: en las reglas, las distancias se miden sobre el suelo, así que
+  el equilibrio no cambia. Lo lanzado sube desde el cosmódromo. `limb` calcula si algo alto se ve por encima del horizonte.
+- **Hilo** (`Hud.thread`): cada cosa en órbita cuelga de un hilo con un hexágono en el suelo. Si queda por encima de la cámara, ese hexágono la sustituye y se puede elegir.
+- **Alcances** (`reaches`, `Hud.reach`): al elegir algo se ve hasta dónde dispara; en órbita, naranja lo que cubre en el suelo y azul arriba. Varias juntas hacen un solo contorno. Sin armas, lo que ve. Con armas
+  orbitales elegidas, el círculo que sigue al ratón enseña qué cubrirían allí. Vale para enemigos, solo mientras se ven.
+- **Suprimir** (orden `sd`, `scuttle`): explota lo propio elegido, unidades y edificios. El Comandante y el botón «Destruir» piden confirmar en 4 s.
