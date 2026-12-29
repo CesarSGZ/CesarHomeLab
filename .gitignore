@@ -20,3 +20,5 @@ ESTADO.md
 # Training para Android: lo que genera la construcción
 tools/training-apk/sal/
 tools/training-apk/prueba/target/
+
+__pycache__/
