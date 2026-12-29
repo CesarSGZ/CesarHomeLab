@@ -256,3 +256,14 @@ test('un sistema con cuatro sitios vale para dos, y sus sitios no se pierden', (
   const sys = O.cleanSystem({ name: 'Cuatro', bodies: [{ kind: 'sabana', R: 80, name: 'Uno' }], seats: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1]].map(([x, y, z], i) => ({ b: 0, x, y, z, team: i })) }), S = O.newGame({ map: 'propio', sys, seed: 5, wild: 0, land: true, sides: [{ team: 0, seat: 0 }, { team: 1, seat: 2, bot: 4 }] });
   assert.equal(sys.seats.length, 4); assert.ok(!S.land, 'empiezan ya'); assert.equal(S.ents.filter(e => e.k === 'capitana').length, 2); assert.ok(O.chord(cap(S, 1), sys.seats[2]) * 80 < 12);
 });
+
+test('la onda de un misil nuclear llega más tarde cuanto más lejos y hace menos daño', () => {
+  const S = O.newGame({ map: 'llanura', seed: 7, wild: 0, sides: [{ name: 'a', team: 0 }, { name: 'b', team: 1 }] }), c = S.ents.find(e => e.k === 'capitana' && e.s === 1), R = S.bodies[c.b].R, at = O.offset(c, 60, 0, R), put = d => O.add(S, 1, 'laser', c.b, O.offset(at, d, 0, R)), l = [4, 13, 20, 30].map(put), hit = {};
+  S.trans.push({ k: 'nova', i: 999999, s: 0, b: c.b, from: c.b, fx: c.x, fy: c.y, fz: c.z, x: at.x, y: at.y, z: at.z, t: 0.3, T: 14 }); for (let i = 0; i < 60; i++) { O.step(S); l.forEach((e, k) => { if (e.hp < O.BUILDS.laser.hp && hit[k] === undefined) hit[k] = S.t; }); }
+  assert.ok(l[0].hp <= 0, 'nothing is left in the middle'); assert.ok(hit[1] > hit[0] && hit[2] > hit[1], JSON.stringify(hit)); assert.equal(hit[3], undefined, 'out of reach'); assert.ok(l[2].hp > Math.max(0, l[1].hp)); assert.equal(S.bodies[c.b].nukes.length, 1); assert.deepEqual(JSON.parse(JSON.stringify(S)), S);
+});
+
+test('el nivel Dios va el último, lo ve todo, manda más tropas y lo antiguo ya no se construye', () => {
+  const g = O.LEVELS[O.LEVEL_ORDER.at(-1)]; assert.equal(g.short, 'Dios'); assert.ok(g.sees && g.mind && g.tricks && g.room > 1 && g.hands > 1); for (const k of ['obrero', 'mecanico', 'capitana']) assert.ok(!O.canBuild(k).includes('misil')); assert.ok(O.BUILDS.misil, 'old wars still load');
+  const S = O.newGame({ map: 'duelo', seed: 3, wild: 0, sides: [{ name: 'a', bot: 5, team: 0 }, { name: 'b', bot: 3, team: 1 }] }); for (let i = 0; i < 900; i++) { S.ev = []; O.step(S); } assert.ok(S.sides[0].km > S.sides[1].km);
+});
