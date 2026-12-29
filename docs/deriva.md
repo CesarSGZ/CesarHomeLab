@@ -913,6 +913,12 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **La caída** (`deriva/orbital-drop.js`): la cápsula baja ardiendo, frena, golpea, se abre en cuatro pétalos y sale el Comandante. Es solo dibujo: en las reglas ya está en el suelo. Dura 5 s y se salta con
   cualquier tecla o clic. Solo se ven las cápsulas de tu bando y tus aliados, para no delatar dónde cae el rival. Si se entra tarde o se vuelve a entrar, no sale.
 
+### Mapamundi y sitios en cualquier sistema (`20270129h`)
+
+- **Mapamundi** (`orbital-mini.js`): abajo a la derecha en PC y arriba a la derecha en móvil. Es el mundo en vista, plano y con la base propia en el centro. Enseña lo que sabe el bando (niebla incluida), sus unidades, los enemigos a la vista con una raya hacia donde van, los edificios enemigos recordados (cuadro hueco), dónde nos atacan (aro rojo) y lo que abarca la cámara. Clic o arrastrar lleva la vista; clic derecho manda a lo elegido. Se pliega y se acuerda. Se repinta 8 veces por segundo (0,07 ms).
+- **Sitios en cualquier sistema**: en los ya hechos van en `setup.seats` (`systemOf` los une y fija el terreno con `fixGround`); en los propios, dentro de `sys.seats`. El mapa sale en la propia preparación, en solitario y en sala. Al añadir, quitar o cambiar de equipo, `arrange()` mantiene un sitio por jugador, y manda el equipo del jugador. Cambiar de sistema los borra.
+- «Equipos juntos, rivales lejos» (`gather`): cada equipo junto, y los equipos en las puntas opuestas del mundo elegido. «3 contra 1 Brutal» lo monta entero: en sala deja huecos libres para los amigos y solo rellena con bots en solitario.
+
 ### Órbita alta, alcances y Suprimir (`20270129g`)
 
 - **Altura de la órbita** (`orbit(R)` en `deriva/orbital.js`): 0,28 del radio del mundo, entre 13 y 26; antes eran 9 en todos. Solo es dibujo: en las reglas, las distancias se miden sobre el suelo, así que
