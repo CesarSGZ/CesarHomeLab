@@ -669,7 +669,7 @@ investigación, motores en las lunas, pantalla completa):
 - **Aterrizaje** (`S.land`): con alguna persona en la partida y sin aterrizaje automático, cada uno elige zona (o cualquier suelo) antes de empezar; a los 120 s aterriza solo. Cada bando puede
   tener su mundo (`at`), su Comandante (`cls`, `CLASSES`), equipo y color; el invitado cambia los suyos con la acción `me` de la sala. Hay una prueba de que nadie cae encima de otro en ningún mapa.
 - **Lunas**: cada cuerpo pide sus motores (`need`, según el tamaño). Con todos puestos se lanza contra un mundo o se lleva a la órbita de otro (`sm`, `o: 1`) con lo que tenga encima.
-  Si pierde un motor por el camino, se queda. Una roca de menos del 34 % del radio del mundo no lo rompe: deja un cráter (`scars`). El Perforador (`dr`) rompe el mundo en el que está, y el
+  Si pierde un motor por el camino, se queda. Rompe el mundo entero (`breaks`) salvo que sea de las que mueve un solo motor y mida menos del 34 % de su radio: esa deja un cráter (`scars`). El Perforador (`dr`) rompe el mundo en el que está, y el
   arma de un mundo de cristal pide sus cinco resonadores.
 - **Investigación** (`TECH`, `TECH_COST`, laboratorio): once ramas de tres pasos para todo el bando. Se puede quitar en los ajustes (`OPTS`: aterrizaje, cómo se pierde, economía, investigación, tope de unidades, recompensa).
 - **Rutas en mundos enormes**: a más de 36 casillas se comparte un camino por bloques de 16; cerca, uno pequeño; y en campo abierto se va recto sin pedir camino. Las memorias (`T.fields`, `T.near`) tiran
@@ -926,9 +926,20 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 
 ### Órbita alta, alcances y Suprimir (`20270129g`)
 
-- **Altura de la órbita** (`orbit(R)` en `deriva/orbital.js`): 0,28 del radio del mundo, entre 13 y 26; antes eran 9 en todos. Solo es dibujo: en las reglas, las distancias se miden sobre el suelo, así que
+- **Altura de la órbita** (`orbit(R)` en `deriva/orbital.js`): 0,4 del radio del mundo, entre 18 y 42 (desde `20270129k`); antes eran 9 en todos. Solo es dibujo: en las reglas, las distancias se miden sobre el suelo, así que
   el equilibrio no cambia. Lo lanzado sube desde el cosmódromo. `limb` calcula si algo alto se ve por encima del horizonte.
 - **Hilo** (`Hud.thread`): cada cosa en órbita cuelga de un hilo con un hexágono en el suelo. Si queda por encima de la cámara, ese hexágono la sustituye y se puede elegir.
 - **Alcances** (`reaches`, `Hud.reach`): al elegir algo se ve hasta dónde dispara; en órbita, naranja lo que cubre en el suelo y azul arriba. Varias juntas hacen un solo contorno. Sin armas, lo que ve. Con armas
   orbitales elegidas, el círculo que sigue al ratón enseña qué cubrirían allí. Vale para enemigos, solo mientras se ven.
 - **Suprimir** (orden `sd`, `scuttle`): explota lo propio elegido, unidades y edificios. El Comandante y el botón «Destruir» piden confirmar en 4 s.
+
+### Viajes, recogidas y lunas que parten planetas (`20270129k`)
+
+- **Regla:** `breaks(luna, mundo)` decide si se rompe el planeta. La usan las reglas, el menú de la luna y el aviso del suelo. Los bots no tiran una luna donde haya un Comandante de su equipo.
+- **`deriva/orbital-trips.js`** (`Trips`), solo dibujo: `path` es la curva entre dos mundos (sale recto hacia arriba y rodea los planetas), `draw` pinta lo que viaja en el planeta y en el sistema, y `wide`
+  pone la ruta, cuántas unidades van y cuánto falta. Un portal se ve en el sistema como un destello de un mundo a otro.
+- **Subir y bajar:** las reglas dejan las notas `aboard` y `ashore`. La nave baja casi al suelo, un haz sube a cada soldado y al llegar los deja uno a uno.
+- **Luna:** `skyAt` da su sitio en cada fotograma, también al cambiar de órbita, y pasa por encima de lo que haya en medio (`dodge`). Los últimos 5,6 s la cámara se coloca sola si se mira la luna o el planeta (`seat`);
+  se recupera al tocarla. Desde otro sitio sale un aviso y la L lleva allí. `strike` es el golpe; `CRACK` (2,6 s), lo que tarda en abrirse. Los trozos de corteza se mantienen enteros y solo se suelta una parte.
+- **Comandantes** (`caps`): estrella del color de su dueño en el mapamundi, la lista de mundos, el sistema y el planeta, con su nombre. Los rivales, solo si se ven; si no, la estrella hueca marca dónde se vieron por última vez.
+- **Ancla:** daño 135 (70), alcance 18 (10), visión 21 (16) y vida 2.800 (2.600). Cuesta 1.300 (1.100) y sigue siendo la más lenta.

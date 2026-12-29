@@ -169,21 +169,31 @@ export class World {
   struck(hit, r) { this.shock?.drop(); this.shock = new Shock(this, hit, r); }
   // dir: where a thrown moon is going, or null when it is not.
   falling(dir, k = 0, heat = 0, jets = null) { if (!dir) { this.fall?.drop(); this.fall = null; return; } (this.fall ||= new Fall(this)).tick(dir, k, heat, jets); }
-  tick(dt, d) { this.near.value = clamp(1.9 - d / (this.body.R * 0.95), 0, 1); this.end?.tick(dt); if (this.shock && !this.shock.tick(dt)) { this.shock.drop(); this.shock = null; } }
+  tick(dt, d) { this.near.value = clamp(1.9 - d / (this.body.R * 0.95), 0, 1); this.end?.tick(dt); if (this.shock && this.end?.open) { this.shock.drop(); this.shock = null; } if (this.shock && !this.shock.tick(dt)) { this.shock.drop(); this.shock = null; } }
   dispose() { this.group.traverse(o => { o.geometry?.dispose?.(); if (o.material && o.material.dispose) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.fogTex.dispose(); }
 }
 // Pieces of a prop into one, each with its colour in the vertices.
 function merge(l) { const p = [], n = [], c = []; for (const [g0, x, y, z, k] of l) { const g = g0.index ? g0.toNonIndexed() : g0; g.translate(x, y, z); g.computeVertexNormals(); c1.set(k); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) c.push(c1.r, c1.g, c1.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; }
 // Where each body is in the sky at time t (s): slow circles, children round their parents; a moon that has been thrown leaves its own.
-export function skyAt(S, i, t, out = new THREE.Vector3()) {
-  const b = S.bodies[i], a = i * 2.17 + t * 0.35 / Math.sqrt(Math.max(60, b.dist)), p = b.orbit !== null && b.orbit !== undefined ? skyAt(S, b.orbit, t) : new THREE.Vector3(); out.set(p.x + Math.cos(a) * b.dist, p.y + Math.sin(a + i) * b.dist * 0.12, p.z + Math.sin(a) * b.dist);
+const round = (S, i, t, p, d, out, way = null) => { const a = i * 2.17 + t * 0.35 / Math.sqrt(Math.max(60, d)); if (p !== null && p !== undefined) skyAt(S, p, t, out); else out.set(0, 0, 0); out.x += Math.cos(a) * d; out.y += Math.sin(a + i) * d * 0.12; out.z += Math.sin(a) * d; way?.set(-Math.sin(a), Math.cos(a + i) * 0.12, Math.cos(a)).normalize(); return out; };
+// Out of the way of a world: at least r from its middle.
+const clear = (p, c, r) => { const d = p.distanceTo(c); if (d < r) p.sub(c).multiplyScalar(r / Math.max(0.01, d)).add(c); return p; };
+// What is in the way is passed over, rising and coming down again little by little.
+const over = (p, c, r, f) => { const s = clamp(1 - Math.hypot(p.x - c.x, p.z - c.z) / (r * 1.7), 0, 1); p.y += r * 1.3 * s * s * (3 - 2 * s) * f; return p; };
+const dodge = (S, i, t, x, end, out, go) => { const f = clamp(x * 5, 0, 1) * end, R = S.bodies[i].R, c = new THREE.Vector3(); if (f <= 0) return out; S.bodies.forEach((o, j) => { if (j !== i && j !== go && !o.dead && !o.smash) over(out, skyAt(S, j, t, c), o.R + R + 5, f); }); if (S.star) over(out, c.set(0, 0, 0), S.star * 1.15 + R, f); return out; };
+// at: only to draw its way, how far along it a thrown moon is asked for (0 to 1); without it, where it is now.
+export function skyAt(S, i, t, out = new THREE.Vector3(), at = null) {
+  const b = S.bodies[i];
   // One that crashed breaks where it hit, not back in the place it left.
   if (b.dead && b.fell) { const [q, x, y, z] = b.fell; return skyAt(S, q, t, out).addScaledVector(new THREE.Vector3(x, y, z), S.bodies[q].R + b.R * 0.55); }
+  if (!b.smash || b.dead) return round(S, i, t, b.orbit, b.dist, out);
   // The rules move ten times a second and the eyes want more: what is left is counted to the very moment asked for.
-  const left = b.smash ? clamp(b.smash.left + S.t * O.TICK - t, 0, O.SMASH_SECS) : 0;
-  if (b.smash?.o && !b.dead) { const k = 1 - left / O.SMASH_SECS, c = skyAt(S, b.smash.t, t), a2 = i * 2.17 + t * 0.35 / Math.sqrt(Math.max(60, b.smash.d)); c.x += Math.cos(a2) * b.smash.d; c.y += Math.sin(a2 + i) * b.smash.d * 0.12; c.z += Math.sin(a2) * b.smash.d; out.lerp(c, k * k * (3 - 2 * k)); }
-  // It comes in a curve, so that it falls where it was aimed.
-  else if (b.smash && !b.dead) { const k = (1 - left / O.SMASH_SECS) ** 4, q = skyAt(S, b.smash.t, t), rt = S.bodies[b.smash.t].R, m = new THREE.Vector3(b.smash.x, b.smash.y, b.smash.z), a = out.clone(), h = q.clone().addScaledVector(m, Math.max(rt * 3.2, out.distanceTo(q) * 0.55)), e = q.addScaledVector(m, rt + b.R * 0.55); out.copy(a).multiplyScalar((1 - k) * (1 - k)).addScaledVector(h, 2 * k * (1 - k)).addScaledVector(e, k * k); } return out;
+  const T = S.bodies[b.smash.t], way = new THREE.Vector3(), a = round(S, i, t, b.orbit, b.dist, new THREE.Vector3(), way), x = at ?? 1 - clamp(b.smash.left + S.t * O.TICK - t, 0, O.SMASH_SECS) / O.SMASH_SECS, c = skyAt(S, b.smash.t, t), was = b.orbit !== null && b.orbit !== undefined && b.orbit !== b.smash.t ? skyAt(S, b.orbit, t) : null;
+  // From one orbit to another: it lets go along the one it had and joins the other the way it turns.
+  if (b.smash.o) { const k = x * x * (3 - 2 * x), z = 1 - k, w2 = new THREE.Vector3(), e = round(S, i, t, b.smash.t, b.smash.d, new THREE.Vector3(), w2), L = Math.min(a.distanceTo(e) * 0.9, (b.dist + b.smash.d) * 1.6); out.set(0, 0, 0).addScaledVector(a, z * z * z + 3 * z * z * k).addScaledVector(way, 3 * z * z * k * L).addScaledVector(e, k * k * k + 3 * z * k * k).addScaledVector(w2, -3 * z * k * k * L); dodge(S, i, t, x, clamp((1 - x) * 5, 0, 1), out, b.smash.t); if (was) clear(out, was, S.bodies[b.orbit].R + b.R + 4); return clear(out, c, T.R * 1.15 + b.R + 4); }
+  // It comes in a curve, so that it falls where it was aimed: slow to leave, and then nobody stops it.
+  const k = 0.4 * x * x + 0.6 * x * x * x, m = new THREE.Vector3(b.smash.x, b.smash.y, b.smash.z).normalize(), h = c.clone().addScaledVector(m, Math.max(T.R * 3.2, a.distanceTo(c) * 0.55)), e = c.clone().addScaledVector(m, T.R + b.R * 0.55); out.copy(a).multiplyScalar((1 - k) * (1 - k)).addScaledVector(h, 2 * k * (1 - k)).addScaledVector(e, k * k);
+  dodge(S, i, t, x, clamp((0.97 - x) * 12, 0, 1), out, b.smash.t); if (was) clear(out, was, S.bodies[b.orbit].R + b.R + 4); const near = clamp((0.95 - k) / 0.25, 0, 1); return clear(out, c, T.R + b.R * 0.55 + (b.R * 0.5 + 6) * near);
 }
 // The star of a system with several worlds, seen from above: fire that boils, and its glare.
 export function makeStar(R) {
