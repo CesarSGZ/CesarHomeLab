@@ -171,6 +171,8 @@ const START = ['templado', 'sabana', 'desierto', 'hielo', 'volcan', 'selva', 'to
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
 export const engines = (kind, R) => (KINDS[kind].moon ? (R <= 20 ? 1 : R <= 30 ? 3 : R <= 45 ? 4 : 5) : 0);
 // Whatever anybody writes as a system comes out of here playable, or as null.
+// The ground of these worlds is always the same one from now on.
+export function fixGround(bodies) { bodies.forEach((b, i) => { if (!KINDS[b.kind].gas) b.seed ||= 1 + (Math.imul(b.R, 7919) + i * 31 & 0x7fff); }); }
 export function cleanSystem(x) {
   if (!x || !Array.isArray(x.bodies) || !x.bodies.length) return null; let area = 0; const bodies = [];
   for (const q of x.bodies.slice(0, MAX_BODIES)) {
@@ -182,7 +184,7 @@ export function cleanSystem(x) {
   if (!bodies.some(b => b.start)) { const f = bodies.filter(b => !KINDS[b.kind].gas && b.R >= 24).sort((p, q) => q.R - p.R)[0]; if (!f) return null; f.start = true; }
   // Where each player comes down, when whoever made the system says so. Their worlds keep their shape: a place is no good on other ground.
   const r4 = v => Math.round(num(v, -1, 1, 0) * 1e4) / 1e4, seats = (Array.isArray(x.seats) ? x.seats : []).slice(0, MAX_SIDES).filter(q => bodies[q?.b] && !KINDS[bodies[q.b].kind].gas && bodies[q.b].R >= 24).map((q, i) => { const s = { b: q.b, x: r4(q.x), y: r4(q.y), z: r4(q.z), team: Number.isInteger(q.team) && q.team >= 0 && q.team < MAX_SIDES ? q.team : i }; if (!s.x && !s.y && !s.z) s.y = 1; return s; });
-  for (const q of seats) { const b = bodies[q.b]; b.start = true; b.seed ||= 1 + (Math.imul(b.R, 7919) + q.b * 31 & 0x7fff); }
+  if (seats.length) fixGround(bodies); for (const q of seats) bodies[q.b].start = true;
   const room = bodies.reduce((n, b) => n + (b.start ? b.R * b.R / 620 : 0), 0); return { ...(seats.length ? { seats } : {}), name: String(x.name || 'Mi sistema').replace(/[<>&"]/g, '').slice(0, 28) || 'Mi sistema', sides: Math.max(2, seats.length, Math.min(MAX_SIDES, Math.floor(room))), bodies };
 }
 // Which place each side has: the one they chose and, for the rest, their own number or the first one left. null: none for them.
@@ -196,7 +198,8 @@ export function takeSeat(sys, sides, i, k, force) {
   const out = seating(sys, sides), j = out.indexOf(k); if (!sys.seats?.[k] || j === i || (j >= 0 && !force && sides[j].kind !== 'open')) return; if (j >= 0) out[j] = out[i]; out[i] = k;
   out.forEach((q, n) => { sides[n].seat = q; if ((n === i || n === j) && q !== null) sides[n].team = sys.seats[q].team; });
 }
-export const systemOf = setup => (setup?.map === 'propio' && cleanSystem(setup.sys)) || { ...cleanSystem(MAPS[setup?.map] || MAPS.tantalo), sides: (MAPS[setup?.map] || MAPS.tantalo).sides, apart: !!MAPS[setup?.map]?.apart };
+// The places of a system of one's own go in it; those of a ready-made one, beside its name (setup.seats).
+export const systemOf = setup => (setup?.map === 'propio' && cleanSystem(setup.sys)) || { ...cleanSystem({ ...(MAPS[setup?.map] || MAPS.tantalo), seats: setup?.seats }), sides: (MAPS[setup?.map] || MAPS.tantalo).sides, apart: !!MAPS[setup?.map]?.apart };
 // How far each one goes round: nobody bumps into anybody, with room for its own moons.
 function orbits(bodies) {
   const out = i => { let d = bodies[i].R * (KINDS[bodies[i].kind].gas ? 2.2 : 1.6); bodies.forEach((b, j) => { if (b.orbit === i) d = Math.max(d, b.dist + out(j)); }); return d; };

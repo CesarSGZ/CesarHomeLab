@@ -22,11 +22,11 @@ const int = (v, a, b, d) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) :
 const mine = (s, sys) => ({ at: sys.bodies[s?.at]?.start ? s.at : null, seat: sys.seats?.[s?.seat] ? s.seat : null, cls: int(s?.cls, 0, CLASSES.length - 1, 0) });
 // What a host may choose. People only get in by joining: a setup sent by the host never adds or renames anybody.
 function cleanSetup(input, old) {
-  const own = input?.map === 'propio' ? cleanSystem(input.sys) : null, map = own ? 'propio' : MAPS[input?.map] ? input.map : MAPS[old?.map] ? old.map : 'tantalo', sys = systemOf({ map, sys: own }), max = sys.sides, before = new Map((old?.sides || []).filter(s => s.uid).map(s => [s.uid, s]));
+  const own = input?.map === 'propio' ? cleanSystem(input.sys) : null, map = own ? 'propio' : MAPS[input?.map] ? input.map : MAPS[old?.map] ? old.map : 'tantalo', sys = systemOf({ map, sys: own, seats: input?.seats }), max = sys.sides, before = new Map((old?.sides || []).filter(s => s.uid).map(s => [s.uid, s]));
   const sides = (Array.isArray(input?.sides) ? input.sides : []).slice(0, MAX_SIDES).map((s, i) => { const who = typeof s?.uid === 'string' ? before.get(s.uid) : null; if (who) before.delete(s.uid); return { kind: who ? 'human' : s?.kind === 'bot' ? 'bot' : 'open', uid: who ? who.uid : null, name: who ? who.name : '', bot: int(s?.bot, 0, 3, 1), team: int(s?.team, 0, MAX_SIDES - 1, i), color: int(s?.color, 0, MAX_SIDES - 1, i), ...mine(s, sys) }; });
   // Nobody who was in is thrown out by leaving them off the list: they take an open place, or a new one.
   for (const who of before.values()) { const free = sides.find(s => s.kind === 'open'); if (free) Object.assign(free, { kind: 'human', uid: who.uid, name: who.name }); else sides.push({ ...who }); }
-  return { map, ...(own ? { sys: own } : {}), opt: cleanOpts(input?.opt ?? old?.opt), seed: int(input?.seed, 1, 2 ** 30, old?.seed || 1 + Math.floor(Math.random() * 1e6)), wild: int(input?.wild, 0, 2, old?.wild ?? 1), sides: sides.slice(0, Math.max(max, sides.filter(s => s.kind === 'human').length)) };
+  return { map, ...(own ? { sys: own } : sys.seats ? { seats: sys.seats } : {}), opt: cleanOpts(input?.opt ?? old?.opt), seed: int(input?.seed, 1, 2 ** 30, old?.seed || 1 + Math.floor(Math.random() * 1e6)), wild: int(input?.wild, 0, 2, old?.wild ?? 1), sides: sides.slice(0, Math.max(max, sides.filter(s => s.kind === 'human').length)) };
 }
 
 export async function onRequest({ request, env, data }) {
@@ -57,7 +57,7 @@ export async function onRequest({ request, env, data }) {
   if (input.a === 'create') {
     await db.prepare('DELETE FROM deriva_room_msgs WHERE created_at < ?').bind(now - 3600000).run(); await db.prepare('DELETE FROM deriva_rooms WHERE seen_at < ?').bind(now - 6 * 3600000).run();
     await db.prepare("UPDATE deriva_rooms SET state = 'done' WHERE host_id = ? AND state != 'done'").bind(me).run();
-    const setup = cleanSetup({ map: input.setup?.map, sys: input.setup?.sys, opt: input.setup?.opt, wild: input.setup?.wild, sides: [{ uid: me }, { kind: 'open' }] }, { sides: [{ uid: me, name: my }] });
+    const setup = cleanSetup({ map: input.setup?.map, sys: input.setup?.sys, opt: input.setup?.opt, wild: input.setup?.wild, seats: input.setup?.seats, sides: Array.isArray(input.setup?.sides) && input.setup.sides.length > 1 ? [{ ...input.setup.sides[0], uid: me }, ...input.setup.sides.slice(1)] : [{ uid: me }, { kind: 'open' }] }, { sides: [{ uid: me, name: my }] });
     for (let i = 0; i < 5; i++) { const id = code(); try { await db.prepare("INSERT INTO deriva_rooms (id, host_id, setup, state, created_at, seen_at) VALUES (?, ?, ?, 'open', ?, ?)").bind(id, me, JSON.stringify(setup), now, now).run(); return json({ ok: true, me, room: tell({ id, host: me, state: 'open', rev: 1, setup, alive: true }) }); } catch { /* taken: another code */ } }
     return json({ ok: false, error: 'No se pudo crear la sala.' }, { status: 500 });
   }
