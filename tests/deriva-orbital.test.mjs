@@ -73,7 +73,7 @@ test('research: it costs, it has steps, and it makes people better', () => {
   const off = two('duelo', [null, null], 0); const N = O.newGame({ map: 'duelo', seed: 2, opt: { tech: 0 }, sides: [{ team: 0 }, { team: 1 }] }); assert.match(O.placeProblem(N, 0, 'laboratorio', 0, at(N, 0, 0.5)), /investigación/); assert.ok(off.opt.tech);
 });
 test('engines: a moon goes round another world with everybody on it, and comes back if it loses one', () => {
-  const S = two('gemelos'), l = land(S, 2, 3, 'propulsor'), who = land(S, 2, 1, 'soldado', 7)[0]; O.order(S, 0, { k: 'sm', m: 2, t: 0, o: 1 }); assert.equal(S.bodies[2].smash, null, 'already there'); O.order(S, 0, { k: 'sm', m: 2, t: 1, o: 1 }); assert.ok(S.bodies[2].smash.o); run(S, 505); assert.equal(S.bodies[2].orbit, 1); assert.ok(!S.bodies[1].dead && !S.bodies[2].dead && who.hp > 0); assert.ok(Math.abs(S.bodies[2].dist - S.bodies[3].dist) > 48, 'clear of the moon that was there');
+  const S = two('gemelos'), l = land(S, 2, 3, 'propulsor'), who = land(S, 2, 1, 'soldado', 7)[0]; O.order(S, 0, { k: 'sm', m: 2, t: 0, o: 1 }); assert.equal(S.bodies[2].smash, null, 'already there'); O.order(S, 0, { k: 'sm', m: 2, t: 1, o: 1 }); assert.ok(S.bodies[2].smash.o); run(S, Math.round(S.bodies[2].smash.T * 10) + 5); assert.equal(S.bodies[2].orbit, 1); assert.ok(!S.bodies[1].dead && !S.bodies[2].dead && who.hp > 0); assert.ok(Math.abs(S.bodies[2].dist - S.bodies[3].dist) > 48, 'clear of the moon that was there');
   O.order(S, 0, { k: 'sm', m: 2, t: 0 }); assert.ok(S.bodies[2].smash); l[0].hp = 0; run(S, 10); assert.equal(S.bodies[2].smash, null); assert.ok(!S.bodies[0].dead);
 });
 test('only a tiny moon leaves a crater: with more than one engine it breaks any world', () => {
@@ -150,7 +150,7 @@ test('rooms: the server marks the side, whatever the page says, and places are n
   r = (await go('beto', { a: 'me', room: room.id, side: { team: 1, color: 1, seat: 0 } })).room.setup; assert.deepEqual(O.seating(O.systemOf(r), r.sides), [0, 1, 2]); r = (await go('beto', { a: 'me', room: room.id, side: { team: 1, color: 1, seat: 2 } })).room.setup; assert.deepEqual(O.seating(O.systemOf(r), r.sides), [0, 2, 1]); assert.equal(r.sides[1].team, 2);
 });
 test('los nombres que eligió César', () => {
-  const N = { capitana: 'Comandante', chispa: 'Araña explosiva', batidor: 'Explorador', zapa: 'Constructor Blindado', erizo: 'Antiaéreo', topadora: 'Constructor Veloz', gavilan: 'Águila' }; for (const k in N) assert.equal(O.UNITS[k].name, N[k]);
+  const N = { capitana: 'Comandante', chispa: 'Araña explosiva', batidor: 'Explorador', zapa: 'Constructor blindado', erizo: 'Antiaéreo', topadora: 'Constructor blindado avanzado', gavilan: 'Caza avanzado' }; for (const k in N) assert.equal(O.UNITS[k].name, N[k]);
 });
 test('rooms: a system of one\'s own travels, and each one chooses their world and their Capitana', async () => {
   const env = { CONTROL_DB: db() }, go = async (u, body, q = '') => { const r = await salas({ env, data: { session: { user: { id: u, username: u }, csrfToken: 'k' } }, request: new Request(`https://x.test/salas${q}`, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'k' }, body: JSON.stringify(body) } : {}) }); return { s: r.status, ...(await r.json()) }; };
@@ -232,8 +232,27 @@ test('el bot fabrica y construye contra lo que ha visto', () => {
 });
 
 test('los niveles van de menos a más y la tabla de quién gana a quién solo nombra unidades que existen', () => {
-  for (let i = 1; i < O.LEVELS.length; i++) { assert.ok(O.LEVELS[i].eco > O.LEVELS[i - 1].eco); assert.ok(O.LEVELS[i].think < O.LEVELS[i - 1].think); assert.ok(O.LEVELS[i].wit > O.LEVELS[i - 1].wit); }
+  assert.deepEqual([...O.LEVEL_ORDER].sort(), O.LEVELS.map((_, i) => i)); const L = O.LEVEL_ORDER.map(i => O.LEVELS[i]); assert.equal(L[0].name, 'Principiante');
+  for (let i = 1; i < L.length; i++) { assert.ok(L[i].eco > L[i - 1].eco); assert.ok(L[i].think < L[i - 1].think); assert.ok(L[i].wit >= L[i - 1].wit); }
   for (const [k, l] of Object.entries(O.COUNTER)) { assert.ok(O.UNITS[k]); for (const [t, v] of Object.entries(l)) { assert.ok(O.UNITS[t], t); assert.ok(Math.abs(v) <= 9); } }
 });
 
 test('cada unidad y edificio tiene su icono', async () => { const { ROLES, roleOf } = await import('../control/deriva/orbital-roles.js'); for (const k of Object.keys(O.DEFS)) assert.ok(ROLES[roleOf(k)]?.d, k); assert.equal(roleOf('colibri'), 'obra'); assert.equal(roleOf('albatros'), 'bomba'); });
+
+test('misil nuclear: se encargan, se paran, y en el centro no queda ni el Comandante', () => {
+  const S = two('llanura'), silo = land(S, 0, 1, 'silo')[0], rich = () => { for (const s of S.sides) { s.m = s.cap ?? 9e5; s.e = 9e5; } }; assert.ok(silo, 'hay silo'); silo.am = 0;
+  O.order(S, 0, { k: 'aq', u: [silo.i], n: 2 }); assert.equal(silo.aq, 3, 'nace con uno encargado'); assert.ok(O.wants(S, silo)); O.order(S, 0, { k: 'aq', u: [silo.i], n: -5 }); assert.equal(silo.aq, 0); assert.ok(!O.wants(S, silo), 'sin encargo no gasta'); O.order(S, 0, { k: 'aq', u: [silo.i], n: 'inf' }); assert.ok(O.wants(S, silo));
+  O.order(S, 0, { k: 'pz', u: [silo.i], v: 1 }); assert.equal(silo.hl, 1); const was = silo.ap || 0; rich(); run(S, 50); assert.equal(silo.ap || 0, was, 'parado no avanza'); O.order(S, 0, { k: 'pz', u: [silo.i], v: 0 }); assert.ok(!silo.hl);
+  const c = cap(S, 1); silo.am = 1; O.order(S, 0, { k: 'nk', f: silo.i, b: c.b, p: { x: c.x, y: c.y, z: c.z } }); assert.equal(silo.am, 0); const n = S.trans.find(t => t.k === 'nova'); assert.ok(n.T >= 9 && n.T <= 45); run(S, Math.ceil(n.T * 10) + 3); assert.ok(!S.ents.some(e => e.i === c.i && e.hp > 0), 'el Comandante muere al instante');
+});
+test('viajar tarda según lo lejos que esté, y nadie va gratis', () => {
+  const S = two('gemelos'), l = []; for (let a = 0; a < S.bodies.length; a++) for (let b = 0; b < S.bodies.length; b++) if (a !== b) { const p = O.bodyAt(S, a), q = O.bodyAt(S, b); l.push({ d: Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) - S.bodies[a].R - S.bodies[b].R, t: O.trip(S, a, b), n: O.novaTime(S, { b: a }, b), s: O.smashTime(S, a, b) }); }
+  l.sort((a, b) => a.d - b.d); assert.ok(l.at(-1).t > l[0].t * 1.2, 'lejos cuesta más'); assert.ok(l.at(-1).n > l[0].n); assert.ok(l.every(q => q.t >= 9 && q.t <= 60 && q.s >= 40 && q.s <= 90));
+});
+test('mover es mover: quien está peleando se va cuando se le dice', () => {
+  const S = two('llanura'), a = land(S, 0, 8, 'soldado', 1); land(S, 0, 3, 'taller', 1).forEach(e => { e.s = 1; }); run(S, 30); assert.ok(a.some(e => e.tg || e.o || e.hp > 0)); const far = at(S, 0, 0.7), d0 = a.map(e => O.chord(e, far)); O.order(S, 0, { k: 'mv', u: a.map(e => e.i), b: 0, p: far }); run(S, 120); a.forEach((e, i) => assert.ok(e.hp > 0 && O.chord(e, far) < d0[i] - 0.05, `el ${i + 1} se va`));
+});
+test('un sistema con cuatro sitios vale para dos, y sus sitios no se pierden', () => {
+  const sys = O.cleanSystem({ name: 'Cuatro', bodies: [{ kind: 'sabana', R: 80, name: 'Uno' }], seats: [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1]].map(([x, y, z], i) => ({ b: 0, x, y, z, team: i })) }), S = O.newGame({ map: 'propio', sys, seed: 5, wild: 0, land: true, sides: [{ team: 0, seat: 0 }, { team: 1, seat: 2, bot: 4 }] });
+  assert.equal(sys.seats.length, 4); assert.ok(!S.land, 'empiezan ya'); assert.equal(S.ents.filter(e => e.k === 'capitana').length, 2); assert.ok(O.chord(cap(S, 1), sys.seats[2]) * 80 < 12);
+});

@@ -22,55 +22,55 @@ const w = (dmg, cd, rng, hit = 'gn', spl = 0, fx = 'ray') => ({ dmg, cd, rng, hi
 export const UNITS = Object.freeze({
   capitana: { name: 'Comandante', layer: 'land', amph: true, cost: 5000, hp: 13000, regen: 14, spd: 3.9, turn: 6.2, vis: 16, br: 24, ep: 6, builds: 'cmd', blast: [2600, 7], w: [w(90, 0.6, 9, 'gna', 0, 'plasma')], big: 1.7, text: 'Tu mando. Construye, pelea, repara y cruza el agua andando. Si cae, tu bando cae con él. Su descarga (B) revienta lo que haga falta a cambio de energía.' },
   // Robots: fast and cheap.
-  obrero: { name: 'Obrero', layer: 'land', at: 'taller', cost: 140, hp: 140, spd: 5.6, vis: 9, br: 8, builds: 'base', text: 'Robot constructor.' },
+  obrero: { name: 'Robot constructor', layer: 'land', at: 'taller', cost: 140, hp: 140, spd: 5.6, vis: 9, br: 8, builds: 'base', text: 'Construye y repara lo básico. Barato y rápido de hacer.' },
   soldado: { name: 'Soldado', layer: 'land', at: 'taller', cost: 60, hp: 140, spd: 6, vis: 11, w: [w(12, 0.5, 6.5, 'gn', 0, 'ray')], text: 'Barato y rápido. En grupo, temible.' },
-  enjambre: { name: 'Enjambre', layer: 'land', at: 'taller', cost: 90, hp: 100, spd: 8.6, vis: 14, w: [w(7, 0.25, 4.5, 'gna', 0, 'ray')], text: 'El más rápido: asalta extractores y también tira a lo que vuela.' },
+  enjambre: { name: 'Robot rápido', layer: 'land', at: 'taller', cost: 90, hp: 100, spd: 8.6, vis: 14, w: [w(7, 0.25, 4.5, 'gna', 0, 'ray')], text: 'El más rápido con armas: asalta extractores y también tira a lo que vuela.' },
   chispa: { name: 'Araña explosiva', layer: 'land', at: 'taller', cost: 70, hp: 90, spd: 9.2, vis: 9, boom: 1.6, blast: [420, 2.4], text: 'Corre hacia el enemigo y estalla. Si le señalas un objetivo, no revienta hasta llegar a él: muchas juntas tumban a un Comandante.' },
-  bastion: { name: 'Bastión', layer: 'land', at: 'taller2', tier: 2, cost: 650, hp: 2600, spd: 3.8, turn: 5, vis: 10, w: [w(190, 1, 3.5, 'gn', 1.2, 'boom')], big: 1.25, text: 'Un muro que anda y aplasta.' },
-  tirador: { name: 'Tirador', layer: 'land', at: 'taller2', tier: 2, cost: 390, hp: 260, spd: 5, vis: 16, w: [w(380, 3, 15, 'gn', 0, 'rail')], text: 'Un disparo desde muy lejos.' },
-  mecanico: { name: 'Mecánico', layer: 'land', at: 'taller2', tier: 2, cost: 420, hp: 380, spd: 5.4, vis: 10, heal: 28, br: 22, builds: 'adv', text: 'Constructor avanzado y sanitario: repara a los que luchan a su lado.' },
+  bastion: { name: 'Robot pesado', layer: 'land', at: 'taller2', tier: 2, cost: 650, hp: 2600, spd: 3.8, turn: 5, vis: 10, w: [w(190, 1, 3.5, 'gn', 1.2, 'boom')], big: 1.25, text: 'Mucha vida y golpes cortos muy fuertes: va delante y aguanta.' },
+  tirador: { name: 'Francotirador', layer: 'land', at: 'taller2', tier: 2, cost: 390, hp: 260, spd: 5, vis: 16, w: [w(380, 3, 15, 'gn', 0, 'rail')], text: 'Un disparo muy fuerte desde muy lejos. Tarda 3 segundos en recargar.' },
+  mecanico: { name: 'Robot constructor avanzado', layer: 'land', at: 'taller2', tier: 2, cost: 420, hp: 380, spd: 5.4, vis: 10, heal: 28, br: 22, builds: 'adv', text: 'Construye todo lo avanzado y cura a los que luchan a su lado.' },
   // Armour: slower, tougher.
-  batidor: { name: 'Explorador', layer: 'land', at: 'blindados', cost: 45, hp: 90, spd: 9.9, vis: 19, text: 'Explorador sin armas. Verlo venir vale más que un cañón.' },
-  zapa: { name: 'Constructor Blindado', layer: 'land', at: 'blindados', cost: 180, hp: 300, spd: 4.4, turn: 4.4, vis: 9, br: 11, ep: 7, builds: 'base', text: 'Oruga constructora: más lenta que el obrero, construye más.' },
-  rodador: { name: 'Rodador', layer: 'land', at: 'blindados', cost: 130, hp: 460, spd: 4.5, turn: 4, vis: 10, w: [w(34, 1, 7, 'gn', 0, 'shell')], text: 'El tanque de siempre.' },
-  erizo: { name: 'Antiaéreo', layer: 'land', at: 'blindados', cost: 110, hp: 260, spd: 4.8, turn: 4.4, vis: 14, w: [w(40, 0.9, 11, 'a', 1, 'missile')], text: 'Antiaéreo sobre orugas.' },
-  ascua: { name: 'Ascua', layer: 'land', at: 'blindados', cost: 160, hp: 610, spd: 5.2, turn: 4.4, vis: 8, w: [w(20, 0.2, 2.6, 'gn', 1, 'flame')], text: 'Lanzallamas: devastador si llega.' },
-  topadora: { name: 'Constructor Veloz', layer: 'land', at: 'blindados2', tier: 2, cost: 520, hp: 900, spd: 3.8, turn: 3.5, vis: 9, br: 30, builds: 'adv', big: 1.2, text: 'Oruga constructora avanzada: nadie levanta las obras más deprisa.' },
-  coloso: { name: 'Coloso', layer: 'land', at: 'blindados2', tier: 2, cost: 800, hp: 3000, spd: 3.3, turn: 2.8, vis: 11, w: [w(360, 1.6, 8.5, 'gn', 0.8, 'shell')], big: 1.4, text: 'Tanque pesado.' },
-  coronel: { name: 'Coronel', layer: 'land', at: 'taller2', tier: 2, cost: 1700, hp: 5200, spd: 3.9, turn: 5, vis: 13, regen: 8, br: 16, ep: 6, builds: 'base', w: [w(230, 0.9, 8, 'gn', 0.8, 'plasma')], big: 1.5, text: 'Segundo al mando: pelea como un tanque pesado y levanta lo básico en el frente.' },
-  trueno: { name: 'Trueno', layer: 'land', at: 'blindados2', tier: 2, cost: 820, hp: 480, spd: 3, turn: 2.5, vis: 9, w: [w(420, 5, 24, 'gn', 2.2, 'arc')], big: 1.2, text: 'Artillería móvil: bombardea lo que ven los demás.' },
+  batidor: { name: 'Explorador', layer: 'land', at: 'blindados', cost: 45, hp: 90, spd: 9.9, vis: 19, text: 'Rapidísimo y sin armas: para ver lo que hace el rival.' },
+  zapa: { name: 'Constructor blindado', layer: 'land', at: 'blindados', cost: 180, hp: 300, spd: 4.4, turn: 4.4, vis: 9, br: 11, ep: 7, builds: 'base', text: 'Construye lo básico más deprisa que el robot y aguanta más, pero va más lento.' },
+  rodador: { name: 'Tanque', layer: 'land', at: 'blindados', cost: 130, hp: 460, spd: 4.5, turn: 4, vis: 10, w: [w(34, 1, 7, 'gn', 0, 'shell')], text: 'El tanque de siempre: buena vida y buen cañón.' },
+  erizo: { name: 'Antiaéreo', layer: 'land', at: 'blindados', cost: 110, hp: 260, spd: 4.8, turn: 4.4, vis: 14, w: [w(40, 0.9, 11, 'a', 1, 'missile')], text: 'Vehículo que solo dispara a lo que vuela. Llévalo con tu ejército.' },
+  ascua: { name: 'Tanque lanzallamas', layer: 'land', at: 'blindados', cost: 160, hp: 610, spd: 5.2, turn: 4.4, vis: 8, w: [w(20, 0.2, 2.6, 'gn', 1, 'flame')], text: 'Devastador si llega cerca.' },
+  topadora: { name: 'Constructor blindado avanzado', layer: 'land', at: 'blindados2', tier: 2, cost: 520, hp: 900, spd: 3.8, turn: 3.5, vis: 9, br: 30, builds: 'adv', big: 1.2, text: 'Construye todo lo avanzado: nadie levanta las obras más deprisa.' },
+  coloso: { name: 'Tanque pesado', layer: 'land', at: 'blindados2', tier: 2, cost: 800, hp: 3000, spd: 3.3, turn: 2.8, vis: 11, w: [w(360, 1.6, 8.5, 'gn', 0.8, 'shell')], big: 1.4, text: 'Tres veces un tanque normal, con un cañón enorme.' },
+  coronel: { name: 'Subcomandante', layer: 'land', at: 'taller2', tier: 2, cost: 1700, hp: 5200, spd: 3.9, turn: 5, vis: 13, regen: 8, br: 16, ep: 6, builds: 'base', w: [w(230, 0.9, 8, 'gn', 0.8, 'plasma')], big: 1.5, text: 'Segundo al mando: pelea como un tanque pesado y levanta lo básico en el frente.' },
+  trueno: { name: 'Artillería móvil', layer: 'land', at: 'blindados2', tier: 2, cost: 820, hp: 480, spd: 3, turn: 2.5, vis: 9, w: [w(420, 5, 24, 'gn', 2.2, 'arc')], big: 1.2, text: 'Bombardea de muy lejos lo que ven los demás. Dispara cada 5 segundos.' },
   // Air.
-  colibri: { name: 'Colibrí', layer: 'air', at: 'aerodromo', cost: 150, hp: 90, spd: 8.9, turn: 4.8, vis: 16, br: 6, ep: 11, builds: 'base', text: 'Constructor volador: llega a cualquier isla.' },
-  halcon: { name: 'Halcón', layer: 'air', at: 'aerodromo', cost: 130, hp: 170, spd: 12.3, turn: 3.1, plane: true, vis: 14, w: [w(30, 0.7, 6, 'a', 0, 'missile')], text: 'Caza: solo dispara a lo que vuela.' },
-  moscardon: { name: 'Moscardón', layer: 'air', at: 'aerodromo', cost: 190, hp: 260, spd: 9.5, turn: 2.3, plane: true, vis: 12, w: [w(140, 3.4, 2.5, 'gn', 2, 'bomb')], text: 'Bombardero ligero: suelta y da la vuelta para otra pasada.' },
-  pelicano: { name: 'Pelícano', layer: 'air', at: 'aerodromo', cost: 220, hp: 520, spd: 8.2, turn: 3.6, vis: 11, hold: 6, big: 1.3, text: 'Transporte: lleva hasta seis unidades de tierra por encima del mar.' },
-  ibis: { name: 'Ibis', layer: 'air', at: 'aerodromo2', tier: 2, cost: 560, hp: 260, spd: 7.6, turn: 4.2, vis: 14, br: 18, ep: 7, builds: 'adv', big: 1.2, text: 'Constructor volador avanzado.' },
-  gavilan: { name: 'Águila', layer: 'air', at: 'aerodromo2', tier: 2, cost: 420, hp: 520, spd: 13.7, turn: 3.6, plane: true, vis: 18, w: [w(120, 0.6, 7.5, 'a', 0, 'missile')], big: 1.15, text: 'Caza avanzado: limpia el cielo.' },
-  condor: { name: 'Cóndor', layer: 'air', at: 'aerodromo2', tier: 2, cost: 820, hp: 1300, spd: 6.6, turn: 3.1, vis: 13, w: [w(44, 0.3, 6, 'gn', 0, 'plasma')], big: 1.4, text: 'Cañonera: se queda encima y no para.' },
-  albatros: { name: 'Albatros', layer: 'air', at: 'aerodromo2', tier: 2, cost: 1150, hp: 1100, spd: 8.4, turn: 1.6, plane: true, vis: 14, w: [w(700, 6, 3, 'gn', 3.4, 'bomb')], big: 1.5, text: 'Bombardero pesado.' },
+  colibri: { name: 'Avión constructor', layer: 'air', at: 'aerodromo', cost: 150, hp: 90, spd: 8.9, turn: 4.8, vis: 16, br: 6, ep: 11, builds: 'base', text: 'Construye lo básico y llega a cualquier isla.' },
+  halcon: { name: 'Caza', layer: 'air', at: 'aerodromo', cost: 130, hp: 170, spd: 12.3, turn: 3.1, plane: true, vis: 14, w: [w(30, 0.7, 6, 'a', 0, 'missile')], text: 'Avión que solo dispara a lo que vuela.' },
+  moscardon: { name: 'Bombardero', layer: 'air', at: 'aerodromo', cost: 190, hp: 260, spd: 9.5, turn: 2.3, plane: true, vis: 12, w: [w(140, 3.4, 2.5, 'gn', 2, 'bomb')], text: 'Bombardero ligero: suelta y da la vuelta para otra pasada.' },
+  pelicano: { name: 'Avión de transporte', layer: 'air', at: 'aerodromo', cost: 220, hp: 520, spd: 8.2, turn: 3.6, vis: 11, hold: 6, big: 1.3, text: 'Lleva hasta seis unidades de tierra por encima del mar.' },
+  ibis: { name: 'Avión constructor avanzado', layer: 'air', at: 'aerodromo2', tier: 2, cost: 560, hp: 260, spd: 7.6, turn: 4.2, vis: 14, br: 18, ep: 7, builds: 'adv', big: 1.2, text: 'Construye todo lo avanzado y llega a cualquier isla.' },
+  gavilan: { name: 'Caza avanzado', layer: 'air', at: 'aerodromo2', tier: 2, cost: 420, hp: 520, spd: 13.7, turn: 3.6, plane: true, vis: 18, w: [w(120, 0.6, 7.5, 'a', 0, 'missile')], big: 1.15, text: 'Limpia el cielo.' },
+  condor: { name: 'Avión de ataque', layer: 'air', at: 'aerodromo2', tier: 2, cost: 820, hp: 1300, spd: 6.6, turn: 3.1, vis: 13, w: [w(44, 0.3, 6, 'gn', 0, 'plasma')], big: 1.4, text: 'Se queda encima de lo que ataca y no para de disparar.' },
+  albatros: { name: 'Bombardero pesado', layer: 'air', at: 'aerodromo2', tier: 2, cost: 1150, hp: 1100, spd: 8.4, turn: 1.6, plane: true, vis: 14, w: [w(700, 6, 3, 'gn', 3.4, 'bomb')], big: 1.5, text: 'Una bomba enorme por pasada. Recarga en 6 segundos.' },
   // Sea.
-  barcaza: { name: 'Barcaza', layer: 'sea', at: 'astillero', cost: 200, hp: 450, spd: 5.2, turn: 2.5, vis: 10, br: 11, builds: 'naval', text: 'Constructora de mar.' },
-  pirana: { name: 'Piraña', layer: 'sea', at: 'astillero', cost: 120, hp: 260, spd: 9.2, turn: 4.2, vis: 14, w: [w(15, 0.4, 7, 'gn', 0, 'ray')], text: 'Lancha rápida para explorar y molestar.' },
-  delfin: { name: 'Delfín', layer: 'sea', at: 'astillero', cost: 280, hp: 1000, spd: 6, turn: 2.4, vis: 13, w: [w(40, 0.8, 9, 'gn', 0, 'shell'), w(24, 0.5, 11, 'a', 0.9, 'missile'), w(70, 1.6, 8, 's', 1, 'missile')], big: 1.2, text: 'Fragata para todo: cañón, antiaéreos y cargas contra submarinos.' },
-  anguila: { name: 'Anguila', layer: 'sub', at: 'astillero', cost: 260, hp: 420, spd: 5.6, turn: 2.5, vis: 11, w: [w(120, 2, 9, 'ns', 0, 'missile')], text: 'Submarino: solo se ve de cerca y solo lo alcanzan los torpedos.' },
-  remolcador: { name: 'Remolcador', layer: 'sea', at: 'astillero2', tier: 2, cost: 620, hp: 1100, spd: 4.5, turn: 2.1, vis: 11, br: 28, builds: 'adv', big: 1.3, text: 'Constructor naval avanzado.' },
-  narval: { name: 'Narval', layer: 'sea', at: 'astillero2', tier: 2, cost: 2100, hp: 6200, spd: 3.9, turn: 1.3, vis: 14, w: [w(340, 1.6, 17, 'gn', 1.4, 'arc'), w(60, 0.5, 12, 'a', 1.4, 'flak')], big: 1.9, text: 'Acorazado: manda en la costa.' },
-  mantarraya: { name: 'Mantarraya', layer: 'sea', at: 'astillero2', tier: 2, cost: 1700, hp: 1900, spd: 4.2, turn: 1.5, vis: 12, w: [w(420, 5, 30, 'gn', 2, 'cruise'), w(80, 0.7, 13, 'a', 1.4, 'missile')], big: 1.7, text: 'Lanzamisiles: castiga tierra adentro desde muy lejos.' },
+  barcaza: { name: 'Barco constructor', layer: 'sea', at: 'astillero', cost: 200, hp: 450, spd: 5.2, turn: 2.5, vis: 10, br: 11, builds: 'naval', text: 'Construye en el agua y en la costa.' },
+  pirana: { name: 'Lancha rápida', layer: 'sea', at: 'astillero', cost: 120, hp: 260, spd: 9.2, turn: 4.2, vis: 14, w: [w(15, 0.4, 7, 'gn', 0, 'ray')], text: 'Para explorar y molestar.' },
+  delfin: { name: 'Fragata', layer: 'sea', at: 'astillero', cost: 280, hp: 1000, spd: 6, turn: 2.4, vis: 13, w: [w(40, 0.8, 9, 'gn', 0, 'shell'), w(24, 0.5, 11, 'a', 0.9, 'missile'), w(70, 1.6, 8, 's', 1, 'missile')], big: 1.2, text: 'Para todo: cañón, antiaéreos y cargas contra submarinos.' },
+  anguila: { name: 'Submarino', layer: 'sub', at: 'astillero', cost: 260, hp: 420, spd: 5.6, turn: 2.5, vis: 11, w: [w(120, 2, 9, 'ns', 0, 'missile')], text: 'Solo se ve de cerca y solo lo alcanzan los torpedos.' },
+  remolcador: { name: 'Barco constructor avanzado', layer: 'sea', at: 'astillero2', tier: 2, cost: 620, hp: 1100, spd: 4.5, turn: 2.1, vis: 11, br: 28, builds: 'adv', big: 1.3, text: 'Construye todo lo avanzado desde el agua.' },
+  narval: { name: 'Acorazado', layer: 'sea', at: 'astillero2', tier: 2, cost: 2100, hp: 6200, spd: 3.9, turn: 1.3, vis: 14, w: [w(340, 1.6, 17, 'gn', 1.4, 'arc'), w(60, 0.5, 12, 'a', 1.4, 'flak')], big: 1.9, text: 'Cañones enormes: manda en la costa.' },
+  mantarraya: { name: 'Barco lanzamisiles', layer: 'sea', at: 'astillero2', tier: 2, cost: 1700, hp: 1900, spd: 4.2, turn: 1.5, vis: 12, w: [w(420, 5, 30, 'gn', 2, 'cruise'), w(80, 0.7, 13, 'a', 1.4, 'missile')], big: 1.7, text: 'Castiga tierra adentro desde muy lejos. Dispara cada 5 segundos.' },
   // Orbit.
-  sonda: { name: 'Sonda', layer: 'orb', at: 'cosmodromo', cost: 320, hp: 140, spd: 5.6, vis: 26, radar: 40, text: 'Ojo en órbita: ve desde arriba y salta a otros mundos.' },
-  avispa: { name: 'Avispa', layer: 'orb', at: 'cosmodromo', cost: 420, hp: 480, spd: 7, turn: 3.6, vis: 14, w: [w(45, 0.7, 8, 'o', 0, 'ray')], text: 'Caza orbital.' },
-  lanzadera: { name: 'Lanzadera', layer: 'orb', at: 'cosmodromo', cost: 480, hp: 700, spd: 5.6, turn: 2.4, vis: 12, hold: 10, big: 1.3, text: 'Lleva hasta diez unidades de tierra a otro mundo.' },
-  ancla: { name: 'Ancla', layer: 'orb', at: 'cosmodromo', cost: 1300, hp: 2800, spd: 1.6, turn: 1.2, vis: 21, w: [w(135, 0.8, 18, 'gnao', 0.8, 'plasma')], big: 1.4, text: 'Plataforma armada: guarda un trozo de cielo y de suelo. Muy lenta.' },
-  arquitecta: { name: 'Arquitecta', layer: 'orb', at: 'cosmodromo', cost: 850, hp: 340, spd: 4.5, turn: 2.4, vis: 12, br: 18, builds: 'orbit', text: 'Constructora orbital: baja módulos a cualquier mundo.' },
-  espejo: { name: 'Espejo solar', layer: 'orb', at: 'cosmodromo', cost: 1300, hp: 260, spd: 3.4, turn: 1.8, vis: 8, e: 700, big: 1.3, text: '+700 de energía por segundo desde la órbita. Frágil.' },
-  lanza: { name: 'Lanza solar', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 3400, hp: 1700, spd: 3.1, turn: 1.4, vis: 16, w: [w(560, 3, 7, 'gn', 1.4, 'beam')], big: 1.6, text: 'Un rayo que cae desde la órbita.' },
-  cosechadora: { name: 'Cosechadora', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 2400, hp: 1400, spd: 2.8, turn: 1.2, vis: 10, gas: 3200, gasm: 45, blast: [900, 6], big: 1.8, text: 'En la órbita de un gigante gaseoso da 3.200 de energía y 45 de mineral por segundo. Caben cinco a pleno rendimiento por gigante, de quien sean: con más, se reparten el gas.' },
+  sonda: { name: 'Satélite espía', layer: 'orb', at: 'cosmodromo', cost: 320, hp: 140, spd: 5.6, vis: 26, radar: 40, text: 'Ve desde arriba y salta a otros mundos.' },
+  avispa: { name: 'Caza orbital', layer: 'orb', at: 'cosmodromo', cost: 420, hp: 480, spd: 7, turn: 3.6, vis: 14, w: [w(45, 0.7, 8, 'o', 0, 'ray')], text: 'Destruye lo que hay en órbita.' },
+  lanzadera: { name: 'Nave de transporte', layer: 'orb', at: 'cosmodromo', cost: 480, hp: 700, spd: 5.6, turn: 2.4, vis: 12, hold: 10, big: 1.3, text: 'Lleva hasta diez unidades de tierra a otro mundo.' },
+  ancla: { name: 'Plataforma de defensa orbital', layer: 'orb', at: 'cosmodromo', cost: 1300, hp: 2800, spd: 1.6, turn: 1.2, vis: 21, w: [w(135, 0.8, 18, 'gnao', 0.8, 'plasma')], big: 1.4, text: 'Guarda un trozo de cielo y de suelo. Dispara a todo, pero es muy lenta.' },
+  arquitecta: { name: 'Constructor orbital', layer: 'orb', at: 'cosmodromo', cost: 850, hp: 340, spd: 4.5, turn: 2.4, vis: 12, br: 18, builds: 'orbit', text: 'Construye desde la órbita en cualquier mundo.' },
+  espejo: { name: 'Satélite solar', layer: 'orb', at: 'cosmodromo', cost: 1300, hp: 260, spd: 3.4, turn: 1.8, vis: 8, e: 700, big: 1.3, text: '+700 de energía por segundo desde la órbita. Frágil.' },
+  lanza: { name: 'Satélite láser', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 3400, hp: 1700, spd: 3.1, turn: 1.4, vis: 16, w: [w(560, 3, 7, 'gn', 1.4, 'beam')], big: 1.6, text: 'Un rayo que cae desde la órbita. Dispara cada 3 segundos.' },
+  cosechadora: { name: 'Extractor de gas', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 2400, hp: 1400, spd: 2.8, turn: 1.2, vis: 10, gas: 3200, gasm: 45, blast: [900, 6], big: 1.8, text: 'En la órbita de un gigante gaseoso da 3.200 de energía y 45 de mineral por segundo. Caben cinco a pleno rendimiento por gigante, de quien sean: con más, se reparten el gas.' },
   // Titans: one decides a front. They take a whole economy.
-  titan: { name: 'Titán', layer: 'land', at: 'forja', tier: 3, cost: 14000, hp: 42000, spd: 2.9, turn: 2, vis: 14, blast: [1800, 5], w: [w(900, 1.6, 6, 'gn', 3, 'boom'), w(80, 0.4, 10, 'gna', 0, 'plasma')], big: 3.1, text: 'Titán de tierra: un mecha gigante. Lo que pisa deja de estar.' },
-  behemot: { name: 'Behemot', layer: 'land', at: 'forja', tier: 3, cost: 15000, hp: 52000, spd: 2.3, turn: 1.1, vis: 13, blast: [2200, 6], w: [w(700, 2, 13, 'gn', 1.6, 'shell'), w(60, 0.3, 9, 'gna', 0, 'plasma')], big: 3.2, text: 'Titán de tierra: una fortaleza sobre orugas.' },
-  tormenta: { name: 'Tormenta', layer: 'air', at: 'forja', tier: 3, cost: 15000, hp: 19000, spd: 4.1, turn: 1.1, vis: 15, blast: [1500, 5], w: [w(430, 0.9, 7, 'gna', 1.8, 'chain')], big: 3, text: 'Titán del aire: un nubarrón blindado que descarga rayos.' },
-  eclipse: { name: 'Eclipse', layer: 'orb', at: 'forja', tier: 3, cost: 18000, hp: 26000, spd: 2.5, turn: 1, vis: 18, w: [w(2600, 4, 8, 'gn', 3, 'beam'), w(120, 0.6, 9, 'o', 0, 'ray')], big: 3, text: 'Titán orbital: borra una base desde arriba y cruza de mundo en mundo.' },
-  leviatan: { name: 'Leviatán', layer: 'sea', at: 'astillero2', need: 'forja', tier: 3, cost: 15000, hp: 46000, spd: 3.1, turn: 0.8, vis: 15, blast: [1800, 6], w: [w(1100, 3, 26, 'gn', 3, 'arc'), w(90, 0.4, 11, 'gnas', 0, 'plasma')], big: 3.2, text: 'Titán del mar. Se fabrica en el astillero avanzado, con una forja en pie.' },
+  titan: { name: 'Titán robot', layer: 'land', at: 'forja', tier: 3, cost: 14000, hp: 42000, spd: 2.9, turn: 2, vis: 14, blast: [1800, 5], w: [w(900, 1.6, 6, 'gn', 3, 'boom'), w(80, 0.4, 10, 'gna', 0, 'plasma')], big: 3.1, text: 'Un robot gigante. Lo que pisa deja de estar.' },
+  behemot: { name: 'Titán tanque', layer: 'land', at: 'forja', tier: 3, cost: 15000, hp: 52000, spd: 2.3, turn: 1.1, vis: 13, blast: [2200, 6], w: [w(700, 2, 13, 'gn', 1.6, 'shell'), w(60, 0.3, 9, 'gna', 0, 'plasma')], big: 3.2, text: 'Una fortaleza sobre orugas.' },
+  tormenta: { name: 'Titán aéreo', layer: 'air', at: 'forja', tier: 3, cost: 15000, hp: 19000, spd: 4.1, turn: 1.1, vis: 15, blast: [1500, 5], w: [w(430, 0.9, 7, 'gna', 1.8, 'chain')], big: 3, text: 'Un nubarrón blindado que descarga rayos.' },
+  eclipse: { name: 'Titán orbital', layer: 'orb', at: 'forja', tier: 3, cost: 18000, hp: 26000, spd: 2.5, turn: 1, vis: 18, w: [w(2600, 4, 8, 'gn', 3, 'beam'), w(120, 0.6, 9, 'o', 0, 'ray')], big: 3, text: 'Borra una base desde arriba y cruza de mundo en mundo.' },
+  leviatan: { name: 'Titán naval', layer: 'sea', at: 'astillero2', need: 'forja', tier: 3, cost: 15000, hp: 46000, spd: 3.1, turn: 0.8, vis: 15, blast: [1800, 6], w: [w(1100, 3, 26, 'gn', 3, 'arc'), w(90, 0.4, 11, 'gnas', 0, 'plasma')], big: 3.2, text: 'Se fabrica en el astillero avanzado, con una fábrica de titanes en pie.' },
   // The Vítreos: nobody's side.
   roedor: { name: 'Vítreo', layer: 'land', cost: 40, hp: 150, spd: 5.3, vis: 9, w: [w(14, 0.7, 1.8, 'gn', 0, 'bite')], wild: true },
   quebrador: { name: 'Quebrador', layer: 'land', cost: 260, hp: 1300, spd: 3.8, vis: 10, w: [w(80, 1.2, 2.4, 'gn', 1.2, 'bite')], big: 1.5, wild: true },
@@ -79,43 +79,43 @@ export const UNITS = Object.freeze({
 // by: who can raise it: cmd the Comandante, base the first builders, naval and orbit theirs, adv the advanced ones. That is the ladder of the game.
 const T1 = ['cmd', 'base', 'orbit', 'adv'], T2 = ['adv'];
 export const BUILDS = Object.freeze({
-  extractor: { name: 'Extractor', cost: 150, hp: 500, r: 1, on: 'spot', m: 7, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+7 de mineral por segundo. Solo sobre una veta. Arrastra para coger todas las de un círculo.' },
-  extractor2: { name: 'Extractor profundo', cost: 1900, hp: 1800, r: 1.2, on: 'spot', m: 28, vis: 6, by: T2, tier: 2, group: 'eco', text: '+28 de mineral por segundo. Sustituye al extractor.' },
-  generador: { name: 'Generador', cost: 240, hp: 500, r: 1.4, e: 90, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+90 de energía por segundo.' },
+  extractor: { name: 'Extractor de mineral', cost: 150, hp: 500, r: 1, on: 'spot', m: 7, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+7 de mineral por segundo. Solo sobre una veta. Arrastra para coger todas las de un círculo.' },
+  extractor2: { name: 'Extractor avanzado', cost: 1900, hp: 1800, r: 1.2, on: 'spot', m: 28, vis: 6, by: T2, tier: 2, group: 'eco', text: '+28 de mineral por segundo. Se pone encima de un extractor normal.' },
+  generador: { name: 'Generador de energía', cost: 240, hp: 500, r: 1.4, e: 90, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+90 de energía por segundo.' },
   fusion: { name: 'Reactor de fusión', cost: 4200, hp: 2600, r: 2, e: 1800, vis: 6, by: T2, tier: 2, group: 'eco', blast: [900, 5.5], text: '+1.800 de energía por segundo. Si lo revientan, arrasa lo de alrededor.' },
   laboratorio: { name: 'Laboratorio', cost: 1100, hp: 1400, r: 1.6, lab: 24, vis: 7, by: ['cmd', 'base', 'adv'], group: 'eco', text: 'Investiga mejoras para todo tu bando: armas, blindaje, motores, extracción… Varios laboratorios investigan cosas distintas a la vez.' },
   almacen: { name: 'Almacén', cost: 300, hp: 900, r: 1.4, store: [2000, 9000], vis: 6, by: ['cmd', 'base', 'adv'], group: 'eco', text: 'Guarda 2.000 de mineral y 9.000 de energía más.' },
-  taller: { name: 'Taller de robots', cost: 600, hp: 2400, r: 2, br: 14, vis: 9, by: ['cmd', 'base', 'orbit'], group: 'fab', text: 'Obreros, soldados, enjambres y arañas explosivas.' },
-  blindados: { name: 'Fábrica de blindados', cost: 720, hp: 3000, r: 2, br: 16, vis: 9, by: ['cmd', 'base', 'orbit'], group: 'fab', text: 'Exploradores, constructores blindados, rodadores, antiaéreos y ascuas.' },
-  aerodromo: { name: 'Aeródromo', cost: 680, hp: 2200, r: 2, br: 14, vis: 9, by: ['cmd', 'base', 'orbit'], group: 'fab', text: 'Colibríes, halcones, moscardones y pelícanos.' },
+  taller: { name: 'Fábrica de robots', cost: 600, hp: 2400, r: 2, br: 14, vis: 9, by: ['cmd', 'base', 'orbit'], group: 'fab', text: 'Robots constructores, soldados, robots rápidos y arañas explosivas.' },
+  blindados: { name: 'Fábrica de tanques', cost: 720, hp: 3000, r: 2, br: 16, vis: 9, by: ['cmd', 'base', 'orbit'], group: 'fab', text: 'Exploradores, constructores blindados, tanques, antiaéreos y lanzallamas.' },
+  aerodromo: { name: 'Fábrica de aviones', cost: 680, hp: 2200, r: 2, br: 14, vis: 9, by: ['cmd', 'base', 'orbit'], group: 'fab', text: 'Aviones constructores, cazas, bombarderos y aviones de transporte.' },
   astillero: { name: 'Astillero', cost: 680, hp: 2800, r: 2.2, br: 16, on: 'sea', vis: 9, by: ['cmd', 'base', 'naval'], group: 'fab', text: 'Barcos y submarinos. En el agua.' },
-  cosmodromo: { name: 'Cosmódromo', cost: 3000, hp: 2800, r: 2.2, br: 24, vis: 9, by: ['base', 'orbit', 'adv'], group: 'fab', text: 'Lo que vuela en órbita: sondas, avispas, lanzaderas, arquitectas y espejos.' },
-  taller2: { name: 'Taller avanzado', cost: 4800, hp: 5200, r: 2.2, br: 40, vis: 9, by: ['base', 'adv'], tier: 2, need: 'taller', group: 'fab', text: 'Mecánicos, bastiones y tiradores. Los mecánicos abren todo lo avanzado.' },
-  blindados2: { name: 'Fábrica pesada', cost: 5400, hp: 6200, r: 2.2, br: 44, vis: 9, by: ['base', 'adv'], tier: 2, need: 'blindados', group: 'fab', text: 'Constructores veloces, colosos y truenos.' },
-  aerodromo2: { name: 'Aeródromo avanzado', cost: 5000, hp: 4600, r: 2.2, br: 40, vis: 9, by: ['base', 'adv'], tier: 2, need: 'aerodromo', group: 'fab', text: 'Ibis, águilas, cóndores y albatros.' },
-  astillero2: { name: 'Astillero avanzado', cost: 5400, hp: 5800, r: 2.4, br: 44, on: 'sea', vis: 9, by: ['naval', 'adv'], tier: 2, need: 'astillero', group: 'fab', text: 'Remolcadores, narvales y mantarrayas.' },
-  cosmodromo2: { name: 'Cosmódromo avanzado', cost: 6200, hp: 5000, r: 2.4, br: 48, vis: 9, by: T2, tier: 2, need: 'cosmodromo', group: 'fab', text: 'Lanzas solares y cosechadoras.' },
-  forja: { name: 'Forja de titanes', cost: 12000, hp: 9000, r: 3, br: 90, vis: 10, by: T2, tier: 3, need: 'fusion', group: 'fab', text: 'Donde nacen los titanes de tierra, aire y órbita.' },
+  cosmodromo: { name: 'Fábrica orbital', cost: 3000, hp: 2800, r: 2.2, br: 24, vis: 9, by: ['base', 'orbit', 'adv'], group: 'fab', text: 'Satélites, cazas orbitales, naves de transporte y constructores orbitales.' },
+  taller2: { name: 'Fábrica de robots avanzada', cost: 4800, hp: 5200, r: 2.2, br: 40, vis: 9, by: ['base', 'adv'], tier: 2, need: 'taller', group: 'fab', text: 'Robots constructores avanzados, robots pesados, francotiradores y subcomandantes. El constructor avanzado abre todo lo demás.' },
+  blindados2: { name: 'Fábrica de tanques avanzada', cost: 5400, hp: 6200, r: 2.2, br: 44, vis: 9, by: ['base', 'adv'], tier: 2, need: 'blindados', group: 'fab', text: 'Constructores avanzados, tanques pesados y artillería móvil.' },
+  aerodromo2: { name: 'Fábrica de aviones avanzada', cost: 5000, hp: 4600, r: 2.2, br: 40, vis: 9, by: ['base', 'adv'], tier: 2, need: 'aerodromo', group: 'fab', text: 'Constructores avanzados, cazas avanzados, aviones de ataque y bombarderos pesados.' },
+  astillero2: { name: 'Astillero avanzado', cost: 5400, hp: 5800, r: 2.4, br: 44, on: 'sea', vis: 9, by: ['naval', 'adv'], tier: 2, need: 'astillero', group: 'fab', text: 'Constructores avanzados, acorazados y barcos lanzamisiles.' },
+  cosmodromo2: { name: 'Fábrica orbital avanzada', cost: 6200, hp: 5000, r: 2.4, br: 48, vis: 9, by: T2, tier: 2, need: 'cosmodromo', group: 'fab', text: 'Satélites láser y extractores de gas.' },
+  forja: { name: 'Fábrica de titanes', cost: 12000, hp: 9000, r: 3, br: 90, vis: 10, by: T2, tier: 3, need: 'fusion', group: 'fab', text: 'Donde nacen los titanes de tierra, aire y órbita.' },
   muro: { name: 'Muro', cost: 25, hp: 2600, r: 0.6, vis: 3, by: [...T1, 'naval'], wall: true, group: 'def', text: 'Frena a los de tierra. Arrastra para levantar una línea.' },
   mina: { name: 'Mina', cost: 45, hp: 60, r: 0.4, vis: 4, by: ['base', 'adv'], mine: 1.7, blast: [380, 2.6], group: 'def', text: 'Casi invisible. Estalla cuando la pisan.' },
-  pulso: { name: 'Torreta de pulso', cost: 180, hp: 950, r: 0.8, vis: 12, by: [...T1, 'naval'], group: 'def', w: [w(26, 0.5, 9, 'gn', 0, 'ray')], text: 'Defensa barata contra tierra y mar.' },
-  laser: { name: 'Torre láser', cost: 1300, hp: 3800, r: 1.1, vis: 14, by: T2, tier: 2, group: 'def', w: [w(160, 0.8, 13, 'gn', 0, 'beam')], text: 'Defensa pesada.' },
-  espino: { name: 'Espino', cost: 200, hp: 800, r: 0.8, vis: 15, by: [...T1, 'naval'], group: 'def', w: [w(55, 0.8, 14, 'a', 1, 'missile')], text: 'Antiaéreo fijo.' },
-  metralla: { name: 'Metralla', cost: 900, hp: 1800, r: 1, vis: 16, by: T2, tier: 2, group: 'def', w: [w(110, 0.4, 13, 'a', 2.6, 'flak')], text: 'Antiaéreo pesado: llena el cielo de fragmentos.' },
+  pulso: { name: 'Torreta', cost: 180, hp: 950, r: 0.8, vis: 12, by: [...T1, 'naval'], group: 'def', w: [w(26, 0.5, 9, 'gn', 0, 'ray')], text: 'Defensa barata contra tierra y mar. No alcanza a los aviones.' },
+  laser: { name: 'Torreta avanzada', cost: 1300, hp: 3800, r: 1.1, vis: 14, by: T2, tier: 2, group: 'def', w: [w(160, 0.8, 13, 'gn', 0, 'beam')], text: 'Láser pesado contra tierra y mar.' },
+  espino: { name: 'Torre antiaérea', cost: 200, hp: 800, r: 0.8, vis: 15, by: [...T1, 'naval'], group: 'def', w: [w(55, 0.8, 14, 'a', 1, 'missile')], text: 'Solo dispara a lo que vuela.' },
+  metralla: { name: 'Torre antiaérea avanzada', cost: 900, hp: 1800, r: 1, vis: 16, by: T2, tier: 2, group: 'def', w: [w(110, 0.4, 13, 'a', 2.6, 'flak')], text: 'Llena el cielo de fragmentos: muy buena contra muchos aviones juntos.' },
   torpedos: { name: 'Lanzatorpedos', cost: 240, hp: 900, r: 0.9, on: 'sea', vis: 13, by: ['cmd', 'base', 'naval', 'adv'], group: 'def', w: [w(110, 1.6, 12, 'ns', 0, 'missile')], text: 'Contra barcos y submarinos.' },
-  bateria: { name: 'Batería', cost: 620, hp: 1000, r: 1.1, vis: 9, by: ['base', 'adv'], group: 'def', w: [w(130, 3.4, 22, 'gn', 2, 'arc')], text: 'Artillería fija de largo alcance.' },
-  aguja: { name: 'Aguja', cost: 900, hp: 1600, r: 1, vis: 14, by: ['base', 'adv', 'orbit'], group: 'def', w: [w(190, 1.6, 20, 'o', 0, 'beam')], text: 'Dispara a lo que hay en órbita.' },
-  misil: { name: 'Lanzacruceros', cost: 2300, hp: 1800, r: 1.4, vis: 9, by: T2, tier: 2, group: 'def', w: [w(900, 9, 36, 'gn', 1.6, 'cruise')], text: 'Misiles de crucero que no fallan a un edificio.' },
-  obus: { name: 'Gran obús', cost: 5200, hp: 3200, r: 1.8, vis: 8, by: T2, tier: 2, group: 'def', w: [w(640, 6, 46, 'gn', 3, 'arc')], text: 'Alcanza medio planeta, si algo tuyo ve el objetivo.' },
+  bateria: { name: 'Artillería', cost: 620, hp: 1000, r: 1.1, vis: 9, by: ['base', 'adv'], group: 'def', w: [w(130, 3.4, 22, 'gn', 2, 'arc')], text: 'Cañón fijo de largo alcance. Dispara cada 3,4 segundos.' },
+  aguja: { name: 'Torre antiorbital', cost: 900, hp: 1600, r: 1, vis: 14, by: ['base', 'adv', 'orbit'], group: 'def', w: [w(190, 1.6, 20, 'o', 0, 'beam')], text: 'Solo dispara a lo que hay en órbita.' },
+  misil: { name: 'Lanzamisiles de crucero', cost: 2300, hp: 1800, r: 1.4, vis: 9, by: T2, tier: 2, group: 'def', w: [w(900, 9, 36, 'gn', 1.6, 'cruise')], text: 'No falla a un edificio. Recarga en 9 segundos.' },
+  obus: { name: 'Artillería avanzada', cost: 5200, hp: 3200, r: 1.8, vis: 8, by: T2, tier: 2, group: 'def', w: [w(640, 6, 46, 'gn', 3, 'arc')], text: 'Alcanza medio planeta, si algo tuyo ve el objetivo. Recarga en 6 segundos.' },
   radar: { name: 'Radar', cost: 200, hp: 500, r: 0.8, vis: 12, radar: 30, up: 20, by: [...T1, 'naval'], group: 'def', text: 'Detecta a treinta casillas. Sin energía se apaga.' },
-  radar2: { name: 'Gran radar', cost: 1600, hp: 1000, r: 1.2, vis: 16, radar: 64, up: 90, by: T2, tier: 2, group: 'def', text: 'Detecta casi todo un hemisferio.' },
+  radar2: { name: 'Radar avanzado', cost: 1600, hp: 1000, r: 1.2, vis: 16, radar: 64, up: 90, by: T2, tier: 2, group: 'def', text: 'Detecta casi todo un hemisferio.' },
   portal: { name: 'Portal', cost: 950, hp: 1500, r: 1.6, vis: 8, up: 40, by: ['base', 'adv', 'orbit'], group: 'esp', text: 'Con otro tuyo en otro mundo, tus tropas cruzan de uno a otro. Gasta energía.' },
-  catapulta: { name: 'Catapulta', cost: 5200, hp: 3400, r: 2, vis: 8, by: T2, tier: 2, group: 'esp', text: 'Lanza a tus tropas de tierra a cualquier punto de cualquier mundo.' },
-  silo: { name: 'Silo Supernova', cost: 9500, hp: 4200, r: 2, vis: 8, by: T2, tier: 3, group: 'esp', ammo: ['nova', 13000, 65], text: 'Fabrica misiles que borran una región entera, en este mundo o en otro.' },
-  paraguas: { name: 'Paraguas', cost: 5000, hp: 3200, r: 1.8, vis: 8, by: T2, tier: 2, group: 'esp', ammo: ['anti', 4200, 45], shield: 28, text: 'Fabrica interceptores: derriba las supernovas que caigan a menos de 28 casillas.' },
+  catapulta: { name: 'Catapulta de tropas', cost: 5200, hp: 3400, r: 2, vis: 8, by: T2, tier: 2, group: 'esp', text: 'Lanza a tus tropas de tierra a cualquier punto de cualquier mundo.' },
+  silo: { name: 'Silo de misiles nucleares', cost: 9500, hp: 4200, r: 2, vis: 8, by: T2, tier: 3, group: 'esp', ammo: ['nova', 13000, 65], text: 'Fabrica misiles nucleares: tú decides cuántos y puedes parar cuando quieras. Caen en este mundo o en otro, y en el centro de la explosión no queda nada, ni un Comandante.' },
+  paraguas: { name: 'Escudo antimisiles', cost: 5000, hp: 3200, r: 1.8, vis: 8, by: T2, tier: 2, group: 'esp', ammo: ['anti', 4200, 45], shield: 28, text: 'Fabrica antimisiles: derriba los misiles nucleares que caigan a menos de 28 casillas. Uno por misil.' },
   propulsor: { name: 'Propulsor de luna', cost: 7500, hp: 5200, r: 2.4, vis: 8, by: ['adv', 'orbit'], tier: 3, group: 'esp', moon: true, text: 'Cada luna pide los suyos según su tamaño. Con todos en marcha puedes lanzarla contra otro mundo o cambiarla de órbita. Si cae uno por el camino, vuelve a su sitio.' },
-  resonador: { name: 'Resonador', cost: 6500, hp: 5200, r: 2.4, on: 'pole', vis: 8, by: ['adv', 'orbit'], tier: 3, group: 'esp', crystal: true, text: 'Va en los cinco puntos marcados de un mundo de cristal. Con los cinco, disparan un rayo que parte un mundo entero.' },
-  perforador: { name: 'Perforador', cost: 26000, hp: 24000, r: 2.8, vis: 10, by: T2, tier: 3, need: 'fusion', group: 'esp', drill: 75, text: 'Titán fijo: al activarlo taladra hasta el núcleo y en 75 segundos parte el mundo en el que está. Sal antes.' },
+  resonador: { name: 'Cañón de cristal', cost: 6500, hp: 5200, r: 2.4, on: 'pole', vis: 8, by: ['adv', 'orbit'], tier: 3, group: 'esp', crystal: true, text: 'Va en los cinco puntos marcados de un mundo de cristal. Con los cinco, disparan un rayo que parte un mundo entero.' },
+  perforador: { name: 'Taladro destructor', cost: 26000, hp: 24000, r: 2.8, vis: 10, by: T2, tier: 3, need: 'fusion', group: 'esp', drill: 75, text: 'Al activarlo taladra hasta el núcleo y en 75 segundos parte el mundo en el que está. Sal antes.' },
   nido: { name: 'Nido', cost: 600, hp: 1600, r: 1.4, vis: 9, by: [], wild: true, text: 'Los Vítreos salen de aquí.' },
 });
 export const DEFS = Object.freeze({ ...UNITS, ...BUILDS });
@@ -129,7 +129,10 @@ export const POLES = 5, TRANSIT = 26, POD = 14, NOVA_SECS = 24, SMASH_SECS = 50,
 // A moon that falls breaks both worlds. Only the tiny ones, those that one engine moves, leave just a hole, and only where the world is much bigger.
 export const breaks = (m, t) => m.need > 1 || m.R >= t.R * 0.34;
 export const CRATER = 1.4, GAS_ROOM = 5;
-export const NOVA = { dmg: 22000, r: 11 };
+// The nuclear missile: within core nothing is left, the Comandante least of all (only a titan may stand it); from there to r it burns less and less.
+export const NOVA = { dmg: 22000, r: 18, core: 9.5 }, STOCK = 5, BOT_STOCK = { silo: 2, paraguas: 4 };
+// How many missiles are still wanted: aq says it; without it, they are made for ever (bots, and wars from before).
+export const wants = (S, e) => { const bot = side(S, e.s).bot !== null; return e.am < (bot ? BOT_STOCK[e.k] : STOCK) && !(e.aq <= 0); };
 export const madeAt = f => Object.keys(UNITS).filter(k => UNITS[k].at === f);
 export const canBuild = k => { const g = DEFS[k]?.builds; return g ? Object.keys(BUILDS).filter(b => BUILDS[b].by.includes(g)) : []; };
 
@@ -154,11 +157,11 @@ const bd = (kind, R, name, orbit = null, more = {}) => ({ kind, R, name, orbit, 
 // saved (and the tutorial) can still open it.
 export const MAPS = Object.freeze({
   llanura: { name: 'Tierra Firme', tag: 'Para empezar', sides: 8, text: 'Un planeta inmenso sin una gota de mar y una luna muy pequeña. Todo se decide en tierra: robots, tanques, artillería y aviones.', bodies: [bd('sabana', 145, 'Magna', null, { sea: 0, hills: 0.13, metal: 1.1 }), bd('luna', 20, 'Grillo', 0)] },
-  gemelas: { name: 'Las Gemelas', tag: 'Cruzar el espacio', sides: 6, apart: true, text: 'Dos mundos iguales sin mar y una luna para cada uno. Cada equipo empieza en el suyo: hay que cruzar con portales, lanzaderas o catapultas, o tirarle una luna al otro.', bodies: [bd('templado', 72, 'Cástor', null, { sea: 0, hills: 0.11 }), bd('desierto', 72, 'Pólux', null, { sea: 0, hills: 0.11 }), bd('luna', 24, 'Leda', 0), bd('luna', 24, 'Helena', 1)] },
+  gemelas: { name: 'Las Gemelas', tag: 'Cruzar el espacio', sides: 6, apart: true, text: 'Dos mundos iguales sin mar y una luna para cada uno. Cada equipo empieza en el suyo: hay que cruzar con portales, naves de transporte o catapultas, o tirarle una luna al otro.', bodies: [bd('templado', 72, 'Cástor', null, { sea: 0, hills: 0.11 }), bd('desierto', 72, 'Pólux', null, { sea: 0, hills: 0.11 }), bd('luna', 24, 'Leda', 0), bd('luna', 24, 'Helena', 1)] },
   islotes: { name: 'Mil Millas', tag: 'Guerra naval', sides: 8, text: 'Todo es océano. Cada uno tiene su islote, y hay otros diminutos donde plantar una torreta o un radar. Manda la flota; el mineral está bajo el agua.', bodies: [bd('selva', 100, 'Talasa', null, { isles: 8, metal: 1.15 })] },
   pangea: { name: 'Pangea', tag: 'Tierra, mar y aire', sides: 8, text: 'Continentes, mares y una luna capaz de partir el planeta entero. Aquí hace falta un poco de todo.', bodies: [bd('templado', 118, 'Pangea', null, { sea: 0.4, metal: 1.1 }), bd('luna', 28, 'Vigía', 0)] },
   cinturon: { name: 'Cielo de Piedra', tag: 'Tirar rocas', sides: 5, text: 'Un mundo helado con cuatro asteroides encima. Cada uno se mueve con un solo motor: el que suba primero elige dónde caen.', bodies: [bd('hielo', 72, 'Níobe', null, { sea: 0.2 }), bd('asteroide', 18, 'Yunque', 0), bd('asteroide', 16, 'Clavo', 0), bd('asteroide', 20, 'Mazo', 0), bd('asteroide', 17, 'Esquirla', 0)] },
-  corona: { name: 'La Corona', tag: 'Armas de otro mundo', sides: 6, text: 'Un mundo volcánico y otro templado para empezar, un gigante gaseoso que da energía sin fin y un cristal con un arma dormida que parte planetas.', bodies: [bd('volcan', 58, 'Brasa'), bd('cristal', 40, 'El Origen'), bd('gigante', 76, 'Coloso'), bd('luna', 24, 'Ceniza', 0), bd('templado', 56, 'Zarza', 2, { start: true, sea: 0.26 })] },
+  corona: { name: 'La Corona', tag: 'Armas de otro mundo', sides: 6, text: 'Un mundo volcánico y otro templado para empezar, un gigante gaseoso que da energía sin fin y un cristal con un arma dormida que parte planetas.', bodies: [bd('volcan', 58, 'Brasa'), bd('cristal', 40, 'El Origen'), bd('gigante', 76, 'Goliat'), bd('luna', 24, 'Ceniza', 0), bd('templado', 56, 'Zarza', 2, { start: true, sea: 0.26 })] },
   siete: { name: 'Los Siete', tag: 'Todo a la vez', sides: 8, text: 'Cuatro mundos habitables, un gigante, uno de cristal y una luna. Para guerras largas con todo lo que hay.', bodies: [bd('templado', 58, 'Alba'), bd('desierto', 54, 'Duna'), bd('hielo', 54, 'Escarcha'), bd('toxico', 52, 'Hiel'), bd('gigante', 78, 'Padre'), bd('cristal', 36, 'Prisma', 4), bd('luna', 26, 'Nácar', 0)] },
   duelo: { name: 'Duelo en Kepler', tag: 'Partida rápida', sides: 2, text: 'Uno contra uno en un desierto pequeño. Partidas cortas y a la cara.', bodies: [bd('desierto', 42, 'Kepler')] },
   tantalo: { name: 'Tántalo y su luna', old: true, sides: 4, text: 'Un mundo con mar y una luna que se puede lanzar. Para empezar.', bodies: [bd('templado', 60, 'Tántalo'), bd('luna', 26, 'Lázaro', 0)] },
@@ -224,16 +227,16 @@ export const cleanOpts = o => Object.fromEntries(Object.entries(OPTS).map(([k, q
 // Who leads: each Comandante is good at something. fam: what of hers hits and stands 8 % more; fac: which factories of hers work 25 % faster.
 export const CLASSES = Object.freeze([
   { name: 'Equilibrado', text: 'Empieza con más mineral y energía.', m: 500, e: 3000 },
-  { name: 'Mecanizado', text: 'Blindados: fábricas un 25 % más rápidas y tropa de tierra un 8 % mejor.', fam: 'tierra', fac: ['blindados', 'blindados2'] },
-  { name: 'De asalto', text: 'Robots: talleres un 25 % más rápidos y tropa de tierra un 8 % mejor.', fam: 'tierra', fac: ['taller', 'taller2'] },
-  { name: 'Aéreo', text: 'Aviones: aeródromos un 25 % más rápidos y aparatos un 8 % mejores.', fam: 'aire', fac: ['aerodromo', 'aerodromo2'] },
+  { name: 'Mecanizado', text: 'Tanques: fábricas un 25 % más rápidas y tropa de tierra un 8 % mejor.', fam: 'tierra', fac: ['blindados', 'blindados2'] },
+  { name: 'De asalto', text: 'Robots: fábricas un 25 % más rápidos y tropa de tierra un 8 % mejor.', fam: 'tierra', fac: ['taller', 'taller2'] },
+  { name: 'Aéreo', text: 'Aviones: fábricas un 25 % más rápidos y aparatos un 8 % mejores.', fam: 'aire', fac: ['aerodromo', 'aerodromo2'] },
   { name: 'Naval', text: 'Barcos: astilleros un 25 % más rápidos y barcos un 8 % mejores.', fam: 'mar', fac: ['astillero', 'astillero2'] },
-  { name: 'Orbital', text: 'Espacio: cosmódromos un 25 % más rápidos y naves un 8 % mejores.', fam: 'orbita', fac: ['cosmodromo', 'cosmodromo2'] },
+  { name: 'Orbital', text: 'Espacio: fábricas orbitales un 25 % más rápidos y naves un 8 % mejores.', fam: 'orbita', fac: ['cosmodromo', 'cosmodromo2'] },
   { name: 'Industrial', text: 'Economía: un 8 % más de mineral y energía.', eco: 0.08 },
 ]);
 // What a laboratory finds out: three steps each. The first six make a family hit and stand 10 % more.
 export const TECH = Object.freeze({
-  tierra: { name: 'Blindaje de tierra', text: '+10 % de daño y aguante a robots y blindados.' }, aire: { name: 'Aviónica', text: '+10 % de daño y aguante a lo que vuela.' }, mar: { name: 'Cascos navales', text: '+10 % de daño y aguante a barcos y submarinos.' },
+  tierra: { name: 'Blindaje de tierra', text: '+10 % de daño y aguante a robots y tanques.' }, aire: { name: 'Aviónica', text: '+10 % de daño y aguante a lo que vuela.' }, mar: { name: 'Cascos navales', text: '+10 % de daño y aguante a barcos y submarinos.' },
   orbita: { name: 'Escudos orbitales', text: '+10 % de daño y aguante a lo que está en órbita.' }, def: { name: 'Fortificación', text: '+10 % de daño y aguante a edificios y torres.' }, cap: { name: 'Armadura de mando', text: '+10 % de daño y aguante a tu Comandante.' },
   motores: { name: 'Motores', text: '+8 % de velocidad a todas las unidades.' }, mina: { name: 'Extracción', text: '+8 % de mineral.' }, energia: { name: 'Generación', text: '+10 % de energía.' }, obras: { name: 'Nanobots', text: '+12 % de velocidad al construir y fabricar.' }, optica: { name: 'Óptica', text: '+12 % de alcance de vista y radar.' },
 });
@@ -247,8 +250,13 @@ export const LEVELS = Object.freeze([
   { name: 'Fácil', eco: 1.2, think: 20, army: 900, nerve: 1.35, hold: 2, wit: 0.55, memory: 90, raids: 90, dare: 0.3, text: 'Ya te obliga a jugar bien: explora, defiende y contraataca.' },
   { name: 'Normal', eco: 1.5, think: 12, army: 850, nerve: 1.2, hold: 1.9, wit: 0.75, memory: 150, raids: 60, burst: true, dare: 0.35, text: 'Fabrica lo que gana a lo tuyo y no te deja crecer tranquilo.' },
   { name: 'Difícil', eco: 1.9, think: 8, army: 800, nerve: 1.05, hold: 1.8, wit: 0.9, memory: 220, raids: 40, burst: true, focus: true, dare: 0.4, text: 'Te espía, te asalta por donde flojeas y usa todo el arsenal.' },
-  { name: 'Brutal', eco: 2.5, think: 5, army: 750, nerve: 0.95, hold: 1.7, wit: 1, memory: 300, raids: 25, burst: true, focus: true, dare: 0.5, tricks: true, text: 'No para ni un segundo. Con ventaja de recursos y una respuesta para cada cosa que hagas.' },
+  { name: 'Brutal', eco: 2.5, think: 5, army: 750, nerve: 0.95, hold: 1.7, wit: 1, memory: 300, raids: 25, burst: true, focus: true, dare: 0.5, tricks: true, text: 'No para ni un segundo. Con ventaja de recursos y una respuesta para cada cosa que hagas. Si mueves una luna o lanzas un misil nuclear, adivina adónde va.' },
+  // The last one of the list, so that the others keep their number: the easiest. calm: minutes before it attacks anybody. cap: how many units it ever has.
+  { name: 'Principiante', eco: 0.7, think: 40, army: 700, nerve: 1.7, hold: 1.4, wit: 0.3, memory: 60, dare: 0.2, calm: 12, cap: 40, text: 'Para aprender con calma: va despacio, no te ataca hasta el minuto 12 y nunca usa titanes, misiles nucleares ni lunas.' },
 ]);
+// How they are offered, from the easiest to the hardest, and how good each one is (0 to 3).
+export const LEVEL_ORDER = Object.freeze([4, 0, 1, 2, 3]);
+const rank = b => (LEVELS[b].calm ? 0 : b);
 
 // ---------------- Numbers that never differ ----------------
 export function rnd(S) { S.rng = (S.rng + 0x6d2b79f5) | 0; let t = Math.imul(S.rng ^ (S.rng >>> 15), 1 | S.rng); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -379,7 +387,7 @@ function choose(S, s, c) {
   else { const z = L.zones[c.z | 0]; if (z && z.s === s.i) q = { b: z.b, x: z.x, y: z.y, z: z.z }; }
   if (q) { L.pick[s.i] = q; delete L.ok[s.i]; } else note(S, { k: 'nozone', s: s.i });
 }
-export function add(S, s, k, b, p, prog = 1) { const D = DEFS[k], e = { i: S.next++, s, k, b, x: p.x, y: p.y, z: p.z, hp: D.hp * (prog < 1 ? 0.1 : 1), q: [], cd: (D.w || []).map(() => 0), tg: 0, vis: 0 }; if (prog < 1) e.pg = prog; if (isB(k)) { if (BUILDS[k].br) e.pq = []; if (BUILDS[k].lab) e.rq = []; if (BUILDS[k].ammo) { e.am = 0; e.ap = 0; } } if (D.hold) e.in = []; S.ents.push(e); return e; }
+export function add(S, s, k, b, p, prog = 1) { const D = DEFS[k], e = { i: S.next++, s, k, b, x: p.x, y: p.y, z: p.z, hp: D.hp * (prog < 1 ? 0.1 : 1), q: [], cd: (D.w || []).map(() => 0), tg: 0, vis: 0 }; if (prog < 1) e.pg = prog; if (isB(k)) { if (BUILDS[k].br) e.pq = []; if (BUILDS[k].lab) e.rq = []; if (BUILDS[k].ammo) { e.am = 0; e.ap = 0; if (S.sides[s] && S.sides[s].bot === null) e.aq = k === 'silo' ? 1 : 2; } } if (D.hold) e.in = []; S.ents.push(e); return e; }
 export const byId = (S, i) => { const l = S.ents; let a = 0, z = l.length - 1; while (a <= z) { const m = (a + z) >> 1, v = l[m].i; if (v === i) return l[m]; if (v < i) a = m + 1; else z = m - 1; } return null; };
 const side = (S, i) => (i === CRYSTAL ? S.sides[S.sides.length - 1] : S.sides[i]);
 export const sideOf = side;
@@ -418,9 +426,9 @@ export function spotAt(S, b, p) { const T = terrain(S.bodies[b]); let best = nul
 // Everything a player can do. u: ids; p: { b, x, y, z }; q: add to what they were doing. What does not belong to the side is ignored.
 const pt = p => { const v = { x: Number(p?.x) || 0, y: Number(p?.y) || 0, z: Number(p?.z) || 0 }; if (!v.x && !v.y && !v.z) v.y = 1; return norm(v); };
 export function order(S, sd, c) {
-  const s = side(S, sd); if (!s || S.over || !c) return; if (c.k === 'bot') { s.bot = c.v === null ? null : Math.max(0, Math.min(3, c.v | 0)); return; } if (c.k === 'gd') { if (s.g && !S.land) wish(S, s, c); return; } if (!s.alive) return;
+  const s = side(S, sd); if (!s || S.over || !c) return; if (c.k === 'bot') { s.bot = c.v === null ? null : Math.max(0, Math.min(LEVELS.length - 1, c.v | 0)); return; } if (c.k === 'gd') { if (s.g && !S.land) wish(S, s, c); return; } if (!s.alive) return;
   if (c.k === 'out') { fall(S, s); return; } if (S.land) { choose(S, s, c); return; }
-  let full = 0; const mine = (Array.isArray(c.u) ? c.u.slice(0, 400) : []).map(i => byId(S, i)).filter(e => e && e.s === sd && e.hp > 0), give = (e, o) => { if (!c.q) { e.q = []; e.bj = 0; e.tg = 0; e.via = 0; } delete e.hx; e.no = 0; if (e.q.length < QUEUE) e.q.push(o); else full = 1; };
+  let full = 0; const mine = (Array.isArray(c.u) ? c.u.slice(0, 400) : []).map(i => byId(S, i)).filter(e => e && e.s === sd && e.hp > 0), give = (e, o) => { if (!c.q) { e.q = []; e.bj = 0; e.tg = 0; e.via = 0; } delete e.hx; delete e.hd; e.no = 0; if (e.q.length < QUEUE) e.q.push(o); else full = 1; };
   const b = c.p && S.bodies[c.p.b | 0] ? c.p.b | 0 : null;
   if ((c.k === 'mv' || c.k === 'am' || c.k === 'pa') && b !== null) {
     const at = pt(c.p), body = S.bodies[b], movers = mine.filter(e => !isB(e.k)), T = terrain(body);
@@ -432,7 +440,7 @@ export function order(S, sd, c) {
     if (s.bot === null && movers.length && movers.every(e => e.b === b && UNITS[e.k].layer !== 'air' && reach(T, e, at, ways(UNITS[e.k])) >= 0)) note(S, { k: 'far', s: sd, b, x: at.x, y: at.y, z: at.z });
     for (const e of mine) if (isB(e.k) && e.pq) e.rl = { b, x: at.x, y: at.y, z: at.z, pa: c.k === 'pa' ? 1 : 0 };
   } else if (c.k === 'at') { const t = byId(S, c.t); if (t) for (const e of mine) if (!isB(e.k)) give(e, { o: 'at', t: t.i }); else e.tg = t.i; }
-  else if (c.k === 'st') for (const e of mine) { e.q = []; e.tg = 0; e.bj = 0; delete e.hx; }
+  else if (c.k === 'st') for (const e of mine) { e.q = []; e.tg = 0; e.bj = 0; delete e.hx; if (!isB(e.k) && DEFS[e.k].w) { e.hd = 1; if (UNITS[e.k].layer === 'air') { e.ax = e.x; e.ay = e.y; e.az = e.z; } } }
   else if (c.k === 'md') { const v = Math.max(0, Math.min(2, c.v | 0)); for (const e of mine) if (DEFS[e.k].w) { e.st = v; if (v) { e.tg = 0; delete e.hx; } } }
   else if (c.k === 'uc' && b !== null) { for (const e of mine) if (e.k === 'capitana') give(e, { o: 'uc', b, ...pt(c.p) }); }
   else if (c.k === 'rm' && b !== null) { const r = Math.max(2, Math.min(20, Number(c.r) || 6)); for (const e of mine) if (DEFS[e.k].br && !isB(e.k)) give(e, { o: 'rm', b, ...pt(c.p), r }); }
@@ -440,17 +448,28 @@ export function order(S, sd, c) {
   else if (c.k === 'bd' && b !== null && BUILDS[c.b]) { const p0 = pt(c.p), on = BUILDS[c.b].on, own = c.q ? null : new Set(mine), p = on === 'spot' ? spotAt(S, b, p0) || p0 : on === 'pole' ? poleAt(S, b, p0) || p0 : s.bot === null ? fitPlace(S, sd, c.b, b, p0, planned(S, sd, b, e => own?.has(e))) || p0 : p0; for (const e of mine) if (canBuild(e.k).includes(c.b)) give(e, { o: 'bd', k: c.b, b, x: p.x, y: p.y, z: p.z }); }
   else if (c.k === 'as') { const t = byId(S, c.t); if (t && !enemies(S, sd, t.s)) for (const e of mine) if (DEFS[e.k].br && !isB(e.k) && e !== t) give(e, { o: 'as', t: t.i }); }
   else if (c.k === 'rc') { const t = byId(S, c.t); if (t && t.s === sd && t.k !== 'capitana') { t.hp = 0; if (isB(t.k)) t.scrap = 1; } }
-  else if (c.k === 'ld') { const t = byId(S, c.t); if (t && t.s === sd && UNITS[t.k]?.hold) for (const e of mine) if (UNITS[e.k]?.layer === 'land') give(e, { o: 'ld', t: t.i }); }
+  else if (c.k === 'ld') { const t = byId(S, c.t); if (t && t.s === sd && UNITS[t.k]?.hold) pickUp(S, [t], mine, give); }
+  // The transports go for them: each one takes those it has room for, the nearest first.
+  else if (c.k === 'pk') pickUp(S, mine.filter(e => UNITS[e.k]?.hold), (Array.isArray(c.t) ? c.t.slice(0, 400) : []).map(i => byId(S, i)).filter(e => e && e.s === sd && e.hp > 0), give);
+  // Missiles: how many more to make (n), or for ever (n: 'inf'). And anything that makes something can be held (v: 1) and go on later: held, it spends nothing.
+  else if (c.k === 'aq') { for (const f of mine) if (BUILDS[f.k]?.ammo) { if (c.n === 'inf') delete f.aq; else { const v = Math.max(-STOCK, Math.min(STOCK, c.n | 0)); f.aq = Math.max(0, Math.min(STOCK - f.am, (f.aq === undefined ? v > 0 ? 0 : 1 : f.aq) + v)); if (v > 0) delete f.hl; } } }
+  else if (c.k === 'pz') { for (const f of mine) if (f.pq || f.rq || BUILDS[f.k]?.ammo) { if (c.v) f.hl = 1; else delete f.hl; } }
   else if (c.k === 'sd') { for (const e of mine) { e.hp = 0; e.q.length = 0; } }
   else if (c.k === 'pr') { const f = byId(S, c.f); if (f && f.s === sd && f.pq && UNITS[c.t]?.at === f.k && (c.n < 0 || unlocked(S, sd, c.t))) { if (c.n < 0) { for (let i = 0; i < -c.n; i++) { const j = f.pq.lastIndexOf(c.t); if (j < 0) break; if (j === 0) f.pp = 0; f.pq.splice(j, 1); } } else for (let i = 0; i < Math.min(20, c.n | 0 || 1); i++) if (f.pq.length < QUEUE) f.pq.push(c.t); else full = 1; } }
   else if (c.k === 'rp') { const f = byId(S, c.f); if (f && f.s === sd && f.pq) f.rp = !f.rp; }
-  else if (c.k === 'nk' && b !== null) { const f = byId(S, c.f), at = pt(c.p); if (live(f) && f.s === sd && f.k === 'silo' && f.am > 0 && !S.bodies[b].dead) { f.am--; const near = f.b === b; S.trans.push({ k: 'nova', s: sd, b, from: f.b, fx: f.x, fy: f.y, fz: f.z, x: at.x, y: at.y, z: at.z, t: near ? NOVA_SECS * 0.7 : NOVA_SECS, T: near ? NOVA_SECS * 0.7 : NOVA_SECS }); note(S, { k: 'nova', b, x: at.x, y: at.y, z: at.z, s: sd }); } }
+  else if (c.k === 'nk' && b !== null) { const f = byId(S, c.f), at = pt(c.p); if (live(f) && f.s === sd && f.k === 'silo' && f.am > 0 && !S.bodies[b].dead) { f.am--; const T = novaTime(S, f, b, at); S.trans.push({ k: 'nova', i: S.next++, f: f.i, s: sd, b, from: f.b, fx: f.x, fy: f.y, fz: f.z, x: at.x, y: at.y, z: at.z, t: T, T }); note(S, { k: 'nova', b, x: at.x, y: at.y, z: at.z, s: sd }); } }
   // Thrusters on: against another world (o: 0) or to go round it from now on (o: 1).
-  else if (c.k === 'sm') { const m = S.bodies[c.m | 0], t = S.bodies[c.t | 0]; if (m && t && m !== t && !m.dead && !t.dead && !m.smash && m.need && thrusters(S, sd, m.i) >= m.need && !(c.o && (m.orbit === t.i || inside(S, t.i, m.i)))) { const at = c.p ? pt(c.p) : { x: 0, y: 1, z: 0 }; m.smash = { t: t.i, s: sd, left: SMASH_SECS, x: at.x, y: at.y, z: at.z }; if (c.o) { m.smash.o = 1; m.smash.d = ring(S, t.i, m); } note(S, { k: c.o ? 'orbit' : 'smash', b: m.i, to: t.i, s: sd }); } }
+  else if (c.k === 'sm') { const m = S.bodies[c.m | 0], t = S.bodies[c.t | 0]; if (m && t && m !== t && !m.dead && !t.dead && !m.smash && m.need && thrusters(S, sd, m.i) >= m.need && !(c.o && (m.orbit === t.i || inside(S, t.i, m.i)))) { const at = c.p ? pt(c.p) : { x: 0, y: 1, z: 0 }; const T = smashTime(S, m.i, t.i); m.smash = { t: t.i, s: sd, left: T, T, x: at.x, y: at.y, z: at.z }; if (c.o) { m.smash.o = 1; m.smash.d = ring(S, t.i, m); } note(S, { k: c.o ? 'orbit' : 'smash', b: m.i, to: t.i, s: sd }); } }
   else if (c.k === 'dr') { const f = byId(S, c.f); if (live(f) && f.s === sd && BUILDS[f.k]?.drill && !(f.dr > 0)) { f.dr = BUILDS[f.k].drill; note(S, { k: 'drill', b: f.b, s: sd, x: f.x, y: f.y, z: f.z }); } }
   else if (c.k === 'rs') { const f = byId(S, c.f); if (f && f.s === sd && f.rq && Object.hasOwn(TECH, c.t)) { if (c.n < 0) { const j = f.rq.lastIndexOf(c.t); if (j === 0) f.rv = 0; if (j >= 0) f.rq.splice(j, 1); } else if (f.rq.length < 8 && !techProblem(S, sd, c.t)) f.rq.push(c.t); } }
   else if (c.k === 'bm') { const m = S.bodies[c.m | 0], t = S.bodies[c.t | 0]; if (m && t && m !== t && !m.dead && !t.dead && KINDS[m.kind].crystal && poles(S, sd, m.i) >= POLES && !(m.cool > 0)) { m.cool = 240; S.trans.push({ k: 'beam', s: sd, b: t.i, from: m.i, x: 0, y: 1, z: 0, t: BEAM_SECS, T: BEAM_SECS }); note(S, { k: 'beam', b: m.i, to: t.i, s: sd }); } }
   if (full && s.bot === null) note(S, { k: 'full', s: sd });
+}
+// Titans do not fit in anything.
+export const boards = k => UNITS[k]?.layer === 'land' && (UNITS[k].big || 1) < 2.5;
+function pickUp(S, ships, l, give) {
+  const room = new Map(ships.map(t => [t, UNITS[t.k].hold - t.in.length])), took = new Map(); for (const e of l) if (boards(e.k)) { let best = null, bd = 1e9; for (const t of ships) { if (room.get(t) <= 0 || (t.b !== e.b && UNITS[t.k].layer !== 'orb')) continue; const d = t.b === e.b ? chord(t, e) : 9; if (d < bd) { bd = d; best = t; } } if (!best) continue; room.set(best, room.get(best) - 1); give(e, { o: 'ld', t: best.i }); if (!took.has(best)) took.set(best, e); }
+  for (const [t, e] of took) give(t, { o: 'pk', b: e.b, x: e.x, y: e.y, z: e.z });
 }
 // The workshop: only for the side the server marks. They are orders like any other, so everybody's war stays the same one.
 function wish(S, s, c) {
@@ -521,16 +540,18 @@ function economy(S, dt) {
 }
 // What it is spending on right now: a building it raises, a unit it makes, a missile, a repair.
 function job(S, e) {
-  const D = DEFS[e.k]; if (e.pg < 1) return null; const sd = side(S, e.s), hand = 1 + 0.12 * lv(sd, 'obras');
+  const D = DEFS[e.k]; if (e.pg < 1 || e.hl) return null; const sd = side(S, e.s), hand = 1 + 0.12 * lv(sd, 'obras');
   if (e.rq) { if (!e.rq.length) return null; const t = e.rq[0], cost = TECH_COST[Math.min(2, lv(sd, t))]; return { rate: D.lab * hand, go: v => { e.rv = (e.rv || 0) + v; if (e.rv >= cost) { e.rv = 0; e.rq.shift(); sd.tech[t] = lv(sd, t) + 1; note(S, { k: 'tech', s: e.s, t, n: sd.tech[t] }); } } }; }
   if (e.pq) {
     if (!e.pq.length) return null; const k = e.pq[0], U = UNITS[k]; if (S.sides[e.s].n >= S.opt.cap) return null;
     return { rate: D.br * hand * (CLASSES[sd.cls].fac?.includes(e.k) ? 1.25 : 1), go: v => { e.pp = (e.pp || 0) + v; if (e.pp >= U.cost) { e.pp = 0; e.pq.shift(); if (e.rp) e.pq.push(k); leave(S, e, k); } } };
   }
-  if (D.ammo) { if (e.am >= (e.k === 'silo' ? 2 : 4)) return null; return { rate: D.ammo[2], go: v => { e.ap += v; if (e.ap >= D.ammo[1]) { e.ap = 0; e.am++; note(S, { k: 'ammo', s: e.s, t: e.k }); } } }; }
+  if (D.ammo) { if (!wants(S, e)) return null; return { rate: D.ammo[2], go: v => { e.ap += v; if (e.ap >= D.ammo[1]) { e.ap = 0; e.am++; if (e.aq > 0) e.aq--; note(S, { k: 'ammo', s: e.s, t: e.k, i: e.i }); } } }; }
   if (e.rw) { const q = S.wrecks.find(z => z.i === e.rw); if (!q) { e.rw = 0; return null; } side(S, e.s).m = Math.min(side(S, e.s).mMax, side(S, e.s).m + Math.min(q.m, D.br * 1.6 * TICK)); q.m -= D.br * 1.6 * TICK; q.by = 1; if (q.m <= 0) { S.wrecks = S.wrecks.filter(z => z !== q); e.rw = 0; } return null; }
   if (!D.br || !e.bj) return null; const t = byId(S, e.bj); if (!t || t.hp <= 0) { e.bj = 0; return null; }
   if (t.pq && !(t.pg < 1) && t.hp >= DEFS[t.k].hp) { if (!t.pq.length) return null; const U = UNITS[t.pq[0]]; return { rate: D.br * hand, go: v => { t.pp = Math.min(U.cost - 0.01, (t.pp || 0) + v); } }; }
+  if (BUILDS[t.k]?.ammo && !(t.pg < 1) && t.hp >= DEFS[t.k].hp) return t.hl || !wants(S, t) ? null : { rate: D.br * hand, go: v => { t.ap = Math.min(BUILDS[t.k].ammo[1] - 0.01, t.ap + v); } };
+  if (t.hl && !(t.pg < 1) && t.hp >= DEFS[t.k].hp) return null;
   if (t.rq?.length && !(t.pg < 1) && t.hp >= DEFS[t.k].hp) return { rate: D.br * hand, go: v => { t.rv = Math.min(TECH_COST[Math.min(2, lv(sd, t.rq[0]))] - 0.01, (t.rv || 0) + v); } };
   const T = DEFS[t.k], done = !(t.pg < 1); if (done && t.hp >= T.hp) { e.bj = 0; return null; }
   return { rate: (done ? D.br * 0.3 : D.br) * hand, go: v => { if (!(t.pg < 1)) { t.hp = Math.min(T.hp, t.hp + v / 0.3 / T.cost * T.hp); return; } t.pg += v / T.cost; t.hp = Math.min(T.hp, t.hp + v / T.cost * T.hp * 0.9); if (t.pg >= 1) { delete t.pg; t.hp = Math.min(T.hp, t.hp); note(S, { k: 'built', s: t.s, t: t.k, b: t.b, x: t.x, y: t.y, z: t.z }); } } };
@@ -618,15 +639,16 @@ function act(S, e, dt) {
   if (!D.plane && (S.t + e.i) % 15 === 0) { const Rb = R(S, e); if (walked && e.px !== undefined && e.pb === e.b && chord(e, { x: e.px, y: e.py, z: e.pz }) * Rb < D.spd * 0.3) e.no = (e.no || 0) + 1; else e.no = Math.max(0, (e.no || 0) - 1); e.px = e.x; e.py = e.y; e.pz = e.z; e.pb = e.b; if (e.no >= 2 && (o.o === 'mv' || o.o === 'am' || o.o === 'pa') && o.b === e.b && chord(e, o) * Rb < 5) { arrive(S, e, o, next); return; } if (e.no >= 14) { e.via = 0; next(); return; } }
   // Another world: whoever flies in orbit jumps; the rest needs a portal at both ends or a catapult.
   if (o.b !== undefined && o.b !== e.b && o.o !== 'at') { if (S.bodies[o.b].dead) { next(); return; } cross(S, e, o, dt, next); return; }
-  if (o.o === 'mv') { e.tg = 0; if (go(S, e, o, dt)) { if (D.hold && e.in.length) unload(S, e); next(); } }
+  if (o.o === 'mv') { e.tg = 0; if (go(S, e, o, dt)) { if (D.hold && e.in.length) unload(S, e); next(); if (s.bot === null && !e.q.length) e.hd = 1; } }
+  else if (o.o === 'pk') { let w = null, bd = 1e9; for (const z of onB[e.b]) if (z.hp > 0 && z.s === e.s && z.q[0]?.o === 'ld' && z.q[0].t === e.i) { const d = chord(z, e); if (d < bd) { bd = d; w = z; } } if (!w || e.in.length >= D.hold) { next(); return; } if (bd * R(S, e) > 1.8) go(S, e, w, dt, 1.2); }
   else if (o.o === 'uc') { if (e.k !== 'capitana') { next(); return; } if (chord(e, o) * R(S, e) > BURST.rng) { if (go(S, e, o, dt, BURST.rng - 0.5)) next(); return; } if (e.bc > 0) return; if (s.e < BURST.e) { if (s.bot === null) note(S, { k: 'noburst', s: e.s }); next(); return; } s.e -= BURST.e; e.bc = BURST.cd; e.fx = o.x - e.x; e.fy = o.y - e.y; e.fz = o.z - e.z; note(S, { k: 'shot', fx: 'burst', b: e.b, s: e.s, i: e.i, x: e.x, y: e.y, z: e.z, tx: o.x, ty: o.y, tz: o.z, big: BURST.r, up: 'g' }); S.trans.push({ k: 'shell', s: e.s, b: e.b, x: o.x, y: o.y, z: o.z, t: 0.7, dmg: BURST.dmg * boost(s, 'capitana'), r: BURST.r, hit: 'gn' }); next(); }
   else if (o.o === 'rm') { const q = e.rw ? S.wrecks.find(z => z.i === e.rw) : null; if (q) return; let w = null, bd = 1e9; for (const z of S.wrecks) { if (z.b !== e.b || chord(z, o) * R(S, e) > o.r) continue; const d = chord(z, e); if (d < bd) { bd = d; w = z; } } if (!w) { next(); return; } if (bd * R(S, e) > 3) { if (go(S, e, w, dt, 2.6) && chord(w, e) * R(S, e) > 4) w.m = Math.min(w.m, 0.01); return; } e.rw = w.i; }
   else if (o.o === 'pa' && D.br) { if ((S.t + e.i) % 10 === 0 && chores(S, e)) return; if (go(S, e, o, dt)) arrive(S, e, o, next); }
   else if (o.o === 'am' || o.o === 'pa') { const W = D.w?.[0]; if (!W) { if (go(S, e, o, dt)) arrive(S, e, o, next); return; } if ((S.t + e.i) % 4 === 0 || !e.tg) { const t = prey(S, e, W, Math.max(W.rng, D.vis)); e.tg = t ? t.i : 0; } const t = e.tg && byId(S, e.tg); if (t && t.hp > 0) fight(S, e, t, W, dt); else { e.tg = 0; if (go(S, e, o, dt)) arrive(S, e, o, next); } }
   else if (o.o === 'at') { const t = byId(S, o.t); if (!t || t.hp <= 0 || !enemies(S, e.s, t.s) || (!D.boom && !canHit(e.k, t.k))) { next(); return; } if (t.b !== e.b) { cross(S, e, { b: t.b, x: t.x, y: t.y, z: t.z }, dt, next); return; } e.tg = t.i; const W = D.w?.find(q => q.hit.includes(letter(t.k))) || D.w?.[0]; if (D.boom) { go(S, e, t, dt, 0.2); return; } if (!W) { next(); return; } if (D.plane) pass(S, e, t, W.rng, dt); else if (chord(t, e) * R(S, e) > W.rng * 0.92 + (isB(t.k) ? BUILDS[t.k].r : 0) && go(S, e, t, dt)) { if (s.bot === null) note(S, { k: 'far', s: e.s, b: t.b, x: t.x, y: t.y, z: t.z }); next(); } }
   else if (o.o === 'bd') build(S, e, o, dt, next);
-  else if (o.o === 'as') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b) { next(); return; } const reach = 2.6 + (isB(t.k) ? BUILDS[t.k].r : 0); if (chord(t, e) * R(S, e) > reach) { e.bj = 0; go(S, e, t, dt); } else { e.bj = !isB(t.k) && t.bj ? t.bj : t.i; if (isB(t.k) && !(t.pg < 1) && t.hp >= DEFS[t.k].hp && !t.rq?.length && (!t.pq || (s.bot !== null && (!t.pq.length || s.n >= S.opt.cap || S.t % 600 === e.i % 600)))) { e.bj = 0; next(); } else if (s.bot !== null && !isB(t.k) && !t.bj && t.hp >= DEFS[t.k].hp) { e.bj = 0; next(); } } }
-  else if (o.o === 'ld') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b || t.tr || t.in.length >= UNITS[t.k].hold) { next(); return; } if (go(S, e, t, dt, 1.6) || chord(t, e) * R(S, e) < 2.2) { t.in.push([e.k, e.hp]); note(S, { k: 'aboard', i: e.i, t: e.k, s: e.s, b: e.b, to: t.i }); e.hp = 0; e.gone = 1; } }
+  else if (o.o === 'as') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b) { next(); return; } const reach = 2.6 + (isB(t.k) ? BUILDS[t.k].r : 0); if (chord(t, e) * R(S, e) > reach) { e.bj = 0; go(S, e, t, dt); } else { e.bj = !isB(t.k) && t.bj ? t.bj : t.i; if (isB(t.k) && !(t.pg < 1) && t.hp >= DEFS[t.k].hp && !t.rq?.length && !(BUILDS[t.k].ammo && wants(S, t)) && (!t.pq || (s.bot !== null && (!t.pq.length || s.n >= S.opt.cap || S.t % 600 === e.i % 600)))) { e.bj = 0; next(); } else if (s.bot !== null && !isB(t.k) && !t.bj && t.hp >= DEFS[t.k].hp) { e.bj = 0; next(); } } }
+  else if (o.o === 'ld') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.in.length >= UNITS[t.k].hold) { next(); return; } if (t.tr || t.b !== e.b) { if (t.q[0]?.o !== 'pk' || t.q[0].b !== e.b) next(); return; } if (go(S, e, t, dt, 1.6) || chord(t, e) * R(S, e) < 2.2) { t.in.push([e.k, e.hp]); note(S, { k: 'aboard', i: e.i, t: e.k, s: e.s, b: e.b, to: t.i }); e.hp = 0; e.gone = 1; } }
   else next();
 }
 function arrive(S, e, o, next) { next(); if (o.o === 'pa') e.q.push(o); }
@@ -643,11 +665,11 @@ function idle(S, e, D, dt) {
   if (D.br) { const j = e.bj && byId(S, e.bj); if (!j || j.hp <= 0 || (!(j.pg < 1) && j.hp >= DEFS[j.k].hp)) { e.bj = 0; if ((S.t + e.i) % 10 === 0) chores(S, e); } return; }
   const W = D.w?.[0];
   if (D.plane) { // still in the air over its post (only a patrol keeps it flying), so that one can click on it
-    if (W && (S.t + e.i) % 8 === 0 && !e.tg && e.st !== 1 && e.st !== 2) { const t = prey(S, e, W, D.vis); if (t) e.tg = t.i; } const t = e.tg && byId(S, e.tg), post = { x: e.ax, y: e.ay, z: e.az }; if (t && t.hp > 0 && t.b === e.b && chord(e, post) * R(S, e) < 22) { e.rest = 0; pass(S, e, t, W.rng, dt); return; } e.tg = 0;
+    if (W && (S.t + e.i) % 8 === 0 && !e.tg && e.st !== 1 && e.st !== 2 && !(e.hd && !FIGHTERS.includes(e.k))) { const t = prey(S, e, W, e.hd ? 12 : D.vis); if (t) e.tg = t.i; } const t = e.tg && byId(S, e.tg), post = { x: e.ax, y: e.ay, z: e.az }; if (t && t.hp > 0 && t.b === e.b && chord(e, post) * R(S, e) < (e.hd ? 12 : 22)) { e.rest = 0; pass(S, e, t, W.rng, dt); return; } e.tg = 0;
     const d = chord(e, post) * R(S, e); if (d < (e.rest ? 3 : 0.7)) { e.rest = 1; return; } e.rest = 0; steer(S, e, post.x - e.x, post.y - e.y, post.z - e.z, d > 9 ? D.spd : Math.min(D.spd * 0.98, 0.8 + d * 1.1), dt); return; }
   if (!W || e.k === 'capitana' || e.st) return;
-  if (e.tg) { const t = byId(S, e.tg); if (!t || t.hp <= 0 || t.b !== e.b || (e.hx !== undefined && chord(e, { x: e.hx, y: e.hy, z: e.hz }) * R(S, e) > 11)) { e.tg = 0; } else { fight(S, e, t, W, dt); return; } }
-  if ((S.t + e.i) % 8 === 0) { const t = prey(S, e, W, Math.min(D.vis, W.rng + 4)); if (t) { if (e.hx === undefined) { e.hx = e.x; e.hy = e.y; e.hz = e.z; } e.tg = t.i; return; } }
+  if (e.tg) { const t = byId(S, e.tg); if (!t || t.hp <= 0 || t.b !== e.b || (e.hx !== undefined && chord(e, { x: e.hx, y: e.hy, z: e.hz }) * R(S, e) > (e.hd ? 3.5 : 11))) { e.tg = 0; } else { fight(S, e, t, W, dt); return; } }
+  if ((S.t + e.i) % 8 === 0) { const t = prey(S, e, W, Math.min(D.vis, W.rng + (e.hd ? 1.5 : 4))); if (t) { if (e.hx === undefined) { e.hx = e.x; e.hy = e.y; e.hz = e.z; } e.tg = t.i; return; } }
   if (e.hx !== undefined && go(S, e, { x: e.hx, y: e.hy, z: e.hz }, dt, 1)) { delete e.hx; delete e.hy; delete e.hz; }
 }
 function build(S, e, o, dt, next) {
@@ -664,16 +686,29 @@ function build(S, e, o, dt, next) {
   if (o.k === 'extractor2') { const old = S.ents.find(q => q.b === e.b && q.k === 'extractor' && q.s === e.s && q.hp > 0 && chord(q, o) * R(S, e) < 1); if (old) { old.hp = 0; old.gone = 1; } }
   const t = add(S, e.s, o.k, e.b, o, 0.001); t.bt = S.t; o.t = t.i; e.bj = t.i;
 }
-// Next door is near: a moon and its world, or two moons of the same one.
-export const trip = (S, a, b) => { const p = S.bodies[a], q = S.bodies[b]; return p.orbit === b || q.orbit === a || (p.orbit !== null && p.orbit === q.orbit) ? 14 : TRANSIT; };
+// Where each world is right now: the same circles the page draws (orbital-world.js, round), with a sine of our own so that it comes out the same everywhere.
+const TAU = 6.283185307179586, sine = a => { a -= TAU * Math.floor((a + TAU / 2) / TAU); const q = a * a; return a * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110 * (1 - q / 156)))))); };
+export function bodyAt(S, i) { const b = S.bodies[i], d = b.dist || 0, a = i * 2.17 + S.t * TICK * 0.35 / Math.sqrt(Math.max(60, d)), p = b.orbit === null || b.orbit === undefined ? { x: 0, y: 0, z: 0 } : bodyAt(S, b.orbit); return { x: p.x + sine(a + TAU / 4) * d, y: p.y + sine(a + i) * d * 0.12, z: p.z + sine(a) * d }; }
+// From surface to surface, and how many things are in the way: the star and the worlds one has to go round.
+function span(S, a, b) {
+  const p = bodyAt(S, a), q = bodyAt(S, b), D = chord(p, q), ux = (q.x - p.x) / (D || 1), uy = (q.y - p.y) / (D || 1), uz = (q.z - p.z) / (D || 1); let turns = 0; const inWay = (c, r) => { const k = (c.x - p.x) * ux + (c.y - p.y) * uy + (c.z - p.z) * uz; if (k > 0 && k < D && chord(c, { x: p.x + ux * k, y: p.y + uy * k, z: p.z + uz * k }) < r) turns++; };
+  if (S.star) inWay({ x: 0, y: 0, z: 0 }, S.star * 1.2); for (const o of S.bodies) if (o.i !== a && o.i !== b && !o.dead) inWay(bodyAt(S, o.i), o.R * 1.2); return { d: Math.max(10, D - S.bodies[a].R - S.bodies[b].R), turns };
+}
+// Seconds from one world to another: half the way pushing and half braking, going up and coming down, and a longer way round when something is in between.
+// The quick ships (k) get there before the heavy ones.
+export function trip(S, a, b, k = 'lanzadera') { const { d, turns } = span(S, a, b), v = Math.max(0.75, Math.min(1.5, Math.sqrt(5.6 / (UNITS[k]?.spd || 5.6)))); return Math.round(Math.max(9, Math.min(60, 4 + 2 * Math.sqrt(d / 3.4) * v * (1 + 0.18 * Math.min(2, turns)))) * 10) / 10; }
+export function novaTime(S, f, b, at) { if (f.b === b) return Math.round((9 + Math.min(16, chord(f, at) * S.bodies[b].R * 0.09)) * 10) / 10; const { d, turns } = span(S, f.b, b); return Math.round(Math.max(16, Math.min(45, 7 + 2 * Math.sqrt(d / 4.2) * (1 + 0.18 * Math.min(2, turns)))) * 10) / 10; }
+// A moon first turns, until its engines push the right way, and then it falls: the further and the bigger, the longer.
+export const TURN_SECS = 9;
+export function smashTime(S, m, t) { const { d } = span(S, m, t); return Math.round(Math.max(40, Math.min(90, TURN_SECS + 14 + 2 * Math.sqrt(d / 0.9) + S.bodies[m].R * 0.2)) * 10) / 10; }
 function cross(S, e, o, dt, next) {
   const U = UNITS[e.k], s = side(S, e.s);
-  if (U.layer === 'orb') { const T1 = trip(S, e.b, o.b); e.tr = { to: o.b, t: T1, T: T1, from: e.b, x: o.x, y: o.y, z: o.z }; return; }
+  if (U.layer === 'orb') { const T1 = trip(S, e.b, o.b, e.k); e.tr = { to: o.b, t: T1, T: T1, from: e.b, x: o.x, y: o.y, z: o.z }; return; }
   if (U.layer !== 'land') { next(); return; }
   if (!e.via || !live(byId(S, e.via)) || byId(S, e.via).b !== e.b) { let best = null, bd = 1e9; for (const q of S.ents) { if (q.b !== e.b || !live(q) || side(S, q.s).team !== s.team || (q.k !== 'portal' && q.k !== 'catapulta')) continue; if (q.k === 'portal' && !S.ents.some(z => z.k === 'portal' && z.b === o.b && live(z) && side(S, z.s).team === s.team)) continue; const d = chord(q, e) * (q.k === 'portal' ? 0.5 : 1); if (d < bd) { bd = d; best = q; } } if (!best) { if (e.s < MAX_SIDES && s.bot === null) note(S, { k: 'noway', s: e.s }); e.via = 0; next(); return; } e.via = best.i; }
   const v = byId(S, e.via); if (chord(v, e) * R(S, e) > 2.4) { go(S, e, v, dt, 2); return; } if (s.dark) return;
   if (v.k === 'portal') { if (s.e < PORTAL_COST) return; let z = null, bd = 1e9; for (const q of S.ents) if (q.k === 'portal' && q.b === o.b && live(q) && side(S, q.s).team === s.team) { const d = chord(q, o); if (d < bd) { bd = d; z = q; } } if (!z) { e.via = 0; return; } s.e -= PORTAL_COST; note(S, { k: 'warp', b: e.b, x: e.x, y: e.y, z: e.z }); const T = terrain(S.bodies[z.b]), p = nearestPass(T, offset(z, rnd(S) * 4 - 2, rnd(S) * 4 - 2, S.bodies[z.b].R), 'land'); e.b = z.b; e.x = p.x; e.y = p.y; e.z = p.z; e.via = 0; note(S, { k: 'warp', b: e.b, x: p.x, y: p.y, z: p.z }); return; }
-  if (s.e < CATAPULT_COST || (v.fire || 0) > S.t) return; v.fire = S.t + 6; s.e -= CATAPULT_COST; const T = terrain(S.bodies[o.b]), p = nearestPass(T, o, 'land'); e.tr = { to: o.b, t: POD, from: e.b, pod: 1, x: p.x, y: p.y, z: p.z }; e.via = 0; note(S, { k: 'launch', b: e.b, x: v.x, y: v.y, z: v.z });
+  if (s.e < CATAPULT_COST || (v.fire || 0) > S.t) return; v.fire = S.t + 6; s.e -= CATAPULT_COST; const T = terrain(S.bodies[o.b]), p = nearestPass(T, o, 'land'), T1 = Math.max(9, trip(S, e.b, o.b) * 0.7); e.tr = { to: o.b, t: T1, T: T1, from: e.b, pod: 1, x: p.x, y: p.y, z: p.z }; e.via = 0; note(S, { k: 'launch', b: e.b, x: v.x, y: v.y, z: v.z });
 }
 function unload(S, e) { const T = terrain(S.bodies[e.b]); e.in.forEach(([k, hp], i) => { const p = nearestPass(T, offset(e, (i % 4) * 1.4 - 2, Math.floor(i / 4) * 1.4 - 1, R(S, e)), 'land'), u = add(S, e.s, k, e.b, p); u.hp = hp; note(S, { k: 'ashore', i: u.i, from: e.i, b: e.b, n: i }); }); e.in = []; note(S, { k: 'land', b: e.b, x: e.x, y: e.y, z: e.z }); }
 function shoot(S, e, W, t) {
@@ -707,7 +742,8 @@ function travel(S, dt) {
     else if (m.k === 'beam') shatter(S, m.b, 'beam');
     else if (m.k === 'nova') {
       const Rb = S.bodies[m.b].R, tm = side(S, m.s).team, g = S.ents.find(e => e.k === 'paraguas' && e.b === m.b && live(e) && e.am > 0 && side(S, e.s).team !== tm && chord(e, m) * Rb < BUILDS.paraguas.shield); if (g) { g.am--; note(S, { k: 'saved', b: m.b, x: m.x, y: m.y, z: m.z, s: g.s, gx: g.x, gy: g.y, gz: g.z }); continue; }
-      note(S, { k: 'blast', b: m.b, x: m.x, y: m.y, z: m.z, r: NOVA.r }); for (const o of S.ents) { if (o.b !== m.b || o.hp <= 0 || o.tr) continue; const d = chord(o, m) * Rb; if (d < NOVA.r) hurt(S, o, NOVA.dmg * (d < NOVA.r * 0.55 ? 1 : 0.4), m.s); }
+      note(S, { k: 'blast', b: m.b, x: m.x, y: m.y, z: m.z, r: NOVA.r, core: NOVA.core }); for (const o of S.ents) { if (o.b !== m.b || o.hp <= 0 || o.tr) continue; const d = chord(o, m) * Rb; if (d >= NOVA.r) continue; if (d < NOVA.core) { hurt(S, o, NOVA.dmg, m.s); if (o.hp > 0 && !(UNITS[o.k]?.tier === 3) && !side(S, o.s).gd?.tough) { o.hp = 0; o.by = m.s; side(S, m.s).kills++; side(S, o.s).lost++; } } else hurt(S, o, NOVA.dmg * (0.4 - 0.3 * (d - NOVA.core) / (NOVA.r - NOVA.core)), m.s); }
+      for (const q of S.wrecks) if (q.b === m.b && chord(q, m) * Rb < NOVA.core) q.m = 0; S.wrecks = S.wrecks.filter(q => q.m > 0);
     }
   }
   S.trans = S.trans.filter(m => !m.done);
@@ -719,11 +755,13 @@ function worlds(S, dt) {
     if (S.t % 5 === 0 && thrusters(S, m.s, b.i) < b.need) { b.smash = null; note(S, { k: 'stray', b: b.i, to: m.t }); continue; }
     if ((m.left -= dt) > 0) continue; if (m.o) { b.orbit = m.t; b.dist = m.d; b.smash = null; note(S, { k: 'inorbit', b: b.i, to: m.t }); continue; }
     b.fell = [m.t, m.x, m.y, m.z]; shatter(S, b.i, 'smash'); if (breaks(b, t)) { shatter(S, t.i, 'smash'); continue; } const r = b.R * CRATER; (t.scars ||= []).push([m.x, m.y, m.z, r / t.R]); note(S, { k: 'crater', b: t.i, x: m.x, y: m.y, z: m.z, r });
-    for (const e of S.ents) if (e.b === t.i && !e.tr && e.hp > 0) { const d = chord(e, m) * t.R; if (d < r) e.hp = 0; else if (d < r * 1.8) hurt(S, e, 1500, m.s); }
+    // Nobody under it lives; around, the wall of fire takes nearly everything; and the ground shakes in the whole world.
+    for (const e of S.ents) if (e.b === t.i && !e.tr && e.hp > 0) { const d = chord(e, m) * t.R, orb = UNITS[e.k]?.layer === 'orb'; if (d < r * 1.5) { e.hp = 0; side(S, e.s).lost++; } else if (orb) continue; else if (d < r * 3) hurt(S, e, 7000 * (1 - (d - r * 1.5) / (r * 1.5)) + 400, m.s); else if (!isB(e.k)) hurt(S, e, 90, m.s); }
+    S.wrecks = S.wrecks.filter(q => q.b !== t.i || chord(q, m) * t.R > r * 1.5);
   }
   for (const e of S.ents) if (e.dr > 0 && e.hp > 0 && !S.bodies[e.b].dead && (e.dr -= dt) <= 0) shatter(S, e.b, 'drill');
 }
-function shatter(S, i, how) { const b = S.bodies[i]; if (b.dead) return; b.dead = true; b.smash = null; note(S, { k: 'shatter', b: i, how }); for (const e of S.ents) if (e.b === i && !e.tr && e.hp > 0) { e.hp = 0; side(S, e.s).lost++; } for (const o of S.bodies) if (o.smash?.t === i) o.smash = null; }
+function shatter(S, i, how) { const b = S.bodies[i]; if (b.dead) return; b.dead = true; b.smash = null; note(S, { k: 'shatter', b: i, how }); for (const e of S.ents) if (e.b === i && !e.tr && e.hp > 0) { e.hp = 0; side(S, e.s).lost++; } for (const o of S.bodies) if (o.smash?.t === i) o.smash = null; S.wrecks = S.wrecks.filter(q => q.b !== i); }
 function sight(S) {
   // Each team sees what is within sight of any of its own; radars feel further. Submarines only show up close.
   const teams = [...new Set(S.sides.filter(s => !s.wild && s.alive).map(s => s.team))], eyes = new Map(); for (const e of S.ents) { if (e.hp <= 0) continue; e.vis = 0; if (e.tr || e.pg < 1) continue; const s = side(S, e.s); if (s.wild) continue; const D = DEFS[e.k], k = s.team * 100 + e.b; let l = eyes.get(k); if (!l) eyes.set(k, l = []); l.push([e, eyesight(S, e, Math.max(D.vis || 6, D.radar && !(D.up && s.dark) ? D.radar : 0)), D.vis || 6]); }
@@ -770,10 +808,33 @@ function rate(F, own, all, k) {
   const C = COUNTER[k] || {}, y = UNITS[k].layer; let v = 0, n = 1500; for (const t of Object.keys(F.k)) { v += F.k[t] * (C[t] || 0) / 9; n += F.k[t]; } v = v / n + (LIKES[k] || 0) - 0.45 * (own[k] || 0) / (all + 1500);
   const w = Math.min(1, F.tur / 4000), far = DEFS[k].w[0].rng >= 13; if (y === 'air') { if (!FIGHTERS.includes(k)) v += F.aa + F.aaT < 700 ? 0.25 : -Math.min(1, F.aaT / 3500); } else v += far ? 0.45 * w : -0.15 * w; if (k === 'erizo') v += Math.min(0.8, F.air / 2500); if (FIGHTERS.includes(k)) v += Math.min(0.7, F.air / 3000); return v;
 }
+// The end of the world is coming, or may be. A missile on its way is seen when it is near: she runs from where it falls. A moon that moves says nothing of where it goes:
+// the best of them (tricks) guesses it by what everybody has in each world (where one has the least and its enemies the most, there it goes), breaks its engines if it can and,
+// if the guess is the world of her own Comandante, takes her out of it.
+function dread(S, s, A, L, mine, cap, F) {
+  const go1 = (u, k, p, more = {}) => order(S, s.i, { k, u, p, ...more }), has = k => mine.filter(e => e.k === k && !(e.pg < 1));
+  for (const m of S.trans) if (m.k === 'nova' && side(S, m.s).team !== s.team) {
+    A.war = S.t; if (m.t > (L.tricks ? 13 : 8) || m.b !== cap.b || cap.k !== 'capitana') continue; const Rb = S.bodies[m.b].R, d = chord(cap, m) * Rb; if (d > NOVA.r + 2 || (A.duck || 0) > S.t) continue; const cover = S.ents.some(e => e.k === 'paraguas' && e.b === m.b && live(e) && e.am > 0 && side(S, e.s).team === s.team && chord(e, m) * Rb < BUILDS.paraguas.shield); if (cover) continue;
+    let q = null, bd = -1; for (let i = 0; i < 8; i++) { const a = i * TAU / 8, p = nearestPass(terrain(S.bodies[m.b]), offset(m, sine(a) * (NOVA.r + 7), sine(a + TAU / 4) * (NOVA.r + 7), Rb), 'land'), v = chord(p, m) * Rb - chord(p, cap) * Rb * 0.6; if (v > bd) { bd = v; q = p; } } if (q) { go1([cap.i], 'mv', { b: m.b, ...q }); A.duck = S.t + 60; }
+  }
+  if (!L.tricks) return; const m = S.bodies.find(b => b.smash && !b.smash.o && !b.dead && side(S, b.smash.s).team !== s.team); if (!m) { A.moon = null; return; } A.war = S.t;
+  // What it guesses is written down once for each moon. It never looks at m.smash.t.
+  if (A.moon?.i !== m.i) { let best = -1, bv = -1e9; for (const b of S.bodies) { if (b.dead || b.i === m.i) continue; let v = 0; for (const e of S.ents) { if (e.b !== b.i || e.hp <= 0 || e.tr) continue; const w = e.k === 'capitana' ? 20000 : DEFS[e.k].cost; if (e.s === s.i) v += w; else if (side(S, e.s).team === side(S, m.smash.s).team && F.l.some(o => o.i === e.i)) v -= w * 1.5; } if (v > bv) { bv = v; best = b.i; } } A.moon = { i: m.i, to: best, t: S.t }; }
+  const G = A.moon, left = m.smash.left, eng = S.ents.filter(e => e.k === 'propulsor' && e.b === m.i && live(e) && side(S, e.s).team !== s.team);
+  if (eng.length && !G.shot) { const f = has('silo').find(q => q.am > 0 && novaTime(S, q, m.i, eng[0]) < left - 1); if (f) { order(S, s.i, { k: 'nk', f: f.i, p: { b: m.i, x: eng[0].x, y: eng[0].y, z: eng[0].z } }); G.shot = 1; } }
+  const guns = mine.filter(e => (e.k === 'lanza' || e.k === 'eclipse' || e.k === 'ancla') && !e.tr && e.b !== m.i); if (eng.length && guns.length && !G.guns) { go1(guns.map(e => e.i), 'at', undefined, { t: eng[0].i }); G.guns = 1; }
+  if (G.to !== cap.b || cap.k !== 'capitana' || cap.tr || G.out) return;
+  // Somewhere else to live: with something of hers already there if there is, and never where the moon is or goes.
+  let r = null, rv = -1e9; for (const b of S.bodies) { if (b.dead || b.smash || b.i === G.to || KINDS[b.kind].gas) continue; let v = b.R * 0.05; for (const e of S.ents) if (e.b === b.i && e.hp > 0 && DEFS[e.k].w) v += side(S, e.s).team === s.team ? 3 : -3; if (v > rv) { rv = v; r = b; } } if (!r) return;
+  const T = terrain(r), at = { b: r.i, ...T.at(Math.max(0, T.land.indexOf(T.main))) }, pals = k => S.ents.some(e => e.k === k && e.b === cap.b && live(e) && side(S, e.s).team === s.team), gate = pals('catapulta') || (pals('portal') && S.ents.some(e => e.k === 'portal' && e.b === r.i && live(e) && side(S, e.s).team === s.team));
+  if (gate) { if (cap.q[0]?.b !== r.i) go1([cap.i], 'mv', at); return; }
+  const ship = has('lanzadera').find(e => !e.tr && e.b === cap.b); if (!ship) { const f = has('cosmodromo').find(e => e.b === cap.b); if (f && f.pq[0] !== 'lanzadera') { f.pq.unshift('lanzadera'); f.pp = 0; } return; }
+  if (cap.q[0]?.o !== 'ld') { order(S, s.i, { k: 'pk', u: [ship.i], t: [cap.i] }); order(S, s.i, { k: 'mv', u: [ship.i], p: at, q: 1 }); }
+}
 export function think(S, s) {
   const A = s.ai ||= { n: 0, wave: 0, i: 0 }, L = LEVELS[s.bot], mine = S.ents.filter(e => e.s === s.i && e.hp > 0), K = {}, D0 = {}; A.n++; for (const e of mine) { (K[e.k] ||= []).push(e); if (!(e.pg < 1)) D0[e.k] = (D0[e.k] || 0) + 1; }
   const of = k => K[k] || [], has = k => D0[k] || 0, cap = of('capitana')[0] || mine.find(e => isB(e.k) && !(e.pg < 1)); if (!cap || cap.tr) return; const body = S.bodies[cap.b], T = terrain(body), foes = S.sides.filter(o => !o.wild && o.alive && o.team !== s.team), planning = {}; for (const e of mine) for (const o of e.q) if (o.o === 'bd' && !o.t) planning[o.k] = (planning[o.k] || 0) + 1;
-  const going = k => of(k).length + (planning[k] || 0), home = s.home || cap, bot = s.bot, mins = (S.t - S.t0) / 600, F = look(S, s, A, L, foes);
+  const going = k => of(k).length + (planning[k] || 0), home = s.home || cap, bot = rank(s.bot), mins = (S.t - S.t0) / 600, F = look(S, s, A, L, foes);
   // The sea next to home, if there is one worth a fleet, and whether everybody else is across it.
   if (A.sea === undefined) { A.sea = 0; const g = T.reg?.[2], hm = s.home || cap; if (g && (T.seaPart || 0) > 0.15) { const size = new Map(); for (let c = 0; c < T.n; c++) if (g[c] >= 0) size.set(g[c], (size.get(g[c]) || 0) + 1); let bd = 34 / body.R; for (let c = 0; c < T.n; c++) { if (g[c] < 0 || size.get(g[c]) < Math.max(300, T.n * 0.1)) continue; const d = chord(T.at(c), hm); if (d >= bd) continue; let ok = true; for (let k = 0; k < NB && ok; k++) { const t = T.nb[c * NB + k]; if (t >= 0 && g[t] < 0) ok = false; } if (ok) { bd = d; A.sea = T.at(c); } } } }
   const across = o => o.home && o.home.b === cap.b && T.land && T.land[T.cell(o.home)] !== T.land[T.cell(s.home || cap)], cut = foes.length > 0 && foes.every(across), sea = A.sea && !body.dead ? A.sea : null;
@@ -787,7 +848,7 @@ export function think(S, s) {
   const crew = mine.filter(e => UNITS[e.k]?.br && e.k !== 'capitana'), power = mine.reduce((n, e) => n + (e.pq && !(e.pg < 1) ? DEFS[e.k].br : e.k === 'silo' ? 65 : 0), 0) + [...FACS, 'forja'].reduce((n, k) => n + (going(k) - has(k)) * BUILDS[k].br, 0), rich = s.m > s.mMax * 0.55 && inc > 30, crewP = crew.reduce((n, e) => n + UNITS[e.k].br, 0), eRich = (s.ei > s.eo * 1.15 + 40 && s.e > s.eMax * 0.15) || s.ei > (power + crewP) * 8 + 150, short = rich && power < inc * (bot > 1 ? 1.1 : 0.8);
   // Everybody else lives on another world: until there is a way across, a big army is only in the way.
   const apart = foes.length > 0 && foes.every(o => o.home && o.home.b !== cap.b && !S.bodies[o.home.b].dead) && !F.l.some(q => q.b === cap.b), stuck = apart && !has('catapulta');
-  const n = s.n || 0, CAP = S.opt.cap, full = n >= CAP - 8, own = {}; let all = 0; const units = mine.filter(e => !isB(e.k)); for (const e of units) if (UNITS[e.k].w && e.k !== 'capitana') { own[e.k] = (own[e.k] || 0) + UNITS[e.k].cost; all += UNITS[e.k].cost; }
+  const n = s.n || 0, CAP = Math.min(S.opt.cap, L.cap || 999), quiet = L.calm > mins, full = n >= CAP - 8, own = {}; let all = 0; const units = mine.filter(e => !isB(e.k)); for (const e of units) if (UNITS[e.k].w && e.k !== 'capitana') { own[e.k] = (own[e.k] || 0) + UNITS[e.k].cost; all += UNITS[e.k].cost; }
   const useful = k => { const y = UNITS[k].layer; return y === 'land' ? !cut || (own[k] || 0) < 700 : y === 'air' ? !apart || FIGHTERS.includes(k) : y === 'orb' ? true : !!sea && !apart; }, score = k => (useful(k) ? rate(F, own, all, k) : -9), bestOf = f => { let b = null, bv = -9; for (const k of ARMY[f]) { const v = score(k) + (L.wit < 1 ? rnd(S) * (1 - L.wit) * 0.8 : 0); if (v > bv && unlocked(S, s.i, k)) { bv = v; b = k; } } return [b, bv]; };
   // The Comandante does not wander: she stays by her base, and hurt or against several she goes back to it (or away, if the trouble is at home).
   if (cap.k === 'capitana') {
@@ -803,7 +864,7 @@ export function think(S, s) {
   // One great work at a time while it is small, and none beyond the first advanced factory while it has less army than whoever comes for it.
   const heavy = () => Object.keys(BUILDS).reduce((n, k) => n + (BUILDS[k].cost >= 3000 && k !== 'propulsor' ? going(k) - has(k) : 0), 0), fort = has('pulso') * 180 + has('laser') * 1300, thin = !apart && all + fort * 0.7 < Math.max((F.land + F.air + F.sea) * 1.1, Math.min(9000, 420 * mins * (0.6 + bot * 0.3)) * (L.guard ?? 1));
   // --- Builders
-  const workers0 = crew.length, wantT2 = inc > (bot > 2 ? 62 : bot > 1 ? 72 : 90);
+  const workers0 = crew.length, wantT2 = inc > (bot > 2 ? 62 : bot > 1 ? 72 : 90) && !(L.calm && mins < L.calm + 4);
   for (const e of mine) {
     if (!UNITS[e.k]?.br || e.tr || e.q.length || (e.bj && byId(S, e.bj)?.pg < 1)) continue;
     const can = canBuild(e.k), local = mine.filter(q => q.b === e.b), adv = can.includes('fusion'), Rb = S.bodies[e.b].R, isCap = e.k === 'capitana'; let k = null, p = null;
@@ -833,8 +894,8 @@ export function think(S, s) {
     if (!k && inc > 70 && going('aerodromo') < 1) try1('aerodromo'); if (!k && inc > 150 && going('blindados2') < 1 && has('taller2')) try1('blindados2'); if (!k && F.silo && going('paraguas') < Math.min(3, F.silo)) try1('paraguas');
     if (!k && adv && going('laser') < want.laser && inc > 160) try1('laser', guard, 8); if (!k && adv && going('metralla') < want.metralla) try1('metralla', guard, 6); if (!k && inc > 110 && going('bateria') < want.bateria) try1('bateria', guard, 8); if (!k && going('aguja') < want.aguja) try1('aguja'); if (!k && sea && going('torpedos') < want.torpedos) try1('torpedos', sea, 3);
     if (!k && S.opt.tech && inc > 80 && going('laboratorio') < (inc > 260 ? 2 : 1) + (inc > 900 && bot > 1 ? 1 : 0)) try1('laboratorio', home, 6);
-    if (!k && adv && inc > (bot > 1 ? 480 : 600) && has('taller2') + has('blindados2') + has('aerodromo2') + has('astillero2') > 1 && going('forja') < Math.min(3 + bot * 3, 1 + Math.floor(inc / (bot > 2 ? 230 : bot > 1 ? 320 : 600)))) try1('forja', home, 7);
-    if (!k && inc > 190 && has('taller2') && going('cosmodromo') < 1) try1('cosmodromo'); if (!k && inc > 260 && bot > 0 && going('paraguas') < 1) try1('paraguas'); if (!k && inc > 330 && bot > 0 && going('silo') < Math.min(1 + bot * 2, 1 + Math.floor(inc / (bot > 2 ? 400 : bot > 1 ? 600 : 1200)))) try1('silo');
+    if (!k && adv && !L.calm && inc > (bot > 1 ? 480 : 600) && has('taller2') + has('blindados2') + has('aerodromo2') + has('astillero2') > 1 && going('forja') < Math.min(3 + bot * 3, 1 + Math.floor(inc / (bot > 2 ? 230 : bot > 1 ? 320 : 600)))) try1('forja', home, 7);
+    if (!k && inc > 190 && has('taller2') && going('cosmodromo') < 1) try1('cosmodromo'); if (!k && inc > 260 && bot > 0 && going('paraguas') < (bot > 2 ? 2 : 1)) try1('paraguas'); if (!k && inc > 330 && bot > 0 && going('silo') < Math.min(1 + bot * 2, 1 + Math.floor(inc / (bot > 2 ? 400 : bot > 1 ? 600 : 1200)))) try1('silo');
     if (!k && adv && apart && inc > 500 && bot > 1 && has('cosmodromo') && going('cosmodromo2') < 1) try1('cosmodromo2');
     if (!k && S.bodies[e.b].need && local.filter(q => q.k === 'propulsor').length < S.bodies[e.b].need && bot > 1) try1('propulsor', e, 5); if (!k && !eRich && s.e < s.eMax * 0.1 && going('generador') - has('generador') < 3) try1('generador');
     if (k) { put(e, k, p); continue; }
@@ -876,11 +937,12 @@ export function think(S, s) {
   // it stood still for ever. After 25 minutes everybody knows where everybody lives: straight to the nearest base, instead of pecking at extractors.
   const target = (march = false, from = null) => { if (late && hood.length) { const c = S.ents.find(o => o.k === 'capitana' && o.s === hood[0].i && o.hp > 0 && !o.tr && (march || seen(S, s.team, o))); if (!c || c.b === cap.b) { const h = c || hood[0].home; return { b: cap.b, x: h.x, y: h.y, z: h.z }; } } let best = null, bv = 0; for (const o of F.l) { if (march && hood.length && o.b !== cap.b) continue; let v = o.k === 'capitana' ? 6 : isB(o.k) ? BUILDS[o.k].cost / 900 : 0; if (from && o.b === from.b) v /= 0.5 + chord(o, from); if (v > bv) { bv = v; best = o; } } if (best) return best; const h = (march && hood.length ? hood[0] : foes[0])?.home; if (!h || S.bodies[h.b].dead) return null; if (!march || h.b !== cap.b || !from || chord(h, from) * body.R > 14) return { b: h.b, x: h.x, y: h.y, z: h.z };
     const q = T.spots.length ? T.spots[Math.floor(rnd(S) * T.spots.length)] : h; return { b: cap.b, x: q.x, y: q.y, z: q.z }; };
-  // --- Supernovas: where it hurts most, never on its own, and several at once where there is an umbrella.
+  // --- Nuclear missiles: where it hurts most, never on its own, and several at once where there is an umbrella.
   if (bot > 0 && of('silo').length) {
-    const ready = of('silo').filter(f => f.am > 0), cover = o => F.l.filter(q => q.k === 'paraguas' && q.b === o.b && chord(q, o) * S.bodies[o.b].R < BUILDS.paraguas.shield).length; if (ready.length) { let best = null, bv = 7000; const l = F.l.filter(o => (o.k === 'capitana' && S.t - o.t < 30) || (isB(o.k) && o.c >= 1500) || (L.wit > 0.9 && o.c >= 800 && S.t - o.t < 30)).sort((a, b) => b.c - a.c || a.i - b.i).slice(0, 24);
+    const ready = of('silo').filter(f => f.am > 0), cover = o => F.l.filter(q => q.k === 'paraguas' && q.b === o.b && chord(q, o) * S.bodies[o.b].R < BUILDS.paraguas.shield).length; if (ready.length) { let best = null, bv = S.t - (A.war || -9e9) < 900 ? 4000 : 7000; const l = F.l.filter(o => (o.k === 'capitana' && S.t - o.t < 30) || (isB(o.k) && o.c >= 1500) || (L.wit > 0.9 && o.c >= 800 && S.t - o.t < 30)).sort((a, b) => b.c - a.c || a.i - b.i).slice(0, 24);
       for (const o of l) { const Rb = S.bodies[o.b].R; if (o.b === cap.b && chord(o, cap) * Rb < NOVA.r * 1.6) continue; let v = 0; for (const q of F.l) if (q.b === o.b && chord(q, o) * Rb < NOVA.r * 0.8) v += q.k === 'capitana' ? 14000 : q.c; for (const q of mine) if (q.b === o.b && chord(q, o) * Rb < NOVA.r) v -= DEFS[q.k].cost * 0.8; const u = cover(o); if (u && ready.length < 1 + u * 2) v *= 0.25; if (v > bv) { bv = v; best = o; } } if (best) { const u = cover(best); ready.slice(0, u ? 1 + u * 4 : best.k === 'capitana' && bot > 1 ? 2 : 1).forEach((f, i) => { const p = i ? offset(best, (rnd(S) * 2 - 1) * 6, (rnd(S) * 2 - 1) * 6, S.bodies[best.b].R) : best; order(S, s.i, { k: 'nk', f: f.i, p: { b: best.b, x: p.x, y: p.y, z: p.z } }); }); } } }
   if (bot > 1) for (const m of S.bodies) if (m.need && !m.dead && !m.smash && thrusters(S, s.i, m.i) >= m.need) { const t = target(); if (t && t.b !== cap.b && t.b !== m.i && !S.ents.some(q => q.k === 'capitana' && q.hp > 0 && side(S, q.s).team === s.team && (q.b === t.b || q.b === m.i))) order(S, s.i, { k: 'sm', m: m.i, t: t.b, p: t }); }
+  if (bot > 1) dread(S, s, A, L, mine, cap, F);
   // --- The army.
   const army = units.filter(e => UNITS[e.k].w && e.k !== 'capitana' && !e.tr), here = army.filter(e => e.b === cap.b), idle = l => l.filter(e => !e.q.length), send = (l, k, p) => { if (l.length) order(S, s.i, { k, u: l.map(e => e.i), p: { b: p.b, x: p.x, y: p.y, z: p.z } }); }, sum = l => l.reduce((a, e) => a + worth(e), 0), fly = e => UNITS[e.k].layer === 'air' && e.k !== 'tormenta', wet = e => UNITS[e.k].layer === 'sea' || UNITS[e.k].layer === 'sub', orb = e => UNITS[e.k].layer === 'orb';
   // At home: as many as it takes and a little more, the nearest first; the rest goes on with what it was doing.
@@ -896,7 +958,7 @@ export function think(S, s) {
   for (const y of ['land', 'sea']) {
     const l = main.filter(e => (y === 'sea') === wet(e) && (y === 'sea' || !cut || UNITS[e.k].layer === 'air')); if (!l.length) continue; const G = (A.g ||= {})[y] ||= { st: 0, t: 0 }, V = sum(l), foe = y === 'land' ? F.land + F.air * 0.35 : F.sea + F.land * 0.2;
     if (G.st && S.t - G.t > 1500) G.st = 0;
-    if (!G.st) { const t = target(true, l[0]), least = L.army * (1 + mins * 0.45) * (y === 'sea' ? 0.7 : 1); if (t && !(t.b !== cap.b && stuck) && !(S.t < (G.cool || 0)) && ((V > least && V > (foe + F.tur * 0.4) * L.nerve) || n >= CAP * 0.82 || (mins > 12 && V > least * 2.5))) {
+    if (!G.st) { if (quiet) continue; const t = target(true, l[0]), least = L.army * (1 + mins * 0.45) * (y === 'sea' ? 0.7 : 1); if (t && !(t.b !== cap.b && stuck) && !(S.t < (G.cool || 0)) && ((V > least && V > (foe + F.tur * 0.4) * L.nerve) || n >= CAP * 0.82 || (mins > 12 && V > least * 2.5))) {
         if (t.b !== cap.b) { if (V > least * 1.5 || full) { A.wave++; send(idle(l).filter(e => UNITS[e.k].layer === 'land'), 'am', t); } continue; }
         const d = chord(t, l[0]) * body.R; G.st = 1; G.t = S.t; G.n = l.length; G.to = { b: t.b, x: t.x, y: t.y, z: t.z }; let q = null; if (d > 42) { const k = 1 - 27 / d; q = nearestPass(T, norm({ x: l[0].x + (t.x - l[0].x) * k, y: l[0].y + (t.y - l[0].y) * k, z: l[0].z + (t.z - l[0].z) * k }), y); if (y === 'land' && T.land && T.land[T.cell(q)] !== T.land[T.cell(l[0])]) q = null; } if (q) { G.at = { b: cap.b, x: q.x, y: q.y, z: q.z }; send(l, 'am', G.at); } else { G.st = 2; A.wave++; send(l, 'am', G.to); } } continue; }
     const lead = G.st === 1 ? G.at : G.to, there = l.filter(e => chord(e, lead) * body.R < (G.st === 1 ? 13 : 24));
@@ -910,7 +972,7 @@ export function think(S, s) {
   }
   // The wing: fighters watch over home and go with the bombers; these look for something dear with a clear sky.
   const wing = free.filter(fly), bombs = wing.filter(e => BOMBERS.includes(e.k)), fight1 = wing.filter(e => FIGHTERS.includes(e.k)), aaAt = o => F.l.reduce((a, q) => a + (q.b === o.b && hitsAir(q.k) && chord(q, o) * body.R < 15 ? arm(q.k) : 0), 0);
-  if (bombs.length) { const V = sum(bombs), idleB = idle(bombs), st = bombs.length >= 5 + bot || V > 3000; if (st && idleB.length > bombs.length * 0.5) { let best = null, bv = 0; for (const o of F.l) { if (o.b !== cap.b || (o.k !== 'capitana' && !isB(o.k)) || (!isB(o.k) && S.t - o.t > 100)) continue; const g = aaAt(o); if (g > V * L.dare) continue; const B = DEFS[o.k], v = (o.k === 'capitana' ? (V > 5000 ? 16000 : 2500) : B.cost * (B.m || B.e || B.pq || B.ammo ? 1.4 : 1)) / (700 + g * 2.5) / (0.5 + chord(o, idleB[0])); if (v > bv) { bv = v; best = o; } } if (best) order(S, s.i, { k: 'at', u: idleB.map(e => e.i), t: best.i }); else send(idleB.filter(e => chord(e, home) * body.R > 14), 'mv', { b: cap.b, x: home.x, y: home.y, z: home.z }); }
+  if (bombs.length) { const V = sum(bombs), idleB = idle(bombs), st = !quiet && (bombs.length >= 5 + bot || V > 3000); if (st && idleB.length > bombs.length * 0.5) { let best = null, bv = 0; for (const o of F.l) { if (o.b !== cap.b || (o.k !== 'capitana' && !isB(o.k)) || (!isB(o.k) && S.t - o.t > 100)) continue; const g = aaAt(o); if (g > V * L.dare) continue; const B = DEFS[o.k], v = (o.k === 'capitana' ? (V > 5000 ? 16000 : 2500) : B.cost * (B.m || B.e || B.pq || B.ammo ? 1.4 : 1)) / (700 + g * 2.5) / (0.5 + chord(o, idleB[0])); if (v > bv) { bv = v; best = o; } } if (best) order(S, s.i, { k: 'at', u: idleB.map(e => e.i), t: best.i }); else send(idleB.filter(e => chord(e, home) * body.R > 14), 'mv', { b: cap.b, x: home.x, y: home.y, z: home.z }); }
     else if (!st) send(idleB.filter(e => chord(e, home) * body.R > 14), 'mv', { b: cap.b, x: home.x, y: home.y, z: home.z }); }
   if (fight1.length) { const o = F.l.find(q => q.b === cap.b && UNITS[q.k]?.layer === 'air' && S.t - q.t < 20 && aaAt(q) < sum(fight1)); if (o) send(idle(fight1), 'am', o); else if (bombs.length && bombs[0].q.length) { const e = bombs[0]; send(idle(fight1).slice(0, Math.ceil(fight1.length * 0.7)).filter(q => chord(q, e) * body.R > 12), 'am', { b: e.b, x: e.x, y: e.y, z: e.z }); } }
   // What fights from orbit goes from world to world.

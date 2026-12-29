@@ -1,7 +1,8 @@
 // DERIVA sound: the effects (Web Audio, no audio files) and the knobs of the music, that lives in music.js (songs and band).
 // The engine tells it the wave (which song), the tension (preparing or fighting, and how hot it is) and whether there is a boss.
 import { Music, SONGS, BOSS_SONGS, songsFor, trackFor, bossSongFor } from './music.js';
-import { Score, ORBITAL } from '../score.js';
+import { ORBITAL } from '../score.js';
+import { Orchestra } from './orbital-music.js';
 export { SONGS, songsFor, trackFor, bossSongFor };
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -47,7 +48,7 @@ export class Sound {
   hush(k) { if (this.ctx) this.master.gain.setTargetAtTime(0.9 * k, this.ctx.currentTime, k < 1 ? 0.12 : 0.4); }
   suspend(off) { if (!this.ctx) return; if (off) this.ctx.suspend?.(); else this.ctx.resume?.(); }
   // 0: preparing. Over 0.15: fighting, and the more, the hotter (the engine raises it with what is going on).
-  // The strategy mode has its own orchestra (score.js), with a theme per kind of world; with it on, the songs wait.
+  // The strategy mode has its own orchestra (orbital-music.js), with a track per family of worlds; with it on, the songs wait.
   scene(id) { this.sceneId = ORBITAL[id] ? id : 'luna'; this.air?.set(this.sceneId, this.sceneId === 'menu' || this.air.id === 'menu'); }
   finale(won) { this.air?.finale(won); }
   calm(on) { this.quiet = on; this.sceneId = 'menu'; if (!on) { this.air?.stop(); this.air = null; if (this.ctx) this.nextStep = this.ctx.currentTime + 0.4; } }
@@ -66,7 +67,7 @@ export class Sound {
     const now = this.ctx.currentTime; if (this.ctx.state !== 'running') return;
     // How far ahead the notes are written: at least 0.35 s, and more when the game is stalling (a full station at x5), so a slow
     // frame never leaves a hole. What is already late is skipped, not played: late notes used to come out all at once.
-    if (this.quiet) { (this.air ||= new Score(this.ctx, this.musicBus, ORBITAL, this.sceneId)).tick(now, this.tension); this.lastTick = now; this.nextStep = now + 0.3; return; }
+    if (this.quiet) { (this.air ||= new Orchestra(this.ctx, this.musicBus, this.sceneId)).tick(now, this.tension); this.lastTick = now; this.nextStep = now + 0.3; return; }
     const gap = this.lastTick ? now - this.lastTick : 0; this.lastTick = now;
     this.ahead = Math.min(1.6, Math.max(0.35, gap * 2.2, (this.ahead || 0.35) - 0.01));
     if (this.nextStep < now - 4) this.nextStep = now + 0.05;

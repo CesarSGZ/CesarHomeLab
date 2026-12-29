@@ -701,10 +701,10 @@ investigación, motores en las lunas, pantalla completa):
 
 - **DERIVA** (`deriva/music.js`): once canciones de oleada y tres de jefe nuevas, delante en la lista de cada era; las de antes siguen entre ellas. Instrumentos nuevos: `theremin`, `organ` y arpegio de
   `marimba`; ritmos `half`, `steppa`, `indus` y `samba`. `low` baja los graves de una canción que tape al resto.
-- **Aniquilación Planetaria** (`control/score.js`, `ORBITAL`): una orquesta pequeña con un tema por tipo de mundo y otro de menú. Tres capas según el combate: calma (cuerdas, arpa y melodía a ratos),
+- **Aniquilación Planetaria** (desde `20270129m` solo de reserva, si no baja la música grabada: ver esa versión) (`control/score.js`, `ORBITAL`): una orquesta pequeña con un tema por tipo de mundo y otro de menú. Tres capas según el combate: calma (cuerdas, arpa y melodía a ratos),
   alerta (chelos) y guerra (tambores, trompas y coro). Cambia al acabar la frase de ocho compases; entre el menú y la guerra, en el compás siguiente. `finale()` cierra con victoria o derrota.
 - **Juego de las Puertas** (`PUERTAS`, el mismo fichero): un tema por fase. Suena solo dentro de una sala, con la página delante y tras tocar algo; el botón «♪ Música» la quita y se recuerda.
-- **Al componer**: cada compás empieza en una nota de su acorde, y hay una prueba que lo comprueba. Todo lo toca el navegador; no hay ficheros de audio.
+- **Al componer**: cada compás empieza en una nota de su acorde, y hay una prueba que lo comprueba. Todo lo toca el navegador, salvo Aniquilación Planetaria, que lleva la suya grabada.
 - **Bots parados** (fallo desde 20270105a): si veían algo caro en una luna, mandaban allí a todo el ejército sin tener cómo cruzar, la orden fallaba y la guerra se quedaba quieta para siempre (Gran Mundo,
   desde el minuto 25). Y con las bases en islas distintas (Pontos) llenaban el tope con tropas de tierra que no cruzan: ahora, a partir de 20, solo barcos y aviones. `target(true)` solo mira el mundo propio mientras haya un rival en él, y desde el minuto 25 van a la base más cercana. Hay prueba.
 
@@ -890,7 +890,7 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 
 ## Aniquilación Planetaria: nombres, titanes, portales y PC flojo (20270129d)
 
-- **Nombres** (César, 29-12-2026): Comandante; robots Obrero, Soldado, Enjambre, Araña explosiva, Bastión, Tirador, Mecánico y Coronel; blindados Explorador, Constructor Blindado,
+- **Nombres** (los de ahora están en `20270129m`; César, 29-12-2026): Comandante; robots Obrero, Soldado, Enjambre, Araña explosiva, Bastión, Tirador, Mecánico y Coronel; blindados Explorador, Constructor Blindado,
   Rodador, Antiaéreo, Ascua, Constructor Veloz, Coloso y Trueno; aire Colibrí, Ibis, Halcón, Águila, Moscardón, Albatros, Cóndor y Pelícano. Los ids no cambian (`capitana`, `chispa`, `batidor`…).
 - **Luna que cae**: en `worlds()` se guarda dónde ha dado (`b.fell`) y se rompe ahí. `Fall` pinta un chorro por propulsor y la cola de fuego, que solo se enciende en los últimos 5,5 s;
   `Shock` corre por el suelo desde el golpe y deja el cráter caliente; `Break` con `quick` es la luna deshecha. En GLSL, nunca `pow()` de un valor interpolado sin `clamp`: da NaN y el brillo lo convierte en bolas blancas.
@@ -957,3 +957,25 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
   aguantaban ×4 de vida y ×2,5 de golpe. Medido con `partida.mjs --manos 0.7` y esas partidas: sin fusionar, la de la 307 baja al 27-34 % del reactor y fusionando se queda en 82-100 %. Los jefes
   no la llevan: ya eran un muro. `sim.mjs` la descuenta, porque no juega fusión, equipo, trofeos ni crías: la dificultad de verdad se mide en el motor (`--fusion 1` une torretas como alguien que piensa).
   Partidas enteras desde la oleada 1 (cuatro, con más y menos habilidad): nada aprieta hasta la 110, primera caída entre la 122 y la 133, y las siguientes hacia la 150-180 y la 200, cada vez más lejos.
+
+### Ejércitos, misil nuclear, creador en 3D y música grabada (`20270129m`)
+
+- **Nombres claros** (César: «un antiaéreo que se llame antiaéreo, y avanzado si es más tocho»): cada cosa se llama por lo que hace. Solo cambian `name` y los textos de `UNITS` y `BUILDS`; los ids, nunca. Una pieza nueva sigue la regla.
+- **Organizar el ejército** (`deriva/orbital-squad.js`): barra fija abajo con lo que tienes por clase (constructores con los parados, tierra, aire, mar, órbita, transporte, titanes, misiles) y tus grupos. Un clic elige, y así se
+  llega a lo que vuela o está en órbita sin acertarle. En el panel, los tipos de lo elegido son botones que filtran. Formar (J) o arrastrar con el derecho coloca por papel: lo duro delante, lo de largo alcance detrás, constructores al final.
+- **Obedecer:** el clic derecho es `mv`: van aunque estén peleando. Avanzar peleando es K o Alt y clic derecho (`am`). `tools/orbital-sim/obediencia.mjs` lo mide y tiene que dar 100 %.
+- **Misil nuclear** (`NOVA`, `STOCK`, orden `aq`): se dice cuántos se fabrican, sin parar o ninguno (`e.aq`), y `pz` para cualquier fábrica (`e.hl`): parada no gasta. En el centro (`core`) muere todo menos los titanes, también el
+  Comandante. El vuelo es de verdad (`deriva/orbital-nuke.js`): sale del silo, deja estela, se le puede seguir (I) y acaba en hongo. Quien lo recibe ve los círculos y la cuenta atrás.
+- **Tiempos según la distancia:** `trip` (naves), `novaTime` (misil) y `smashTime` (luna) salen de lo lejos que están los mundos en ese momento (`bodyAt`) y de lo que haya que rodear. `bodyAt` y `skyAt` tienen que dar el mismo sitio.
+- **Luna que cae:** los primeros `TURN_SECS` gira hasta que sus propulsores miran al revés de donde va; luego acelera. Al partirse un mundo muere todo lo que había encima, y sus piezas salen volando (`fling`).
+- **Sol y planetas:** la luz viene de donde está la estrella y se la ve pasar desde el suelo. Los mundos se mueven en el cielo como en el sistema.
+- **Recoger:** naves elegidas y clic derecho en las unidades (o arrastrar un círculo), o unidades elegidas y clic derecho en la nave. Órdenes `pk` y `ld`.
+- **Recarga:** lo que dispara a golpes enseña un anillo que se llena y, en su panel, los segundos.
+- **Titanes:** `TS` en `orbital.js` es su tamaño al dibujarlos; las reglas usan `big`. Tienen barra de vida con nombre, aviso al nacer y explosión propia.
+- **Bots:** «Principiante» es `LEVELS[4]` para no mover los guardados; el orden de la lista es `LEVEL_ORDER`. Brutal (`dread`) supone a qué mundo va una luna por lo que tiene cada bando en cada uno, sin mirar nunca `smash.t`, y saca de
+  allí al Comandante; de un misil lo aparta. Medido: Principiante pierde 0–2 con Fácil y Brutal gana 2–0 a Difícil.
+- **Creador de sistemas** (`deriva/orbital-studio.js`): los mundos de verdad en 3D, todo el sistema o uno solo, con los sitios numerados; clic en el suelo y ahí sale el jugador elegido. Tiene su propio renderizador, que se cierra al
+  salir (`drop`). Solo rehace el mundo que cambia. Un sistema con cuatro sitios vale para dos: en la sala se elige cuántos jugáis (`many`) y los que sobran quedan vacíos sin perderse.
+- **Música:** la compone y graba `tools/orbital-music/compone.py` (numpy, scipy, numba y ffmpeg; medio minuto por tema), sin muestras ni nada de nadie. Cinco temas de 40 compases, el de menú y uno por familia de mundos (`WORLD`), en tres
+  capas que encajan: calma, alerta y guerra. `deriva/orbital-music.js` las mezcla con el combate (`levels`) y solo baja las del tema que suena. Cada fichero trae la vuelta y cuatro segundos de eco, para que no se note la costura.
+- **Partículas:** en `orbital-fx.js` y `orbital-break.js` la luz va acotada entre 0 y 60 y la opacidad entre 0 y 1. Sin eso, un valor negativo acaba en una bola de color por culpa del brillo.
