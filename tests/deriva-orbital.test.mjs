@@ -103,6 +103,15 @@ test('rooms: create, join, choose, start, letters only between those inside', as
   await go('b', { a: 'say', room: room.id, to: 'a', body: { sdp: 1 } }); const box = await go('a', null, `?room=${room.id}&since=0`); assert.deepEqual(box.msgs[0].body, { sdp: 1 }); assert.equal((await go('c', { a: 'say', room: room.id, to: 'a', body: 1 })).s, 403);
   assert.equal((await go('c')).rooms.length, 1); await go('a', { a: 'start', room: room.id }); assert.equal((await go('c', { a: 'join', room: room.id })).s, 409); await go('a', { a: 'leave', room: room.id }); assert.equal((await go('c')).rooms.length, 0);
 });
+test('rooms: eight friends press «enter» at once and all get in; the ninth is told why not', async () => {
+  const env = { CONTROL_DB: db() }, go = async (u, body) => { const r = await salas({ env, data: { session: { user: { id: u, username: u }, csrfToken: 'k' } }, request: new Request('https://x.test/salas', body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'k' }, body: JSON.stringify(body) } : {}) }); return { s: r.status, ...(await r.json()) }; };
+  const { room } = await go('a', { a: 'create', setup: { map: 'pangea' } }); await go('b', { a: 'join', room: room.id }); assert.equal((await go('z')).rooms[0].open, 6, 'the list says there is still room');
+  const all = await Promise.all([...'cdefgh'].map(u => go(u, { a: 'join', room: room.id }))); assert.deepEqual(all.map(r => r.s), [200, 200, 200, 200, 200, 200]); const no = await go('z', { a: 'join', room: room.id }); assert.equal(no.s, 409); assert.match(no.error, /caben 8/);
+  const { sides } = (await go('a', { a: 'start', room: room.id })).room.setup; assert.equal(new Set(sides.map(s => s.uid)).size, 8); assert.equal(new Set(sides.map(s => s.color)).size, 8); assert.equal(new Set(sides.map(s => s.team)).size, 8);
+});
+test('los nombres que eligió César', () => {
+  const N = { capitana: 'Comandante', chispa: 'Araña explosiva', batidor: 'Explorador', zapa: 'Constructor Blindado', erizo: 'Antiaéreo', topadora: 'Constructor Veloz', gavilan: 'Águila' }; for (const k in N) assert.equal(O.UNITS[k].name, N[k]);
+});
 test('rooms: a system of one\'s own travels, and each one chooses their world and their Capitana', async () => {
   const env = { CONTROL_DB: db() }, go = async (u, body, q = '') => { const r = await salas({ env, data: { session: { user: { id: u, username: u }, csrfToken: 'k' } }, request: new Request(`https://x.test/salas${q}`, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'k' }, body: JSON.stringify(body) } : {}) }); return { s: r.status, ...(await r.json()) }; };
   const sys = { name: 'Casa', bodies: [{ kind: 'selva', R: 90, name: 'Uno' }, { kind: 'hielo', R: 60, name: 'Dos' }, { kind: 'luna', R: 26, orbit: 0 }] }, { room } = await go('a', { a: 'create', setup: { map: 'propio', sys, opt: { eco: 2, win: 'nada' } } }); assert.equal(room.setup.sys.bodies.length, 3); assert.equal(room.setup.opt.eco, 2); assert.equal(room.setup.opt.win, 'cap'); assert.equal((await go('b')).rooms[0].name, 'Casa');

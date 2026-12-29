@@ -40,7 +40,7 @@ export async function onRequest({ request, env, data }) {
     const q = new URL(request.url).searchParams, id = q.get('room');
     if (!id) {
       const rows = (await db.prepare("SELECT * FROM deriva_rooms WHERE seen_at > ? AND state != 'done' ORDER BY created_at DESC LIMIT 20").bind(now - ROOM_STALE).all()).results || [];
-      return json({ ok: true, me, rooms: rows.map(view).map(r => ({ id: r.id, state: r.state, map: r.setup.map, name: systemOf(r.setup).name, host: r.setup.sides.find(s => s.uid === r.host)?.name || '', people: r.setup.sides.filter(s => s.kind === 'human').map(s => s.name), bots: r.setup.sides.filter(s => s.kind === 'bot').length, open: r.setup.sides.filter(s => s.kind === 'open').length, mine: r.setup.sides.some(s => s.uid === me) })) });
+      return json({ ok: true, me, rooms: rows.map(view).map(r => ({ id: r.id, state: r.state, map: r.setup.map, name: systemOf(r.setup).name, host: r.setup.sides.find(s => s.uid === r.host)?.name || '', people: r.setup.sides.filter(s => s.kind === 'human').map(s => s.name), bots: r.setup.sides.filter(s => s.kind === 'bot').length, open: Math.max(0, systemOf(r.setup).sides - r.setup.sides.filter(s => s.kind !== 'open').length), mine: r.setup.sides.some(s => s.uid === me) })) });
     }
     const r = await get(id); if (!r) return json({ ok: false, error: 'Esa sala ya no existe.' }, { status: 404 });
     if (!JSON.parse(r.setup).sides.some(s => s.uid === me)) return json({ ok: false, error: 'No estás en esa sala.' }, { status: 403 });
@@ -50,8 +50,8 @@ export async function onRequest({ request, env, data }) {
   }
   if (!validCsrf(request, session)) return json({ ok: false, error: 'Sesión de seguridad caducada. Recarga la página.' }, { status: 403 });
   let input; try { input = await readJson(request, 900 * 1024); } catch { return json({ ok: false, error: 'Petición demasiado grande.' }, { status: 413 }); }
-  // Writes of a room go one after another: whoever arrives with an old copy tries again on the new one.
-  const change = async (id, fn) => { for (let i = 0; i < 6; i++) { const r = await get(id); if (!r) return null; const v = view(r), out = fn(v); if (!out) return v; const res = await db.prepare('UPDATE deriva_rooms SET setup = ?, state = ?, rev = rev + 1 WHERE id = ? AND rev = ?').bind(JSON.stringify(out.setup || v.setup), out.state || v.state, r.id, r.rev).run(); if (res.meta?.changes) return { ...v, ...out, rev: r.rev + 1 }; } return null; };
+  // Writes of a room go one after another: whoever arrives with an old copy waits a moment and tries again on the new one (eight friends press «enter» at once).
+  const change = async (id, fn) => { for (let i = 0; i < 25; i++) { if (i) await new Promise(ok => setTimeout(ok, 5 + Math.random() * Math.min(120, 20 * i))); const r = await get(id); if (!r) return null; const v = view(r), out = fn(v); if (!out) return v; const res = await db.prepare('UPDATE deriva_rooms SET setup = ?, state = ?, rev = rev + 1 WHERE id = ? AND rev = ?').bind(JSON.stringify(out.setup || v.setup), out.state || v.state, r.id, r.rev).run(); if (res.meta?.changes) return { ...v, ...out, rev: r.rev + 1 }; } return false; };
   if (input.a === 'create') {
     await db.prepare('DELETE FROM deriva_room_msgs WHERE created_at < ?').bind(now - 3600000).run(); await db.prepare('DELETE FROM deriva_rooms WHERE seen_at < ?').bind(now - 6 * 3600000).run();
     await db.prepare("UPDATE deriva_rooms SET state = 'done' WHERE host_id = ? AND state != 'done'").bind(me).run();
@@ -60,8 +60,8 @@ export async function onRequest({ request, env, data }) {
     return json({ ok: false, error: 'No se pudo crear la sala.' }, { status: 500 });
   }
   if (input.a === 'join') {
-    let why = ''; const r = await change(input.room, v => { why = ''; if (v.setup.sides.some(s => s.uid === me)) return null; if (v.state !== 'open') { why = 'Esa partida ya ha empezado.'; return null; } const free = v.setup.sides.find(s => s.kind === 'open') || (v.setup.sides.length < systemOf(v.setup).sides ? (v.setup.sides.push({ kind: 'open', uid: null, name: '', bot: 1, team: v.setup.sides.length, color: [0, 1, 2, 3, 4, 5, 6, 7].find(c => !v.setup.sides.some(s => s.color === c)) ?? 0, at: null, cls: 0 }), v.setup.sides[v.setup.sides.length - 1]) : null); if (!free) { why = 'La sala está llena.'; return null; } Object.assign(free, { kind: 'human', uid: me, name: my }); return { setup: v.setup }; });
-    if (!r) return json({ ok: false, error: 'Esa sala no existe.' }, { status: 404 }); if (why) return json({ ok: false, error: why }, { status: 409 });
+    let why = ''; const r = await change(input.room, v => { why = ''; if (v.setup.sides.some(s => s.uid === me)) return null; if (v.state !== 'open') { why = 'Esa partida ya ha empezado.'; return null; } const free = v.setup.sides.find(s => s.kind === 'open') || (v.setup.sides.length < systemOf(v.setup).sides ? (v.setup.sides.push({ kind: 'open', uid: null, name: '', bot: 1, team: v.setup.sides.length, color: [0, 1, 2, 3, 4, 5, 6, 7].find(c => !v.setup.sides.some(s => s.color === c)) ?? 0, at: null, cls: 0 }), v.setup.sides[v.setup.sides.length - 1]) : null); if (!free) { why = `La sala está llena: en este sistema caben ${systemOf(v.setup).sides}.`; return null; } Object.assign(free, { kind: 'human', uid: me, name: my }); return { setup: v.setup }; });
+    if (r === false) return json({ ok: false, error: 'Está entrando mucha gente a la vez. Prueba otra vez.' }, { status: 409 }); if (!r) return json({ ok: false, error: 'Esa sala no existe.' }, { status: 404 }); if (why) return json({ ok: false, error: why }, { status: 409 });
     // Whoever comes back to a game that is on does not want the letters of before.
     const last = r.state === 'play' ? await db.prepare('SELECT MAX(id) AS n FROM deriva_room_msgs WHERE room = ? AND to_id = ?').bind(r.id, me).first() : null; return json({ ok: true, me, room: r, since: last?.n || 0 });
   }

@@ -652,9 +652,9 @@ Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, 
 
 - **Obediencia**: antes llegaba a su sitio el 100/98/87/18/98 % (base, tras pelea, destino inalcanzable, ochenta juntos, otra isla); ahora entre el 99 y el 100 % en las cinco. Si se
   toca el movimiento (`go`, `steer`, `crowd`, `reach`), se vuelve a pasar. Un destino al que no hay camino se cambia por el punto más cercano y se avisa (`far`).
-- **Escalones** (`tier` 1, 2 y 3): la Capitana y los obreros hacen lo básico; la fábrica avanzada da constructores avanzados, y solo ellos levantan lo gordo; la forja hace titanes. En partidas
+- **Escalones** (`tier` 1, 2 y 3): el Comandante y los obreros hacen lo básico; la fábrica avanzada da constructores avanzados, y solo ellos levantan lo gordo; la forja hace titanes. En partidas
   entre bots: primera fábrica avanzada a los 4,5-5,5 min, fusión sobre los 7, primer titán hacia los 20.
-- **Mecánicas**: patrulla, posturas (libre, firme, sin disparar), formación en línea arrastrando, reciclar chatarra, descarga de la Capitana, muros, minas, transporte, titanes, señales al equipo y
+- **Mecánicas**: patrulla, posturas (libre, firme, sin disparar), formación en línea arrastrando, reciclar chatarra, descarga del Comandante, muros, minas, transporte, titanes, señales al equipo y
   construcción por zonas o en línea. Lo que falta está al final de la sección.
 - **Dibujo**: cada pieza es una malla instanciada con sus partes móviles en el sombreador (`an`, `mot`: paso, amplitud, giro de torreta, obra). `Light` pone la luz (HDR, brillo, tono). Tres calidades, a mano en
   el menú (`deriva:orbital-q`) o bajando solas si van más de 32 ms por fotograma. En `sim()`, `S.ev` se vacía **antes** de aplicar las órdenes: si no, se pierden sus avisos.
@@ -667,14 +667,14 @@ investigación, motores en las lunas, pantalla completa):
   motores que hacen falta y si se puede empezar ahí. El tope de tamaño total es `MAX_AREA`. Los sistemas guardados viven en el navegador (`deriva:orbital-sys`). Lo que llega de
   otra persona pasa siempre por `cleanSystem`, también en el servidor.
 - **Aterrizaje** (`S.land`): con alguna persona en la partida y sin aterrizaje automático, cada uno elige zona (o cualquier suelo) antes de empezar; a los 120 s aterriza solo. Cada bando puede
-  tener su mundo (`at`), su Capitana (`cls`, `CLASSES`), equipo y color; el invitado cambia los suyos con la acción `me` de la sala. Hay una prueba de que nadie cae encima de otro en ningún mapa.
+  tener su mundo (`at`), su Comandante (`cls`, `CLASSES`), equipo y color; el invitado cambia los suyos con la acción `me` de la sala. Hay una prueba de que nadie cae encima de otro en ningún mapa.
 - **Lunas**: cada cuerpo pide sus motores (`need`, según el tamaño). Con todos puestos se lanza contra un mundo o se lleva a la órbita de otro (`sm`, `o: 1`) con lo que tenga encima.
   Si pierde un motor por el camino, se queda. Una roca de menos del 34 % del radio del mundo no lo rompe: deja un cráter (`scars`). El Perforador (`dr`) rompe el mundo en el que está, y el
   arma de un mundo de cristal pide sus cinco resonadores.
 - **Investigación** (`TECH`, `TECH_COST`, laboratorio): once ramas de tres pasos para todo el bando. Se puede quitar en los ajustes (`OPTS`: aterrizaje, cómo se pierde, economía, investigación, tope de unidades, recompensa).
 - **Rutas en mundos enormes**: a más de 36 casillas se comparte un camino por bloques de 16; cerca, uno pequeño; y en campo abierto se va recto sin pedir camino. Las memorias (`T.fields`, `T.near`) tiran
   **lo más viejo**, nunca todo: vaciarlas de golpe hacía recalcular 38 000 caminos. `around()` reparte las piezas en cubos para no mirar a todas en cada disparo. Con 2300 piezas en guerra: de 212 a unos 45 ms por paso (hay 100).
-- **Bots**: la Capitana no se aleja de casa y se retira herida; con mucho mineral hacen más silos, más titanes y mandan la luna; sueltan los misiles de tres en tres, porque uno lo para un paraguas.
+- **Bots**: el Comandante no se aleja de casa y se retira herida; con mucho mineral hacen más silos, más titanes y mandan la luna; sueltan los misiles de tres en tres, porque uno lo para un paraguas.
   Medido el 22-12 entre bots: Normal 9–1 a Fácil, Difícil 18–6 a Normal, Brutal 7–2 a Difícil.
 - **Pantalla completa**: botón y Mayús+F. Salir de ella no abre la pausa de Oleadas.
 - Sin hacer: segunda vista en pantalla, ejército compartido entre aliados y repetición de la partida.
@@ -797,8 +797,8 @@ Lo pidió César el 29-12-2026.
   saquean extractores, juntan la tropa antes de golpear, se retiran a repararse y bombardean lo caro sin antiaéreos.
 - **Economía:** primero manos. Lo que frenaba al bot viejo era tener el mineral lleno y nadie que lo gastara. Una gran obra a la vez mientras es pequeño, y ninguna si tiene menos ejército que quien viene (`thin`, `heavy`).
 - **Niveles** (`LEVELS`): Fácil ×1,2 de economía y piensa cada 2 s; Normal ×1,5 y 1,2 s; Difícil ×1,9 y 0,8 s; Brutal ×2,5 y 0,5 s. La ventaja es de recursos y reflejos, no de visión.
-- **Trampa de las chispas** (solo Brutal, `tricks`): si ve a la Capitana con poca guardia, o le sobra mineral, junta decenas de Chispas y las lanza todas contra ella. Contra una base bien defendida no lo intenta: medido, ahí pierde partidas.
-  Una Chispa con objetivo ya no revienta contra el primer edificio que toca, tampoco la del jugador. Hacen falta unas 35-50 a los 3 minutos y más de 70 a los 7.
+- **Trampa de las arañas** (solo Brutal, `tricks`): si ve al Comandante con poca guardia, o le sobra mineral, junta decenas de Arañas explosivas y las lanza todas contra ella. Contra una base bien defendida no lo intenta: medido, ahí pierde partidas.
+  Una Araña explosiva con objetivo ya no revienta contra el primer edificio que toca, tampoco la del jugador. Hacen falta unas 35-50 a los 3 minutos y más de 70 a los 7.
 - **Medido** (partidas entre bots): el Brutal nuevo gana 29 y pierde 1 (y una sin acabar) contra el de antes en ocho mapas; en Pangea, siempre desde el primer puesto. Entre niveles, en duelo: Normal 4–1 a Fácil, Difícil 5–0 a Normal, Brutal 4–1 a Difícil; en corona, 3–0, 2–0 y 1–0 (tres sin acabar en 13 minutos). El Fácil nuevo
   gana 4–1 al Normal de antes.
 - **Carga:** `crowd`, `go` y `sight` descartan rápido lo lejano (`WIDEST`); la partida sale idéntica y un 20 % más barata. Ocho Brutales a la vez siguen siendo mucho: unos 10 ms por paso a los 4 minutos y más de 30 a los 6.
@@ -886,3 +886,18 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - `control/deriva/pantalla.js`, compartido por los tres juegos. En pantalla completa el navegador se queda con Esc salvo que la página lo pida (Keyboard Lock). Chrome y Edge lo dan; mantenerlo pulsado sale siempre, y eso no se puede quitar.
 - **Brave lo tiene apagado por sus escudos** (`navigator.keyboard` es `null`); Firefox y Safari no lo tienen. Ahí se explica una vez por visita: apagar los escudos en la página o usar F11. Con F11 el juego llena la ventana él solo y Esc es suyo.
 - Si aun así el navegador saca de la pantalla completa, el juego sigue llenando la ventana, hace lo que haría Esc y vuelve con el siguiente clic.
+
+## Aniquilación Planetaria: nombres, titanes, portales y PC flojo (20270129d)
+
+- **Nombres** (César, 29-12-2026): Comandante; robots Obrero, Soldado, Enjambre, Araña explosiva, Bastión, Tirador, Mecánico y Coronel; blindados Explorador, Constructor Blindado,
+  Rodador, Antiaéreo, Ascua, Constructor Veloz, Coloso y Trueno; aire Colibrí, Ibis, Halcón, Águila, Moscardón, Albatros, Cóndor y Pelícano. Los ids no cambian (`capitana`, `chispa`, `batidor`…).
+- **Luna que cae**: en `worlds()` se guarda dónde ha dado (`b.fell`) y se rompe ahí. `Fall` pinta un chorro por propulsor y la cola de fuego, que solo se enciende en los últimos 5,5 s;
+  `Shock` corre por el suelo desde el golpe y deja el cráter caliente; `Break` con `quick` es la luna deshecha. En GLSL, nunca `pow()` de un valor interpolado sin `clamp`: da NaN y el brillo lo convierte en bolas blancas.
+- **Piezas que se mueven** (`orbital-models.js`): patas de araña (`CREEP1/2`), rodillas (`KNEE1/2`), aro del portal (`GATE`) y latido (`PULSE`). `piece(k, true)` es la misma pieza con menos caras:
+  se usa de lejos y en calidad baja. Los titanes la llevan siempre buena en media y máxima.
+- **Calidad**: PC flojo (-1), baja, media, máxima y automática, que empieza en máxima en PC y baja sola si va lento. Se guarda en `deriva:orbital-graf`; los ajustes sueltos (resolución, sombras,
+  hierba, chispas, límite de imágenes, destellos), en `deriva:orbital-gfx`. Con 400 unidades a 1920×1080 en una gráfica integrada: máxima 65 ms, media 45, baja 23 y PC flojo 14.
+  Casi todo el coste es de píxeles (el suelo), no de piezas: lo que más ayuda es bajar la resolución.
+- **Ocho personas**: caben en los sistemas de 8 plazas. Las pruebas meten a ocho a la vez en la sala y comparan la partida paso a paso. Antes, el octavo podía quedarse fuera con «Esa sala no existe»
+  (seis reintentos no bastaban) y la lista daba por llena una sala con sitio. Si quien creó la sala se va, la partida se acaba para todos; si se va otro, sigue un bot y puede volver.
+- **Quién puede entrar**: todas las cuentas ven DERIVA y Aniquilación Planetaria. Última Señal sigue pidiendo `games:all`.
