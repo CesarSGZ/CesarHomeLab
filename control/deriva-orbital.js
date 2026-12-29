@@ -434,6 +434,7 @@ export function order(S, sd, c) {
   else if (c.k === 'as') { const t = byId(S, c.t); if (t && !enemies(S, sd, t.s)) for (const e of mine) if (DEFS[e.k].br && !isB(e.k) && e !== t) give(e, { o: 'as', t: t.i }); }
   else if (c.k === 'rc') { const t = byId(S, c.t); if (t && t.s === sd && t.k !== 'capitana') { t.hp = 0; if (isB(t.k)) t.scrap = 1; } }
   else if (c.k === 'ld') { const t = byId(S, c.t); if (t && t.s === sd && UNITS[t.k]?.hold) for (const e of mine) if (UNITS[e.k]?.layer === 'land') give(e, { o: 'ld', t: t.i }); }
+  else if (c.k === 'sd') { for (const e of mine) { e.hp = 0; e.q.length = 0; } }
   else if (c.k === 'pr') { const f = byId(S, c.f); if (f && f.s === sd && f.pq && UNITS[c.t]?.at === f.k && (c.n < 0 || unlocked(S, sd, c.t))) { if (c.n < 0) { for (let i = 0; i < -c.n; i++) { const j = f.pq.lastIndexOf(c.t); if (j < 0) break; if (j === 0) f.pp = 0; f.pq.splice(j, 1); } } else for (let i = 0; i < Math.min(20, c.n | 0 || 1); i++) if (f.pq.length < QUEUE) f.pq.push(c.t); else full = 1; } }
   else if (c.k === 'rp') { const f = byId(S, c.f); if (f && f.s === sd && f.pq) f.rp = !f.rp; }
   else if (c.k === 'nk' && b !== null) { const f = byId(S, c.f), at = pt(c.p); if (live(f) && f.s === sd && f.k === 'silo' && f.am > 0 && !S.bodies[b].dead) { f.am--; const near = f.b === b; S.trans.push({ k: 'nova', s: sd, b, from: f.b, fx: f.x, fy: f.y, fz: f.z, x: at.x, y: at.y, z: at.z, t: near ? NOVA_SECS * 0.7 : NOVA_SECS, T: near ? NOVA_SECS * 0.7 : NOVA_SECS }); note(S, { k: 'nova', b, x: at.x, y: at.y, z: at.z, s: sd }); } }

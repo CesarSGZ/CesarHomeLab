@@ -19,11 +19,21 @@ export function ringOf(from, to, gap, R) {
 }
 
 // A circle on the ground. dash: 0 solid, or how fast its dashes walk.
-export function circle(w, c, p, d, col, { fill = '', width = 1.6, dash = 0, glow = 0, alpha = 1 } = {}) {
+export function circle(w, c, p, d, col, { fill = '', width = 1.6, dash = 0, glow = 0, alpha = 1, up = null, skip = null } = {}) {
   const b = w.view.b, R = w.S.bodies[b].R, W = w.worlds[b], n = Math.round(clamp(d * 4, 28, 110)); let pen = false, whole = true; const path = [];
-  for (const q of around(p, d, R, n)) { const r = R + (W.dead ? 0 : Math.max(0, W.height(q.x, q.y, q.z))) + 0.12; path.push(w.facing(q, r) ? w.project(q, r) : null); } if (path.some(q => !q)) whole = false;
+  for (const q of around(p, d, R, n)) { const r = R + (up ?? (W.dead ? 0 : Math.max(0, W.height(q.x, q.y, q.z))) + 0.12); path.push(!skip?.(q) && w.facing(q, r) ? w.project(q, r) : null); } if (path.some(q => !q)) whole = false;
   c.save(); c.globalAlpha = alpha; c.beginPath(); for (const q of [...path, path[0]]) { if (!q) { pen = false; continue; } pen ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); pen = true; } if (fill && whole) { c.fillStyle = fill; c.fill(); }
   c.strokeStyle = col; if (glow) { c.lineWidth = width + glow; c.globalAlpha = alpha * 0.22; c.stroke(); c.globalAlpha = alpha; } c.lineWidth = width; if (dash) { c.setLineDash([9, 6]); c.lineDashOffset = -w.time * dash; } c.stroke(); c.restore();
+}
+// How far the chosen ones reach. l: [{ p, rad, col, up }]. Those of one colour and height make one outline, so a whole fleet reads as the patch it covers.
+export function reach(w, c, l) {
+  const R = w.S.bodies[w.view.b].R, sets = new Map(); for (const q of l) { const id = `${q.col}${q.up ? 'o' : ''}`; (sets.get(id) || sets.set(id, []).get(id)).push(q); }
+  for (const s of sets.values()) s.forEach((q, i) => circle(w, c, q.p, q.rad, q.col, { dash: 10, width: q.up ? 1.3 : 2, glow: q.up ? 0 : 5, alpha: q.up ? 0.6 : 0.95, up: q.up || null, fill: q.up || s.length > 6 ? '' : `${q.col}14`, skip: s.length > 1 ? z => s.some((o, k) => k !== i && O.chord(z, o.p) * R < o.rad - (k < i ? 0 : 0.02)) : null }));
+}
+// What is in orbit hangs from a thread: where it is over the ground is where it shoots, sees and is seen from.
+export function thread(w, c, p, s, col, on) {
+  const b = w.view.b, W = w.worlds[b], r = w.S.bodies[b].R + (W.dead ? 0 : Math.max(0, W.height(p.x, p.y, p.z))) + 0.12; if (!w.facing(p, r)) return null; const g = w.project(p, r); if (g.z > 1) return null;
+  c.save(); c.strokeStyle = c.fillStyle = col; c.lineWidth = on ? 1.6 : 1; c.globalAlpha = on ? 0.85 : 0.3; if (s) { c.setLineDash([3, 5]); c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(g.x, g.y); c.stroke(); c.setLineDash([]); } c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.lineTo(g.x + Math.cos(a) * (on ? 7 : 5), g.y + Math.sin(a) * (on ? 4.4 : 3)); } c.closePath(); c.stroke(); c.globalAlpha *= 0.5; c.fill(); c.restore(); return g;
 }
 // A small label that never leaves the screen.
 export function tag(w, c, x, y, big, small = '', col = '#eaf4ff') {
