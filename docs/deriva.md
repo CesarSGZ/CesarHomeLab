@@ -782,13 +782,30 @@ Lo pidió César el 29-12-2026.
 - **Aviones quietos**: en `idle()` van a su puesto y se quedan parados en el aire (`e.rest`). Solo la patrulla (P) los tiene volando; si ven a alguien, atacan y vuelven.
 - **Obras que no se estorban**: `fitPlace()` busca el sitio libre más cercano (hasta 9 casillas, sin cambiar de isla) contando edificios, vetas y las obras en la cola (`planned()`). Lo usan la silueta
   del ratón y la orden `bd` de los jugadores; los bots eligen su sitio como antes. Los muros, las vetas y los polos no se mueven de donde se piden. Si al llegar alguien ha ocupado el sitio, se corre una vez.
-- **Arrastrar una obra hace siempre una fila**; con Alt, un círculo. Los extractores cogen las vetas por donde pasa la línea. El botón Caja/Círculo solo cambia cómo se eligen unidades.
+- **Arrastrar una obra hace siempre una fila**; con Alt, un círculo. Los extractores, al revés: círculo que coge las vetas de dentro y, con Alt, línea (César, 29-12). Lo pedido y sin empezar se ve como una silueta azul. El botón Caja/Círculo solo cambia cómo se eligen unidades.
 - **Al aterrizar**, los sitios se numeran 1, 2, 3 y las vetas salen escritas debajo (antes el número eran las vetas).
 - **Sistemas** (`MAPS`, por dificultad): Tierra Firme, Las Gemelas (`apart`: cada equipo en su mundo), Mil Millas (`isles`: `islesOf` pone una isla por bando y tres islotes más por cada una), Pangea,
   Cielo de Piedra, La Corona, Los Siete y Duelo en Kepler. Los anteriores llevan `old: true`: no se ofrecen, pero no se borran, porque los usan el tutorial y las salas ya creadas. Tipo de mundo nuevo: `sabana`.
 - **Equilibrio** (`node tools/orbital-sim/duelos.mjs [mineral] [nivel]`: todas contra todas con el mismo mineral). La Tormenta ganaba a todo: menos vida y daño. Ascua, un poco menos. Tirador, más barato.
   La fragata Delfín lleva antiaéreos y cargas contra submarinos; Narval y Mantarraya, mejor defensa antiaérea. El Espejo solar cuesta 1.300 (900). Una luna que cae abre un cráter algo menor
   (`CRATER`) y un gigante gaseoso solo da para cinco cosechadoras (`GAS_ROOM`). Bots en los sistemas nuevos (dos partidas por pareja): cada nivel gana 2–0 al de abajo.
+
+**Bots nuevos e iconos por tipo, 20270129c** (César: los cuatro niveles difíciles, que se adapten, un Brutal de locura con estrategias sucias, y reconocer cada unidad de un vistazo):
+
+- **Cómo piensan** (`think`, sección «Bots» de `control/deriva-orbital.js`): `look()` recuerda en `s.ai` lo que han visto del enemigo (nunca miran donde no ven) y `rate()` da a cada unidad un valor contra ese ejército con la tabla
+  `COUNTER`. La tabla sale de duelos a igual coste: si cambian las cifras de una unidad, se rehace con `tools/orbital-sim/duelos.mjs tabla`. Con eso deciden qué fabrican, qué defensas ponen y por qué lado, cuándo atacan y a quién. Mandan exploradores y sondas,
+  saquean extractores, juntan la tropa antes de golpear, se retiran a repararse y bombardean lo caro sin antiaéreos.
+- **Economía:** primero manos. Lo que frenaba al bot viejo era tener el mineral lleno y nadie que lo gastara. Una gran obra a la vez mientras es pequeño, y ninguna si tiene menos ejército que quien viene (`thin`, `heavy`).
+- **Niveles** (`LEVELS`): Fácil ×1,2 de economía y piensa cada 2 s; Normal ×1,5 y 1,2 s; Difícil ×1,9 y 0,8 s; Brutal ×2,5 y 0,5 s. La ventaja es de recursos y reflejos, no de visión.
+- **Trampa de las chispas** (solo Brutal, `tricks`): si ve a la Capitana con poca guardia, o le sobra mineral, junta decenas de Chispas y las lanza todas contra ella. Contra una base bien defendida no lo intenta: medido, ahí pierde partidas.
+  Una Chispa con objetivo ya no revienta contra el primer edificio que toca, tampoco la del jugador. Hacen falta unas 35-50 a los 3 minutos y más de 70 a los 7.
+- **Medido** (partidas entre bots): el Brutal nuevo gana 29 y pierde 1 (y una sin acabar) contra el de antes en ocho mapas; en Pangea, siempre desde el primer puesto. Entre niveles, en duelo: Normal 4–1 a Fácil, Difícil 5–0 a Normal, Brutal 4–1 a Difícil; en corona, 3–0, 2–0 y 1–0 (tres sin acabar en 13 minutos). El Fácil nuevo
+  gana 4–1 al Normal de antes.
+- **Carga:** `crowd`, `go` y `sight` descartan rápido lo lejano (`WIDEST`); la partida sale idéntica y un 20 % más barata. Ocho Brutales a la vez siguen siendo mucho: unos 10 ms por paso a los 4 minutos y más de 30 a los 6.
+- **Iconos** (`orbital-roles.js`): un dibujo y un color por oficio (constructor, asalto, antiaéreo, bombardero, kamikaze…), iguales sobre la unidad, en las tarjetas y en el arsenal. El borde dice dónde se mueve: círculo en tierra, rombo en el aire,
+  casco en el mar y hexágono en órbita; su color es el del bando. De lejos se juntan con su número. Ajustes → «Iconos sobre las unidades»: siempre, solo de lejos o no. Una unidad nueva coge su oficio de sus cifras (`roleOf`).
+- **Varios constructores, una obra:** si uno la termina antes de que lleguen los demás, estos siguen con lo siguiente en vez de hacer otra al lado; y si el sitio se ocupa, todos se corren al mismo.
+- **Móvil apaisado:** el juego mide lo que la pantalla y los paneles ya no se pisan ni se cortan.
 
 ## Las tarjetas de novedades no paran el juego (20270127b)
 
