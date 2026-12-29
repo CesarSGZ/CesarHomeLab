@@ -33,3 +33,12 @@ test('eight people play the same game at once', async t => {
   await run(8); caps.forEach((c, i) => assert.notEqual(O.byId(P[0].S, c.i).x, from[i], `the order of player ${i + 1} arrives`));
   for (const p of P.slice(1)) { const same = Object.keys(p.log).filter(k => P[0].log[k] !== undefined); assert.ok(same.length > 40); assert.ok(same.every(k => P[0].log[k] === p.log[k]), `player ${p.side + 1} sees the same`); assert.equal(p.syncs, 0); }
 });
+test('orders of the marked side are the same war for all, and nobody else can give them', async t => {
+  let now = 1000; t.mock.method(performance, 'now', () => now); const ids = ['a', 'b', 'c'], box = { a: [], b: [], c: [] }, sides = ids.map((uid, i) => ({ name: uid, uid, team: i, color: i, bot: null, ...(uid === 'b' ? { g: 1 } : {}) }));
+  const P = ids.map((uid, i) => { const p = new Player(O.newGame({ map: 'pangea', seed: 5, wild: 0, sides }), i); p.box = box[uid]; p.room = { me: uid, room: { host: 'a' }, on: {}, every: 1000, hand() {}, say: (to, b) => { box[to].push([uid, JSON.parse(JSON.stringify(b))]); return Promise.resolve(); }, post: () => Promise.resolve(), close() {} }; p.net = i ? new Guest(p.room, p.hooks()) : new Host(p.room, new Map(ids.map((u, k) => [u, k])), p.hooks()); p.net.side = i; return p; });
+  const run = async secs => { for (let i = 0; i < secs * 5; i++) { now += 200; for (const p of P) p.turn(0.2); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); } }, caps = i => P[0].S.ents.find(e => e.s === i && e.k === 'capitana');
+  await run(3); const at = i => ({ b: caps(i).b, ...O.offset(caps(i), 8, 2, P[0].S.bodies[caps(i).b].R) }), n = i => P[0].S.ents.filter(e => e.s === i && e.k === 'soldado').length;
+  P[1].net.send({ k: 'gd', v: 'add', t: 'soldado', n: 10, s: 1, p: at(1) }); P[1].net.send({ k: 'gd', v: 'on', x: 'money', on: 1 }); P[1].net.send({ k: 'gd', v: 'on', x: 'tough', on: 1 }); P[2].net.send({ k: 'gd', v: 'add', t: 'soldado', n: 10, s: 2, p: at(2) }); P[0].net.send({ k: 'gd', v: 'on', x: 'money', on: 1 }); await run(8);
+  assert.equal(n(1), 10); assert.equal(n(2), 0, 'a side without the mark gets nothing'); assert.equal(P[0].S.sides[0].gd, undefined); assert.equal(P[0].S.sides[1].m, P[0].S.sides[1].mMax, 'the store is full, not beyond');
+  for (const p of P.slice(1)) { const same = Object.keys(p.log).filter(k => P[0].log[k] !== undefined); assert.ok(same.length > 25); assert.ok(same.every(k => P[0].log[k] === p.log[k])); assert.equal(p.syncs, 0); }
+});

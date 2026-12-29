@@ -9,6 +9,8 @@
 //     hangs from W and is made again from S.
 //
 // The world: round bodies. A position is a unit vector (x, y, z) on body `b`; distances are chords times its radius R.
+// How many orders one unit or one factory keeps waiting: more than anybody asks for, and whoever gets there is told.
+export const QUEUE = 400;
 export const TICK = 0.1, FRAME_TICKS = 2, MAX_SIDES = 8, UNIT_CAP = 200, CRYSTAL = 31;
 
 // ---------------- Pieces ----------------
@@ -178,7 +180,21 @@ export function cleanSystem(x) {
     bodies.push(b);
   }
   if (!bodies.some(b => b.start)) { const f = bodies.filter(b => !KINDS[b.kind].gas && b.R >= 24).sort((p, q) => q.R - p.R)[0]; if (!f) return null; f.start = true; }
-  const room = bodies.reduce((n, b) => n + (b.start ? b.R * b.R / 620 : 0), 0); return { name: String(x.name || 'Mi sistema').replace(/[<>&"]/g, '').slice(0, 28) || 'Mi sistema', sides: Math.max(2, Math.min(MAX_SIDES, Math.floor(room))), bodies };
+  // Where each player comes down, when whoever made the system says so. Their worlds keep their shape: a place is no good on other ground.
+  const r4 = v => Math.round(num(v, -1, 1, 0) * 1e4) / 1e4, seats = (Array.isArray(x.seats) ? x.seats : []).slice(0, MAX_SIDES).filter(q => bodies[q?.b] && !KINDS[bodies[q.b].kind].gas && bodies[q.b].R >= 24).map((q, i) => { const s = { b: q.b, x: r4(q.x), y: r4(q.y), z: r4(q.z), team: Number.isInteger(q.team) && q.team >= 0 && q.team < MAX_SIDES ? q.team : i }; if (!s.x && !s.y && !s.z) s.y = 1; return s; });
+  for (const q of seats) { const b = bodies[q.b]; b.start = true; b.seed ||= 1 + (Math.imul(b.R, 7919) + q.b * 31 & 0x7fff); }
+  const room = bodies.reduce((n, b) => n + (b.start ? b.R * b.R / 620 : 0), 0); return { ...(seats.length ? { seats } : {}), name: String(x.name || 'Mi sistema').replace(/[<>&"]/g, '').slice(0, 28) || 'Mi sistema', sides: Math.max(2, seats.length, Math.min(MAX_SIDES, Math.floor(room))), bodies };
+}
+// Which place each side has: the one they chose and, for the rest, their own number or the first one left. null: none for them.
+export function seating(sys, sides) {
+  const n = sys.seats?.length || 0, out = sides.map(() => null), used = new Set(), take = (i, k) => { out[i] = k; used.add(k); };
+  sides.forEach((s, i) => { if (Number.isInteger(s.seat) && s.seat >= 0 && s.seat < n && !used.has(s.seat)) take(i, s.seat); });
+  sides.forEach((s, i) => { if (out[i] !== null) return; for (const k of [i, ...Array(n).keys()]) if (k < n && !used.has(k)) { take(i, k); return; } }); return out;
+}
+// Somebody goes to another place, and to its team. force: whoever was there goes to theirs; without it, only if nobody is in it.
+export function takeSeat(sys, sides, i, k, force) {
+  const out = seating(sys, sides), j = out.indexOf(k); if (!sys.seats?.[k] || j === i || (j >= 0 && !force && sides[j].kind !== 'open')) return; if (j >= 0) out[j] = out[i]; out[i] = k;
+  out.forEach((q, n) => { sides[n].seat = q; if ((n === i || n === j) && q !== null) sides[n].team = sys.seats[q].team; });
 }
 export const systemOf = setup => (setup?.map === 'propio' && cleanSystem(setup.sys)) || { ...cleanSystem(MAPS[setup?.map] || MAPS.tantalo), sides: (MAPS[setup?.map] || MAPS.tantalo).sides, apart: !!MAPS[setup?.map]?.apart };
 // How far each one goes round: nobody bumps into anybody, with room for its own moons.
@@ -319,27 +335,27 @@ export function nearestPass(T, p, layer) { const c0 = T.cell(p); if (passable(T,
 export function newGame(setup) {
   const map = systemOf(setup), seed = (setup.seed | 0) || 1, opt = cleanOpts(setup.opt), S = { v: 2, t: 0, rng: seed ^ 0x5bd1e995, seed, map: map.name, opt, wild: setup.wild ?? 1, next: 1, bodies: [], sides: [], ents: [], trans: [], wrecks: [], over: null, t0: 0 };
   map.bodies.forEach((b, i) => S.bodies.push({ sea: 0, hills: 0.1, metal: 1, start: false, ...b, i, need: b.eng || 0, seed: b.seed || (Math.imul(seed, 31) + i * 7919) & 0xffff, dead: false, smash: null })); orbits(S.bodies);
-  const list = setup.sides.slice(0, MAX_SIDES); S.sides = list.map((s, i) => { const cls = CLASSES[s.cls] ? s.cls : 0, C = CLASSES[cls]; return { i, name: String(s.name || `Bando ${i + 1}`).slice(0, 24), uid: s.uid || null, team: Number.isInteger(s.team) ? s.team : i, color: s.color ?? i, bot: s.bot ?? null, at: S.bodies[s.at]?.start ? s.at : null, cls, tech: {}, alive: true, m: 800 + (C.m || 0), e: 3000 + (C.e || 0), mMax: 1500, eMax: 9000, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, ai: null, kills: 0, lost: 0, made: 0 }; });
+  const list = setup.sides.slice(0, MAX_SIDES); S.sides = list.map((s, i) => { const cls = CLASSES[s.cls] ? s.cls : 0, C = CLASSES[cls]; return { i, name: String(s.name || `Bando ${i + 1}`).slice(0, 24), uid: s.uid || null, team: Number.isInteger(s.team) ? s.team : i, color: s.color ?? i, bot: s.bot ?? null, ...(s.g ? { g: 1 } : {}), ...(map.seats?.[s.seat] ? { seat: { b: map.seats[s.seat].b, ...pt(map.seats[s.seat]) } } : {}), at: map.seats?.[s.seat] ? map.seats[s.seat].b : S.bodies[s.at]?.start ? s.at : null, cls, tech: {}, alive: true, m: 800 + (C.m || 0), e: 3000 + (C.e || 0), mMax: 1500, eMax: 9000, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, ai: null, kills: 0, lost: 0, made: 0 }; });
   S.sides.push({ i: CRYSTAL, name: 'Vítreos', team: CRYSTAL, color: -1, bot: null, alive: true, wild: true, m: 0, e: 0, mMax: 0, eMax: 0, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, kills: 0, lost: 0, made: 0 });
   // Every team on a world of its own, as long as there are enough: whoever chose one has it.
   if (map.apart) { const homes = S.bodies.filter(b => b.start).map(b => [b.i, 0]), teams = [...new Set(S.sides.filter(s => !s.wild).map(s => s.team))].map(t => S.sides.filter(s => !s.wild && s.team === t)); for (const set of [true, false]) for (const l of teams) { const w = l.find(s => s.at !== null); if (Boolean(w) !== set) continue; const h = w ? homes.find(q => q[0] === w.at) : homes.reduce((a, q) => (q[1] < a[1] ? q : a)); h[1]++; for (const s of l) if (s.at === null) s.at = h[0]; } }
-  if (setup.land && opt.land !== 'auto' && S.sides.some(s => !s.wild && s.bot === null)) { S.land = { t: LAND_SECS / TICK, zones: zones(S), pick: {}, ok: {} }; return S; }
+  if (setup.land && opt.land !== 'auto' && S.sides.some(s => !s.wild && s.bot === null && !s.seat)) { S.land = { t: LAND_SECS / TICK, zones: zones(S), pick: {}, ok: {} }; for (const s of S.sides) if (s.seat) { S.land.pick[s.i] = s.seat; S.land.ok[s.i] = 1; } return S; }
   settle(S); return S;
 }
 export const LAND_SECS = 120;
 const veins = (T, b, p) => T.spots.filter(q => chord(p, q) * b.R < 17 && T.pass[T.cell(q)] === 1).length;
 // Good places to land, far from each other, dealt among those who play: each one has its own to choose from.
 function zones(S) {
-  const who = S.sides.filter(s => !s.wild), out = [];
-  for (const b of S.bodies) { if (!b.start) continue; const T = terrain(b), can = who.filter(s => s.at === null || s.at === b.i), on = []; if (!can.length) continue; const l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.homely; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0);
-    let low = Math.min(4, most), gap = 24; while (on.length < can.length * 3) { let best = null, bv = -1; for (const [p, n] of l) { if (n < low) continue; const far = on.length ? Math.min(...on.map(q => chord(p, q))) : 1; if (far * b.R < gap) continue; const v = Math.min(1.6, far) * 3 + Math.min(7, n) * 0.35 + rnd(S) * 0.2; if (v > bv) { bv = v; best = p; } } if (!best) { if (low > 2) { low--; continue; } if (on.length < can.length && gap > 12) { gap = 12; continue; } break; } const at = nearestPass(T, offset(best, 3, 2, b.R), 'land'); on.push(at); out.push({ s: can[(on.length - 1 + b.i) % can.length].i, b: b.i, x: at.x, y: at.y, z: at.z, n: veins(T, b, at) }); } }
+  const who = S.sides.filter(s => !s.wild && !s.seat), out = [];
+  for (const b of S.bodies) { if (!b.start) continue; const T = terrain(b), can = who.filter(s => s.at === null || s.at === b.i), on = [], busy = S.sides.filter(s => s.seat?.b === b.i).map(s => s.seat); if (!can.length) continue; const l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.homely; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0);
+    let low = Math.min(4, most), gap = 24; while (on.length < can.length * 3) { let best = null, bv = -1; for (const [p, n] of l) { if (n < low) continue; const far = on.length + busy.length ? Math.min(...on.map(q => chord(p, q)), ...busy.map(q => chord(p, q))) : 1; if (far * b.R < gap) continue; const v = Math.min(1.6, far) * 3 + Math.min(7, n) * 0.35 + rnd(S) * 0.2; if (v > bv) { bv = v; best = p; } } if (!best) { if (low > 2) { low--; continue; } if (on.length < can.length && gap > 12) { gap = 12; continue; } break; } const at = nearestPass(T, offset(best, 3, 2, b.R), 'land'); on.push(at); out.push({ s: can[(on.length - 1 + b.i) % can.length].i, b: b.i, x: at.x, y: at.y, z: at.z, n: veins(T, b, at) }); } }
   return out;
 }
 // Everybody lands: where they chose, or as far from the rest as there is (team-mates share a world when there are several).
 function settle(S) {
   const homes = S.bodies.filter(b => b.start), who = S.sides.filter(s => !s.wild && s.alive), teams = [...new Set(who.map(s => s.team))], used = S.bodies.map(() => []), L = S.land; delete S.land; S.t0 = S.t;
   const down = (s, b, at) => { used[b.i].push(at); add(S, s.i, 'capitana', b.i, at); s.home = { b: b.i, x: at.x, y: at.y, z: at.z }; note(S, { k: 'land', b: b.i, x: at.x, y: at.y, z: at.z, cap: 1 }); };
-  for (const s of who) { const q = L?.pick[s.i]; if (q) down(s, S.bodies[q.b], nearestPass(terrain(S.bodies[q.b]), q, 'land')); }
+  for (const s of who) { const q = s.seat || L?.pick[s.i]; if (q) down(s, S.bodies[q.b], nearestPass(terrain(S.bodies[q.b]), q, 'land')); }
   for (const s of who) {
     if (s.home) continue; const b = S.bodies[s.at ?? homes[homes.length > 1 ? teams.indexOf(s.team) % homes.length : 0].i], T = terrain(b), l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.homely; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0); let best = null, bv = -1, gap = 0;
     // Few places with a lot of mineral: a poorer one before landing on top of somebody.
@@ -351,7 +367,7 @@ function settle(S) {
 }
 // Choosing the place: one's own zone or, if anywhere goes, any solid ground that is not next to somebody of another team.
 function choose(S, s, c) {
-  const L = S.land; if (c.k === 'go') { if (L.pick[s.i]) L.ok[s.i] = 1; return; } if (c.k !== 'lz') return; let q = null;
+  const L = S.land; if (s.seat) return; if (c.k === 'go') { if (L.pick[s.i]) L.ok[s.i] = 1; return; } if (c.k !== 'lz') return; let q = null;
   if (S.opt.land === 'libre') { const b = S.bodies[c.p?.b | 0]; if (b?.start && (s.at === null || s.at === b.i)) { const p = pt(c.p), T = terrain(b), k = T.cell(p); if (T.pass[k] === 1 && T.sizes[T.land[k]] > 60 && !Object.entries(L.pick).some(([i, o]) => Number(i) !== s.i && o.b === b.i && chord(o, p) * b.R < (S.sides[i].team === s.team ? 5 : 22))) q = { b: b.i, ...p }; } }
   else { const z = L.zones[c.z | 0]; if (z && z.s === s.i) q = { b: z.b, x: z.x, y: z.y, z: z.z }; }
   if (q) { L.pick[s.i] = q; delete L.ok[s.i]; } else note(S, { k: 'nozone', s: s.i });
@@ -395,9 +411,9 @@ export function spotAt(S, b, p) { const T = terrain(S.bodies[b]); let best = nul
 // Everything a player can do. u: ids; p: { b, x, y, z }; q: add to what they were doing. What does not belong to the side is ignored.
 const pt = p => { const v = { x: Number(p?.x) || 0, y: Number(p?.y) || 0, z: Number(p?.z) || 0 }; if (!v.x && !v.y && !v.z) v.y = 1; return norm(v); };
 export function order(S, sd, c) {
-  const s = side(S, sd); if (!s || S.over || !c) return; if (c.k === 'bot') { s.bot = c.v === null ? null : Math.max(0, Math.min(3, c.v | 0)); return; } if (!s.alive) return;
+  const s = side(S, sd); if (!s || S.over || !c) return; if (c.k === 'bot') { s.bot = c.v === null ? null : Math.max(0, Math.min(3, c.v | 0)); return; } if (c.k === 'gd') { if (s.g && !S.land) wish(S, s, c); return; } if (!s.alive) return;
   if (c.k === 'out') { fall(S, s); return; } if (S.land) { choose(S, s, c); return; }
-  const mine = (Array.isArray(c.u) ? c.u.slice(0, 400) : []).map(i => byId(S, i)).filter(e => e && e.s === sd && e.hp > 0), give = (e, o) => { if (!c.q) { e.q = []; e.bj = 0; e.tg = 0; e.via = 0; } delete e.hx; e.no = 0; if (e.q.length < 60) e.q.push(o); };
+  let full = 0; const mine = (Array.isArray(c.u) ? c.u.slice(0, 400) : []).map(i => byId(S, i)).filter(e => e && e.s === sd && e.hp > 0), give = (e, o) => { if (!c.q) { e.q = []; e.bj = 0; e.tg = 0; e.via = 0; } delete e.hx; e.no = 0; if (e.q.length < QUEUE) e.q.push(o); else full = 1; };
   const b = c.p && S.bodies[c.p.b | 0] ? c.p.b | 0 : null;
   if ((c.k === 'mv' || c.k === 'am' || c.k === 'pa') && b !== null) {
     const at = pt(c.p), body = S.bodies[b], movers = mine.filter(e => !isB(e.k)), T = terrain(body);
@@ -418,7 +434,7 @@ export function order(S, sd, c) {
   else if (c.k === 'as') { const t = byId(S, c.t); if (t && !enemies(S, sd, t.s)) for (const e of mine) if (DEFS[e.k].br && !isB(e.k) && e !== t) give(e, { o: 'as', t: t.i }); }
   else if (c.k === 'rc') { const t = byId(S, c.t); if (t && t.s === sd && t.k !== 'capitana') { t.hp = 0; if (isB(t.k)) t.scrap = 1; } }
   else if (c.k === 'ld') { const t = byId(S, c.t); if (t && t.s === sd && UNITS[t.k]?.hold) for (const e of mine) if (UNITS[e.k]?.layer === 'land') give(e, { o: 'ld', t: t.i }); }
-  else if (c.k === 'pr') { const f = byId(S, c.f); if (f && f.s === sd && f.pq && UNITS[c.t]?.at === f.k && (c.n < 0 || unlocked(S, sd, c.t))) { if (c.n < 0) { for (let i = 0; i < -c.n; i++) { const j = f.pq.lastIndexOf(c.t); if (j < 0) break; if (j === 0) f.pp = 0; f.pq.splice(j, 1); } } else for (let i = 0; i < Math.min(20, c.n | 0 || 1) && f.pq.length < 60; i++) f.pq.push(c.t); } }
+  else if (c.k === 'pr') { const f = byId(S, c.f); if (f && f.s === sd && f.pq && UNITS[c.t]?.at === f.k && (c.n < 0 || unlocked(S, sd, c.t))) { if (c.n < 0) { for (let i = 0; i < -c.n; i++) { const j = f.pq.lastIndexOf(c.t); if (j < 0) break; if (j === 0) f.pp = 0; f.pq.splice(j, 1); } } else for (let i = 0; i < Math.min(20, c.n | 0 || 1); i++) if (f.pq.length < QUEUE) f.pq.push(c.t); else full = 1; } }
   else if (c.k === 'rp') { const f = byId(S, c.f); if (f && f.s === sd && f.pq) f.rp = !f.rp; }
   else if (c.k === 'nk' && b !== null) { const f = byId(S, c.f), at = pt(c.p); if (live(f) && f.s === sd && f.k === 'silo' && f.am > 0 && !S.bodies[b].dead) { f.am--; const near = f.b === b; S.trans.push({ k: 'nova', s: sd, b, from: f.b, fx: f.x, fy: f.y, fz: f.z, x: at.x, y: at.y, z: at.z, t: near ? NOVA_SECS * 0.7 : NOVA_SECS, T: near ? NOVA_SECS * 0.7 : NOVA_SECS }); note(S, { k: 'nova', b, x: at.x, y: at.y, z: at.z, s: sd }); } }
   // Thrusters on: against another world (o: 0) or to go round it from now on (o: 1).
@@ -426,6 +442,26 @@ export function order(S, sd, c) {
   else if (c.k === 'dr') { const f = byId(S, c.f); if (live(f) && f.s === sd && BUILDS[f.k]?.drill && !(f.dr > 0)) { f.dr = BUILDS[f.k].drill; note(S, { k: 'drill', b: f.b, s: sd, x: f.x, y: f.y, z: f.z }); } }
   else if (c.k === 'rs') { const f = byId(S, c.f); if (f && f.s === sd && f.rq && Object.hasOwn(TECH, c.t)) { if (c.n < 0) { const j = f.rq.lastIndexOf(c.t); if (j === 0) f.rv = 0; if (j >= 0) f.rq.splice(j, 1); } else if (f.rq.length < 8 && !techProblem(S, sd, c.t)) f.rq.push(c.t); } }
   else if (c.k === 'bm') { const m = S.bodies[c.m | 0], t = S.bodies[c.t | 0]; if (m && t && m !== t && !m.dead && !t.dead && KINDS[m.kind].crystal && poles(S, sd, m.i) >= POLES && !(m.cool > 0)) { m.cool = 240; S.trans.push({ k: 'beam', s: sd, b: t.i, from: m.i, x: 0, y: 1, z: 0, t: BEAM_SECS, T: BEAM_SECS }); note(S, { k: 'beam', b: m.i, to: t.i, s: sd }); } }
+  if (full && s.bot === null) note(S, { k: 'full', s: sd });
+}
+// The workshop: only for the side the server marks. They are orders like any other, so everybody's war stays the same one.
+function wish(S, s, c) {
+  const b = c.p && S.bodies[c.p.b | 0] ? S.bodies[c.p.b | 0] : null;
+  if (c.v === 'on') { if (c.x === 'freeze') S.still = c.on ? 1 : 0; else if (['money', 'fast', 'tough', 'firm'].includes(c.x)) (s.gd ||= {})[c.x] = c.on ? 1 : 0; }
+  else if (c.v === 'tech') for (const t of Object.keys(TECH)) s.tech[t] = TECH_COST.length;
+  else if (c.v === 'kill') { for (const i of (Array.isArray(c.u) ? c.u.slice(0, 400) : [])) { const e = byId(S, i); if (e) e.hp = 0; } }
+  else if (c.v === 'out') { for (const e of S.ents) if (e.s === c.s && e.k === 'capitana') e.hp = 0; }
+  else if (c.v === 'push') { const q = S.bodies[c.b | 0], T = terrain(q); if (q.dead || !q.need || !T.land) return; let n = thrusters(S, s.i, q.i); for (let k = Math.max(0, T.land.indexOf(T.main)); k < T.n && n < q.need; k += 7) if (T.land[k] === T.main && !/cabe|terreno|veta/.test(placeProblem(S, s.i, 'propulsor', q.i, T.at(k)))) { add(S, s.i, 'propulsor', q.i, T.at(k)); n++; } }
+  else if (!b || b.dead) return;
+  else if (c.v === 'nova') { const p = pt(c.p); S.trans.push({ k: 'nova', s: s.i, b: b.i, from: b.i, fx: p.x, fy: p.y, fz: p.z, x: p.x, y: p.y, z: p.z, t: 3, T: 3 }); }
+  else if (c.v === 'add' && Object.hasOwn(DEFS, c.t) && S.sides[c.s] && !S.sides[c.s].wild) {
+    const p = pt(c.p), D = DEFS[c.t], T = terrain(b); if (isB(c.t)) { add(S, c.s, c.t, b.i, D.on === 'spot' ? spotAt(S, b.i, p) || p : p); return; } if (KINDS[b.kind].gas && D.layer !== 'orb') return;
+    const n = Math.max(1, Math.min(50, c.n | 0)), w = Math.ceil(Math.sqrt(n)), gap = 1.3 * (D.big || 1); for (let i = 0; i < n; i++) add(S, c.s, c.t, b.i, nearestPass(T, offset(p, (i % w - (w - 1) / 2) * gap, (Math.floor(i / w) - (w - 1) / 2) * gap, b.R), D.layer));
+  }
+}
+function gift(S, s) {
+  if (s.gd.money) { s.m = s.mMax; s.e = s.eMax; } if (!s.gd.fast) return;
+  for (const e of S.ents) if (e.s === s.i && e.hp > 0) { if (e.pg < 1) { delete e.pg; e.hp = DEFS[e.k].hp; note(S, { k: 'built', s: e.s, t: e.k, b: e.b, x: e.x, y: e.y, z: e.z }); } if (e.pq?.length) e.pp = Math.max(e.pp || 0, UNITS[e.pq[0]].cost - 0.01); if (e.rq?.length) e.rv = TECH_COST[Math.min(2, s.tech[e.rq[0]] || 0)] - 0.01; if (e.ap !== undefined) e.ap = BUILDS[e.k].ammo[1] - 0.01; }
 }
 // Why something cannot be researched now, or ''. Steps already waiting in a laboratory count.
 export const techLevel = (S, sd, t) => { let n = lv(side(S, sd), t); for (const e of S.ents) if (e.s === sd && e.rq && e.hp > 0) for (const q of e.rq) if (q === t) n++; return n; };
@@ -454,11 +490,12 @@ let onB = [], blocks = [];
 function lists(S) { onB = S.bodies.map(() => []); blocks = S.bodies.map(() => []); for (const e of S.ents) { if (e.hp <= 0 || e.tr) continue; onB[e.b].push(e); if (isB(e.k) && !BUILDS[e.k].mine) blocks[e.b].push(e); } }
 export function step(S) {
   S.t++; if (S.over) return; const dt = TICK; if (S.land) { const w = S.sides.filter(s => !s.wild && s.alive && s.bot === null); if (--S.land.t <= 0 || w.every(s => S.land.ok[s.i])) settle(S); return; } lists(S);
+  for (const s of S.sides) if (s.gd && s.alive) gift(S, s);
   economy(S, dt); for (const e of S.ents) if (e.hp > 0) act(S, e, dt);
   crowd(S); travel(S, dt); worlds(S, dt);
   if (S.t % 50 === 0) S.wrecks = S.wrecks.filter(q => S.t - q.t < WRECK_SECS / TICK && !S.bodies[q.b].dead).slice(-180);
   if (S.t % 5 === 0) sight(S); if (S.wild && S.t % 50 === 0) crystals(S);
-  for (const s of S.sides) if (s.bot !== null && s.alive && S.t % LEVELS[s.bot].think === s.i % 5) think(S, s);
+  if (!S.still) for (const s of S.sides) if (s.bot !== null && s.alive && S.t % LEVELS[s.bot].think === s.i % 5) think(S, s);
   bury(S);
 }
 // Mineral and energy come and go by the second. Everybody who builds asks at once, and if there is not enough for all, all go slower.
@@ -639,7 +676,7 @@ function shoot(S, e, W, t) {
   if (W.spl) splash(S, e.s, e.b, t, W.spl, dmg, W.hit); else hurt(S, t, dmg, e.s);
 }
 function splash(S, s, b, p, r, dmg, hit) { const Rb = S.bodies[b].R, tm = side(S, s).team; for (const o of onB[b] || S.ents) { if (o.b !== b || o.hp <= 0 || o.tr || side(S, o.s).team === tm || !hit.includes(letter(o.k))) continue; const d = chord(o, p) * Rb - (isB(o.k) ? BUILDS[o.k].r : 0); if (d < r) hurt(S, o, dmg * (d < r * 0.4 ? 1 : 0.55), s); } }
-function hurt(S, o, dmg, s) { if (o.hp <= 0) return; o.hp -= dmg * (o.pg < 1 ? 1.4 : 1) / boost(side(S, o.s), o.k); if (o.hp <= 0) { const k = side(S, s); if (k) k.kills++; side(S, o.s).lost++; o.by = s; } }
+function hurt(S, o, dmg, s) { if (o.hp <= 0) return; const gd = side(S, o.s).gd; if (gd) { if (gd.tough) return; if (gd.firm) dmg *= 0.35; } o.hp -= dmg * (o.pg < 1 ? 1.4 : 1) / boost(side(S, o.s), o.k); if (o.hp <= 0) { const k = side(S, s); if (k) k.kills++; side(S, o.s).lost++; o.by = s; } }
 // Nobody stands on top of anybody (within a layer and a cell or its neighbours), nor inside a building. Who is squeezing out of a jam is let through.
 // The widest building there is: what is further than that needs no closer look.
 const WIDEST = Math.max(...Object.values(BUILDS).map(B => B.r || 0));

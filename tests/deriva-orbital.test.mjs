@@ -109,6 +109,26 @@ test('rooms: eight friends press «enter» at once and all get in; the ninth is 
   const all = await Promise.all([...'cdefgh'].map(u => go(u, { a: 'join', room: room.id }))); assert.deepEqual(all.map(r => r.s), [200, 200, 200, 200, 200, 200]); const no = await go('z', { a: 'join', room: room.id }); assert.equal(no.s, 409); assert.match(no.error, /caben 8/);
   const { sides } = (await go('a', { a: 'start', room: room.id })).room.setup; assert.equal(new Set(sides.map(s => s.uid)).size, 8); assert.equal(new Set(sides.map(s => s.color)).size, 8); assert.equal(new Set(sides.map(s => s.team)).size, 8);
 });
+test('un sistema dice dónde sale cada jugador y de qué equipo es', async () => {
+  const sys = O.cleanSystem({ name: 'Sitios', bodies: [{ kind: 'sabana', R: 60, name: 'Uno' }, { kind: 'hielo', R: 50, name: 'Dos' }], seats: [{ b: 0, x: 0, y: 1, z: 0, team: 0 }, { b: 0, x: 0, y: -1, z: 0, team: 0 }, { b: 1, x: 1, y: 0, z: 0, team: 3 }, { b: 9, x: 1, y: 0, z: 0 }] });
+  assert.equal(sys.seats.length, 3, 'un sitio en un mundo que no existe no vale'); assert.deepEqual(O.cleanSystem(JSON.parse(JSON.stringify(sys))), sys, 'guardarlo y volver a leerlo no cambia nada'); assert.ok(sys.bodies.every(b => b.seed > 0));
+  const sides = [{ kind: 'human', team: 5 }, { kind: 'bot', team: 6 }, { kind: 'open', team: 7 }]; assert.deepEqual(O.seating(sys, sides), [0, 1, 2]); O.takeSeat(sys, sides, 0, 1, false); assert.equal(sides[0].seat ?? null, null, 'no se le quita a nadie'); O.takeSeat(sys, sides, 0, 2, false); assert.deepEqual(O.seating(sys, sides), [2, 1, 0]); assert.equal(sides[0].team, 3, 'el equipo va con el sitio'); O.takeSeat(sys, sides, 0, 1, true); assert.deepEqual(O.seating(sys, sides), [1, 2, 0]);
+  const S = O.newGame({ map: 'propio', sys, seed: 3, wild: 0, land: true, sides: [{ team: 0, seat: 0 }, { team: 0, seat: 1 }, { team: 3, seat: 2, bot: 1 }] }); assert.ok(!S.land, 'nadie tiene que elegir'); const caps = S.ents.filter(e => e.k === 'capitana'); assert.deepEqual(caps.map(c => c.b), [0, 0, 1]);
+  caps.forEach((c, i) => assert.ok(O.chord(c, sys.seats[i]) * S.bodies[c.b].R < 12, `el ${i + 1} sale en su sitio`));
+  const M = O.newGame({ map: 'propio', sys: { ...sys, seats: sys.seats.slice(0, 1) }, seed: 3, wild: 0, land: true, sides: [{ team: 0, seat: 0 }, { team: 1 }] }); assert.ok(M.land.ok[0] && !M.land.ok[1], 'solo elige quien no tiene sitio'); assert.ok(M.land.zones.every(z => z.s === 1));
+});
+test('una cola larga se hace entera, y si se llena se avisa', () => {
+  const S = O.newGame({ map: 'llanura', seed: 7, wild: 0, sides: [{ team: 0, bot: null }, { team: 1, bot: null }] }), c = S.ents.find(e => e.s === 0 && e.k === 'capitana'), R = S.bodies[c.b].R; S.ev = [];
+  for (let i = 0; i < 90; i++) O.order(S, 0, { k: 'bd', u: [c.i], b: 'muro', q: 1, p: { b: c.b, ...O.offset(c, (i % 15 - 7) * 2.4, Math.floor(i / 15) * 2.4 + 6, R) } }); assert.equal(c.q.length, 90); assert.ok(!S.ev.some(e => e.k === 'full'));
+  for (let t = 0; t < 4500 && c.q.length; t++) { S.sides[0].m = 1500; S.sides[0].e = 9000; O.step(S); } assert.equal(S.ents.filter(e => e.k === 'muro' && !(e.pg < 1)).length, 90);
+  S.ev = []; for (let i = 0; i < O.QUEUE + 1; i++) O.order(S, 0, { k: 'mv', u: [c.i], q: 1, p: { b: c.b, x: c.x, y: c.y, z: c.z } }); assert.equal(c.q.length, O.QUEUE); assert.ok(S.ev.some(e => e.k === 'full' && e.s === 0));
+});
+test('rooms: the server marks the side, whatever the page says, and places are not taken from anybody', async () => {
+  const env = { CONTROL_DB: db() }, go = async (u, body) => { const r = await salas({ env, data: { session: { user: { id: u, username: u }, csrfToken: 'k' } }, request: new Request('https://x.test/salas', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': 'k' }, body: JSON.stringify(body) }) }); return r.json(); };
+  const sys = { name: 'Sitios', bodies: [{ kind: 'sabana', R: 80, name: 'Uno' }], seats: [0, 1, 2].map(i => ({ b: 0, x: i === 0 ? 1 : 0, y: i === 1 ? 1 : 0, z: i === 2 ? 1 : 0, team: i })) }, { room } = await go('ana', { a: 'create', setup: { map: 'propio', sys } }); await go('beto', { a: 'join', room: room.id });
+  let r = (await go('ana', { a: 'setup', room: room.id, setup: { ...room.setup, sides: [{ uid: 'ana', team: 0, g: 1 }, { uid: 'beto', team: 1, g: 1 }, { kind: 'open', team: 2 }] } })).room.setup; assert.ok(r.sides.every(s => !('g' in s))); assert.equal(r.sys.seats.length, 3);
+  r = (await go('beto', { a: 'me', room: room.id, side: { team: 1, color: 1, seat: 0 } })).room.setup; assert.deepEqual(O.seating(O.systemOf(r), r.sides), [0, 1, 2]); r = (await go('beto', { a: 'me', room: room.id, side: { team: 1, color: 1, seat: 2 } })).room.setup; assert.deepEqual(O.seating(O.systemOf(r), r.sides), [0, 2, 1]); assert.equal(r.sides[1].team, 2);
+});
 test('los nombres que eligió César', () => {
   const N = { capitana: 'Comandante', chispa: 'Araña explosiva', batidor: 'Explorador', zapa: 'Constructor Blindado', erizo: 'Antiaéreo', topadora: 'Constructor Veloz', gavilan: 'Águila' }; for (const k in N) assert.equal(O.UNITS[k].name, N[k]);
 });
