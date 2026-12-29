@@ -162,3 +162,29 @@ test('en un gigante gaseoso solo rinden del todo cinco cosechadoras', () => {
 test('el motor no pisa el aviso de volver a la portada de juegos', () => {
   const src = readFileSync(new URL('../control/deriva/engine.js', import.meta.url), 'utf8'); assert.equal((src.match(/this\.home\s*=(?!=)/g) || []).length, 1);
 });
+
+test('varios constructores a la vez hacen un solo edificio, aunque el primero acabe antes de que lleguen los demás', () => {
+  const S = O.newGame({ map: 'llanura', seed: 11, wild: 0, sides: [{ team: 0 }, { team: 1 }] }), c = S.ents.find(e => e.k === 'capitana' && e.s === 0), R = S.bodies[c.b].R, u = Array.from({ length: 6 }, (_, i) => O.add(S, 0, 'colibri', c.b, O.offset(c, i * 3, -6, R)).i);
+  O.order(S, 0, { k: 'bd', u, b: 'generador', p: { b: c.b, ...O.offset(c, 9, 0, R) } });
+  for (let i = 0; i < 300; i++) { S.ev = []; O.step(S); for (const e of S.ents) if (e.k === 'generador' && e.pg < 1) { delete e.pg; e.hp = O.BUILDS.generador.hp; } } assert.equal(S.ents.filter(e => e.k === 'generador' && e.s === 0).length, 1);
+  const p = O.offset(c, -9, 0, R); O.order(S, 0, { k: 'bd', u, b: 'taller', p: { b: c.b, ...p } }); O.add(S, 1, 'pulso', c.b, p); S.sides[0].m = 1500; for (let i = 0; i < 300; i++) { S.ev = []; O.step(S); } assert.ok(S.ents.filter(e => e.k === 'taller' && e.s === 0).length <= 1, 'si el sitio se ocupa, todos se corren al mismo');
+});
+
+test('las chispas con un objetivo pasan entre los edificios y revientan sobre él', () => {
+  const S = O.newGame({ map: 'llanura', seed: 11, wild: 0, sides: [{ team: 0 }, { team: 1 }] }), c = S.ents.find(e => e.k === 'capitana' && e.s === 1), R = S.bodies[c.b].R; for (let i = -3; i < 4; i++) O.add(S, 1, 'generador', c.b, O.offset(c, i * 3.4, 9, R)); const hp = c.hp;
+  const u = Array.from({ length: 60 }, (_, i) => O.add(S, 0, 'chispa', c.b, O.offset(c, (i % 10) - 5, 18 + Math.floor(i / 10), R)).i); O.order(S, 0, { k: 'at', u, t: c.i }); for (let i = 0; i < 120 && c.hp > 0; i++) { S.ev = []; O.step(S); } assert.ok(c.hp < hp * 0.4, `le queda ${c.hp}`);
+});
+
+test('el bot fabrica y construye contra lo que ha visto', () => {
+  const made = (k, n) => { const S = O.newGame({ map: 'llanura', seed: 21, wild: 0, sides: [{ team: 0, bot: 3 }, { team: 1 }] }), c = S.ents.find(e => e.k === 'capitana' && e.s === 0), R = S.bodies[c.b].R, out = {}; O.add(S, 0, 'taller', c.b, O.offset(c, 6, 0, R)); O.add(S, 0, 'blindados', c.b, O.offset(c, -6, 0, R)); O.add(S, 0, 'aerodromo', c.b, O.offset(c, 0, 7, R));
+    for (let i = 0; i < 12; i++) O.add(S, 0, 'obrero', c.b, O.offset(c, i - 6, -4, R)); const foe = Array.from({ length: n }, (_, i) => O.add(S, 1, k, c.b, O.offset(c, (i % 6) - 3, 14 + Math.floor(i / 6), R)));
+    for (let t = 0; t < 900; t++) { S.sides[0].m = 1500; S.sides[0].e = 9000; for (const e of foe) { e.hp = 1e6; e.cd = e.cd.map(() => 9); e.q = []; e.tg = 0; } c.hp = 13000; S.ev = []; O.step(S); for (const e of S.ev) if (e.k === 'made' && e.s === 0) out[e.t] = (out[e.t] || 0) + 1; } out.espino = S.ents.filter(e => e.s === 0 && e.k === 'espino').length; out.pulso = S.ents.filter(e => e.s === 0 && e.k === 'pulso').length; return out; };
+  const air = made('moscardon', 24), land = made('rodador', 24), anti = o => (o.halcon || 0) + (o.erizo || 0) + (o.enjambre || 0) + (o.gavilan || 0); assert.ok(anti(air) > anti(land) * 1.5, JSON.stringify([air, land])); assert.ok(air.espino > land.espino, 'más antiaéreos fijos');
+});
+
+test('los niveles van de menos a más y la tabla de quién gana a quién solo nombra unidades que existen', () => {
+  for (let i = 1; i < O.LEVELS.length; i++) { assert.ok(O.LEVELS[i].eco > O.LEVELS[i - 1].eco); assert.ok(O.LEVELS[i].think < O.LEVELS[i - 1].think); assert.ok(O.LEVELS[i].wit > O.LEVELS[i - 1].wit); }
+  for (const [k, l] of Object.entries(O.COUNTER)) { assert.ok(O.UNITS[k]); for (const [t, v] of Object.entries(l)) { assert.ok(O.UNITS[t], t); assert.ok(Math.abs(v) <= 9); } }
+});
+
+test('cada unidad y edificio tiene su icono', async () => { const { ROLES, roleOf } = await import('../control/deriva/orbital-roles.js'); for (const k of Object.keys(O.DEFS)) assert.ok(ROLES[roleOf(k)]?.d, k); assert.equal(roleOf('colibri'), 'obra'); assert.equal(roleOf('albatros'), 'bomba'); });
