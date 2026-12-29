@@ -65,37 +65,81 @@ export const ACT = { belt, trap, crane, speaker };
 // ---------------- Fusion ----------------
 const ready = s => !s.dead && !(s.build > 0) && !s.garrison;
 export const fusable = (g, s) => M.FUSABLE.includes(s.type) && ready(s) && (s.fu || 0) < M.fuseMax(g.save);
-export function mates(g, s) { return g.structures.filter(o => o !== s && o.type === s.type && (o.fu || 0) === (s.fu || 0) && ready(o)).sort((a, b) => hypot(a.x - s.x, a.z - s.z) - hypot(b.x - s.x, b.z - s.z)).slice(0, 3); }
+const same = (a, b) => a.type === b.type && (a.fu || 0) === (b.fu || 0);
+// Only four that touch each other: a square of two by two or a row of four (César, 29-12-2026: «para que no haya líos de que te quitan torretas que
+// no tenías contempladas»). Every shape a piece can be part of, as steps from it.
+const SHAPES = []; for (const [ax, az] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) SHAPES.push([[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, z]) => [ax + x, az + z]));
+for (let i = 0; i < 4; i++) { SHAPES.push([0, 1, 2, 3].map(k => [k - i, 0])); SHAPES.push([0, 1, 2, 3].map(k => [0, k - i])); }
+const tileMap = g => { const at = new Map(); for (const o of g.structures) if (!M.STRUCTURES[o.type].flat) at.set(M.tileKey(o.x, o.z), o); return at; };
+// The other three it would join with, or none: the group that costs least to even out (squares first).
+export function mates(g, s, at = tileMap(g), out = null) {
+  let best = [], bc = Infinity; for (const shape of SHAPES) { const l = []; for (const [dx, dz] of shape) { const o = at.get(M.tileKey(s.x + dx, s.z + dz)); if (o && same(o, s) && ready(o) && !out?.has(o)) l.push(o); else break; } if (l.length < 4) continue; const c = fuseCost(l); if (c < bc) { bc = c; best = l.filter(o => o !== s); } } return best;
+}
+// How many like it touch it, one after another (itself included), and how many there are in the whole station.
+export function near(g, s) { const at = tileMap(g), seen = new Set([s]), todo = [s]; while (todo.length) { const o = todo.pop(); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = at.get(M.tileKey(o.x + dx, o.z + dz)); if (q && !seen.has(q) && same(q, s) && ready(q)) { seen.add(q); todo.push(q); } } } return { touch: [...seen], all: g.structures.filter(o => same(o, s) && ready(o)).length }; }
 export const fuseCost = l => { const top = max(...l.map(s => s.lvl)); return l.reduce((t, s) => t + M.invested(s.type, top, s.fu) - M.invested(s.type, s.lvl, s.fu), 0); };
-export function fuse(g, s, quiet = false) {
-  if (g.phase !== 'build' || g.mission || !fusable(g, s)) return false; const l = mates(g, s); if (l.length < 3) return false; const all = [s, ...l], c = fuseCost(all); if (g.save.scrap < c) { if (!quiet) g.toast('Te falta chatarra para igualar sus niveles.'); return false; }
+export function fuse(g, s, quiet = false, group = null) {
+  if (g.phase !== 'build' || g.mission || !fusable(g, s)) return false; const l = group || mates(g, s); if (l.length < 3) { if (!quiet) g.toast('Tienen que estar las cuatro pegadas: en fila o en cuadrado.'); return false; } const all = [s, ...l], c = fuseCost(all); if (g.save.scrap < c) { if (!quiet) g.toast('Te falta chatarra para igualar sus niveles.'); return false; }
   g.save.scrap -= c; const top = max(...all.map(o => o.lvl)), hp = all.reduce((t, o) => t + o.hp / o.maxHp, 0) / 4; for (const k of ['dmg', 'kills', 'wdmg', 'wkills', 'rep', 'wrep', 'slw', 'wslow']) { const t = all.reduce((n, o) => n + (o[k] || 0), 0); if (t) s[k] = t; } if (all.some(o => o.star)) s.star = true;
   for (const o of l) { g.lightning([new THREE.Vector3(o.x, 0.8, o.z), new THREE.Vector3((o.x + s.x) / 2, 1.6, (o.z + s.z) / 2), new THREE.Vector3(s.x, 0.9, s.z)], 0xffe08a); g.burst(o.x, 0.6, o.z, 0xffd24a, 10, 3); g.scene.remove(o.mesh); if (o.scaf) g.scene.remove(o.scaf); }
   const gone = new Set(l); g.structures = g.structures.filter(o => !gone.has(o)); s.fu = (s.fu || 0) + 1; s.lvl = top; s.stc = null; g.refit(s, hp); g.fieldsDirty = true;
   g.ringFx(s.x, 0.2, s.z, 0xffd24a, 2.2 + s.fu * 0.6, 0.7); g.glowFx?.(s.x, 0.8, s.z, 0xffe08a, 1.6 + s.fu * 0.4, 0.5); if (!quiet) { W.sunburst(g, s.x, s.z, { color: 0xffd24a, size: 7 + s.fu * 3 }); g.sound.stinger?.('victory'); done(g, 1, s.fu); if (g.selected?.ref === s) g.openPanel('select'); } return true;
 }
-const done = (g, n, fu) => { g.unlock('fusion'); if (fu >= 3) g.unlock('fusion_mk4'); g.checkAchievements(); g.updateHud(true); g.persist(); g.toast(n > 1 ? `${n} fusiones: la misma potencia en muchas menos piezas.` : `Nace una Mk ${['I', 'II', 'III', 'IV'][fu]}: pega como cuatro y un 10 % más.`); };
-// Everything that can be joined, starting with what is most tightly packed. `groups` only counts (the panel asks every time it opens).
-const groups = g => { const plan = new Map(); for (const s of g.structures) if (fusable(g, s)) { const k = `${s.type}:${s.fu || 0}`; if (!plan.has(k)) plan.set(k, []); plan.get(k).push(s); } return [...plan.values()].filter(l => l.length >= 4); };
+const done = (g, n, fu) => { g.unlock('fusion'); if (fu >= 3) g.unlock('fusion_mk4'); g.checkAchievements(); g.updateHud(true); g.persist(); g.toast(n > 1 ? `${n} fusiones hechas. Puedes mover las nuevas donde quieras.` : `Nace una Mk ${['I', 'II', 'III', 'IV'][fu]}: ${M.fuseGain(fu)}`); };
+// Every group of four that touch, each piece in one group only. The panel asks every time it opens, so it goes through the station once.
+export function groups(g) {
+  const at = tileMap(g), out = new Set(), l = []; if (!M.fuseMax(g.save)) return l;
+  for (const s of [...g.structures].sort((a, b) => a.z - b.z || a.x - b.x)) { if (out.has(s) || !fusable(g, s)) continue; const m = mates(g, s, at, out); if (m.length < 3) continue; const q = [s, ...m]; for (const o of q) out.add(o); l.push(q); } return l;
+}
 export function fuseAll(g) {
-  let n = 0, top = 0; for (const l of groups(g)) while (l.length >= 4) {
-    // The one with its three nearest closest by goes first, and stays in the middle of them.
-    let best = null, bd = Infinity; const seeds = Math.min(l.length, 24); for (let i = 0; i < seeds; i++) { const s = l[i]; let a = Infinity, b = Infinity, c = Infinity; for (const o of l) { if (o === s) continue; const d = hypot(o.x - s.x, o.z - s.z); if (d < a) { c = b; b = a; a = d; } else if (d < b) { c = b; b = d; } else if (d < c) c = d; } if (a + b + c < bd) { bd = a + b + c; best = s; } }
-    if (!fuse(g, best, true)) break; n++; top = max(top, best.fu); const left = new Set(g.structures); for (let i = l.length - 1; i >= 0; i--) if (l[i] === best || !left.has(l[i])) l.splice(i, 1);
-  }
+  if (g.phase !== 'build' || g.mission) return { n: 0 }; let n = 0, top = 0;
+  for (const q of groups(g)) { const s = q[0]; if (!g.structures.includes(s) || !fuse(g, s, true, q.slice(1))) continue; n++; top = max(top, s.fu); }
   if (n) { g.sound.stinger?.('victory'); g.shake = 0.2; done(g, n, top); if (g.panel) g.openPanel(g.panel); } return { n };
 }
 export function split(g, s) {
   if (g.phase !== 'build' || !s.fu || s.dead) return false; const spots = [], taken = new Set(g.structures.map(o => M.tileKey(o.x, o.z))); for (let i = 0; i < 3; i++) { const t = M.freeTileNear(g.saveLike(), s.x, s.z, taken); if (!t) break; taken.add(M.tileKey(t.x, t.z)); spots.push(t); }
   if (spots.length < 3) { g.toast('No hay tres huecos libres cerca para separarla.'); return false; } s.fu--; s.stc = null; const hp = s.hp / s.maxHp; g.refit(s, hp); for (const t of spots) { g.breakFrost?.(M.tileKey(t.x, t.z)); g.addStructure(s.type, t.x, t.z, s.lvl, hp, true, { fu: s.fu }); g.burst(t.x, 0.5, t.z, 0xffd24a, 8, 2); } g.fieldsDirty = true; g.sound.build(); g.updateHud(true); g.persist(); g.openPanel('select'); return true;
 }
+// The four that would join, marked on the floor while the panel of one of them is open.
+export function mark(g, l) {
+  if (g.fuseMark) { g.scene.remove(g.fuseMark); g.fuseMark = null; } if (!l?.length) return;
+  const h = g.fuseMark = new THREE.Group(), geo = mark.geo ||= new THREE.RingGeometry(0.58, 0.7, 4, 1, Math.PI / 4), mat = mark.mat ||= new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false });
+  for (const o of l) { const r = new THREE.Mesh(geo, mat); r.rotation.x = -Math.PI / 2; r.position.set(o.x, 0.06, o.z); r.renderOrder = 8; h.add(r); } g.scene.add(h);
+}
+const MKS = ['I', 'II', 'III', 'IV'], pct = v => `${Math.round(v * 100)} %`, dec = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+// What you get, in figures: the four as they are now against the one they become.
+export function fuseTable(g, s) {
+  const fu = s.fu || 0, a = M.structureStats(s.type, s.lvl, g.save.research, g.save, fu), b = M.structureStats(s.type, s.lvl, g.save.research, g.save, fu + 1), rows = [], add = (name, x, y, better = true) => rows.push([name, x, y, better]);
+  const dps = t => t.dmg * (t.rate || 0) * (t.multi || 1) * (t.missiles || 1);
+  if (a.dmg) add('Daño por segundo', fmt(dps(a) * 4), fmt(dps(b)));
+  if (s.type === 'shield') add('Daño que quita', pct(1 - M.shieldK(fu)), pct(1 - M.shieldK(fu + 1)));
+  if (s.type === 'beacon') { add('Cadencia que da', `+${pct(a.rateBoost)}`, `+${pct(b.rateBoost)}`); add('Alcance que da', `+${dec(a.rangeBoost)}`, `+${dec(b.rangeBoost)}`); }
+  if (s.type === 'amplifier') add('Daño que da', `+${pct(a.boost)} cada uno`, `+${pct(b.boost)}`);
+  if (s.type === 'medbay') add('Cura por segundo', pct1(a.heal), pct1(b.heal));
+  add(a.dmg ? 'Alcance' : 'Radio que cubre', dec(a.range), dec(b.range)); add('Vida', fmt(a.hp * 4), fmt(b.hp)); add('Casillas', '4', '1'); add('Energía', M.structPower(s.type, g.save, fu) * 4, M.structPower(s.type, g.save, fu + 1), false);
+  return `<table class="dv-fuse"><tr><th></th><th>Cuatro ${fu ? M.MK[fu] : 'sueltas'}</th><th>Una ${M.MK[fu + 1]}</th></tr>${rows.map(([n, x, y, up]) => `<tr><td>${n}</td><td>${x}</td><td class="${up ? 'up' : ''}">${y}</td></tr>`).join('')}</table>`;
+}
+const pct1 = v => `${dec(v * 100)} %`;
+// What reaches a piece right now from the ones that help, and whether another one would add anything.
+export function helpHtml(g, s) {
+  if (s.dead || M.STRUCTURES[s.type].flat) return ''; const hits = t => g.structures.filter(o => o !== s && o.type === t && !o.dead && !(o.build > 0) && hypot(o.x - s.x, o.z - s.z) <= M.structureStats(t, o.lvl, {}, null, o.fu).range), li = [], gun = M.STRUCTURES[s.type].dmg > 0;
+  const b = hits('beacon'), a = hits('amplifier'), e = hits('shield'), m = hits('medbay');
+  if (gun && b.length) { const r = max(...b.map(o => M.structureStats('beacon', o.lvl, {}, null, o.fu).rateBoost)); li.push(`<b>Baliza: dispara un ${pct(r)} más rápido.</b> ${b.length > 1 ? `Le llegan ${b.length}, pero solo cuenta la mejor.` : 'Otra baliza aquí no sumaría nada.'}`); }
+  if (gun && a.length) { const r = a.reduce((t, o) => t + M.structureStats('amplifier', o.lvl, {}, null, o.fu).boost, 0); li.push(`<b>${a.length > 1 ? `${a.length} amplificadores` : 'Amplificador'}: +${pct(r)} de daño.</b> Estos sí se suman.`); }
+  if (e.length) li.push(`<b>Escudo: recibe un ${pct(1 - Math.min(...e.map(o => M.shieldK(o.fu))))} menos de daño.</b> ${e.length > 1 ? `La cubren ${e.length}, pero solo cuenta el mejor.` : 'Otro escudo encima no sumaría.'}`);
+  if (m.length) li.push(`<b>${m.length > 1 ? `${m.length} torres` : 'Torre'} de reparación.</b> Entre todo lo que cura, como mucho un ${pct(M.MECH_CAP)} de su vida por segundo.`);
+  return li.length ? `<div class="dv-helped"><h5>Lo que le llega</h5><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>` : gun ? '<p class="dv-meta">No le llega ninguna baliza, amplificador ni escudo.</p>' : '';
+}
 // What the panel of a turret says about it.
 export function fuseHtml(g, s, btn, cost) {
-  const top = M.fuseMax(g.save); if (!M.FUSABLE.includes(s.type) || s.dead || g.mission || (!top && !s.fu)) return ''; const l = mates(g, s), mk = ['I', 'II', 'III', 'IV'], fu = s.fu || 0, c = l.length === 3 ? fuseCost([s, ...l]) : 0; let out = '';
-  if (fu < top) out += btn('fuse', l.length === 3 ? `Fusionar cuatro en una Mk ${mk[fu + 1]}` : `Fusión Mk ${mk[fu + 1]}: ${l.length + 1} de 4 iguales`, l.length === 3 ? (c ? cost(c) : 'gratis') : '', l.length === 3 && g.phase === 'build' && g.save.scrap >= c, l.length === 3 ? 'primary' : '');
-  if (fu) out += btn('unfuse', `Separar en cuatro Mk ${mk[fu]}`, 'gratis', g.phase === 'build'); return out;
+  mark(g, null); const top = M.fuseMax(g.save); if (!M.FUSABLE.includes(s.type) || s.dead || g.mission || (!top && !s.fu)) return ''; const fu = s.fu || 0; let out = '';
+  if (fu < top) {
+    const l = mates(g, s), ok = l.length === 3, c = ok ? fuseCost([s, ...l]) : 0; if (ok) mark(g, [s, ...l]); const n = ok ? null : near(g, s);
+    out += `<div class="dv-fusebox"><h5>Fusión: cuatro en una ${M.MK[fu + 1]} <button type="button" class="dv-chipx" data-act="gloss" data-arg="fusion">Cómo va ⓘ</button></h5>${fuseTable(g, s)}<p>${ok ? 'Se unen las cuatro marcadas en amarillo, y solo esas.' : `Faltan: pon cuatro iguales pegadas, <b>en fila o en cuadrado de 2×2</b>. ${n.touch.length > 1 ? `Aquí se tocan ${n.touch.length}.` : 'A esta no la toca ninguna igual.'} En la estación tienes ${n.all}: puedes moverlas.`}${c ? ` Pagas ${fmt(c)} por igualar los niveles.` : ''}</p>${ok ? btn('fuse', `Fusionar estas cuatro en una ${M.MK[fu + 1]}`, c ? cost(c) : 'gratis', g.phase === 'build' && g.save.scrap >= c, 'primary') : ''}</div>`;
+  } else if (fu < 3) out += `<p class="dv-meta">La ${M.MK[fu + 1]} se abre en la oleada ${M.FUSE_AT[fu] || 110}.</p>`;
+  if (fu) out += btn('unfuse', `Separar en cuatro ${fu > 1 ? M.MK[fu - 1] : 'sueltas'}`, 'gratis', g.phase === 'build'); return out;
 }
 export function fuseAllHtml(g, btn) {
-  if (!M.fuseMax(g.save) || g.mission) return ''; const l = groups(g), n = l.reduce((t, x) => t + floor(x.length / 4), 0); if (!n) return ''; const c = l.reduce((t, x) => t + fuseCost(x), 0);
-  return `<h4>Fusión</h4><p class="dv-meta">Cuatro torretas iguales caben en una Mk: la misma potencia y un 10 % más, en una casilla y con la misma energía. Se separan cuando quieras.</p><div class="dv-actions col">${btn('fuseall', `Fusionar todo: ${n} ${n === 1 ? 'grupo' : 'grupos'} de cuatro`, c ? `hasta ${fmt(c)}` : 'gratis', g.phase === 'build', 'primary')}</div>`;
+  if (!M.fuseMax(g.save) || g.mission) return ''; const l = groups(g), n = l.length, c = l.reduce((t, x) => t + fuseCost(x), 0);
+  return `<h4>Fusión <button type="button" class="dv-chipx" data-act="gloss" data-arg="fusion">Cómo va ⓘ</button></h4><p class="dv-meta">Cuatro torretas iguales pegadas, en fila o en cuadrado de 2×2, se unen en una más fuerte que ocupa una casilla. Las que no estén así se quedan como están.</p>${n ? `<div class="dv-actions col">${btn('fuseall', `Fusionar ${n === 1 ? 'el grupo que tienes preparado' : `los ${n} grupos que tienes preparados`}`, c ? fmt(c) : 'gratis', g.phase === 'build' && g.save.scrap >= c, 'primary')}</div>` : '<p class="dv-meta">Ahora no tienes ningún grupo de cuatro pegadas.</p>'}`;
 }

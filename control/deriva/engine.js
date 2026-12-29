@@ -108,7 +108,7 @@ function labUi(id) {
   if (x) return { cat: x[0], icon: fromEmoji(x[1], color(x[0])), what: x[2], fx: x[3] };
   return { cat: 'unlock', icon: OPENS[id] ? thumb(OPENS[id]) : fromEmoji(UNLOCK_ICON[id] || '🔓', color('unlock')), what: r.text.replace(/\.$/, '').replace(/ Desde la oleada \d+$/, ''), fx: () => '' };
 }
-const SEC_ICON = { crystal: ['snow', '#9fe8ff'], event: ['warn', '#f2c14e'], theme: ['flag', '#ffe066'], threat: ['skull', '#ff5a5a'], mutation: ['dna', '#b0ff40'], attack: ['fist', '#ff9a3c'], station: ['station', '#9fb4ff'] };
+const SEC_ICON = { crystal: ['snow', '#9fe8ff'], event: ['warn', '#f2c14e'], theme: ['flag', '#ffe066'], threat: ['skull', '#ff5a5a'], mutation: ['dna', '#b0ff40'], attack: ['fist', '#ff9a3c'], station: ['station', '#9fb4ff'], build: ['wrench', '#55f0ff'], pet: ['paw', '#7fe9ff'], fall: ['flag', '#6dff9c'] };
 const pieceOf = id => { const k = id.startsWith('gear:') && id.slice(5); return M.STRUCTURES[k] ? k : null; }; // the new pieces show themselves
 const glossIcon = e => { const k = entryIcon({ id: e.id, kind: '' }); return k[0] !== 'warn' ? k : SEC_ICON[e.sec] || k; };
 const MANDO_TILE = [-4, -4]; // one of the reactor room consoles
@@ -123,7 +123,7 @@ const dist2d = (x, z) => Math.sqrt(x * x + z * z); // Math.hypot is several time
 const REACH = { wall: 1.6, shield: 9, medbay: 7, beacon: 7, amplifier: 5, portal: 3 };
 const RED_SPOTS = [[-18, 0], [-35, 0], [0, -26], [0, 26], [27, 0]];
 const CONTROLS = [['WASD', 'moverte (disparas solo)'], ['Espacio', 'esquivar'], ['Q · E · R', 'granada · bengala · ataque orbital'], ['1-9 · 0 · -', 'construir (0 foco, - mina)'],
-  ['Clic', 'construir / seleccionar (arrastra para barricadas)'], ['Clic dcho.', 'cancelar · mandar robot a un sitio'], ['G · H', 'robots: seguidme · repartir en las brechas'], ['U · T · L · M', 'mando, robots, laboratorio, estación'],
+  ['Clic', 'construir / seleccionar (arrastra para barricadas)'], ['Clic dcho.', 'cancelar · mandar robot a un sitio'], ['G · H', 'robots: seguidme · repartir por las salas grandes'], ['U · T · L · M', 'mando, robots, laboratorio, estación'],
   ['C · coma · P', 'radio · pedir refuerzos · hitos'], ['K · O · Y', 'legado · logros · ranking'], ['[ ]', 'nivel al construir'], ['Z · V · N', 'escudo · vacío · supernova (cuando se desbloquean)'], ['B · Supr', 'reparar · demoler en masa'],
   ['Enter', 'siguiente oleada'], ['X', 'velocidad'], ['F', 'pantalla completa'], ['Esc', 'cerrar todos los menús']];
 
@@ -1437,7 +1437,7 @@ class Game {
     const beaconAt = (o, x, z) => { let rate = 1, range = 0; for (const b of beacons) { if (b === o) continue; const st = b.bst; if (dist2d(b.x - x, b.z - z) <= st.range) { rate = Math.max(rate, 1 + st.rateBoost); range = Math.max(range, st.rangeBoost); } } o.rateK = rate; o.rangeAdd = range; };
     // The turrets do not move: their share is worked out again only when an amplifier or a beacon comes, goes, stops or grows.
     if (sig !== this.boostSig || this.boostOf !== this.structures) {
-      this.boostSig = sig; this.boostOf = this.structures; for (const b of beacons) b.bst = M.structureStats('beacon', b.lvl, {}, null, b.fu); for (const a of amps) a.amp = M.structureStats('amplifier', a.lvl).boost;
+      this.boostSig = sig; this.boostOf = this.structures; for (const b of beacons) b.bst = M.structureStats('beacon', b.lvl, {}, null, b.fu); for (const a of amps) a.amp = M.structureStats('amplifier', a.lvl, {}, null, a.fu).boost;
       for (const s of this.structures) { s.boostK = 1; for (const a of amps) if (a !== s && dist2d(a.x - s.x, a.z - s.z) <= M.STRUCTURES.amplifier.range * 2 ** (a.fu || 0)) s.boostK += a.amp; beaconAt(s, s.x, s.z); }
     }
     const turn = this.boostN = ((this.boostN || 0) + 1) % 4; for (let i = 0; i < this.robots.length; i++) { const r = this.robots[i]; if (!beacons.length) { r.rateK = 1; r.rangeAdd = 0; } else if (r.rateK === undefined || i % 4 === turn) beaconAt(r, r.pos.x, r.pos.z); }
@@ -2057,13 +2057,19 @@ class Game {
     this.toast(`${M.ROBOTS[r.type].name} ${M.ROBOT_SPECS[r.type][spec].name.toLowerCase()} listo.`);
     this.openPanel('select'); this.updateHud(true); this.persist();
   }
-  // Spread the fighting robots over the zones the next wave comes through (and the reactor room).
+  // Share the robots out over the big rooms (never corridors or small ones): as many of each kind in every room as there are to go round, the strongest
+  // first, and what is left over goes on where the kind before stopped, so no room ends up with two more than another. The bodyguard stays with you.
   spreadRobots() {
-    const fighters = this.robots.filter(r => r.type !== 'mechanic' && r.type !== 'aegis'); if (!fighters.length) return;
-    const zones = [...new Set([...this.hatches.values()].filter(h => h.warn).map(h => h.def.area))];
-    if (!zones.length) zones.push(this.zoneOf(0, 4) || 'reactor');
-    fighters.forEach((r, i) => this.order(r, 'patrol', zones[i % zones.length]));
-    this.toast(`Robots repartidos: ${zones.map(z => this.zoneName(z)).join(', ')}.`); this.persist();
+    const list = this.robots.filter(r => r.type !== 'aegis'); if (!list.length) return;
+    const hot = new Set([...this.hatches.values()].filter(h => h.warn).map(h => h.def.area)), touched = a => [...this.hatches.values()].some(h => h.warn && dist2d(h.cx - clamp(h.cx, M.AREAS[a].x0, M.AREAS[a].x1), h.cz - clamp(h.cz, M.AREAS[a].z0, M.AREAS[a].z1)) < 8);
+    let zones = this.bigZones().filter(a => this.zoneTiles(a).length); if (!zones.length) zones = ['reactor']; zones.sort((a, b) => (hot.has(b) || touched(b)) - (hot.has(a) || touched(a)));
+    const kinds = new Map(); for (const r of list) { const k = r.type; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(r); }
+    let i = 0; const seat = {}; for (const l of kinds.values()) for (const r of l.sort((a, b) => (a.spec || '').localeCompare(b.spec || '') || b.lvl - a.lvl)) { const z = zones[i++ % zones.length]; (seat[z] ||= []).push(r); }
+    for (const [z, l] of Object.entries(seat)) { // each one keeps a different corner of its room
+      const a = M.AREAS[z], cx = (a.x0 + a.x1) / 2, cz = (a.z0 + a.z1) / 2, tiles = this.zoneTiles(z), used = new Set();
+      l.forEach((r, k) => { const t = k * 2.4, q = Math.sqrt((k + 0.5) / l.length) * 0.7, x = cx + Math.cos(t) * q * (a.x1 - a.x0) / 2, y = cz + Math.sin(t) * q * (a.z1 - a.z0) / 2; let best = null, bd = 1e9; for (const o of tiles) { const d = dist2d(o.x - x, o.z - y) + (used.has(o) ? 4 : 0); if (d < bd) { bd = d; best = o; } } used.add(best); r.mode = 'patrol'; r.zone = z; r.post = { x: best.x, z: best.z }; });
+    }
+    this.toast(zones.length > 1 ? `${list.length} robots repartidos por igual en ${zones.length} salas grandes: ${zones.map(z => this.zoneName(z)).join(', ')}.` : `Robots en ${this.zoneName(zones[0])}.`); this.persist();
     if (this.panel) this.openPanel(this.panel);
   }
   dismantleRobot() {
@@ -2875,7 +2881,7 @@ class Game {
       return `<dt>${label}</dt><dd>${f(a)}${up ? ` → <b class="up">${f(b)}</b> <small class="up">+${Math.round((b / a - 1) * 100)} %</small>` : ''}</dd>`;
     }).join('')}</dl>`;
   }
-  turretRows() { return [['Daño', x => x.dmg], ['Disparos/s', x => x.rate, 1], ['Daño por segundo', x => x.dmg * (x.rate || 0)], ['Alcance', x => x.range, 1], ['Vida', x => x.hp], ['Refuerzo', x => (x.boost || 0) * 100]]; }
+  turretRows() { return [['Daño', x => x.dmg], ['Disparos/s', x => x.rate, 1], ['Daño por segundo', x => x.dmg * (x.rate || 0)], ['Alcance', x => x.range, 1], ['Vida', x => x.hp], ['Daño que da a las de alrededor (%)', x => (x.boost || 0) * 100], ['Cadencia que da (%)', x => (x.rateBoost || 0) * 100], ['Alcance que da', x => x.rangeBoost || 0, 1], ['Cura por segundo (% de la vida)', x => (x.heal || 0) * 100, 1]]; }
   robotRows() { return [['Daño', x => x.dmg], ['Disparos/s', x => x.rate, 1], ['Daño por segundo', x => x.dmg * (x.rate || 0)], ['Repara (% de vida por s)', x => x.heal, 1], ['Alcance', x => x.range, 1], ['Velocidad', x => x.speed, 1], ['Vida', x => x.hp]]; }
   upgradeNote(name, lvl, a, b, rows) {
     const parts = rows.map(([label, get]) => { const x = get(a), y = get(b); return x && y > x * 1.0005 ? `${label.toLowerCase()} +${Math.round((y / x - 1) * 100)} %` : ''; }).filter(Boolean);
@@ -3069,7 +3075,7 @@ class Game {
       <h4>Fabricar</h4>${shop}
       ${this.fallen?.length ? `<div class="dv-bigacts">${btn('rebuy', `Reponer ${this.fallen.length} caído${this.fallen.length > 1 ? 's' : ''}`, cost(this.fallenCost()), s.scrap >= this.fallenCost(), 'primary')}</div>` : ''}
       <h4>Por zona</h4><p class="dv-meta">El mapa de la estación: cada ficha es un robot (tipo, especialidad y nivel) en la zona grande donde está destinado, y cada punto, dónde está ahora mismo. Pulsa una ficha o una zona y la cámara va allí sin cerrar el panel. Para mandarlo a otra zona, ${this.touch ? 'toca la ficha y luego «Mover aquí» en la zona' : 'arrastra la ficha hasta ella'}.</p>${this.robotBoardHtml(breachZones)}
-      <div class="dv-bigacts">${btn('allfollow', '🧍 Todos conmigo', '', R.length > 0)}${btn('spread', 'Repartir en las brechas', '', R.length > 0)}${btn('allguard', '📍 Todos quietos', '', R.length > 0)}</div>
+      <div class="dv-bigacts">${btn('allfollow', '🧍 Todos conmigo', '', R.length > 0)}${btn('spread', 'Repartir por las salas grandes (H)', '', R.length > 0)}${btn('allguard', '📍 Todos quietos', '', R.length > 0)}</div>
       ${cards ? `<h4>Por tipo</h4><div class="dv-groups">${cards}</div>` : ''}
       ${rows ? `<h4>En servicio</h4>${rows}` : '<p class="dv-meta">No tienes robots.</p>'}`;
   }
@@ -3266,6 +3272,7 @@ class Game {
     const keepScroll = name ? (name === this.panel ? this.el.panel.scrollTop : this.panelScroll?.[name] || 0) : 0;
     if (name === 'mando' && !this.mandoTab) { try { const m = JSON.parse(localStorage.getItem('deriva:mando') || '{}'); this.mandoTab = m.tab; this.mandoView = m.view; } catch {} }
     if (name === 'mando') this.saveMando();
+    if (this.fuseMark) PZ.mark(this, null);
     this.panel = name; const el = this.el.panel, s = this.save; this.panelAt = performance.now();
     this.stage.classList.toggle('has-panel', Boolean(name)); this.el.panel.dataset.name = name || ''; this.stage.classList.toggle('has-sheet', ['build', 'dozer', 'select'].includes(name)); if (name !== this.panel) this.el.panel.scrollTop = 0; this.el.panel.classList.toggle('wide', name === 'mando' || name === 'trofeos' || name === 'planeta' || name === 'equipo' || name === 'lab' || name === 'fragatas' || name === 'station' || name === 'taller' || name === 'radio');
     if (name !== 'select') for (const r of this.robots) r.selected = false;
@@ -3282,7 +3289,7 @@ class Game {
         const value = M.sellValue({ type: ref.type, lvl: ref.lvl, fu: ref.fu, hp: ref.dead ? 0 : ref.hp / ref.maxHp }, this.save), inv = M.invested(ref.type, ref.lvl, ref.fu);
         const up = ref.dead ? '' : ref.lvl < max ? btn('upgrade', `Mejorar a nivel ${ref.lvl + 1}`, cost(uc), s.scrap >= uc, 'primary') : `<p class="dv-meta">Nivel máximo.${(s.research.ingenieria || 0) < 5 ? ' Ingeniería (desde la oleada 10) sube el tope.' : ''}</p>`;
         el.innerHTML = head(M.pieceName(ref), ref.type === 'wall' ? `BARRICADA · NIVEL ${ref.lvl} DE ${max}` : `NIVEL ${ref.lvl} DE ${max}`) + `<p>${esc(d.text)}</p>${ref.dead ? '<p class="warn">Destruida. Repárala o retira los restos.</p>' : hpRow(ref.hp, ref.maxHp)}
-          ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}
+          ${ref.type === 'wall' ? '' : this.deltaHtml(st, ref.lvl < max ? nx : null, this.turretRows())}${PZ.helpHtml(this, ref)}
           <p class="dv-meta">Energía ${M.structPower(ref.type, s, ref.fu)} · ${fmt(ref.dmg || 0)} de daño y ${fmt(ref.kills || 0)} bajas desde que la pusiste${ref.wdmg ? ` · ${fmt(ref.wdmg)} en la última oleada` : ''}.</p>
           <div class="dv-actions col">${up}${this.jumpButtons(ref, btn)}${PZ.fuseHtml(this, ref, btn, cost)}${MANNED[ref.type] && this.phase === 'wave' && this.gunner.can(ref) ? btn('man', 'Manejar (Intro)', '', true, 'primary') : ''}${ref.type === 'belt' && !ref.dead ? btn('turn', 'Girar', '', true) : ''}${repairBtn}${!ref.dead ? btn('move', 'Mover', cost(M.moveCost(ref.type, ref.lvl, this.save, ref.fu)), s.scrap >= M.moveCost(ref.type, ref.lvl, this.save, ref.fu)) : ''}
           ${!this.mission && M.masterSlots(s) && M.MASTER.types.includes(ref.type) ? btn('star', ref.star ? 'Deja de ser tu obra maestra' : `Hacerla tu obra maestra · ${this.structures.filter(x => x.star).length} de ${M.masterSlots(s)}`, ref.star ? '' : 'daño ×3, +2 de alcance', true, ref.star ? '' : 'primary') : ''}
@@ -3372,7 +3379,7 @@ class Game {
           return `<div class="dv-item ${lock ? 'locked' : ''}"><div><b>${esc(d.name)}</b><p>${esc(d.text)}</p><small>${this.robots.filter(x => x.type === t).length} en servicio · ${d.power} de energía${M.ROBOT_SPECS[t] ? ' · se especializa en el nivel 5' : ''}</small></div>
           <div class="dv-buylvls">${soon || lock ? `<button type="button" class="dv-btn small" disabled>${soon ? `Oleada ${r.wave}` : 'Investigar'}</button>` : this.robotBuyLevels(t).map(l => { const c = M.robotInvested(t, l); return `<button type="button" class="dv-btn small ${l > 1 ? 'primary' : ''}" data-act="robotlvl" data-arg="${t}:${l}" ${!ok || s.scrap < c || this.robots.length >= cap || d.power > this.powerFree() ? 'disabled' : ''}>Nv ${l} · ${cost(c)}</button>`; }).join('')}</div></div>`; }).join('') +
         (this.fallen?.length ? `<div class="dv-actions">${btn('rebuy', `Reponer ${this.fallen.length} robot${this.fallen.length > 1 ? 's' : ''} caído${this.fallen.length > 1 ? 's' : ''} (mismo nivel y nombre)`, cost(this.fallenCost()), ok && s.scrap >= this.fallenCost() && this.robots.length < cap, 'primary')}</div>` : '') +
-        (this.robots.length ? `<div class="dv-actions">${btn('spread', 'Repartir en las brechas (H)', '', true, 'primary')}${btn('allfollow', 'Todos: seguidme (G)', '', true)}${btn('allguard', 'Todos: quietos', '', true)}</div>
+        (this.robots.length ? `<div class="dv-actions">${btn('spread', 'Repartir por las salas grandes (H)', '', true, 'primary')}${btn('allfollow', 'Todos: seguidme (G)', '', true)}${btn('allguard', 'Todos: quietos', '', true)}</div>
           <h4>En servicio</h4>${this.robots.map((r, i) => `<div class="dv-item"><div><b>${esc(M.ROBOTS[r.type].name)} · nivel ${r.lvl}${r.spec ? ` · ${esc(M.ROBOT_SPECS[r.type][r.spec].name)}` : ''}</b><small>${r.mode === 'follow' ? 'Te sigue' : r.mode === 'patrol' ? `Defiende ${esc(this.zoneName(r.zone))}` : 'Quieto'}</small></div><button type="button" class="dv-btn small" data-act="pickrobot" data-arg="${i}">Abrir</button></div>`).join('')}` : '');
     } else if (name === 'lab') {
       const ok = this.machineOk('lab'), lab = M.moduleLevel(s, 'lab'), n = s.wave + 1, filter = this.labCat || 'all';
@@ -4567,7 +4574,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
     this.ringFx(e.pos.x, 0.3, e.pos.z, 0xff9a3c, 1.6, 0.4); this.floatText('¡CRECE!', e.pos.x, 1.6, e.pos.z, 'evolve');
     this.burst(e.pos.x, 0.8, e.pos.z, 0xff9a3c, 16, 2);
   }
-  shielded(x, z) { return !this.solarOff && this.shields?.some(s => dist2d(s.x - x, s.z - z) < M.STRUCTURES.shield.range) ? 0.5 : 1; }
+  shielded(x, z) { let k = 1; if (!this.solarOff && this.shields) for (const s of this.shields) { const q = M.shieldK(s.fu); if (q < k && dist2d(s.x - x, s.z - z) < M.STRUCTURES.shield.range * 2 ** (s.fu || 0)) k = q; } return k; }
   // Damage taken per zone this wave, as a share of what was hit (so a scratched turret and a scratched hatch weigh the same).
   noteHurt(x, z, dmg, max) { if (this.phase !== 'wave' || !(max > 0)) return; const zone = this.zoneOf(x, z) || this.zoneOf(x - Math.sign(x) * 0.6, z - Math.sign(z) * 0.6); if (!zone) return; this.zoneHurt ||= {}; this.zoneHurt[zone] = (this.zoneHurt[zone] || 0) + Math.min(1, dmg / max); }
   damageHatch(h, dmg) {
@@ -5124,13 +5131,14 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   logTabs(fresh) { const v = this.logViewNow(); return `<div class="dv-mtabs"><button type="button" class="${v === 'glos' ? 'on' : ''}" data-act="logview" data-arg="glos">¿Qué es cada cosa?</button><button type="button" class="${v === 'log' ? 'on' : ''}" data-act="logview" data-arg="log">Novedades por oleada${fresh ? ` (${fresh})` : ''}</button></div>`; }
   renderGlossary(el, head) {
     const s = this.save, g = GL.glossary(s), by = new Map(g.entries.map(e => [e.id, e])), next = this.phase === 'wave' || this.phase === 'build' ? GL.inWave(s.wave + 1, s).map(id => by.get(id)).filter(Boolean) : [];
-    const card = (e, top) => `<article class="dv-gl" ${top ? '' : `data-gl="${esc(e.id)}"`} data-text="${esc(`${e.name} ${e.what} ${e.todo || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}">
+    const card = (e, top) => `<article class="dv-gl" ${top ? '' : `data-gl="${esc(e.id)}"`} data-text="${esc(`${e.name} ${e.what} ${e.todo || ''} ${e.keys || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))}">
       <h4><span class="dv-logpic">${e.foe && s.seen.includes(e.foe) ? thumb(`enemy:${e.foe}`) : e.color ? icon('dna', `#${e.color.toString(16).padStart(6, '0')}`) : icon(...glossIcon(e))}</span>${esc(e.name)}<small>desde la ${e.from}</small></h4>
-      <p>${esc(e.what)}</p>${e.todo ? `<p class="todo"><b>Qué hacer:</b> ${esc(e.todo)}</p>` : ''}
-      ${e.foe && s.seen.includes(e.foe) ? `<button type="button" class="dv-btn small" data-act="bpick" data-arg="${e.foe}">${icon('skull', '#ff6fd8')} Verlo en el bestiario</button>` : ''}</article>`;
+      <p>${esc(e.what)}</p>${e.list ? `<ul>${e.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}${e.todo ? `<p class="todo"><b>Qué hacer:</b> ${esc(e.todo)}</p>` : ''}
+      ${e.foe && s.seen.includes(e.foe) ? `<button type="button" class="dv-btn small" data-act="bpick" data-arg="${e.foe}">${icon('skull', '#ff6fd8')} Verlo en el bestiario</button>` : ''}${e.panel ? `<button type="button" class="dv-btn small" data-act="panel" data-arg="${e.panel[0]}">${e.panel[1]}</button>` : ''}</article>`;
     const secs = GL.GLOSSARY_SECTIONS.map(([id, icon, label]) => [id, icon, label, g.entries.filter(e => e.sec === id)]).filter(x => x[3].length);
     el.innerHTML = head('Bitácora', `${g.entries.length} COSAS EXPLICADAS${g.hidden ? ` · ${g.hidden} POR DESCUBRIR` : ''}`) + this.logTabs(this.logUnread()) +
-      `<input type="search" class="dv-glfind" data-glfind placeholder="Busca: cristales, láser, apagón…" aria-label="Buscar en el glosario">
+      `<input type="search" class="dv-glfind" data-glfind placeholder="Busca: fusionar, baliza, mascota, caer…" aria-label="Buscar en el glosario">
+      <div class="dv-glhot">${GL.HOT.filter(([, id]) => by.has(id)).map(([label, id]) => `<button type="button" class="dv-chipx" data-act="gloss" data-arg="${id}">${label}</button>`).join('')}</div>
       <div class="dv-logcats">${secs.map(([id, icon, label, list]) => `<button type="button" data-act="glsec" data-arg="${id}">${icon} ${label} <b>${list.length}</b></button>`).join('')}</div>` +
       (next.length ? `<section class="dv-glsec next"><h5>▶ En la oleada ${s.wave + 1}${this.phase === 'wave' ? ', ahora mismo' : ''}</h5>${next.map(e => card(e, true)).join('')}</section>` : '') +
       secs.map(([id, icon, label, list]) => `<section class="dv-glsec" data-glsec="${id}"><h5>${icon} ${label}</h5>${list.map(e => card(e)).join('')}</section>`).join('') +
@@ -5140,7 +5148,7 @@ if (!p.dead) this.tug(p, e, dt); for (const r of this.robots) this.tug(r, e, dt)
   }
   filterGlossary(q) {
     const t = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); let n = 0;
-    for (const c of this.el.panel.querySelectorAll('.dv-gl')) { const ok = !t || c.dataset.text.includes(t); c.hidden = !ok; if (ok) n++; }
+    for (const c of this.el.panel.querySelectorAll('.dv-gl')) { const ok = !t || t.split(/\s+/).every(w => c.dataset.text.includes(w)); c.hidden = !ok; if (ok) n++; }
     for (const x of this.el.panel.querySelectorAll('.dv-glsec')) x.hidden = ![...x.querySelectorAll('.dv-gl')].some(c => !c.hidden);
     this.el.panel.querySelector('[data-glnone]').hidden = n > 0;
   }

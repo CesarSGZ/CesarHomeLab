@@ -628,11 +628,11 @@ export const STRUCTURES = Object.freeze({
   laser: { name: 'Láser', key: '5', cost: 260, power: 3, hp: 140, range: 6, dmg: 22, rate: 5, ramp: 4, research: 'laser', text: 'Un rayo continuo que quema más cuanto más tiempo sigue al mismo objetivo. Cazatanques: apunta primero a los tanques (blindados, colosos y jefes normales) y les hace el triple; los jefes de hito no. Contra enjambres, flojo. Desde la oleada 40.' },
   rail: { name: 'Cañón de riel', key: '6', cost: 400, power: 4, hp: 150, range: 12, dmg: 140, rate: 0.4, pierce: true, research: 'riel', text: 'Atraviesa una fila entera de Vítreos. Desde la oleada 25.' },
   rocket: { name: 'Lanzacohetes', key: '7', cost: 1500, power: 5, hp: 200, range: 10, dmg: 220, rate: 0.5, missiles: 4, splash: 1.2, research: 'cohetes', text: 'Cuatro misiles que buscan objetivos distintos. Desde la oleada 175.' },
-  medbay: { name: 'Torre de reparación', key: '', cost: 650, power: 1, hp: 240, range: 5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 4,5 % de su vida por segundo, hasta un 7 % con niveles). Está blindada: la interferencia no la para. Durante la oleada levanta lo destruido que tenga cerca (uno cada 6 s, pagando la reparación). Con mecánicos encima, nada se cura más de un 5 % por segundo. No levanta lo destruido.' },
-  beacon: { name: 'Baliza táctica', key: '8', cost: 1400, power: 3, hp: 240, range: 3, research: 'balizas', text: 'Las torretas y los robots a su alrededor disparan un 20 % más rápido y llegan un poco más lejos (más con cada nivel). Y su radar ve a los invisibles que pasan cerca, sin necesidad de focos.' },
+  medbay: { name: 'Torre de reparación', key: '', cost: 650, power: 1, hp: 240, range: 5, research: 'nanoreparacion', text: 'Repara poco a poco todo lo que tiene alrededor: torretas, barricadas, robots, compuertas y módulos (un 4,5 % de su vida por segundo, hasta un 7 % con niveles). Está blindada: la interferencia no la para. Durante la oleada levanta lo destruido que tenga cerca (uno cada 6 s, pagando la reparación). Dos en el mismo sitio apenas suman: entre torres y mecánicos, nada se cura más de un 5 % por segundo.' },
+  beacon: { name: 'Baliza táctica', key: '8', cost: 1400, power: 3, hp: 240, range: 3, research: 'balizas', text: 'Las torretas y los robots a su alrededor disparan un 20 % más rápido y llegan un poco más lejos (más con cada nivel). Y su radar ve a los invisibles que pasan cerca, sin necesidad de focos. Dos balizas no se suman: a cada torreta solo le cuenta la mejor que le llega, así que ponlas separadas.' },
   portal: { name: 'Portal', key: '', cost: 250, power: 1, hp: 260, range: 0, research: 'portales', text: 'Se colocan por parejas (el 1.º con el 2.º, el 3.º con el 4.º…): entras por uno y sales por el otro. Tú, tus robots y los marines los usáis para cruzar zonas cortadas.' },
-  shield: { name: 'Escudo', key: '', cost: 450, power: 3, hp: 220, range: 4.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño, y aguanta las irrupciones: lo que cubre queda tocado en vez de destrozado. Desde la oleada 50.' },
-  amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Desde la oleada 500.' },
+  shield: { name: 'Escudo', key: '', cost: 450, power: 3, hp: 220, range: 4.5, research: 'escudo', text: 'Todo lo que tiene cerca recibe la mitad de daño, y aguanta las irrupciones: lo que cubre queda tocado en vez de destrozado. Dos escudos en el mismo sitio no se suman: solo cuenta el mejor. Desde la oleada 50.' },
+  amplifier: { name: 'Amplificador', key: '', cost: 5000, power: 6, hp: 250, range: 2.5, research: 'amplificador', text: 'Las torretas a su alrededor hacen un 40 % más de daño (más con cada nivel). Los amplificadores sí se suman: a una torreta le cuentan todos los que le llegan. Desde la oleada 500.' },
   // Four pieces that do what no gun does (piezas.js). `max`: how many you can have, [at first, one more every so many waves]; `flat`: trodden on.
   belt: { name: 'Cinta', key: '', cost: 90, power: 0, hp: 260, flat: true, open: 'belt', max: [8, 25], text: 'Una cinta en el suelo que corre hacia fuera: los Vítreos que la pisan avanzan a la mitad. Tú y tus robots vais más deprisa a favor. No cierra el paso.' },
   trap: { name: 'Escotilla al vacío', key: '', cost: 700, power: 2, hp: 500, flat: true, rate: 1 / 18, open: 'trap', max: [1, 90], text: 'Espera a tener Vítreos encima, se abre y los tira al espacio. No puede con jefes ni gigantes, y lo que cae se lleva su botín.' },
@@ -658,17 +658,21 @@ export const MASTER = Object.freeze({ dmg: 3, range: 2, types: ['pulse', 'flame'
 export const masterSlots = save => save?.research?.obramaestra || 0;
 export const pieceMax = (save, type) => { const m = STRUCTURES[type]?.max; return m ? m[0] + Math.floor((save?.wave || 0) / m[1]) : Infinity; };
 export const beltPush = lvl => Math.min(0.62, 0.42 + 0.004 * lvl), trapRoom = lvl => 3 + Math.min(5, Math.floor((lvl || 1) / 12));
-// Fusion (piezas.js): four equal turrets become one that does what the four did (and 10 % more), uses the energy of the four and costs four times as much
+// Fusion (piezas.js): four equal turrets that touch become one that does what the four did (and FUSE_K more), uses the energy of the four and costs four times as much
 // to upgrade: the balance is the same, with a quarter of the pieces on the floor and in the frame. `fu`: 0 as built, 1 Mk II, 2 Mk III, 3 Mk IV.
 export const FUSABLE = Object.freeze(['pulse', 'flame', 'arc', 'mortar', 'laser', 'rail', 'rocket', 'medbay', 'beacon', 'shield', 'amplifier']);
 export const MK = Object.freeze(['', 'Mk II', 'Mk III', 'Mk IV']), FUSE_AT = Object.freeze([0, 260, 500]);
 export const fuseN = fu => 4 ** (fu || 0);
 export const fuseMax = save => (save && !save.mission && isOpen(save, 'fusion') ? FUSE_AT.filter(w => Math.max(save.best || 0, (save.wave || 0) + 1) >= w).length : 0);
+// What a fused one gives over the four it is made of (César, 29-12-2026: «debería hacer falta fusionar torretas»): guns hit FUSE_K harder; what helps
+// the others covers as much floor as the four did and also helps more. The beacon and the shield do not add up with another of their kind.
+export const FUSE_K = 1.6, FUSE_HP = 1.5, shieldK = fu => 0.5 * 0.8 ** (fu || 0);
+export const fuseGain = fu => `pega como las cuatro y un ${Math.round((FUSE_K ** (fu || 1) - 1) * 100)} % más. Ya puedes moverla.`;
 export const pieceName = s => `${STRUCTURES[s.type]?.name || s.type}${s.fu ? ` ${MK[s.fu]}` : ''}`;
 function fuseStats(st, type, fu) {
-  if (!fu) return st; const n = fuseN(fu); st.hp = Math.round(st.hp * n); st.dmg *= n * 1.1 ** fu;
+  if (!fu) return st; const n = fuseN(fu); st.hp = Math.round(st.hp * n * FUSE_HP ** fu); st.dmg *= n * FUSE_K ** fu;
   // What helps the pieces around it reaches as much floor as the four did; a gun reaches a bit further and shares its fire between several.
-  if (['medbay', 'beacon', 'shield', 'amplifier'].includes(type)) st.range *= 2 ** fu; else st.range += 0.7 * fu;
+  if (['medbay', 'beacon', 'shield', 'amplifier'].includes(type)) { st.range *= 2 ** fu; if (st.rateBoost) { st.rateBoost = Math.min(0.9, st.rateBoost * 1.25 ** fu); st.rangeBoost *= 1.25 ** fu; } if (st.boost) st.boost *= 1.5 ** fu; if (st.heal) st.heal *= 1.25 ** fu; } else st.range += fu;
   if (type === 'pulse' || type === 'laser') { st.multi = 1 + fu; st.dmg /= st.multi; } if (type === 'arc') { st.dmg *= st.chain / (st.chain + 2 * fu); st.chain += 2 * fu; } if (type === 'rocket') { st.dmg *= st.missiles / (st.missiles + 2 * fu); st.missiles += 2 * fu; } if (st.splash) st.splash *= 1 + 0.15 * fu;
   return st;
 }
@@ -1564,6 +1568,14 @@ export const RAMP = [[20, 1, 1], [80, 1.15, 1.25], [262, 5.5, 55], [284, 9.8, 97
 export const RAMP_AFTER = Object.freeze([[300, 1.017, 1.017], [380, 0.985, 1.005], [495, 1.035, 1.02], [560, 0.998, 1.002]]);
 const rampTail = (n, k) => { let v = 1; for (let i = 0; i < RAMP_AFTER.length; i++) { const from = RAMP_AFTER[i][0], to = Math.min(n, RAMP_AFTER[i + 1]?.[0] ?? n); if (to > from) v *= Math.pow(RAMP_AFTER[i][k], to - from); } return v; };
 const rampMemo = new Map();
+// On top of the squeeze, since 29-12-2026 (César: «que la dificultad sea bien alta, debería hacer falta renacer, fusionar torretas y ser un tío listo pensando
+// cómo poner las cosas»): in three days 67 waves of 67 were won, most with the reactor untouched. [wave, life, blows], measured in the real engine with the games of
+// that day: whoever neither fuses nor falls stops, whoever does goes on. Bosses are left out (setpieces.js, soloLife): they were a wall already.
+export const EDGE = Object.freeze([[30, 1, 1], [70, 2.5, 2], [110, 6, 3.6], [240, 7, 4], [300, 12, 6.5], [340, 12, 6.5], [370, 7, 4.5], [400, 12, 6.5]]);
+export function edge(n) {
+  if (n <= EDGE[0][0]) return { hp: 1, dmg: 1 }; for (let i = 0; i < EDGE.length - 1; i++) { const [a, ha, da] = EDGE[i], [b, hb, db] = EDGE[i + 1]; if (n <= b) { const t = (n - a) / (b - a); return { hp: ha * (hb / ha) ** t, dmg: da * (db / da) ** t }; } }
+  const l = EDGE[EDGE.length - 1]; return { hp: l[1], dmg: l[2] };
+}
 export function ramp(n) {
   if (n <= RAMP[0][0]) return { hp: 1, dmg: 1 };
   if (rampMemo.has(n)) return rampMemo.get(n);
@@ -1579,9 +1591,9 @@ export function ramp(n) {
 // From 400 every turret costs 1 and Armonía levels them up: with ninety turrets more César's game had ×1.6 to spare where it had none before
 // (field-bench, 21-12-2026). The Vítreos catch up little by little while the station fills: ×1.6 of life at 460.
 const parityHp = n => 1 + 0.6 * Math.max(0, Math.min(1, (n - 400) / 60));
-export const hpScale = n => ramp(n).hp * hpScaleBase(n) * parityHp(n);
+export const hpScale = n => ramp(n).hp * edge(n).hp * hpScaleBase(n) * parityHp(n);
 // The reactor feels only the square root of the squeeze: losing should come from a defence that breaks, not from one leak.
-export const coreRampK = n => Math.sqrt(ramp(n).dmg);
+export const coreRampK = n => Math.sqrt(ramp(n).dmg * edge(n).dmg);
 // What a blow takes from the reactor, as a share of its life. Reactor levels multiply its life ×1.3 and Escudo del reactor ×1.15, with no
 // end: at wave 328 an ordinary hit took 0,00008 % (a million and a half hits to bring it down), so a horde could live on top of it. From
 // wave 60 (fully by 200) what is under CORE_FEEL is compressed: a tougher reactor still lasts longer, but a crowd on it is felt.
@@ -1617,7 +1629,7 @@ export const breakK = n => {
   for (let i = 0; i < BREAK_STEPS.length; i++) { const [from, g] = BREAK_STEPS[i], to = BREAK_STEPS[i + 1]?.[0] ?? Infinity; if (n <= from) break; log += (Math.min(n, to) - from) * Math.log(g); }
   const v = Math.exp(log); if (breakMemo.size > 5000) breakMemo.clear(); breakMemo.set(n, v); return v;
 };
-export const dmgScale = n => ramp(n).dmg * Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
+export const dmgScale = n => ramp(n).dmg * edge(n).dmg * Math.pow(1.057, n - 1) * (1 + Math.min(1, (n - 1) / 25)) * threatK(n, 1.15, 1.5);
 export const lootScale = n => Math.pow(1.075, n - 1) * (n <= 8 ? 2 : 1);
 export const shardScale = n => Math.pow(1.05, n - 1);
 export const eliteChance = n => (n < 10 ? 0 : Math.min(0.35, (n - 9) * 0.015 + corruption(n) * 0.02));
@@ -2306,7 +2318,7 @@ export const DRIP = Object.freeze([
   { id: 'belt', gen: 2, from: 36, after: 1, name: 'Pieza nueva: la cinta', text: 'Una cinta en el suelo que corre hacia fuera: los Vítreos que la pisan avanzan a la mitad. Ponla donde más disparan tus torretas. Arrastra para poner varias; en su panel la giras.' },
   { id: 'trap', gen: 2, from: 72, after: 7, name: 'Pieza nueva: la escotilla al vacío', text: 'Espera a tener Vítreos encima, se abre y los tira al espacio. Lo que cae se lleva su botín.' },
   { id: 'crane', gen: 2, from: 95, after: 12, name: 'Pieza nueva: la grúa', text: 'Agarra al Vítreo más duro que alcanza y lo estampa donde más hay. Puedes tener pocas: elige bien el sitio.' },
-  { id: 'fusion', gen: 2, from: 110, after: 4, name: 'Fusión de torretas', text: 'Cuatro torretas iguales se funden en una Mk II: pega como las cuatro y un 10 % más, ocupa una sola casilla y gasta la misma energía. Se separan cuando quieras. Toca una torreta, o «Fusionar todo» en Estación.' },
+  { id: 'fusion', gen: 2, from: 110, after: 4, name: 'Fusión de torretas', text: 'Pon cuatro torretas iguales pegadas, en fila o en cuadrado de 2×2, y toca una: se unen en una Mk II que pega como las cuatro y un 60 % más, aguanta un 50 % más, ocupa una casilla y gasta la misma energía. Luego puedes moverla o separarla. Balizas, escudos, amplificadores y torres de reparación también.' },
   { id: 'speaker', gen: 2, from: 130, after: 18, name: 'Pieza nueva: el altavoz', text: 'Golpea al ritmo de la música: cada medio compás, una onda que daña, empuja y frena. Dos que tocan a la vez en el mismo sitio pegan un 60 % más.' },
   // The nights before 2027 (`gen` 3 counts from save.drip3).
   { id: 'merchant', gen: 3, from: 52, after: 4, name: 'El Mercader extraño', text: 'Cada cuarenta oleadas atraca alguien que no debería estar ahí. Trae tres tratos y coges uno, o ninguno. No cobra en chatarra: se lleva niveles, tu música o tu sombra. Se va cuando empiezas la oleada siguiente.' },
@@ -2547,7 +2559,7 @@ export const killLoot = (n, save) => { let scrap = 0, shards = 0; for (const e o
 // it in 22 and 26 s without losing a piece. Now it is measured with tools/deriva-sim/field-bench.js on their saves of the day they
 // got there (repaired, robots back, the player standing still): they stood up to 5-9 times that life.
 
-export const soloLife = (n, save) => { const sb = soloBossFor(n); return sb ? sb.life * waveLife(waveSchedule(n, { ...save, noSolo: true }), effWave(save, n)) : 0; };
+export const soloLife = (n, save) => { const sb = soloBossFor(n); return sb ? sb.life * waveLife(waveSchedule(n, { ...save, noSolo: true }), effWave(save, n)) / edge(effWave(save, n)).hp : 0; };
 // Irruptions: something smashes through the hull of one zone and wrecks everything built in it (never the reactor's room nor the
 // zone of the air purifier), then comes out of the crater. Some milestone bosses enter like this, and from wave 110 there is one
 // every 20 waves between milestones (110, 130, 170, 190…) with a big creature that fits the wave.
