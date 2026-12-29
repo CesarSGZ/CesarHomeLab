@@ -979,3 +979,19 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **Música:** la compone y graba `tools/orbital-music/compone.py` (numpy, scipy, numba y ffmpeg; medio minuto por tema), sin muestras ni nada de nadie. Cinco temas de 40 compases, el de menú y uno por familia de mundos (`WORLD`), en tres
   capas que encajan: calma, alerta y guerra. `deriva/orbital-music.js` las mezcla con el combate (`levels`) y solo baja las del tema que suena. Cada fichero trae la vuelta y cuatro segundos de eco, para que no se note la costura.
 - **Partículas:** en `orbital-fx.js` y `orbital-break.js` la luz va acotada entre 0 y 60 y la opacidad entre 0 y 1. Sin eso, un valor negativo acaba en una bola de color por culpa del brillo.
+
+### Explosión nuclear en volumen, nivel Dios y torres claras (`20270129n`)
+
+- **Explosión** (`deriva/orbital-boom.js`): la nube es un volumen de verdad. Un rayo la cruza por cada punto de la pantalla y suma hollín, fuego en las grietas y luz del sol; los pasos dependen de la calidad y bajan solos si el PC no llega.
+  `Nukes.blast` la crea para misiles, titanes y lunas; `war` a true solo en los misiles: onda de polvo, fuegos que duran, brasas y tropas por los aires (`took`).
+- **Daño** (`NOVA`): en `core` muere todo al instante; de ahí a `r` la onda (`trans` de clase `shock`) avanza `wave` casillas por segundo y daña al llegar, menos cuanto más lejos.
+- **El terreno se queda tocado:** las reglas guardan los impactos en `body.nukes` (los ocho últimos). `groundAt` hace el cráter, `char` quema los árboles y el sombreador del suelo pinta la ceniza y lo fundido, que se enfría.
+- **Dios de la Aniquilación Planetaria** (`LEVELS[5]`, el último de `LEVEL_ORDER`): `sees` lo ve todo, `hands` construye más rápido, `room` más tropas. Medido con `duelo-bots.mjs 5 3+3`: 8–0 contra dos Brutales y 4–3 contra tres.
+  Si cambias la cabeza de Brutal, vuelve a medirlo: el dial es `eco`.
+- **Brutal** (`mind`): recuerda qué le mata y qué le funciona (`tally`, `learn`, `lesson`), prueba planes y repite los que salen bien (`PLANS`, `verdict`: recto, pinza, cebo, masa), maneja la batalla (`battle`: concentra el fuego y retrocede
+  disparando), junta misiles, bombarderos y ejército en el mismo golpe, y vuelve a casa cuando van a por su Comandante. Con el mineral a tope deja de poner extractores y levanta silo y titanes (`sated`): antes lo tiraba.
+  Cada parte se apaga para medirla: `duelo-bots.mjs 3 3-spend` (también `-mind`, `-hands`, `-plans`, `-lesson`, `-watch`). Medido: manejar la batalla, 25–7; gastar el mineral, 12–4.
+- **Escalera medida:** Fácil 4–0 Principiante, Normal 13–3 Fácil, Difícil 3–1 Normal, Brutal 5–1 Difícil.
+- **Unidades:** el francotirador baja de 700 a 650 y la coraza del Comandante (`PLATE`) frena los disparos grandes que no sean de un titán: veinticinco francotiradores lo mataban de una andanada. `COUNTER` sale de `duelos.mjs tabla`; hay que regenerarla al tocar una unidad.
+- **Torres:** cada una dice en la tarjeta a qué dispara (`hitTag`) y Arsenal → Defensa abre con «Qué pones contra qué» (`GUARDS`). El lanzamisiles de crucero sobraba: `old: true`, ya no se construye pero las partidas guardadas cargan.
+  `tools/orbital-sim/torres.mjs` mide cada torre contra cada unidad y `fortaleza.mjs`, un bot contra una base muy defendida.

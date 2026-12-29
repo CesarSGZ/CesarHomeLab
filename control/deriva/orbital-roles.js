@@ -21,10 +21,12 @@ export const ROLES = Object.freeze({
   titan: R('Titán', '#ff9a2e', 'M2 6l5 4.500L12 2l5 8.500L22 6l-2 12H4zM4 20h16v2.500H4z'),
   fabrica: R('Fábrica', '#ffb86a', 'M2 22V10l6 4v-4l6 4V3h6v19zM5 17v2.500h3V17zM11 17v2.500h3V17z'),
   torre: R('Torre', '#ff7a4d', 'M5 2h3v3h2.500V2h3v3H16V2h3v7l-2 2v7l3 4H4l3-4v-7L5 9z'),
+  muro: R('Barrera', '#c8d2e6', 'M2 4h9v4H2zM13 4h9v4h-9zM2 10h5v4H2zM9 10h7v4H9zM18 10h4v4h-4zM2 16h9v4H2zM13 16h9v4h-9z'),
+  antiorb: R('Antiorbital', '#c0a0ff', 'M12 1l4 6h-2.500v6h-3V7H8zM12 15.500c4.400 0 8-1 9.500-2.500 1 3.500-3.500 7.500-9.500 7.500S1.500 16.500 2.500 13c1.500 1.500 5.100 2.500 9.500 2.500z'),
   ciencia: R('Laboratorio', '#c79aff', 'M8 1h8v2.500h-1.500V9l6 10.500c.8 1.5-.2 3-1.8 3H5.300c-1.6 0-2.6-1.5-1.8-3L9.5 9V3.500H8z'),
   especial: R('Estratégico', '#ff5ac0', 'M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zm0 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z'),
 });
-const SPECIAL = { capitana: 'mando', chispa: 'boom', batidor: 'ojo', sonda: 'ojo', pelicano: 'carga', lanzadera: 'carga', espejo: 'energia', cosechadora: 'energia', anguila: 'sub', almacen: 'mineral', laboratorio: 'ciencia', radar: 'ojo', radar2: 'ojo', coronel: 'asalto', eclipse: 'titan', lanza: 'bomba', condor: 'bomba', torpedos: 'torre' };
+const SPECIAL = { capitana: 'mando', chispa: 'boom', batidor: 'ojo', sonda: 'ojo', pelicano: 'carga', lanzadera: 'carga', espejo: 'energia', cosechadora: 'energia', anguila: 'sub', almacen: 'mineral', laboratorio: 'ciencia', radar: 'ojo', radar2: 'ojo', coronel: 'asalto', eclipse: 'titan', lanza: 'bomba', condor: 'bomba', torpedos: 'sub', muro: 'muro', mina: 'boom', aguja: 'antiorb' };
 const memo = new Map();
 // The job of a unit or building: what it is told by its own numbers, but for the few that say it themselves.
 export function roleOf(k) {
@@ -33,6 +35,11 @@ export function roleOf(k) {
     : D.br ? 'obra' : D.plane ? (w.hit === 'a' ? 'caza' : 'bomba') : w && w.hit === 'a' ? 'aa' : w && w.hit === 'o' ? 'caza' : w && w.rng >= 15 ? 'lejos' : 'asalto'); memo.set(k, r); return r;
 }
 export const roleSvg = (k, size = 16) => { const r = ROLES[roleOf(k)]; return `<svg class="ow-role" viewBox="0 0 24 24" width="${size}" height="${size}" role="img" aria-label="${r.name}" style="color:${r.col}"><path fill="currentColor" fill-rule="evenodd" d="${r.d}"/></svg>`; };
+// What it can shoot at, said with words: the first thing anybody wants to know of a tower.
+const HITS = [['g', 'Tierra', '#ffb27a'], ['n', 'Mar', '#7fc4ff'], ['s', 'Submarinos', '#5affd8'], ['a', 'Aire', '#a8e4ff'], ['o', 'Órbita', '#c8aaff']];
+export const hitTag = k => { const l = (isB(k) ? BUILDS[k] : UNITS[k]).w || []; return l.length ? `<span class="ow-hits">${HITS.filter(h => l.some(w => w.hit.includes(h[0]))).map(h => `<i style="--c:${h[2]}">${h[1]}</i>`).join('')}</span>` : ''; };
+// What comes at you, and what to answer it with: early on, and with the advanced ones.
+export const GUARDS = Object.freeze([['Soldados y tanques', 'pulso', 'laser'], ['Aviones', 'espino', 'metralla'], ['Artillería y grupos que esperan lejos', 'bateria', 'obus'], ['Barcos y submarinos', 'torpedos', null], ['Satélites láser y plataformas', 'aguja', null], ['Misiles nucleares', null, 'paraguas']]);
 export const roleTag = k => `<span class="ow-job" style="--c:${ROLES[roleOf(k)].col}">${roleSvg(k, 13)}${ROLES[roleOf(k)].name}</span>`;
 
 // The badges are drawn once and then stamped: two hundred of them cost next to nothing.
