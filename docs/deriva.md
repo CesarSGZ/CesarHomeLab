@@ -901,3 +901,13 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **Ocho personas**: caben en los sistemas de 8 plazas. Las pruebas meten a ocho a la vez en la sala y comparan la partida paso a paso. Antes, el octavo podía quedarse fuera con «Esa sala no existe»
   (seis reintentos no bastaban) y la lista daba por llena una sala con sitio. Si quien creó la sala se va, la partida se acaba para todos; si se va otro, sigue un bot y puede volver.
 - **Quién puede entrar**: todas las cuentas ven DERIVA y Aniquilación Planetaria. Última Señal sigue pidiendo `games:all`.
+
+### Colas, sitios por jugador y la caída del Comandante (`20270129e`)
+
+- **Colas**: cada unidad y cada fábrica guardan hasta `QUEUE` (400) órdenes. Antes eran 60 y lo que pasaba de ahí se perdía sin decir nada; ahora, si se llena, sale un aviso (`full`).
+- **Sitio y equipo de cada jugador** (`sys.seats`, `[{b, x, y, z, team}]`, hasta 8): en el creador, «Dónde sale cada jugador». Se elige un jugador y se toca el mapa plano del mundo (`drawMap`, `putSeat`), que rechaza
+  mar, montaña, islas pequeñas y sitios a menos de 12 unidades; `spread` los reparte. `cleanSystem` los limpia y fija la semilla de esos mundos, porque un sitio no vale en otro terreno.
+  `seating` dice qué sitio tiene cada bando y `takeSeat` lo cambia: quien manda en la sala puede intercambiarlos, un invitado solo coger uno libre. El equipo va con el sitio.
+  Quien tiene sitio no elige zona; si lo tienen todos, no hay fase de aterrizaje. Un sistema sin sitios funciona como siempre.
+- **La caída** (`deriva/orbital-drop.js`): la cápsula baja ardiendo, frena, golpea, se abre en cuatro pétalos y sale el Comandante. Es solo dibujo: en las reglas ya está en el suelo. Dura 5 s y se salta con
+  cualquier tecla o clic. Solo se ven las cápsulas de tu bando y tus aliados, para no delatar dónde cae el rival. Si se entra tarde o se vuelve a entrar, no sale.
