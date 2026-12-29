@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: the last step of every frame. The scene is drawn with real light (values over 1), what shines spills over (bloom), and then it is brought
+// ANIQUILACIÓN PLANETARIA: the last step of every frame. The scene is drawn with real light (values over 1), what shines spills over (bloom), and then it is brought
 // down to what a screen can show, with a touch of contrast and a darker edge. Quality: 0 low, 1 medium, 2 high.
 import * as THREE from '../vendor/three.module.min.js';
 

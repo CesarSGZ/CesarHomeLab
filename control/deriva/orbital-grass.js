@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: what grows on the ground you are looking at. Tufts, frost or pebbles in a disc round the eye, always the same ones in the same place: each
+// ANIQUILACIÓN PLANETARIA: what grows on the ground you are looking at. Tufts, frost or pebbles in a disc round the eye, always the same ones in the same place: each
 // cell of the world keeps its own, so moving about never makes them jump. Only for the eyes, and only when the computer can afford it.
 import * as THREE from '../vendor/three.module.min.js';
 import * as O from '../deriva-orbital.js';

@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: the strategy mode of DERIVA (César, 21-12-2026). All the rules and numbers, without a screen: what the page draws
+// ANIQUILACIÓN PLANETARIA: the strategy mode of DERIVA (César, 21-12-2026). All the rules and numbers, without a screen: what the page draws
 // (deriva/orbital.js), what the bots play and what the tests check.
 //
 // DETERMINISTIC ON PURPOSE. In a live game nobody sends positions: every player runs this same simulation and only the orders travel, so

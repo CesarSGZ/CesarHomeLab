@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: the tutorial. A real war against an outpost that does not move, told in steps: each one says what to do and why, points at it, and goes on by
+// ANIQUILACIÓN PLANETARIA: the tutorial. A real war against an outpost that does not move, told in steps: each one says what to do and why, points at it, and goes on by
 // itself when it is done. `w` is the OrbitalWar that is open.
 import * as O from '../deriva-orbital.js';
 import { circle, tag, banner } from './orbital-hud.js';

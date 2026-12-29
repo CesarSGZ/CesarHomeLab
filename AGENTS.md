@@ -185,7 +185,7 @@ Cuando César pida un cambio del CV:
 ## DERIVA: el tower defense de Mission Control
 
 Sección `/control/#deriva` (`control/deriva.js`, `control/deriva/`, `control/deriva-model.js`, `tools/deriva-sim/`). El modo de siempre son las Oleadas (el infinito).
-Modos: Oleadas (el infinito) y Guerra Orbital (estrategia en vivo por salas, `control/deriva-orbital.js` y `control/deriva/orbital*.js`).
+Modos: Oleadas (el infinito) y Aniquilación Planetaria (estrategia en vivo por salas, `control/deriva-orbital.js` y `control/deriva/orbital*.js`).
 **Antes de tocar DERIVA, lee entero `docs/deriva.md`**: ahí están las reglas de equilibrio, los sistemas y cómo se prueba.
 Cada cambio del juego se documenta allí, no aquí. Lo que nunca se salta:
 
@@ -202,7 +202,7 @@ solo se llega por Tailscale; la sección lo muestra dentro. Su dirección es pri
 
 ## Última Señal: la supervivencia de Click Noiz
 
-Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Última Señal, DERIVA y Guerra Orbital (`GAMES` en `control/deriva.js`).
+Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Última Señal, DERIVA y Aniquilación Planetaria (`GAMES` en `control/deriva.js`).
 Los invitados solo ven DERIVA: los otros dos piden `games:all`, que solo tiene César, y `gameAllowed` (`functions/_lib/auth.js`) corta también sus ficheros y APIs.
 Última Señal vive en `control/marea/`, `control/marea-model.js` y `functions/control/api/marea/`. **Antes de tocarlo, lee `docs/ultima-senal.md`.**
 Valen las mismas reglas que en DERIVA: el progreso se migra y `marea_saves` es de solo lectura. Usa la misma `VERSION`.

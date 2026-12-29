@@ -31,6 +31,7 @@ import { ABILITY_ICON, EVENT_ICON, KIND_ICON, PANEL_ICON, RES_COLOR, entryIcon, 
 import { deepDown } from './deep.js';
 import { Raid } from './raid.js';
 import { Mercs, hero, poseHero } from './mercs.js';
+import * as FS from './pantalla.js';
 import { Brillo } from './brillo.js';
 import { die, wayOf } from './muertes.js';
 import { Trader, dealHtml } from './mercader.js';
@@ -473,19 +474,22 @@ class Game {
     document.addEventListener('fullscreenchange', () => {
       const full = document.fullscreenElement === this.stage;
       this.stage.classList.toggle('is-full', full);
-      if (full) { this.stage.classList.remove('is-max'); this.maxed = false; navigator.keyboard?.lock?.(['Escape']).catch(() => {}); }
+      if (full) { this.stage.classList.remove('is-max'); this.maxed = false; FS.keep(); FS.tellEscape(this.stage); }
       else {
-        navigator.keyboard?.unlock?.();
+        FS.drop();
         // The browser left fullscreen on its own (Escape where it cannot be captured): keep the game filling the window,
         // close the menus like Escape should, and go back to real fullscreen with your next click or key.
-        if (!this.wantWindow && this.active) { this.stage.classList.add('is-max'); this.maxed = true; if (!this.war) this.escape(); }
+        if (!this.wantWindow && this.active) { this.fill(true); if (performance.now() - (this.escAt ?? -9e9) < 3000) this.escAt = null; else if (this.war) this.war.key({ key: 'Escape', code: 'Escape', target: {}, preventDefault() {} }); else this.escape(); }
         else this.stage.classList.remove('is-max');
       }
       this.wantWindow = false;
       // The new size settles over a few frames: resize more than once so the picture is never stretched.
       for (const ms of [30, 150, 400]) setTimeout(() => this.resize(), ms);
     });
-    const refull = () => { if (this.maxed && !document.fullscreenElement && this.active) this.enterFullscreen(); };
+    // F11: the browser fills the screen, the game fills the browser, and nothing takes Escape away.
+    FS.onBrowser(on => { if (this.active) this.fill(on); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.fullscreenElement) this.escAt = performance.now(); }, true);
+    const refull = () => { if (this.maxed && !document.fullscreenElement && !FS.byBrowser() && this.active) this.enterFullscreen(); };
     this.stage.addEventListener('pointerdown', refull);
     window.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key.toLowerCase() !== 'f') refull(); });
   }
@@ -639,18 +643,19 @@ class Game {
     };
     actions[act]?.();
   }
+  fill(on) { this.maxed = on; this.stage.classList.toggle('is-max', on); for (const ms of [30, 150, 400]) setTimeout(() => this.resize(), ms); }
   toggleFullscreen() {
-    if (this.maxed) { this.maxed = false; this.stage.classList.remove('is-max'); setTimeout(() => this.resize(), 50); return; }
-    if (document.fullscreenElement) { this.wantWindow = true; navigator.keyboard?.unlock?.(); document.exitFullscreen?.(); }
+    if (this.maxed) { this.fill(false); return; } if (FS.byBrowser()) { this.fill(true); return; }
+    if (document.fullscreenElement) { this.wantWindow = true; FS.drop(); document.exitFullscreen?.(); }
     else this.enterFullscreen(true);
   }
   // Fullscreen on the game itself, with the keyboard lock asked for first so Chrome and Edge leave Escape to the page.
   // Elsewhere the fallback above keeps the game filling the window.
   enterFullscreen(loud = false) {
     const el = this.stage;
-    try { navigator.keyboard?.lock?.(['Escape']).catch(() => {}); } catch {}
+    FS.keep();
     (el.requestFullscreen?.({ navigationUI: 'hide' }) || Promise.reject())
-      .then(() => navigator.keyboard?.lock?.(['Escape']).catch(() => {}))
+      .then(() => FS.keep())
       .catch(() => { if (loud) this.toast('Tu navegador no deja usar la pantalla completa aquí.'); });
   }
   // ---------------- God mode (only the owner's account; the server says who) ----------------
@@ -886,8 +891,8 @@ class Game {
       <p class="dv-meta">Récord: oleada ${s.best} · ${got}/${M.ACHIEVEMENTS.length} logros · ${fmt(s.stats.kills)} Vítreos · ${ICON.memory} ${fmt(s.memory)} recuerdos · guardado en tu cuenta (${esc(this.name)})${this.api.version ? ` · versión ${esc(this.api.version)}` : ''}</p>
       ${this.touch ? '<p class="dv-meta">En el móvil: mueve con el joystick, dispara solo, toca para construir y seleccionar, mantén pulsado para enviar un robot.</p>' : `<ul class="dv-controls">${CONTROLS.map(([k, t]) => `<li><kbd>${k}</kbd>${t}</li>`).join('')}</ul>`}</div>`);
   }
-  // GUERRA ORBITAL, the strategy mode: downloaded the first time it is opened.
-  async openWar(learn = false) { if (this.phase !== 'title' || this.war || this.warLoading) return; this.warLoading = true; try { const { OrbitalWar } = await import('./orbital.js'); this.openPanel(null); const w = new OrbitalWar(this); w.open(); if (learn === true) w.learn(); } catch (e) { console.error(e); this.toast('No se pudo cargar Guerra Orbital. Prueba a recargar la página.'); } this.warLoading = false; }
+  // ANIQUILACIÓN PLANETARIA, the strategy mode: downloaded the first time it is opened.
+  async openWar(learn = false) { if (this.phase !== 'title' || this.war || this.warLoading) return; this.warLoading = true; try { const { OrbitalWar } = await import('./orbital.js'); this.openPanel(null); const w = new OrbitalWar(this); w.open(); if (learn === true) w.learn(); } catch (e) { console.error(e); this.toast('No se pudo cargar Aniquilación Planetaria. Prueba a recargar la página.'); } this.warLoading = false; }
   // A newer DERIVA has been published while this tab was open: whoever plays on an old version does not see the changes (César saw
   // players still on versions of several days before). Looked at every few minutes; a button in the top bar puts it on at once
   // (never in the middle of a wave), and going in from the title or the welcome card updates it by itself. The game is saved first.

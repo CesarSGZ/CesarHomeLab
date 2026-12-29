@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: what is chosen before a war. The setup (system, options, sides), the creator of systems and the arsenal with what everything costs.
+// ANIQUILACIÓN PLANETARIA: what is chosen before a war. The setup (system, options, sides), the creator of systems and the arsenal with what everything costs.
 // Only HTML and plain data: orbital.js owns the screen and hears the clicks (data-o) and the changes (data-set in the setup, data-ed in the creator).
 import * as O from '../deriva-orbital.js';
 import { picture } from './orbital-models.js';

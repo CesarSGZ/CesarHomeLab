@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: how several people play the same game. Everybody runs the simulation (deriva-orbital.js); only orders travel. The one who made the
+// ANIQUILACIÓN PLANETARIA: how several people play the same game. Everybody runs the simulation (deriva-orbital.js); only orders travel. The one who made the
 // room is the host: collects the orders, closes a «frame» every 0.2 s and sends it to all, and nobody moves on without its frame. Browsers talk to
 // each other directly (WebRTC); the server only hands over their letters. If two cannot reach each other, their frames go through the
 // server in bundles of a second: slower to answer, same game.

@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: bots against bots, without a screen. node tools/orbital-sim/partida.mjs [map] [levels, e.g. 2,2] [games] [max minutes]
+// ANIQUILACIÓN PLANETARIA: bots against bots, without a screen. node tools/orbital-sim/partida.mjs [map] [levels, e.g. 2,2] [games] [max minutes]
 import * as O from '../../control/deriva-orbital.js';
 const [, , map = 'tantalo', lv = '1,1', games = '1', mins = '40'] = process.argv, levels = lv.split(',').map(Number);
 for (let g = 0; g < Number(games); g++) {

@@ -632,7 +632,7 @@ Todo lo pidió César de una vez; lo que no se ve en el código:
 - **Música**: nueve temas nuevos con instrumentos propios (`pluck`, metales, 8 bits, surf, silbido, palmas) y `swing`.
 - **Medido** (`field-bench` en paralelo con las partidas de ese día): Sepress 296 y HijoDelVerso 188, igual que antes; César 366–368, un poco más duro que lo publicado (reactor al 88–97 % en vez de 97–99 %).
 
-## Guerra Orbital (modo estrategia, 20270104a)
+## Aniquilación Planetaria (modo estrategia, 20270104a)
 
 Lo pidió César el 21-12-2026: estrategia en tiempo real a escala de planetas, en vivo con otros o contra bots. Es un juego propio dentro de DERIVA
 (nombres, piezas y reglas nuestros), no una copia de ninguno. Se abre desde el título. No toca la partida de Oleadas ni guarda nada en ella.
@@ -682,7 +682,7 @@ investigación, motores en las lunas, pantalla completa):
 **Tercera entrega, 20270106a** (César: círculos que se vean, pausa, tropas rápidas, mejores gráficos, tutorial, ver a los bots y mundos enormes con mar):
 
 - **Entrada «Click Noiz»**: la sección se llama como la comunidad y al abrirla se elige juego (`toTitle()` en `engine.js`, `.dv-modes`; portadas en `deriva/img/`). `titleStation()` es la portada de siempre de DERIVA.
-  Un juego nuevo es otra tarjeta ahí. El de estrategia se sigue llamando Guerra Orbital, con «aniquilación planetaria» como descripción: es un juego propio, con nombre propio.
+  Un juego nuevo es otra tarjeta ahí. El de estrategia se llama Aniquilación Planetaria (César, 29-12-2026); hasta entonces, Guerra Orbital. En el código sigue siendo `orbital`.
 - **Lo que se ve al elegir** (`orbital-hud.js`): elegir y construir arrastrando dibuja su círculo sobre el suelo; Alt o el botón Caja/Círculo cambia la forma. Pausa con opciones; contra bots el tiempo se para.
 - **Choques** (`orbital-break.js`): caída, rotura en trozos y onda. Solo dibuja; las reglas no cambian.
 - **Economía**: de flujo, como la del género: mineral y energía por segundo, y si falta algo todo va más lento a la vez. Las proporciones entre extractor, planta, fábricas y tropas salen de comparar
@@ -701,7 +701,7 @@ investigación, motores en las lunas, pantalla completa):
 
 - **DERIVA** (`deriva/music.js`): once canciones de oleada y tres de jefe nuevas, delante en la lista de cada era; las de antes siguen entre ellas. Instrumentos nuevos: `theremin`, `organ` y arpegio de
   `marimba`; ritmos `half`, `steppa`, `indus` y `samba`. `low` baja los graves de una canción que tape al resto.
-- **Guerra Orbital** (`control/score.js`, `ORBITAL`): una orquesta pequeña con un tema por tipo de mundo y otro de menú. Tres capas según el combate: calma (cuerdas, arpa y melodía a ratos),
+- **Aniquilación Planetaria** (`control/score.js`, `ORBITAL`): una orquesta pequeña con un tema por tipo de mundo y otro de menú. Tres capas según el combate: calma (cuerdas, arpa y melodía a ratos),
   alerta (chelos) y guerra (tambores, trompas y coro). Cambia al acabar la frase de ocho compases; entre el menú y la guerra, en el compás siguiente. `finale()` cierra con victoria o derrota.
 - **Juego de las Puertas** (`PUERTAS`, el mismo fichero): un tema por fase. Suena solo dentro de una sala, con la página delante y tras tocar algo; el botón «♪ Música» la quita y se recuerda.
 - **Al componer**: cada compás empieza en una nota de su acorde, y hay una prueba que lo comprueba. Todo lo toca el navegador; no hay ficheros de audio.
@@ -846,3 +846,9 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **El Otro Jugador (1450) y LÁZARO (1500):** duran más (`secs`: 80 y 100 s como mínimo) y su golpe al reactor cuesta más de cortar (`cut`: 4,2 % y 3,7 %). Subir solo la vida no hacía nada: la defensa les cortaba todos los golpes.
 - Medido con una partida crecida y alguien al mando (0,7), reactor al ganar: 450 0,49-0,84 · 850 0,46 · 1000 0,17 · 1100 pierde y 0,33 · 1450 0,46-0,69 · 1500 0,58. Oleadas normales: media 0,93, mínimo 0,27.
 - Para mirar qué les pasa: contar mordiscos y distancia mínima al reactor por manada, no solo si se gana.
+
+## Pantalla completa y Esc (20270129a)
+
+- `control/deriva/pantalla.js`, compartido por los tres juegos. En pantalla completa el navegador se queda con Esc salvo que la página lo pida (Keyboard Lock). Chrome y Edge lo dan; mantenerlo pulsado sale siempre, y eso no se puede quitar.
+- **Brave lo tiene apagado por sus escudos** (`navigator.keyboard` es `null`); Firefox y Safari no lo tienen. Ahí se explica una vez por visita: apagar los escudos en la página o usar F11. Con F11 el juego llena la ventana él solo y Esc es suyo.
+- Si aun así el navegador saca de la pantalla completa, el juego sigue llenando la ventana, hace lo que haría Esc y vuelve con el siguiente clic.

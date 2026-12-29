@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: what the hand does, seen on the ground. Circles that follow the hills (what you are choosing, building or sweeping), the marks an
+// ANIQUILACIÓN PLANETARIA: what the hand does, seen on the ground. Circles that follow the hills (what you are choosing, building or sweeping), the marks an
 // order leaves, the big announcements and the pause menu. It only draws: `w` is the OrbitalWar that is open.
 import * as THREE from '../vendor/three.module.min.js';
 import * as O from '../deriva-orbital.js';

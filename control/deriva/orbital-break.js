@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: how a world ends. First it cracks from where the blow came, then its crust opens in plates, and what stays is a heart of molten rock among
+// ANIQUILACIÓN PLANETARIA: how a world ends. First it cracks from where the blow came, then its crust opens in plates, and what stays is a heart of molten rock among
 // its own pieces. Also what a moon looks like while it falls. Only for the eyes; `w` is the World it happens to.
 import * as THREE from '../vendor/three.module.min.js';
 import { noise, TIME, SUN, TRI } from './orbital-world.js';

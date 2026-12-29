@@ -38,7 +38,7 @@ export class Helmet {
     this.button = g.stage.querySelector('[data-helmet]'); this.button.hidden = g.touch; this.button.onclick = () => { this.resume = false; this.toggle(); };
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === g.canvas) { if (!this.on) document.exitPointerLock(); else { this.locked = true; this.fallback = false; } }
-      else if (this.locked) { this.locked = false; if (this.on && !this.leaving) { this.exit(); if (g.phase === 'wave' && g.playing()) g.togglePause(true); } }
+      else if (this.locked) { this.locked = false; if (this.on && !this.leaving) { g.escAt = performance.now(); this.exit(); if (g.phase === 'wave' && g.playing()) g.togglePause(true); } }
     });
     document.addEventListener('pointerlockerror', () => { if (this.on) this.fallback = true; });
     window.addEventListener('pointerup', e => { if (e.button === 0) { this.trigger = false; if (this.on && g.dozing) g.endDoze(); } if (e.button === 2) this.focus = false; });

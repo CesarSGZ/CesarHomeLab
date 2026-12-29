@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: the bodies. Some are DERIVA's own models (the Capitana, robots, turrets, Vítreos); tanks, planes, ships, titans, buildings and what flies in
+// ANIQUILACIÓN PLANETARIA: the bodies. Some are DERIVA's own models (the Capitana, robots, turrets, Vítreos); tanks, planes, ships, titans, buildings and what flies in
 // orbit are made here. Each one is melted into a single geometry so hundreds are drawn at once, and every vertex knows which part it belongs to
 // (leg, turret, rotor…), so they walk, aim and spin on the graphics card.
 //   attributes: team (x: 0 hull, 1 the side's colour, 2 light; y: how high up, 0..1), an (what kind of part, and the point it turns on)
