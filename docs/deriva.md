@@ -773,6 +773,23 @@ y quien empieza, a su hora (`opensAt`). Las pruebas están en `tests/deriva-nove
 Para comprobar partidas enteras: `node tools/deriva-sim/partida.mjs <partida.json> --oleadas 3 --manos 0.7 [--motor <otra carpeta control>]` juega con alguien al mando y compara
 dos versiones. La partida de quien no toca nada no sirve para medir la dificultad (regla de César: medir con alguien jugando).
 
+## Aniquilación Planetaria: sistemas nuevos, obras en línea y aviones quietos (20270129b)
+
+Lo pidió César el 29-12-2026.
+
+- **Elegir otro juego no hacía nada**: el motor guardaba el aviso de volver a la portada en `this.home` y la escena de la estación lo pisaba. La escena es ahora `mainScene` (hay una prueba).
+  `play('war')` también funciona con una estación a medias: la guarda y la cierra antes.
+- **Aviones quietos**: en `idle()` van a su puesto y se quedan parados en el aire (`e.rest`). Solo la patrulla (P) los tiene volando; si ven a alguien, atacan y vuelven.
+- **Obras que no se estorban**: `fitPlace()` busca el sitio libre más cercano (hasta 9 casillas, sin cambiar de isla) contando edificios, vetas y las obras en la cola (`planned()`). Lo usan la silueta
+  del ratón y la orden `bd` de los jugadores; los bots eligen su sitio como antes. Los muros, las vetas y los polos no se mueven de donde se piden. Si al llegar alguien ha ocupado el sitio, se corre una vez.
+- **Arrastrar una obra hace siempre una fila**; con Alt, un círculo. Los extractores cogen las vetas por donde pasa la línea. El botón Caja/Círculo solo cambia cómo se eligen unidades.
+- **Al aterrizar**, los sitios se numeran 1, 2, 3 y las vetas salen escritas debajo (antes el número eran las vetas).
+- **Sistemas** (`MAPS`, por dificultad): Tierra Firme, Las Gemelas (`apart`: cada equipo en su mundo), Mil Millas (`isles`: `islesOf` pone una isla por bando y tres islotes más por cada una), Pangea,
+  Cielo de Piedra, La Corona, Los Siete y Duelo en Kepler. Los anteriores llevan `old: true`: no se ofrecen, pero no se borran, porque los usan el tutorial y las salas ya creadas. Tipo de mundo nuevo: `sabana`.
+- **Equilibrio** (`node tools/orbital-sim/duelos.mjs [mineral] [nivel]`: todas contra todas con el mismo mineral). La Tormenta ganaba a todo: menos vida y daño. Ascua, un poco menos. Tirador, más barato.
+  La fragata Delfín lleva antiaéreos y cargas contra submarinos; Narval y Mantarraya, mejor defensa antiaérea. El Espejo solar cuesta 1.300 (900). Una luna que cae abre un cráter algo menor
+  (`CRATER`) y un gigante gaseoso solo da para cinco cosechadoras (`GAS_ROOM`). Bots en los sistemas nuevos (dos partidas por pareja): cada nivel gana 2–0 al de abajo.
+
 ## Las tarjetas de novedades no paran el juego (20270127b)
 
 La tarjeta de la oleada 333 y las de los siete encuentros especiales (412, 478, 535, 635, 712, 785 y 875) daban error al ganar la oleada anterior: les faltaba la lista

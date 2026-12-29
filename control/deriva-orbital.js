@@ -25,14 +25,14 @@ export const UNITS = Object.freeze({
   enjambre: { name: 'Enjambre', layer: 'land', at: 'taller', cost: 90, hp: 100, spd: 8.6, vis: 14, w: [w(7, 0.25, 4.5, 'gna', 0, 'ray')], text: 'El más rápido: asalta extractores y también tira a lo que vuela.' },
   chispa: { name: 'Chispa', layer: 'land', at: 'taller', cost: 70, hp: 90, spd: 9.2, vis: 9, boom: 1.6, blast: [420, 2.4], text: 'Corre hacia el enemigo y estalla. Terrible contra defensas y tanques juntos.' },
   bastion: { name: 'Bastión', layer: 'land', at: 'taller2', tier: 2, cost: 650, hp: 2600, spd: 3.8, turn: 5, vis: 10, w: [w(190, 1, 3.5, 'gn', 1.2, 'boom')], big: 1.25, text: 'Un muro que anda y aplasta.' },
-  tirador: { name: 'Tirador', layer: 'land', at: 'taller2', tier: 2, cost: 480, hp: 260, spd: 5, vis: 16, w: [w(380, 3, 15, 'gn', 0, 'rail')], text: 'Un disparo desde muy lejos.' },
+  tirador: { name: 'Tirador', layer: 'land', at: 'taller2', tier: 2, cost: 390, hp: 260, spd: 5, vis: 16, w: [w(380, 3, 15, 'gn', 0, 'rail')], text: 'Un disparo desde muy lejos.' },
   mecanico: { name: 'Mecánico', layer: 'land', at: 'taller2', tier: 2, cost: 420, hp: 380, spd: 5.4, vis: 10, heal: 28, br: 22, builds: 'adv', text: 'Constructor avanzado y sanitario: repara a los que luchan a su lado.' },
   // Armour: slower, tougher.
   batidor: { name: 'Batidor', layer: 'land', at: 'blindados', cost: 45, hp: 90, spd: 9.9, vis: 19, text: 'Explorador sin armas. Verlo venir vale más que un cañón.' },
   zapa: { name: 'Zapa', layer: 'land', at: 'blindados', cost: 180, hp: 300, spd: 4.4, turn: 4.4, vis: 9, br: 11, ep: 7, builds: 'base', text: 'Oruga constructora: más lenta que el obrero, construye más.' },
   rodador: { name: 'Rodador', layer: 'land', at: 'blindados', cost: 130, hp: 460, spd: 4.5, turn: 4, vis: 10, w: [w(34, 1, 7, 'gn', 0, 'shell')], text: 'El tanque de siempre.' },
   erizo: { name: 'Erizo', layer: 'land', at: 'blindados', cost: 110, hp: 260, spd: 4.8, turn: 4.4, vis: 14, w: [w(40, 0.9, 11, 'a', 1, 'missile')], text: 'Antiaéreo sobre orugas.' },
-  ascua: { name: 'Ascua', layer: 'land', at: 'blindados', cost: 160, hp: 700, spd: 5.2, turn: 4.4, vis: 8, w: [w(22, 0.2, 2.6, 'gn', 1, 'flame')], text: 'Lanzallamas: devastador si llega.' },
+  ascua: { name: 'Ascua', layer: 'land', at: 'blindados', cost: 160, hp: 610, spd: 5.2, turn: 4.4, vis: 8, w: [w(20, 0.2, 2.6, 'gn', 1, 'flame')], text: 'Lanzallamas: devastador si llega.' },
   topadora: { name: 'Topadora', layer: 'land', at: 'blindados2', tier: 2, cost: 520, hp: 900, spd: 3.8, turn: 3.5, vis: 9, br: 30, builds: 'adv', big: 1.2, text: 'Oruga constructora avanzada: la que más construye.' },
   coloso: { name: 'Coloso', layer: 'land', at: 'blindados2', tier: 2, cost: 800, hp: 3000, spd: 3.3, turn: 2.8, vis: 11, w: [w(360, 1.6, 8.5, 'gn', 0.8, 'shell')], big: 1.4, text: 'Tanque pesado.' },
   coronel: { name: 'Coronel', layer: 'land', at: 'taller2', tier: 2, cost: 1700, hp: 5200, spd: 3.9, turn: 5, vis: 13, regen: 8, br: 16, ep: 6, builds: 'base', w: [w(230, 0.9, 8, 'gn', 0.8, 'plasma')], big: 1.5, text: 'Segundo al mando: pelea como un tanque pesado y levanta lo básico en el frente.' },
@@ -49,24 +49,24 @@ export const UNITS = Object.freeze({
   // Sea.
   barcaza: { name: 'Barcaza', layer: 'sea', at: 'astillero', cost: 200, hp: 450, spd: 5.2, turn: 2.5, vis: 10, br: 11, builds: 'naval', text: 'Constructora de mar.' },
   pirana: { name: 'Piraña', layer: 'sea', at: 'astillero', cost: 120, hp: 260, spd: 9.2, turn: 4.2, vis: 14, w: [w(15, 0.4, 7, 'gn', 0, 'ray')], text: 'Lancha rápida para explorar y molestar.' },
-  delfin: { name: 'Delfín', layer: 'sea', at: 'astillero', cost: 280, hp: 1000, spd: 6, turn: 2.4, vis: 13, w: [w(40, 0.8, 9, 'gna', 0, 'shell')], big: 1.2, text: 'Fragata para todo.' },
+  delfin: { name: 'Delfín', layer: 'sea', at: 'astillero', cost: 280, hp: 1000, spd: 6, turn: 2.4, vis: 13, w: [w(40, 0.8, 9, 'gn', 0, 'shell'), w(24, 0.5, 11, 'a', 0.9, 'missile'), w(70, 1.6, 8, 's', 1, 'missile')], big: 1.2, text: 'Fragata para todo: cañón, antiaéreos y cargas contra submarinos.' },
   anguila: { name: 'Anguila', layer: 'sub', at: 'astillero', cost: 260, hp: 420, spd: 5.6, turn: 2.5, vis: 11, w: [w(120, 2, 9, 'ns', 0, 'missile')], text: 'Submarino: solo se ve de cerca y solo lo alcanzan los torpedos.' },
   remolcador: { name: 'Remolcador', layer: 'sea', at: 'astillero2', tier: 2, cost: 620, hp: 1100, spd: 4.5, turn: 2.1, vis: 11, br: 28, builds: 'adv', big: 1.3, text: 'Constructor naval avanzado.' },
-  narval: { name: 'Narval', layer: 'sea', at: 'astillero2', tier: 2, cost: 2100, hp: 4800, spd: 3.9, turn: 1.3, vis: 14, w: [w(340, 1.6, 17, 'gn', 1.4, 'arc'), w(30, 0.5, 10, 'a', 0, 'missile')], big: 1.9, text: 'Acorazado: manda en la costa.' },
-  mantarraya: { name: 'Mantarraya', layer: 'sea', at: 'astillero2', tier: 2, cost: 1700, hp: 1900, spd: 4.2, turn: 1.5, vis: 12, w: [w(420, 5, 30, 'gn', 2, 'cruise'), w(50, 0.8, 13, 'a', 1, 'missile')], big: 1.7, text: 'Lanzamisiles: castiga tierra adentro desde muy lejos.' },
+  narval: { name: 'Narval', layer: 'sea', at: 'astillero2', tier: 2, cost: 2100, hp: 6200, spd: 3.9, turn: 1.3, vis: 14, w: [w(340, 1.6, 17, 'gn', 1.4, 'arc'), w(60, 0.5, 12, 'a', 1.4, 'flak')], big: 1.9, text: 'Acorazado: manda en la costa.' },
+  mantarraya: { name: 'Mantarraya', layer: 'sea', at: 'astillero2', tier: 2, cost: 1700, hp: 1900, spd: 4.2, turn: 1.5, vis: 12, w: [w(420, 5, 30, 'gn', 2, 'cruise'), w(80, 0.7, 13, 'a', 1.4, 'missile')], big: 1.7, text: 'Lanzamisiles: castiga tierra adentro desde muy lejos.' },
   // Orbit.
   sonda: { name: 'Sonda', layer: 'orb', at: 'cosmodromo', cost: 320, hp: 140, spd: 5.6, vis: 26, radar: 40, text: 'Ojo en órbita: ve desde arriba y salta a otros mundos.' },
   avispa: { name: 'Avispa', layer: 'orb', at: 'cosmodromo', cost: 420, hp: 480, spd: 7, turn: 3.6, vis: 14, w: [w(45, 0.7, 8, 'o', 0, 'ray')], text: 'Caza orbital.' },
   lanzadera: { name: 'Lanzadera', layer: 'orb', at: 'cosmodromo', cost: 480, hp: 700, spd: 5.6, turn: 2.4, vis: 12, hold: 10, big: 1.3, text: 'Lleva hasta diez unidades de tierra a otro mundo.' },
   ancla: { name: 'Ancla', layer: 'orb', at: 'cosmodromo', cost: 1100, hp: 2600, spd: 1.6, turn: 1.2, vis: 16, w: [w(70, 0.8, 10, 'gnao', 0, 'plasma')], big: 1.4, text: 'Plataforma armada: guarda un trozo de cielo y de suelo. Muy lenta.' },
   arquitecta: { name: 'Arquitecta', layer: 'orb', at: 'cosmodromo', cost: 850, hp: 340, spd: 4.5, turn: 2.4, vis: 12, br: 18, builds: 'orbit', text: 'Constructora orbital: baja módulos a cualquier mundo.' },
-  espejo: { name: 'Espejo solar', layer: 'orb', at: 'cosmodromo', cost: 900, hp: 260, spd: 3.4, turn: 1.8, vis: 8, e: 700, big: 1.3, text: '+700 de energía por segundo desde la órbita. Frágil.' },
+  espejo: { name: 'Espejo solar', layer: 'orb', at: 'cosmodromo', cost: 1300, hp: 260, spd: 3.4, turn: 1.8, vis: 8, e: 700, big: 1.3, text: '+700 de energía por segundo desde la órbita. Frágil.' },
   lanza: { name: 'Lanza solar', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 3400, hp: 1700, spd: 3.1, turn: 1.4, vis: 16, w: [w(560, 3, 7, 'gn', 1.4, 'beam')], big: 1.6, text: 'Un rayo que cae desde la órbita.' },
-  cosechadora: { name: 'Cosechadora', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 2400, hp: 1400, spd: 2.8, turn: 1.2, vis: 10, gas: 3200, gasm: 45, blast: [900, 6], big: 1.8, text: 'En la órbita de un gigante gaseoso da 3.200 de energía y 45 de mineral por segundo. Ahí no hay otra cosa que construir.' },
+  cosechadora: { name: 'Cosechadora', layer: 'orb', at: 'cosmodromo2', tier: 2, cost: 2400, hp: 1400, spd: 2.8, turn: 1.2, vis: 10, gas: 3200, gasm: 45, blast: [900, 6], big: 1.8, text: 'En la órbita de un gigante gaseoso da 3.200 de energía y 45 de mineral por segundo. Caben cinco a pleno rendimiento por gigante, de quien sean: con más, se reparten el gas.' },
   // Titans: one decides a front. They take a whole economy.
   titan: { name: 'Titán', layer: 'land', at: 'forja', tier: 3, cost: 14000, hp: 42000, spd: 2.9, turn: 2, vis: 14, blast: [1800, 5], w: [w(900, 1.6, 6, 'gn', 3, 'boom'), w(80, 0.4, 10, 'gna', 0, 'plasma')], big: 3.1, text: 'Titán de tierra: un mecha gigante. Lo que pisa deja de estar.' },
   behemot: { name: 'Behemot', layer: 'land', at: 'forja', tier: 3, cost: 15000, hp: 52000, spd: 2.3, turn: 1.1, vis: 13, blast: [2200, 6], w: [w(700, 2, 13, 'gn', 1.6, 'shell'), w(60, 0.3, 9, 'gna', 0, 'plasma')], big: 3.2, text: 'Titán de tierra: una fortaleza sobre orugas.' },
-  tormenta: { name: 'Tormenta', layer: 'air', at: 'forja', tier: 3, cost: 15000, hp: 24000, spd: 4.1, turn: 1.1, vis: 15, blast: [1500, 5], w: [w(520, 0.9, 7, 'gna', 2.4, 'chain')], big: 3, text: 'Titán del aire: un nubarrón blindado que descarga rayos.' },
+  tormenta: { name: 'Tormenta', layer: 'air', at: 'forja', tier: 3, cost: 15000, hp: 19000, spd: 4.1, turn: 1.1, vis: 15, blast: [1500, 5], w: [w(430, 0.9, 7, 'gna', 1.8, 'chain')], big: 3, text: 'Titán del aire: un nubarrón blindado que descarga rayos.' },
   eclipse: { name: 'Eclipse', layer: 'orb', at: 'forja', tier: 3, cost: 18000, hp: 26000, spd: 2.5, turn: 1, vis: 18, w: [w(2600, 4, 8, 'gn', 3, 'beam'), w(120, 0.6, 9, 'o', 0, 'ray')], big: 3, text: 'Titán orbital: borra una base desde arriba y cruza de mundo en mundo.' },
   leviatan: { name: 'Leviatán', layer: 'sea', at: 'astillero2', need: 'forja', tier: 3, cost: 15000, hp: 46000, spd: 3.1, turn: 0.8, vis: 15, blast: [1800, 6], w: [w(1100, 3, 26, 'gn', 3, 'arc'), w(90, 0.4, 11, 'gnas', 0, 'plasma')], big: 3.2, text: 'Titán del mar. Se fabrica en el astillero avanzado, con una forja en pie.' },
   // The Vítreos: nobody's side.
@@ -77,7 +77,7 @@ export const UNITS = Object.freeze({
 // by: who can raise it: cmd the Capitana, base the first builders, naval and orbit theirs, adv the advanced ones. That is the ladder of the game.
 const T1 = ['cmd', 'base', 'orbit', 'adv'], T2 = ['adv'];
 export const BUILDS = Object.freeze({
-  extractor: { name: 'Extractor', cost: 150, hp: 500, r: 1, on: 'spot', m: 7, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+7 de mineral por segundo. Solo sobre una veta. Arrastra para cubrir una zona.' },
+  extractor: { name: 'Extractor', cost: 150, hp: 500, r: 1, on: 'spot', m: 7, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+7 de mineral por segundo. Solo sobre una veta. Arrastra por encima de varias para cubrirlas.' },
   extractor2: { name: 'Extractor profundo', cost: 1900, hp: 1800, r: 1.2, on: 'spot', m: 28, vis: 6, by: T2, tier: 2, group: 'eco', text: '+28 de mineral por segundo. Sustituye al extractor.' },
   generador: { name: 'Generador', cost: 240, hp: 500, r: 1.4, e: 90, vis: 6, by: [...T1, 'naval'], group: 'eco', text: '+90 de energía por segundo.' },
   fusion: { name: 'Reactor de fusión', cost: 4200, hp: 2600, r: 2, e: 1800, vis: 6, by: T2, tier: 2, group: 'eco', blast: [900, 5.5], text: '+1.800 de energía por segundo. Si lo revientan, arrasa lo de alrededor.' },
@@ -124,6 +124,7 @@ export const drain = k => DEFS[k].ep || (UNITS[k] ? DEFS[k].builds === 'adv' ? 5
 // What the whole of something takes in energy: a unit, in its factory; a building, raised by the first builders (or by the advanced ones if only they can).
 export const energyOf = k => Math.round(DEFS[k].cost * (BUILDS[k] ? BUILDS[k].tier > 1 ? 5 : 8 : BUILDS[UNITS[k].at] ? drain(UNITS[k].at) : 5));
 export const POLES = 5, TRANSIT = 26, POD = 14, NOVA_SECS = 24, SMASH_SECS = 50, BEAM_SECS = 20, PORTAL_COST = 60, CATAPULT_COST = 240, BURST = { e: 4000, rng: 13, dmg: 1500, r: 3, cd: 80 }, WRECK = 0.35, WRECK_SECS = 240;
+export const CRATER = 1.4, GAS_ROOM = 5;
 export const NOVA = { dmg: 22000, r: 11 };
 export const madeAt = f => Object.keys(UNITS).filter(k => UNITS[k].at === f);
 export const canBuild = k => { const g = DEFS[k]?.builds; return g ? Object.keys(BUILDS).filter(b => BUILDS[b].by.includes(g)) : []; };
@@ -131,6 +132,7 @@ export const canBuild = k => { const g = DEFS[k]?.builds; return g ? Object.keys
 // ---------------- Worlds ----------------
 export const KINDS = Object.freeze({
   templado: { name: 'Mundo templado', sea: 0.42, peak: 0.7, low: 0x3f8f4a, high: 0x8a7a55, wet: 0x1f5fa8, rock: 0x6a6258 },
+  sabana: { name: 'Sabana', sea: 0, peak: 0.68, low: 0xa89a4a, high: 0x8a5a3a, wet: 0x5f7a3a, rock: 0x7a4f3a },
   desierto: { name: 'Desierto', sea: 0.12, peak: 0.66, low: 0xc99a55, high: 0x9a5f38, wet: 0x3a8a8a, rock: 0x7a4a34 },
   hielo: { name: 'Mundo helado', sea: 0.3, peak: 0.68, low: 0xdfeaf4, high: 0xa9c4da, wet: 0x2a5f8f, rock: 0x7f98ae },
   volcan: { name: 'Mundo volcánico', sea: 0.26, peak: 0.64, low: 0x3a3034, high: 0x5a4640, wet: 0xff5a1a, rock: 0x231c20, dry: true },
@@ -144,21 +146,26 @@ export const KINDS = Object.freeze({
 // Systems to play in. A body: kind, R (its size), name, orbit (which body it goes round, null the star), start (whether people may land there) and, if they
 // differ from its kind, sea and hills (share of its surface), metal (how rich, 1 is normal), eng (how many thrusters move it, 0 none) and seed (its shape).
 const bd = (kind, R, name, orbit = null, more = {}) => ({ kind, R, name, orbit, ...more });
+// In order: each one brings something new to learn. tag: what it is for. apart: every team starts on its own world. old: no longer offered, but whoever has it
+// saved (and the tutorial) can still open it.
 export const MAPS = Object.freeze({
-  tantalo: { name: 'Tántalo y su luna', sides: 4, text: 'Un mundo con mar y una luna que se puede lanzar. Para empezar.', bodies: [bd('templado', 60, 'Tántalo'), bd('luna', 26, 'Lázaro', 0)] },
-  duelo: { name: 'Duelo en el desierto', sides: 2, text: 'Un solo mundo pequeño. Partidas cortas.', bodies: [bd('desierto', 42, 'Kepler')] },
-  gemelos: { name: 'Mundos gemelos', sides: 6, text: 'Dos mundos y una luna para cada uno. Toca cruzar el espacio.', bodies: [bd('templado', 56, 'Vega'), bd('hielo', 56, 'Boreal'), bd('luna', 24, 'Orfeo', 0), bd('luna', 24, 'Umbra', 1)] },
-  archipielago: { name: 'Archipiélago', sides: 5, text: 'Casi todo es mar. Manda quien tenga barcos y aviones.', bodies: [bd('selva', 84, 'Coral', null, { sea: 0.64 }), bd('luna', 28, 'Marea', 0)] },
-  cinturon: { name: 'Lluvia de asteroides', sides: 4, text: 'Un desierto rodeado de asteroides que se mueven con un solo motor.', bodies: [bd('desierto', 66, 'Diana'), bd('asteroide', 18, 'Uno', 0), bd('asteroide', 16, 'Dos', 0), bd('asteroide', 20, 'Tres', 0), bd('asteroide', 17, 'Cuatro', 0)] },
-  granmundo: { name: 'El Gran Mundo', sides: 8, text: 'Un planeta enorme con dos lunas. Guerra larga y varios frentes.', bodies: [bd('templado', 112, 'Titania'), bd('luna', 30, 'Oberón', 0), bd('luna', 24, 'Puck', 0)] },
-  pontos: { name: 'Mar sin orillas', sides: 8, text: 'Un solo planeta colosal, casi todo océano: islas, astilleros, acorazados y submarinos. Sin lunas: se decide en el mar.', bodies: [bd('selva', 140, 'Pontos', null, { sea: 0.66, metal: 1.25 })] },
-  pangea: { name: 'Pangea', sides: 8, text: 'Un solo planeta colosal con continentes y mares por medio. Sin lunas: ejércitos por tierra y flotas por la costa.', bodies: [bd('templado', 136, 'Pangea', null, { sea: 0.42, metal: 1.15 })] },
-  corona: { name: 'La Corona', sides: 6, text: 'Un mundo volcánico, uno de cristal con su arma dormida, un gigante gaseoso y dos lunas.', bodies: [bd('volcan', 58, 'Brasa'), bd('cristal', 40, 'El Origen'), bd('gigante', 76, 'Coloso'), bd('luna', 24, 'Ceniza', 0), bd('templado', 44, 'Zarza', 2, { start: true })] },
-  siete: { name: 'Los Siete', sides: 8, text: 'Un sistema entero: cuatro mundos habitables, un gigante, uno de cristal y una luna.', bodies: [bd('templado', 62, 'Alba'), bd('desierto', 52, 'Duna'), bd('hielo', 52, 'Escarcha'), bd('toxico', 46, 'Hiel'), bd('gigante', 78, 'Padre'), bd('cristal', 36, 'Prisma', 4), bd('luna', 26, 'Nácar', 0)] },
+  llanura: { name: 'Tierra Firme', tag: 'Para empezar', sides: 8, text: 'Un planeta inmenso sin una gota de mar y una luna muy pequeña. Todo se decide en tierra: robots, tanques, artillería y aviones.', bodies: [bd('sabana', 145, 'Magna', null, { sea: 0, hills: 0.13, metal: 1.1 }), bd('luna', 20, 'Grillo', 0)] },
+  gemelas: { name: 'Las Gemelas', tag: 'Cruzar el espacio', sides: 6, apart: true, text: 'Dos mundos iguales sin mar y una luna para cada uno. Cada equipo empieza en el suyo: hay que cruzar con portales, lanzaderas o catapultas, o tirarle una luna al otro.', bodies: [bd('templado', 72, 'Cástor', null, { sea: 0, hills: 0.11 }), bd('desierto', 72, 'Pólux', null, { sea: 0, hills: 0.11 }), bd('luna', 24, 'Leda', 0), bd('luna', 24, 'Helena', 1)] },
+  islotes: { name: 'Mil Millas', tag: 'Guerra naval', sides: 8, text: 'Todo es océano. Cada uno tiene su islote, y hay otros diminutos donde plantar una torreta o un radar. Manda la flota; el mineral está bajo el agua.', bodies: [bd('selva', 100, 'Talasa', null, { isles: 8, metal: 1.15 })] },
+  pangea: { name: 'Pangea', tag: 'Tierra, mar y aire', sides: 8, text: 'Continentes, mares y una luna que deja un buen agujero donde cae. Aquí hace falta un poco de todo.', bodies: [bd('templado', 118, 'Pangea', null, { sea: 0.4, metal: 1.1 }), bd('luna', 28, 'Vigía', 0)] },
+  cinturon: { name: 'Cielo de Piedra', tag: 'Tirar rocas', sides: 5, text: 'Un mundo helado con cuatro asteroides encima. Cada uno se mueve con un solo motor: el que suba primero elige dónde caen.', bodies: [bd('hielo', 72, 'Níobe', null, { sea: 0.2 }), bd('asteroide', 18, 'Yunque', 0), bd('asteroide', 16, 'Clavo', 0), bd('asteroide', 20, 'Mazo', 0), bd('asteroide', 17, 'Esquirla', 0)] },
+  corona: { name: 'La Corona', tag: 'Armas de otro mundo', sides: 6, text: 'Un mundo volcánico y otro templado para empezar, un gigante gaseoso que da energía sin fin y un cristal con un arma dormida que parte planetas.', bodies: [bd('volcan', 58, 'Brasa'), bd('cristal', 40, 'El Origen'), bd('gigante', 76, 'Coloso'), bd('luna', 24, 'Ceniza', 0), bd('templado', 56, 'Zarza', 2, { start: true, sea: 0.26 })] },
+  siete: { name: 'Los Siete', tag: 'Todo a la vez', sides: 8, text: 'Cuatro mundos habitables, un gigante, uno de cristal y una luna. Para guerras largas con todo lo que hay.', bodies: [bd('templado', 58, 'Alba'), bd('desierto', 54, 'Duna'), bd('hielo', 54, 'Escarcha'), bd('toxico', 52, 'Hiel'), bd('gigante', 78, 'Padre'), bd('cristal', 36, 'Prisma', 4), bd('luna', 26, 'Nácar', 0)] },
+  duelo: { name: 'Duelo en Kepler', tag: 'Partida rápida', sides: 2, text: 'Uno contra uno en un desierto pequeño. Partidas cortas y a la cara.', bodies: [bd('desierto', 42, 'Kepler')] },
+  tantalo: { name: 'Tántalo y su luna', old: true, sides: 4, text: 'Un mundo con mar y una luna que se puede lanzar. Para empezar.', bodies: [bd('templado', 60, 'Tántalo'), bd('luna', 26, 'Lázaro', 0)] },
+  gemelos: { name: 'Mundos gemelos', old: true, sides: 6, text: 'Dos mundos y una luna para cada uno. Toca cruzar el espacio.', bodies: [bd('templado', 56, 'Vega'), bd('hielo', 56, 'Boreal'), bd('luna', 24, 'Orfeo', 0), bd('luna', 24, 'Umbra', 1)] },
+  archipielago: { name: 'Archipiélago', old: true, sides: 5, text: 'Casi todo es mar. Manda quien tenga barcos y aviones.', bodies: [bd('selva', 84, 'Coral', null, { sea: 0.64 }), bd('luna', 28, 'Marea', 0)] },
+  granmundo: { name: 'El Gran Mundo', old: true, sides: 8, text: 'Un planeta enorme con dos lunas. Guerra larga y varios frentes.', bodies: [bd('templado', 112, 'Titania'), bd('luna', 30, 'Oberón', 0), bd('luna', 24, 'Puck', 0)] },
+  pontos: { name: 'Mar sin orillas', old: true, sides: 8, text: 'Un solo planeta colosal, casi todo océano: islas, astilleros, acorazados y submarinos. Sin lunas: se decide en el mar.', bodies: [bd('selva', 140, 'Pontos', null, { sea: 0.66, metal: 1.25 })] },
 });
 export const SIZES = Object.freeze([[16, 'Minúsculo'], [28, 'Diminuto'], [42, 'Pequeño'], [60, 'Mediano'], [84, 'Grande'], [112, 'Enorme'], [145, 'Colosal']]);
 export const MAX_BODIES = 10, MAX_AREA = 62000;
-const START = ['templado', 'desierto', 'hielo', 'volcan', 'selva', 'toxico'];
+const START = ['templado', 'sabana', 'desierto', 'hielo', 'volcan', 'selva', 'toxico'];
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
 export const engines = (kind, R) => (KINDS[kind].moon ? (R <= 20 ? 1 : R <= 30 ? 3 : R <= 45 ? 4 : 5) : 0);
 // Whatever anybody writes as a system comes out of here playable, or as null.
@@ -167,13 +174,13 @@ export function cleanSystem(x) {
   for (const q of x.bodies.slice(0, MAX_BODIES)) {
     const kind = Object.hasOwn(KINDS, q?.kind) ? q.kind : 'templado', K = KINDS[kind], R = Math.round(num(q?.R, K.gas ? 40 : 16, 145, 50)); if (area + R * R > MAX_AREA) break; area += R * R;
     const o = Number.isInteger(q.orbit) && q.orbit >= 0 && q.orbit < bodies.length ? q.orbit : null, r2 = v => Math.round(v * 100) / 100, b = { kind, R, name: String(q.name || K.name).replace(/[<>&"]/g, '').slice(0, 18) || K.name, orbit: o };
-    if (!K.gas) { b.sea = r2(num(q.sea, 0, 0.8, K.sea)); if (K.moon || K.crystal) b.sea = 0; b.hills = r2(num(q.hills, 0, 0.35, 0.1)); b.metal = r2(num(q.metal, 0.25, 3, 1)); b.eng = Math.round(num(q.eng, 0, 6, engines(kind, R))); b.start = R >= 24 && (typeof q.start === 'boolean' ? q.start : START.includes(kind) && (o === null || KINDS[bodies[o].kind].gas)); if (Number.isInteger(q.seed) && q.seed > 0) b.seed = q.seed & 0xffff; }
+    if (!K.gas) { b.sea = r2(num(q.sea, 0, 0.8, K.sea)); if (K.moon || K.crystal) b.sea = 0; else if (Number.isInteger(q.isles) && q.isles > 0) b.isles = Math.min(MAX_SIDES, q.isles); b.hills = r2(num(q.hills, 0, 0.35, 0.1)); b.metal = r2(num(q.metal, 0.25, 3, 1)); b.eng = Math.round(num(q.eng, 0, 6, engines(kind, R))); b.start = R >= 24 && (typeof q.start === 'boolean' ? q.start : START.includes(kind) && (o === null || KINDS[bodies[o].kind].gas)); if (Number.isInteger(q.seed) && q.seed > 0) b.seed = q.seed & 0xffff; }
     bodies.push(b);
   }
   if (!bodies.some(b => b.start)) { const f = bodies.filter(b => !KINDS[b.kind].gas && b.R >= 24).sort((p, q) => q.R - p.R)[0]; if (!f) return null; f.start = true; }
   const room = bodies.reduce((n, b) => n + (b.start ? b.R * b.R / 620 : 0), 0); return { name: String(x.name || 'Mi sistema').replace(/[<>&"]/g, '').slice(0, 28) || 'Mi sistema', sides: Math.max(2, Math.min(MAX_SIDES, Math.floor(room))), bodies };
 }
-export const systemOf = setup => (setup?.map === 'propio' && cleanSystem(setup.sys)) || { ...cleanSystem(MAPS[setup?.map] || MAPS.tantalo), sides: (MAPS[setup?.map] || MAPS.tantalo).sides };
+export const systemOf = setup => (setup?.map === 'propio' && cleanSystem(setup.sys)) || { ...cleanSystem(MAPS[setup?.map] || MAPS.tantalo), sides: (MAPS[setup?.map] || MAPS.tantalo).sides, apart: !!MAPS[setup?.map]?.apart };
 // How far each one goes round: nobody bumps into anybody, with room for its own moons.
 function orbits(bodies) {
   const out = i => { let d = bodies[i].R * (KINDS[bodies[i].kind].gas ? 2.2 : 1.6); bodies.forEach((b, j) => { if (b.orbit === i) d = Math.max(d, b.dist + out(j)); }); return d; };
@@ -227,7 +234,15 @@ const fade = t => t * t * (3 - 2 * t), mix = (a, b, k) => a + (b - a) * k;
 function noise(x, y, z, s) { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = fade(x - X), v = fade(y - Y), q = fade(z - Z), c = (i, j, k) => hash(X + i, Y + j, Z + k, s); return mix(mix(mix(c(0, 0, 0), c(1, 0, 0), u), mix(c(0, 1, 0), c(1, 1, 0), u), v), mix(mix(c(0, 0, 1), c(1, 0, 1), u), mix(c(0, 1, 1), c(1, 1, 1), u), v), q); }
 export const heightAt = (x, y, z, s) => 0.56 * noise(x * 2.1 + 9, y * 2.1 + 9, z * 2.1 + 9, s) + 0.29 * noise(x * 4.7 + 9, y * 4.7 + 9, z * 4.7 + 9, s + 7) + 0.15 * noise(x * 10 + 19, y * 10 + 19, z * 10 + 19, s + 13);
 // The ground of a body: big worlds have more seas and ranges, not the same ones stretched.
-export const relief = (b, x, y, z) => { const f = Math.max(0.85, Math.min(1.8, Math.sqrt(b.R / 48))); return heightAt(x * f, y * f, z * f, b.seed); };
+// An ocean with islands (body.isles: one big enough to live on for each side, and three small ones for each of those). Their places come from the seed.
+const isleSets = new Map(), ISLE = 15, SHORE = 0.5;
+export function islesOf(b) {
+  const key = `${b.seed}|${b.R}|${b.isles}`; let l = isleSets.get(key); if (l) return l; l = []; const s = { rng: b.seed * 11 + 5 }, any = () => { for (;;) { const p = { x: rnd(s) * 2 - 1, y: rnd(s) * 2 - 1, z: rnd(s) * 2 - 1 }, q = p.x * p.x + p.y * p.y + p.z * p.z; if (q > 0.05 && q < 1) return norm(p); } };
+  for (let i = 0; i < b.isles; i++) { let best = null, bd = -1; for (let k = 0; k < 160; k++) { const p = any(), d = l.length ? Math.min(...l.map(q => chord(p, q))) : 1; if (d > bd) { bd = d; best = p; } } l.push({ ...best, r: ISLE / b.R, home: 1 }); }
+  for (let k = 0, n = 0; k < 600 && n < b.isles * 3; k++) { const p = any(), r = (4 + rnd(s) * 3.4) / b.R; if (l.some(q => chord(p, q) < q.r + r + 10 / b.R)) continue; l.push({ ...p, r }); n++; } if (isleSets.size > 40) isleSets.clear(); isleSets.set(key, l); return l;
+}
+function isleAt(b, x, y, z) { let up = -1; for (const q of islesOf(b)) { const dx = x - q.x, m = q.r * 2; if (dx > m || dx < -m) continue; const dy = y - q.y, dz = z - q.z, k = 1 - Math.sqrt(dx * dx + dy * dy + dz * dz) / q.r; if (k > up) up = k; } return SHORE + 0.3 * Math.min(0.6, up) + 0.15 * (heightAt(x * 2.4, y * 2.4, z * 2.4, b.seed) - 0.5); }
+export const relief = (b, x, y, z) => { if (b.isles) return isleAt(b, x, y, z); const f = Math.max(0.85, Math.min(1.8, Math.sqrt(b.R / 48))); return heightAt(x * f, y * f, z * f, b.seed); };
 const norm = v => { const l = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) || 1; v.x /= l; v.y /= l; v.z /= l; return v; };
 export const chord = (a, b) => { const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return Math.sqrt(x * x + y * y + z * z); };
 // A step of `d` (in radii) from `p` towards `to` along the ground.
@@ -240,7 +255,7 @@ export const offset = (p, a, b, R) => { const [u, v] = tangents(p); return norm(
 // Each body is a cube blown up into a sphere: six faces of N × N cells. pass: 0 nobody, 1 land, 2 sea.
 const terrains = new Map(), NB = 14; // neighbours a cell can have: eight, and a few more where two faces of the cube meet
 export function terrain(body) {
-  const key = `${body.kind}|${body.R}|${body.seed}|${body.sea}|${body.hills}|${body.metal}`; if (terrains.has(key)) return terrains.get(key);
+  const key = `${body.kind}|${body.R}|${body.seed}|${body.sea}|${body.hills}|${body.metal}|${body.isles || 0}`; if (terrains.has(key)) return terrains.get(key);
   const K = KINDS[body.kind], N = Math.max(8, Math.min(96, Math.round(body.R / 1.5))), sea = body.sea ?? K.sea, n = 6 * N * N, T = { N, seaPart: sea, poles: [], near: new Map(), n, key, x: new Float64Array(n), y: new Float64Array(n), z: new Float64Array(n), h: new Float64Array(n), pass: new Uint8Array(n), nb: new Int32Array(n * NB).fill(-1), spots: [], fields: new Map() };
   T.cell = p => { const ax = Math.abs(p.x), ay = Math.abs(p.y), az = Math.abs(p.z); let f, u, v; if (ax >= ay && ax >= az) { f = p.x > 0 ? 0 : 1; u = p.y / ax; v = p.z / ax; } else if (ay >= az) { f = p.y > 0 ? 2 : 3; u = p.x / ay; v = p.z / ay; } else { f = p.z > 0 ? 4 : 5; u = p.x / az; v = p.y / az; } const i = Math.min(N - 1, Math.max(0, Math.floor((u + 1) / 2 * N))), j = Math.min(N - 1, Math.max(0, Math.floor((v + 1) / 2 * N))); return f * N * N + i * N + j; };
   for (let c = 0; c < n; c++) { const f = Math.floor(c / (N * N)), i = Math.floor((c % (N * N)) / N), j = c % N, u = (i + 0.5) / N * 2 - 1, v = (j + 0.5) / N * 2 - 1, s = f % 2 ? -1 : 1, p = norm(f < 2 ? { x: s, y: u, z: v } : f < 4 ? { x: u, y: s, z: v } : { x: u, y: v, z: s }); T.x[c] = p.x; T.y[c] = p.y; T.z[c] = p.z; }
@@ -248,6 +263,7 @@ export function terrain(body) {
     for (let c = 0; c < n; c++) T.h[c] = relief(body, T.x[c], T.y[c], T.z[c]);
     // Sea and peaks by share of the surface, so every seed gives a fair world.
     const sorted = [...T.h].sort((a, b) => a - b); T.sea = sea ? sorted[Math.floor(n * sea)] : -1; T.peak = Math.max(sorted[Math.min(n - 1, Math.floor(n * (1 - (body.hills ?? 0.1))))], 0.5);
+    if (body.isles) { T.sea = SHORE; T.peak = 0.9; let m = 0; for (let c = 0; c < n; c++) if (T.h[c] < SHORE) m++; T.seaPart = m / n; }
     for (let c = 0; c < n; c++) T.pass[c] = T.h[c] < T.sea ? (K.dry ? 0 : 2) : T.h[c] > T.peak ? 0 : 1;
   }
   const at = c => ({ x: T.x[c], y: T.y[c], z: T.z[c] }); T.at = at; const step = 2 / N;
@@ -257,10 +273,12 @@ export function terrain(body) {
   if (!K.gas) {
     // The biggest stretch of land is where people start; veins are spread all over (a few under the sea).
     const land = new Int32Array(n).fill(-1), sizes = []; for (let c = 0; c < n; c++) { if (T.pass[c] !== 1 || land[c] >= 0) continue; const id = sizes.length, q = [c]; land[c] = id; for (let i = 0; i < q.length; i++) for (let k = 0; k < NB; k++) { const t = T.nb[q[i] * NB + k]; if (t >= 0 && T.pass[t] === 1 && land[t] < 0) { land[t] = id; q.push(t); } } sizes.push(q.length); }
-    T.land = land; T.sizes = sizes; T.main = sizes.indexOf(Math.max(...sizes));
+    T.land = land; T.sizes = sizes; T.main = sizes.indexOf(Math.max(...sizes)); T.homely = body.isles ? 45 : sizes[T.main] * 0.3;
     const s = { rng: body.seed * 7 + 3 }, want = Math.round((body.R * body.R / (46 + body.R * 0.2) + 6) * (body.metal ?? 1)), gap = ((body.metal ?? 1) > 1.4 ? 5.6 : 7.5) / body.R;
     // Where the resonators of a world of crystal go: five places round its pole.
     if (K.crystal) { const q = Math.max(7.5, body.R * 0.26) / body.R; for (const [a, b] of [[1, 0], [0.309, 0.951], [-0.809, 0.588], [-0.809, -0.588], [0.309, -0.951]]) T.poles.push(nearestPass(T, norm({ x: a * q, y: 1, z: b * q }), 'land')); }
+    // Every island has something to live on: five deposits where one starts, one on the small ones.
+    if (body.isles) for (const q of islesOf(body)) for (let k = 0, m = 0; k < 90 && m < (q.home ? 5 : 1); k++) { const p = offset(q, (rnd(s) * 2 - 1) * q.r * body.R * 0.8, (rnd(s) * 2 - 1) * q.r * body.R * 0.8, body.R), c = T.cell(p); if (T.pass[c] === 1 && T.spots.every(o => chord(p, o) * body.R > 6)) { T.spots.push(at(c)); m++; } }
     for (let k = 0; k < want * 30 && T.spots.length < want; k++) { const c = Math.floor(rnd(s) * n); if (!T.pass[c]) continue; if (T.pass[c] === 2 && rnd(s) < 0.6) continue; const p = at(c); if (T.spots.every(q => chord(p, q) > gap) && T.poles.every(q => chord(p, q) * body.R > 5)) T.spots.push(p); }
     // Which cells can reach which, for each way of moving: an order to the other side of the sea goes to the nearest shore instead of nowhere.
     T.reg = [null]; for (const d of [1, 2, 3]) { const g = new Int32Array(n).fill(-1); let id = 0; for (let c = 0; c < n; c++) { if (g[c] >= 0 || !fits(T, c, d)) continue; const q = [c]; g[c] = id; for (let i = 0; i < q.length; i++) for (let k = 0; k < NB; k++) { const t = T.nb[q[i] * NB + k]; if (t >= 0 && g[t] < 0 && fits(T, t, d)) { g[t] = id; q.push(t); } } id++; } T.reg[d] = g; }
@@ -303,6 +321,8 @@ export function newGame(setup) {
   map.bodies.forEach((b, i) => S.bodies.push({ sea: 0, hills: 0.1, metal: 1, start: false, ...b, i, need: b.eng || 0, seed: b.seed || (Math.imul(seed, 31) + i * 7919) & 0xffff, dead: false, smash: null })); orbits(S.bodies);
   const list = setup.sides.slice(0, MAX_SIDES); S.sides = list.map((s, i) => { const cls = CLASSES[s.cls] ? s.cls : 0, C = CLASSES[cls]; return { i, name: String(s.name || `Bando ${i + 1}`).slice(0, 24), uid: s.uid || null, team: Number.isInteger(s.team) ? s.team : i, color: s.color ?? i, bot: s.bot ?? null, at: S.bodies[s.at]?.start ? s.at : null, cls, tech: {}, alive: true, m: 800 + (C.m || 0), e: 3000 + (C.e || 0), mMax: 1500, eMax: 9000, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, ai: null, kills: 0, lost: 0, made: 0 }; });
   S.sides.push({ i: CRYSTAL, name: 'Vítreos', team: CRYSTAL, color: -1, bot: null, alive: true, wild: true, m: 0, e: 0, mMax: 0, eMax: 0, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, kills: 0, lost: 0, made: 0 });
+  // Every team on a world of its own, as long as there are enough: whoever chose one has it.
+  if (map.apart) { const homes = S.bodies.filter(b => b.start).map(b => [b.i, 0]), teams = [...new Set(S.sides.filter(s => !s.wild).map(s => s.team))].map(t => S.sides.filter(s => !s.wild && s.team === t)); for (const set of [true, false]) for (const l of teams) { const w = l.find(s => s.at !== null); if (Boolean(w) !== set) continue; const h = w ? homes.find(q => q[0] === w.at) : homes.reduce((a, q) => (q[1] < a[1] ? q : a)); h[1]++; for (const s of l) if (s.at === null) s.at = h[0]; } }
   if (setup.land && opt.land !== 'auto' && S.sides.some(s => !s.wild && s.bot === null)) { S.land = { t: LAND_SECS / TICK, zones: zones(S), pick: {}, ok: {} }; return S; }
   settle(S); return S;
 }
@@ -311,7 +331,7 @@ const veins = (T, b, p) => T.spots.filter(q => chord(p, q) * b.R < 17 && T.pass[
 // Good places to land, far from each other, dealt among those who play: each one has its own to choose from.
 function zones(S) {
   const who = S.sides.filter(s => !s.wild), out = [];
-  for (const b of S.bodies) { if (!b.start) continue; const T = terrain(b), can = who.filter(s => s.at === null || s.at === b.i), on = []; if (!can.length) continue; const l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.sizes[T.main] * 0.3; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0);
+  for (const b of S.bodies) { if (!b.start) continue; const T = terrain(b), can = who.filter(s => s.at === null || s.at === b.i), on = []; if (!can.length) continue; const l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.homely; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0);
     let low = Math.min(4, most), gap = 24; while (on.length < can.length * 3) { let best = null, bv = -1; for (const [p, n] of l) { if (n < low) continue; const far = on.length ? Math.min(...on.map(q => chord(p, q))) : 1; if (far * b.R < gap) continue; const v = Math.min(1.6, far) * 3 + Math.min(7, n) * 0.35 + rnd(S) * 0.2; if (v > bv) { bv = v; best = p; } } if (!best) { if (low > 2) { low--; continue; } if (on.length < can.length && gap > 12) { gap = 12; continue; } break; } const at = nearestPass(T, offset(best, 3, 2, b.R), 'land'); on.push(at); out.push({ s: can[(on.length - 1 + b.i) % can.length].i, b: b.i, x: at.x, y: at.y, z: at.z, n: veins(T, b, at) }); } }
   return out;
 }
@@ -321,7 +341,7 @@ function settle(S) {
   const down = (s, b, at) => { used[b.i].push(at); add(S, s.i, 'capitana', b.i, at); s.home = { b: b.i, x: at.x, y: at.y, z: at.z }; note(S, { k: 'land', b: b.i, x: at.x, y: at.y, z: at.z, cap: 1 }); };
   for (const s of who) { const q = L?.pick[s.i]; if (q) down(s, S.bodies[q.b], nearestPass(terrain(S.bodies[q.b]), q, 'land')); }
   for (const s of who) {
-    if (s.home) continue; const b = S.bodies[s.at ?? homes[homes.length > 1 ? teams.indexOf(s.team) % homes.length : 0].i], T = terrain(b), l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.sizes[T.main] * 0.3; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0); let best = null, bv = -1, gap = 0;
+    if (s.home) continue; const b = S.bodies[s.at ?? homes[homes.length > 1 ? teams.indexOf(s.team) % homes.length : 0].i], T = terrain(b), l = T.spots.filter(p => { const c = T.cell(p); return T.pass[c] === 1 && T.sizes[T.land[c]] > T.homely; }).map(p => [p, veins(T, b, p)]), most = l.reduce((m, q) => Math.max(m, q[1]), 0); let best = null, bv = -1, gap = 0;
     // Few places with a lot of mineral: a poorer one before landing on top of somebody.
     for (let low = Math.min(4, most); low >= 0 && gap < Math.min(1, 40 / b.R); low--) { best = null; bv = -1; for (const [p, n] of l) { if (n < low) continue; const far = Math.min(1.6, ...used[b.i].map(q => chord(p, q))), v = far * 3 + Math.min(6, n) * 0.35 + rnd(S) * 0.05; if (v > bv) { bv = v; best = p; gap = far; } } }
     down(s, b, nearestPass(T, best ? offset(best, 3, 2, b.R) : T.at(T.land.indexOf(T.main)), 'land'));
@@ -344,13 +364,28 @@ const team = (S, e) => side(S, e.s).team;
 export const live = e => e && e.hp > 0 && !(e.pg < 1);
 export const enemies = (S, a, b) => side(S, a).team !== side(S, b).team;
 
+// What this side has already asked for in that world and nobody has started: it takes its floor too. skip(e, o) leaves an order out.
+export function planned(S, sd, b, skip = null) { const l = []; for (const e of S.ents) if (e.s === sd && e.hp > 0) for (const o of e.q) if (o.o === 'bd' && o.b === b && !o.t && !skip?.(e, o)) l.push(o); return l; }
+const tooNear = (k, o, A, B, d) => d < A.r + B.r + (B.wall ? (A.wall ? -0.15 : 0.1) : 0.3);
+// The nearest place where it does fit, or null. Works already asked for (plan) count as if they stood there.
+const NEARBY = []; { const g = 0.45, n = 20; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const d = Math.sqrt(i * i + j * j) * g; if (d > 0 && d <= 9) NEARBY.push([d, i * g, j * g]); } NEARBY.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); }
+export function fitPlace(S, sd, k, b, p, plan = [], far = 9) {
+  if (!placeProblem(S, sd, k, b, p, plan)) return p; const B = BUILDS[k], body = S.bodies[b]; if (!B || !body || B.wall || B.on === 'spot' || B.on === 'pole' || cannot(S, sd, k, b)) return null;
+  const T = terrain(body), Rb = body.R, want = B.on === 'sea' ? 2 : 1, c0 = T.cell(p), isle = T.pass[c0] === 1 && want === 1 ? T.land[c0] : -1, l = []; for (const e of [...S.ents, ...plan]) if ((e.b === b || e.o) && !(e.hp <= 0) && isB(e.k) && chord(e, p) * Rb < far + B.r + BUILDS[e.k].r + 1) l.push([e, BUILDS[e.k]]); const vs = B.mine ? [] : T.spots.filter(q => chord(q, p) * Rb < far + B.r + 1);
+  for (const [d, x, y] of NEARBY) { if (d > far) return null; const q = offset(p, x, y, Rb), c = T.cell(q); if (T.pass[c] !== want || (isle >= 0 && T.land[c] !== isle)) continue; if (l.some(([e, A]) => tooNear(k, e, A, B, chord(e, q) * Rb)) || vs.some(v => chord(v, q) * Rb < B.r + 0.8)) continue; return q; } return null;
+}
+// Why it can never go up in that world, wherever it is put.
+function cannot(S, sd, k, b) {
+  const B = BUILDS[k], body = S.bodies[b]; if (!B || !body || body.dead || body.smash) return 'Ahí no se puede'; const K = KINDS[body.kind]; if (K.gas) return 'Aquí no hay suelo'; if (B.moon && !body.need) return 'A este mundo no se le pueden poner motores'; if (B.crystal && !K.crystal) return 'Solo en un mundo de cristal'; if (B.lab && !S.opt.tech) return 'En esta partida no hay investigación';
+  if (B.need && !S.ents.some(e => e.s === sd && live(e) && (e.k === B.need || e.k === k))) return `Antes necesitas: ${BUILDS[B.need].name}`; return '';
+}
 // Whether a building fits there. Returns '' or why not.
-export function placeProblem(S, sd, k, b, p) {
-  const B = BUILDS[k], body = S.bodies[b]; if (!B || !body || body.dead || body.smash) return 'Ahí no se puede'; const K = KINDS[body.kind], T = terrain(body); if (K.gas) return 'Aquí no hay suelo'; const c = T.cell(p), sp = B.on === 'spot' ? spotAt(S, b, p) : null; if (B.moon && !body.need) return 'A este mundo no se le pueden poner motores';
+export function placeProblem(S, sd, k, b, p, plan = null) {
+  const no = cannot(S, sd, k, b); if (no) return no; const B = BUILDS[k], body = S.bodies[b], T = terrain(body), c = T.cell(p), sp = B.on === 'spot' ? spotAt(S, b, p) : null;
   if (B.on === 'spot') { if (!sp) return 'Solo sobre una veta'; } else if (B.on === 'sea') { if (T.pass[c] !== 2) return 'Solo en el agua'; } else if (T.pass[c] !== 1) return 'El terreno no aguanta';
-  if (B.crystal && !K.crystal) return 'Solo en un mundo de cristal'; if (B.on === 'pole' && !poleAt(S, b, p)) return 'Solo en los puntos marcados'; if (B.lab && !S.opt.tech) return 'En esta partida no hay investigación';
-  if (B.need && !S.ents.some(e => e.s === sd && live(e) && (e.k === B.need || e.k === k))) return `Antes necesitas: ${BUILDS[B.need].name}`;
-  for (const e of S.ents) { if (e.b !== b || e.hp <= 0 || !isB(e.k)) continue; if (k === 'extractor2' && e.k === 'extractor' && e.s === sd) continue; if (chord(e, p) * body.R < BUILDS[e.k].r + B.r + (B.wall ? (BUILDS[e.k].wall ? -0.15 : 0.1) : 0.3)) return 'No cabe: hay algo al lado'; }
+  if (B.on === 'pole' && !poleAt(S, b, p)) return 'Solo en los puntos marcados';
+  for (const e of S.ents) { if (e.b !== b || e.hp <= 0 || !isB(e.k)) continue; if (k === 'extractor2' && e.k === 'extractor' && e.s === sd) continue; if (tooNear(k, e, BUILDS[e.k], B, chord(e, p) * body.R)) return 'No cabe: hay algo al lado'; }
+  if (plan) for (const o of plan) if (tooNear(k, o, BUILDS[o.k], B, chord(o, p) * body.R)) return 'Ya hay una obra en la cola ahí';
   if (B.on !== 'spot' && !B.wall && !B.mine && T.spots.some(q => chord(q, p) * body.R < B.r + 0.8)) return 'Taparía una veta'; return '';
 }
 export function poleAt(S, b, p) { const r = S.bodies[b].R; return terrain(S.bodies[b]).poles.find(q => chord(q, p) * r < 2.5) || null; }
@@ -379,7 +414,7 @@ export function order(S, sd, c) {
   else if (c.k === 'uc' && b !== null) { for (const e of mine) if (e.k === 'capitana') give(e, { o: 'uc', b, ...pt(c.p) }); }
   else if (c.k === 'rm' && b !== null) { const r = Math.max(2, Math.min(20, Number(c.r) || 6)); for (const e of mine) if (DEFS[e.k].br && !isB(e.k)) give(e, { o: 'rm', b, ...pt(c.p), r }); }
   else if (c.k === 'pg' && b !== null) note(S, { k: 'ping', s: sd, b, ...pt(c.p) });
-  else if (c.k === 'bd' && b !== null && BUILDS[c.b]) { const p0 = pt(c.p), on = BUILDS[c.b].on, p = on === 'spot' ? spotAt(S, b, p0) || p0 : on === 'pole' ? poleAt(S, b, p0) || p0 : p0; for (const e of mine) if (canBuild(e.k).includes(c.b)) give(e, { o: 'bd', k: c.b, b, x: p.x, y: p.y, z: p.z }); }
+  else if (c.k === 'bd' && b !== null && BUILDS[c.b]) { const p0 = pt(c.p), on = BUILDS[c.b].on, own = c.q ? null : new Set(mine), p = on === 'spot' ? spotAt(S, b, p0) || p0 : on === 'pole' ? poleAt(S, b, p0) || p0 : s.bot === null ? fitPlace(S, sd, c.b, b, p0, planned(S, sd, b, e => own?.has(e))) || p0 : p0; for (const e of mine) if (canBuild(e.k).includes(c.b)) give(e, { o: 'bd', k: c.b, b, x: p.x, y: p.y, z: p.z }); }
   else if (c.k === 'as') { const t = byId(S, c.t); if (t && !enemies(S, sd, t.s)) for (const e of mine) if (DEFS[e.k].br && !isB(e.k) && e !== t) give(e, { o: 'as', t: t.i }); }
   else if (c.k === 'rc') { const t = byId(S, c.t); if (t && t.s === sd && t.k !== 'capitana') { t.hp = 0; if (isB(t.k)) t.scrap = 1; } }
   else if (c.k === 'ld') { const t = byId(S, c.t); if (t && t.s === sd && UNITS[t.k]?.hold) for (const e of mine) if (UNITS[e.k]?.layer === 'land') give(e, { o: 'ld', t: t.i }); }
@@ -430,9 +465,10 @@ export function step(S) {
 function economy(S, dt) {
   const need = S.sides.map(() => [0, 0]), jobs = [];
   for (const s of S.sides) { const k = S.opt.eco * (1 + (CLASSES[s.cls]?.eco || 0) + 0.2 * (s.prize || 0)) * (s.bot !== null ? LEVELS[s.bot].eco : 1); s.km = k * (1 + 0.08 * lv(s, 'mina')); s.ke = k * (1 + 0.1 * lv(s, 'energia')); s.mi = s.wild ? 0 : 10 * S.opt.eco; s.ei = s.wild ? 0 : 200 * S.opt.eco; s.mMax = 1500; s.eMax = 9000; s.up = 0; }
+  const gas = new Map(); for (const e of S.ents) if (e.k === 'cosechadora' && e.hp > 0 && !e.tr) gas.set(e.b, (gas.get(e.b) || 0) + 1);
   for (const e of S.ents) {
     if (e.hp <= 0) continue; const D = DEFS[e.k], s = side(S, e.s);
-    if (!(e.pg < 1)) { if (D.m) s.mi += D.m * s.km; if (D.e) s.ei += D.e * s.ke; if (D.gas && KINDS[S.bodies[e.b].kind].gas && !e.tr) { s.ei += D.gas * s.ke; s.mi += D.gasm * s.km; } if (D.store) { s.mMax += D.store[0]; s.eMax += D.store[1]; } if (D.up) s.up += D.up; }
+    if (!(e.pg < 1)) { if (D.m) s.mi += D.m * s.km; if (D.e) s.ei += D.e * s.ke; if (D.gas && KINDS[S.bodies[e.b].kind].gas && !e.tr) { const f = Math.min(1, GAS_ROOM / gas.get(e.b)); s.ei += D.gas * s.ke * f; s.mi += D.gasm * s.km * f; } if (D.store) { s.mMax += D.store[0]; s.eMax += D.store[1]; } if (D.up) s.up += D.up; }
     const j = job(S, e); if (j) { jobs.push([e, j]); const n = need[S.sides.indexOf(s)]; n[0] += j.rate; n[1] += j.rate * drain(e.k); }
   }
   S.sides.forEach((s, i) => { const [m, en] = need[i], tot = en + s.up, fm = m > 0 ? Math.min(1, (s.m / dt + s.mi) / m) : 1, fe = tot > 0 ? Math.min(1, (s.e / dt + s.ei) / tot) : 1; s.eff = Math.min(fm, fe); s.dark = fe < 0.5; s.mo = m * s.eff; s.eo = (en + s.up) * fe; s.m = Math.max(0, Math.min(s.mMax, s.m + (s.mi - s.mo) * dt)); s.e = Math.max(0, Math.min(s.eMax, s.e + (s.ei - s.eo) * dt)); });
@@ -465,7 +501,7 @@ function steer(S, e, x, y, z, want, dt) {
   if (a === undefined) { a = x; b = y; c = z; } else { const q = a * e.x + b * e.y + c * e.z; a -= q * e.x; b -= q * e.y; c -= q * e.z; const l = Math.sqrt(a * a + b * b + c * c); if (l < 1e-6) { a = x; b = y; c = z; } else { a /= l; b /= l; c /= l; } }
   let k = a * x + b * y + c * z; if (k < -0.9) { const s = e.i % 2 ? 0.5 : -0.5; x += (e.y * c - e.z * b) * s; y += (e.z * a - e.x * c) * s; z += (e.x * b - e.y * a) * s; }
   const t = Math.min(1, (U.turn || 7) * dt * (U.plane ? 1 : 1.3)); a += (x - a) * t; b += (y - b) * t; c += (z - c) * t; const l = Math.sqrt(a * a + b * b + c * c) || 1; a /= l; b /= l; c /= l; k = a * x + b * y + c * z;
-  const top = U.plane ? U.spd * (0.72 + 0.28 * Math.max(0, k)) : want * Math.max(0.08, k), acc = U.spd * 2.4 * dt, v0 = e.v || 0; e.v = v0 < top ? Math.min(top, v0 + acc) : Math.max(top, v0 - acc * 2); const st = e.v * dt / Rb * (1 + 0.08 * lv(side(S, e.s), 'motores')); e.x += a * st; e.y += b * st; e.z += c * st; norm(e); e.fx = a; e.fy = b; e.fz = c; e.mv = 1;
+  const top = U.plane && want >= U.spd ? U.spd * (0.72 + 0.28 * Math.max(0, k)) : want * Math.max(0.08, k), acc = U.spd * 2.4 * dt, v0 = e.v || 0; e.v = v0 < top ? Math.min(top, v0 + acc) : Math.max(top, v0 - acc * 2); const st = e.v * dt / Rb * (1 + 0.08 * lv(side(S, e.s), 'motores')); e.x += a * st; e.y += b * st; e.z += c * st; norm(e); e.fx = a; e.fy = b; e.fz = c; e.mv = 1;
 }
 // Move towards a point of its own body. True when it is there, or as near as it can ever get.
 // The way to a cell and the cell it really leads to: near, its own small field; far, the one of its block, which many share.
@@ -531,7 +567,7 @@ function act(S, e, dt) {
   });
   if (D.heal && (S.t + e.i) % 10 === 0) { let b = null, bf = 0.98; for (const o of onB[e.b]) { if (o === e || o.hp <= 0 || o.pg < 1 || isB(o.k) || side(S, o.s).team !== s.team || chord(o, e) * R(S, e) > 7) continue; const f = o.hp / DEFS[o.k].hp; if (f < bf) { bf = f; b = o; } } if (b) { b.hp = Math.min(DEFS[b.k].hp, b.hp + D.heal); note(S, { k: 'heal', b: e.b, x: e.x, y: e.y, z: e.z, tx: b.x, ty: b.y, tz: b.z }); } }
   if (isB(e.k)) { if (e.k === 'nido') return; return; }
-  const o = e.q[0]; if (!o) { idle(S, e, D, dt); if (!e.mv) e.v = 0; return; } const next = () => { e.q.shift(); e.tg = 0; e.no = 0; e.rw = 0; if (D.plane || D.layer === 'air') { e.ax = e.x; e.ay = e.y; e.az = e.z; } };
+  const o = e.q[0]; if (!o) { idle(S, e, D, dt); if (!e.mv) e.v = 0; return; } const next = () => { e.q.shift(); e.tg = 0; e.no = 0; e.rw = 0; if (D.plane || D.layer === 'air') { const w = o.b === e.b && o.o !== 'at' && chord(e, o) * R(S, e) < 5 ? o : e; e.ax = w.x; e.ay = w.y; e.az = w.z; e.rest = 0; } };
   // Walking and getting nowhere: first it squeezes through (no > 0: neither friends nor buildings hold it), near enough is there, and only after a long
   // while it gives that order up.
   if (!D.plane && (S.t + e.i) % 15 === 0) { const Rb = R(S, e); if (walked && e.px !== undefined && e.pb === e.b && chord(e, { x: e.px, y: e.py, z: e.pz }) * Rb < D.spd * 0.3) e.no = (e.no || 0) + 1; else e.no = Math.max(0, (e.no || 0) - 1); e.px = e.x; e.py = e.y; e.pz = e.z; e.pb = e.b; if (e.no >= 2 && (o.o === 'mv' || o.o === 'am' || o.o === 'pa') && o.b === e.b && chord(e, o) * Rb < 5) { arrive(S, e, o, next); return; } if (e.no >= 14) { e.via = 0; next(); return; } }
@@ -561,9 +597,9 @@ function idle(S, e, D, dt) {
   if (D.plane) { if (e.ax === undefined) { e.ax = e.x; e.ay = e.y; e.az = e.z; } }
   if (D.br) { const j = e.bj && byId(S, e.bj); if (!j || j.hp <= 0 || (!(j.pg < 1) && j.hp >= DEFS[j.k].hp)) { e.bj = 0; if ((S.t + e.i) % 10 === 0) chores(S, e); } return; }
   const W = D.w?.[0];
-  if (D.plane) { // round and round over its post
-    if (W && (S.t + e.i) % 8 === 0 && !e.tg && e.st !== 1 && e.st !== 2) { const t = prey(S, e, W, D.vis); if (t) e.tg = t.i; } const t = e.tg && byId(S, e.tg), post = { x: e.ax, y: e.ay, z: e.az }; if (t && t.hp > 0 && t.b === e.b && chord(e, post) * R(S, e) < 22) { pass(S, e, t, W.rng, dt); return; } e.tg = 0;
-    const d = chord(e, post) * R(S, e), x = post.x - e.x, y = post.y - e.y, z = post.z - e.z, k = d < 3.4 ? -0.4 : d > 5 ? 1 : 0.15, l = Math.max(1e-6, d / R(S, e)); steer(S, e, (e.y * z - e.z * y) / l + x / l * k, (e.z * x - e.x * z) / l + y / l * k, (e.x * y - e.y * x) / l + z / l * k, D.spd, dt); return; }
+  if (D.plane) { // still in the air over its post (only a patrol keeps it flying), so that one can click on it
+    if (W && (S.t + e.i) % 8 === 0 && !e.tg && e.st !== 1 && e.st !== 2) { const t = prey(S, e, W, D.vis); if (t) e.tg = t.i; } const t = e.tg && byId(S, e.tg), post = { x: e.ax, y: e.ay, z: e.az }; if (t && t.hp > 0 && t.b === e.b && chord(e, post) * R(S, e) < 22) { e.rest = 0; pass(S, e, t, W.rng, dt); return; } e.tg = 0;
+    const d = chord(e, post) * R(S, e); if (d < (e.rest ? 3 : 0.7)) { e.rest = 1; return; } e.rest = 0; steer(S, e, post.x - e.x, post.y - e.y, post.z - e.z, d > 9 ? D.spd : Math.min(D.spd * 0.98, 0.8 + d * 1.1), dt); return; }
   if (!W || e.k === 'capitana' || e.st) return;
   if (e.tg) { const t = byId(S, e.tg); if (!t || t.hp <= 0 || t.b !== e.b || (e.hx !== undefined && chord(e, { x: e.hx, y: e.hy, z: e.hz }) * R(S, e) > 11)) { e.tg = 0; } else { fight(S, e, t, W, dt); return; } }
   if ((S.t + e.i) % 8 === 0) { const t = prey(S, e, W, Math.min(D.vis, W.rng + 4)); if (t) { if (e.hx === undefined) { e.hx = e.x; e.hy = e.y; e.hz = e.z; } e.tg = t.i; return; } }
@@ -574,7 +610,10 @@ function build(S, e, o, dt, next) {
   const B = BUILDS[o.k], reach = 2.4 + B.r + (UNITS[e.k].layer === 'orb' ? 3 : 0), d = chord(e, o) * R(S, e); if (d > reach) { if (go(S, e, o, dt, reach - 0.2) && chord(e, o) * R(S, e) > reach + 1.5) { if (e.s < MAX_SIDES && side(S, e.s).bot === null) note(S, { k: 'far', s: e.s, b: e.b, x: o.x, y: o.y, z: o.z }); next(); } return; }
   // Somebody else already started it: help.
   const same = S.ents.find(q => q.b === e.b && q.k === o.k && q.s === e.s && q.hp > 0 && q.pg < 1 && chord(q, o) * R(S, e) < 0.6); if (same) { o.t = same.i; return; }
-  if (placeProblem(S, e.s, o.k, e.b, o)) { if (e.s < MAX_SIDES) note(S, { k: 'noplace', s: e.s, t: o.k }); next(); return; }
+  if (placeProblem(S, e.s, o.k, e.b, o)) {
+    // Somebody took the place while it was coming: the nearest one that is still free, once.
+    if (e.s < MAX_SIDES && side(S, e.s).bot === null && !o.alt) { const q = fitPlace(S, e.s, o.k, e.b, o, planned(S, e.s, e.b, (_, z) => z === o || (z.k === o.k && z.x === o.x && z.y === o.y)), 5); if (q) { o.x = q.x; o.y = q.y; o.z = q.z; o.alt = 1; return; } }
+    if (e.s < MAX_SIDES) note(S, { k: 'noplace', s: e.s, t: o.k }); next(); return; }
   if (o.k === 'extractor2') { const old = S.ents.find(q => q.b === e.b && q.k === 'extractor' && q.s === e.s && q.hp > 0 && chord(q, o) * R(S, e) < 1); if (old) { old.hp = 0; old.gone = 1; } }
   const t = add(S, e.s, o.k, e.b, o, 0.001); t.bt = S.t; o.t = t.i; e.bj = t.i;
 }
@@ -631,7 +670,7 @@ function worlds(S, dt) {
     if (S.t % 5 === 0 && thrusters(S, m.s, b.i) < b.need) { b.smash = null; note(S, { k: 'stray', b: b.i, to: m.t }); continue; }
     if ((m.left -= dt) > 0) continue; if (m.o) { b.orbit = m.t; b.dist = m.d; b.smash = null; note(S, { k: 'inorbit', b: b.i, to: m.t }); continue; }
     // A rock much smaller than the world it hits does not break it: it leaves a hole where a country was.
-    shatter(S, b.i, 'smash'); if (b.R >= t.R * 0.34) { shatter(S, t.i, 'smash'); continue; } const r = b.R * 1.7; (t.scars ||= []).push([m.x, m.y, m.z, r / t.R]); note(S, { k: 'crater', b: t.i, x: m.x, y: m.y, z: m.z, r });
+    shatter(S, b.i, 'smash'); if (b.R >= t.R * 0.34) { shatter(S, t.i, 'smash'); continue; } const r = b.R * CRATER; (t.scars ||= []).push([m.x, m.y, m.z, r / t.R]); note(S, { k: 'crater', b: t.i, x: m.x, y: m.y, z: m.z, r });
     for (const e of S.ents) if (e.b === t.i && !e.tr && e.hp > 0) { const d = chord(e, m) * t.R; if (d < r) e.hp = 0; else if (d < r * 1.8) hurt(S, e, 1500, m.s); }
   }
   for (const e of S.ents) if (e.dr > 0 && e.hp > 0 && !S.bodies[e.b].dead && (e.dr -= dt) <= 0) shatter(S, e.b, 'drill');

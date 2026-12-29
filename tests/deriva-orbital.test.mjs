@@ -131,3 +131,34 @@ test('el ejército de un bot no se queda parado por algo que ve en otro mundo', 
   O.think(S, S.sides[0]); const going = S.ents.filter(e => e.s === 0 && e.k === 'soldado').flatMap(e => e.q.filter(o => o.o === 'am'));
   assert.ok(going.length > 100, `salen (${going.length})`); assert.ok(going.every(o => o.b === a.b), 'y por su mundo');
 });
+
+test('los aviones se quedan quietos en su puesto y solo la patrulla los mueve', () => {
+  const S = O.newGame({ map: 'llanura', seed: 11, wild: 0, sides: [{ team: 0 }, { team: 1 }] }), c = S.ents.find(e => e.k === 'capitana' && e.s === 0), R = S.bodies[c.b].R, run = n => { for (let i = 0; i < n; i++) { S.ev = []; O.step(S); } };
+  const l = Array.from({ length: 6 }, (_, i) => O.add(S, 0, 'halcon', c.b, O.offset(c, i, 0, R))), u = l.map(e => e.i), at = () => l.map(e => ({ x: e.x, y: e.y, z: e.z })), moved = p => l.map((e, i) => O.chord(e, p[i]) * R);
+  O.order(S, 0, { k: 'mv', u, p: { b: c.b, ...O.offset(c, 18, 4, R) } }); run(200); let p = at(); run(40); assert.ok(moved(p).every(d => d < 0.01), 'quietos'); assert.ok(l.every(e => O.chord(e, O.offset(c, 18, 4, R)) * R < 5), 'donde se les mandó');
+  O.order(S, 0, { k: 'pa', u, p: { b: c.b, ...O.offset(c, 0, 4, R) } }); run(100); p = at(); run(20); assert.ok(moved(p).every(d => d > 1), 'patrullando');
+});
+
+test('una obra que no cabe se pone en el sitio libre más cercano, contando las que ya están en la cola', () => {
+  const S = O.newGame({ map: 'llanura', seed: 11, wild: 0, sides: [{ team: 0 }, { team: 1 }] }), c = S.ents.find(e => e.k === 'capitana' && e.s === 0), R = S.bodies[c.b].R, p = O.offset(c, 5, 0, R), need = O.BUILDS.taller.r * 2 + 0.3;
+  for (let i = 0; i < 6; i++) O.order(S, 0, { k: 'bd', u: [c.i], b: 'taller', p: { b: c.b, ...p }, q: 1 });
+  const q = c.q.filter(o => o.o === 'bd'); assert.equal(q.length, 6); assert.ok(O.chord(q[0], p) * R < 0.01, 'la primera, donde se pidió'); for (const a of q) { assert.ok(O.chord(a, p) * R < 9.1); for (const b of q) if (a !== b) assert.ok(O.chord(a, b) * R >= need - 1e-6); }
+  O.order(S, 0, { k: 'bd', u: [c.i], b: 'taller', p: { b: c.b, ...p } }); assert.ok(O.chord(c.q[0], p) * R < 0.01, 'sin Shift se empieza de nuevo y el sitio está libre');
+});
+
+test('los sistemas nuevos: tierra firme sin mar, cada equipo en su mundo gemelo e islotes con vetas', () => {
+  const two = [{ team: 0 }, { team: 1 }], firme = O.newGame({ map: 'llanura', seed: 3, wild: 0, sides: two }); assert.ok(!O.terrain(firme.bodies[0]).pass.includes(2)); assert.equal(O.MAPS.llanura.bodies[0].R, 145);
+  for (const seed of [1, 2, 3]) { const S = O.newGame({ map: 'gemelas', seed, wild: 0, sides: [{ team: 0 }, { team: 1 }, { team: 0 }, { team: 1 }] }), b = i => S.ents.find(e => e.k === 'capitana' && e.s === i).b; assert.equal(b(0), b(2)); assert.equal(b(1), b(3)); assert.notEqual(b(0), b(1)); }
+  const sea = O.newGame({ map: 'islotes', seed: 5, wild: 0, sides: Array.from({ length: 8 }, (_, i) => ({ team: i })) }), T = O.terrain(sea.bodies[0]); assert.ok(T.seaPart > 0.85);
+  for (const c of sea.ents.filter(e => e.k === 'capitana')) assert.ok(T.pass[T.cell(c)] === 1 && T.spots.filter(q => T.land[T.cell(q)] === T.land[T.cell(c)]).length >= 3);
+  assert.ok(O.MAPS.tantalo.old, 'los de antes siguen valiendo para las salas y partidas guardadas');
+});
+
+test('en un gigante gaseoso solo rinden del todo cinco cosechadoras', () => {
+  const S = O.newGame({ map: 'corona', seed: 4, wild: 0, sides: [{ team: 0 }, { team: 1 }] }), g = S.bodies.findIndex(b => b.kind === 'gigante'), gain = () => { S.ev = []; O.step(S); return S.sides[0].ei; }, none = gain(), put = n => { for (let i = 0; i < n; i++) O.add(S, 0, 'cosechadora', g, O.offset({ x: 0, y: 1, z: 0 }, i * 4, 0, S.bodies[g].R)); return gain() - none; };
+  const five = put(5), ten = put(5); assert.ok(five > 0); assert.ok(Math.abs(ten - five) < five * 0.01);
+});
+
+test('el motor no pisa el aviso de volver a la portada de juegos', () => {
+  const src = readFileSync(new URL('../control/deriva/engine.js', import.meta.url), 'utf8'); assert.equal((src.match(/this\.home\s*=(?!=)/g) || []).length, 1);
+});
