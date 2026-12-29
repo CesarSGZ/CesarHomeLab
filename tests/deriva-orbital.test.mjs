@@ -129,6 +129,9 @@ test('también en los sistemas hechos se elige dónde sale cada uno: solo, y en 
   const { room } = await go('ana', { a: 'create', setup: { ...st, seats: [...seats, { b: 0, x: 1, y: 0, z: 0, team: 0 }], sides: [{ kind: 'open', team: 0, seat: 0 }, { kind: 'bot', bot: 3, team: 1, seat: 1 }, { kind: 'open', team: 0, seat: 2 }] } }); assert.deepEqual(room.setup.sides.map(s => s.kind), ['human', 'bot', 'open']); assert.equal(room.setup.seats.length, 3);
   const r = (await go('beto', { a: 'join', room: room.id })).room.setup, b = r.sides.find(s => s.uid === 'beto'); assert.equal(b.seat, 2); assert.equal(b.team, 0); const x = (await go('ana', { a: 'setup', room: room.id, setup: { ...r, map: 'pangea', seats: undefined } })).room.setup; assert.ok(!x.seats && x.sides.every(s => s.seat === null));
 });
+test('con varios mundos alrededor de la estrella, ninguno hace de centro', () => {
+  for (const id of Object.keys(O.MAPS)) { const S = O.newGame({ map: id, seed: 3, sides: [{ team: 0 }, { team: 1 }] }), l = S.bodies.filter(b => b.orbit === null); if (l.length < 2) { assert.equal(S.star, 0); assert.equal(l[0].dist, 0); continue; } assert.ok(S.star >= 44); for (const b of l) assert.ok(b.dist > S.star + b.R, `${id} ${b.name}`); }
+});
 test('una cola larga se hace entera, y si se llena se avisa', () => {
   const S = O.newGame({ map: 'llanura', seed: 7, wild: 0, sides: [{ team: 0, bot: null }, { team: 1, bot: null }] }), c = S.ents.find(e => e.s === 0 && e.k === 'capitana'), R = S.bodies[c.b].R; S.ev = [];
   for (let i = 0; i < 90; i++) O.order(S, 0, { k: 'bd', u: [c.i], b: 'muro', q: 1, p: { b: c.b, ...O.offset(c, (i % 15 - 7) * 2.4, Math.floor(i / 15) * 2.4 + 6, R) } }); assert.equal(c.q.length, 90); assert.ok(!S.ev.some(e => e.k === 'full'));

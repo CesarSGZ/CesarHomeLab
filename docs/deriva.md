@@ -913,6 +913,11 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **La caída** (`deriva/orbital-drop.js`): la cápsula baja ardiendo, frena, golpea, se abre en cuatro pétalos y sale el Comandante. Es solo dibujo: en las reglas ya está en el suelo. Dura 5 s y se salta con
   cualquier tecla o clic. Solo se ven las cápsulas de tu bando y tus aliados, para no delatar dónde cae el rival. Si se entra tarde o se vuelve a entrar, no sale.
 
+### La estrella en el centro (`20270129i`)
+
+- Con dos o más mundos «Alrededor de la estrella», en el centro hay una estrella (`S.star`, su radio) y cada mundo tiene su órbita. Antes el primero hacía de centro. Con uno solo, ese mundo es el centro y no hay estrella (`S.star` 0).
+- En la vista del sistema la luz sale de la estrella (`makeStar`, `lamp`, `sunV` de cada mundo), lo no explorado se aclara (`WIDE`) y se esconden los botones de construir. Desde el suelo todo sigue igual: el sol del cielo. Solo cambia lo que se ve, no las reglas.
+
 ### Mapamundi y sitios en cualquier sistema (`20270129h`)
 
 - **Mapamundi** (`orbital-mini.js`): abajo a la derecha en PC y arriba a la derecha en móvil. Es el mundo en vista, plano y con la base propia en el centro. Enseña lo que sabe el bando (niebla incluida), sus unidades, los enemigos a la vista con una raya hacia donde van, los edificios enemigos recordados (cuadro hueco), dónde nos atacan (aro rojo) y lo que abarca la cámara. Clic o arrastrar lleva la vista; clic derecho manda a lo elegido. Se pliega y se acuerda. Se repinta 8 veces por segundo (0,07 ms).

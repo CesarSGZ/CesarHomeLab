@@ -204,7 +204,9 @@ export const systemOf = setup => (setup?.map === 'propio' && cleanSystem(setup.s
 function orbits(bodies) {
   const out = i => { let d = bodies[i].R * (KINDS[bodies[i].kind].gas ? 2.2 : 1.6); bodies.forEach((b, j) => { if (b.orbit === i) d = Math.max(d, b.dist + out(j)); }); return d; };
   for (let i = bodies.length - 1; i >= 0; i--) { let d = bodies[i].R * (KINDS[bodies[i].kind].gas ? 2.2 : 1.5) + 24; bodies.forEach((b, j) => { if (b.orbit !== i) return; const w = out(j); b.dist = d + w; d += w * 2 + 8; }); }
-  let d = 0, first = true; bodies.forEach((b, j) => { if (b.orbit !== null) return; const w = out(j); if (first) { b.dist = 0; d = w; first = false; } else { b.dist = d + w + 40; d += w * 2 + 40; } });
+  // Several round the star: it is in the middle and each one has its ring. One alone is the middle itself.
+  const l = bodies.filter(b => b.orbit === null), star = l.length > 1 ? Math.round(Math.max(44, Math.min(110, Math.max(...l.map(b => b.R)) * 0.9))) : 0; if (!star) { l[0].dist = 0; return 0; }
+  let d = star * 1.5; bodies.forEach((b, j) => { if (b.orbit !== null) return; const w = out(j); b.dist = d + w; d += w * 2 + 30; }); return star;
 }
 
 // ---------------- Choices of a game ----------------
@@ -337,7 +339,7 @@ export function nearestPass(T, p, layer) { const c0 = T.cell(p); if (passable(T,
 // setup: { map, sys, seed, wild (0-2: how many Vítreos), opt, land (whether people choose where they fall), sides: [{ name, uid, team, bot: null | 0-3, at: body or null, cls }] }
 export function newGame(setup) {
   const map = systemOf(setup), seed = (setup.seed | 0) || 1, opt = cleanOpts(setup.opt), S = { v: 2, t: 0, rng: seed ^ 0x5bd1e995, seed, map: map.name, opt, wild: setup.wild ?? 1, next: 1, bodies: [], sides: [], ents: [], trans: [], wrecks: [], over: null, t0: 0 };
-  map.bodies.forEach((b, i) => S.bodies.push({ sea: 0, hills: 0.1, metal: 1, start: false, ...b, i, need: b.eng || 0, seed: b.seed || (Math.imul(seed, 31) + i * 7919) & 0xffff, dead: false, smash: null })); orbits(S.bodies);
+  map.bodies.forEach((b, i) => S.bodies.push({ sea: 0, hills: 0.1, metal: 1, start: false, ...b, i, need: b.eng || 0, seed: b.seed || (Math.imul(seed, 31) + i * 7919) & 0xffff, dead: false, smash: null })); S.star = orbits(S.bodies);
   const list = setup.sides.slice(0, MAX_SIDES); S.sides = list.map((s, i) => { const cls = CLASSES[s.cls] ? s.cls : 0, C = CLASSES[cls]; return { i, name: String(s.name || `Bando ${i + 1}`).slice(0, 24), uid: s.uid || null, team: Number.isInteger(s.team) ? s.team : i, color: s.color ?? i, bot: s.bot ?? null, ...(s.g ? { g: 1 } : {}), ...(map.seats?.[s.seat] ? { seat: { b: map.seats[s.seat].b, ...pt(map.seats[s.seat]) } } : {}), at: map.seats?.[s.seat] ? map.seats[s.seat].b : S.bodies[s.at]?.start ? s.at : null, cls, tech: {}, alive: true, m: 800 + (C.m || 0), e: 3000 + (C.e || 0), mMax: 1500, eMax: 9000, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, ai: null, kills: 0, lost: 0, made: 0 }; });
   S.sides.push({ i: CRYSTAL, name: 'Vítreos', team: CRYSTAL, color: -1, bot: null, alive: true, wild: true, m: 0, e: 0, mMax: 0, eMax: 0, mi: 0, ei: 0, mo: 0, eo: 0, eff: 1, kills: 0, lost: 0, made: 0 });
   // Every team on a world of its own, as long as there are enough: whoever chose one has it.
