@@ -1,5 +1,5 @@
 // How the games of Click Noiz put several people together: a room the server keeps (who is in, and their letters) and a line from browser to
-// browser (WebRTC), through the server when they cannot reach each other. Used by Guerra Orbital and Marea Negra.
+// browser (WebRTC), through the server when they cannot reach each other. Used by Aniquilación Planetaria and Marea Negra.
 const ICE = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }] };
 const CHUNK = 15000;
 

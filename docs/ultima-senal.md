@@ -1,7 +1,7 @@
 # Última Señal
 
 Supervivencia en primera persona: una nave estrellada en un planeta con anillos, una baliza que no se puede apagar y una colmena
-que viene cada noche. Está en Click Noiz (`/control/#deriva`), junto a DERIVA y Guerra Orbital. Se juega solo o con amigos, sin final.
+que viene cada noche. Está en Click Noiz (`/control/#deriva`), junto a DERIVA y Aniquilación Planetaria. Se juega solo o con amigos, sin final.
 
 Los nombres internos vienen de la primera idea (una isla con faro): carpeta `control/marea/`, API `/control/api/marea/`, y claves
 como `faro` (la baliza), `isle` (el planeta) o `madera` (polímero). **No se cambian**: están en las partidas guardadas.

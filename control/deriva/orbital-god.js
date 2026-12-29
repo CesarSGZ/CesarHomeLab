@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: the owner's workshop (F9, only on the account the server says). It touches the war directly, so it only opens in wars that run in this
+// ANIQUILACIÓN PLANETARIA: the owner's workshop (F9, only on the account the server says). It touches the war directly, so it only opens in wars that run in this
 // browser alone: with other people everybody must be playing the same one.
 import * as O from '../deriva-orbital.js';
 

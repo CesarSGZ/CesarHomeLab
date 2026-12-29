@@ -2,7 +2,7 @@ import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, readJson, methodNotAllowed } from '../../../_lib/http.js';
 import { MAPS, MAX_SIDES, CLASSES, cleanSystem, cleanOpts, systemOf } from '../../../../control/deriva-orbital.js';
 
-// GUERRA ORBITAL: the rooms. The server only introduces the players: who is in, what they chose, and the letters they need to connect with each
+// ANIQUILACIÓN PLANETARIA: the rooms. The server only introduces the players: who is in, what they chose, and the letters they need to connect with each
 // other (WebRTC). The game itself travels from browser to browser; only when two cannot reach each other do their orders pass through here.
 const schemas = new WeakMap();
 async function ensureSchema(db) {

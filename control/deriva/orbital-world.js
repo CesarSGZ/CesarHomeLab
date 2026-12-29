@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: what the worlds look like. Each body is the same blown-up cube the rules use (deriva-orbital.js, terrain) with its relief; the ground,
+// ANIQUILACIÓN PLANETARIA: what the worlds look like. Each body is the same blown-up cube the rules use (deriva-orbital.js, terrain) with its relief; the ground,
 // the water, the lava, the clouds and the air are painted per pixel from one noise texture. The fog of war is a small cube texture read by
 // everything, so its edge is soft. The worlds that end turn into a cloud of burning rock. Positions here are only for the eyes: sines are allowed.
 import * as THREE from '../vendor/three.module.min.js';

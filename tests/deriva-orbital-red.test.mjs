@@ -1,4 +1,4 @@
-// Guerra Orbital, the network: a host and a guest playing through the server's letters (Node has no WebRTC, which is just the worst case), with the
+// Aniquilación Planetaria, the network: a host and a guest playing through the server's letters (Node has no WebRTC, which is just the worst case), with the
 // clock in our hands: same game on both sides, orders that arrive, a lost guest put right, and one who leaves and comes back.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as O from '../control/deriva-orbital.js'; import { Host, Guest } from '../control/deriva/orbital-net.js';

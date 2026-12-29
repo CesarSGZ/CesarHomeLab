@@ -1,4 +1,4 @@
-// The small orchestra of the games: Guerra Orbital (one theme per kind of world) and Juego de las Puertas (one per phase).
+// The small orchestra of the games: Aniquilación Planetaria (one theme per kind of world) and Juego de las Puertas (one per phase).
 // Everything is played by the browser (Web Audio), without files. A theme is data: key, mode, eight chords and two melodies.
 // Three layers come in with the heat (0 to 1): calm (strings, harp and a tune now and then), alert (low strings that push) and
 // war (drums, horns and choir). Themes and layers change on the bar, never in the middle of a phrase.

@@ -2,7 +2,7 @@ import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, readJson, methodNotAllowed } from '../../../_lib/http.js';
 import { cleanName, DIFFS } from '../../../../control/marea-model.js';
 
-// ÚLTIMA SEÑAL: the islands that are open to friends. Like the rooms of Guerra Orbital: the server only says who is in and passes the letters they
+// ÚLTIMA SEÑAL: the islands that are open to friends. Like the rooms of Aniquilación Planetaria: the server only says who is in and passes the letters they
 // need to reach each other; the game goes from browser to browser. People come and go while it is open.
 const schemas = new WeakMap();
 async function ensureSchema(db) {

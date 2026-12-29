@@ -1,4 +1,4 @@
-// GUERRA ORBITAL: fire, smoke, shots on their way, sparks, rings and burnt ground. Everything that glows or smokes is one crowd of little cards drawn at once:
+// ANIQUILACIÓN PLANETARIA: fire, smoke, shots on their way, sparks, rings and burnt ground. Everything that glows or smokes is one crowd of little cards drawn at once:
 // a card either faces the camera or is stretched between two points. Positions are from the middle of the world in view. Only for the eyes.
 import * as THREE from '../vendor/three.module.min.js';
 import { noise, TIME, UP } from './orbital-world.js';
