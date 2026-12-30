@@ -246,19 +246,20 @@ export const family = k => (k === 'capitana' ? 'cap' : isB(k) ? 'def' : { land: 
 const boost = (s, k) => { const f = family(k); return 1 + 0.1 * lv(s, f) + (s.cls && CLASSES[s.cls].fam === f ? 0.08 : 0); };
 export const eyesight = (S, e, r) => r * (1 + 0.12 * lv(side(S, e.s), 'optica'));
 export const COLORS = Object.freeze([0x4db8ff, 0xff5a5a, 0x6dff8c, 0xffc640, 0xc77aff, 0xff8a3a, 0x3fe0c8, 0xff8ad0]);
+// All of them play with what a person has: the same mineral, the same energy, the same hands and the same room. Only the head changes. slack: how often a robot or a factory with nothing to do is left standing there.
 export const LEVELS = Object.freeze([
-  { name: 'Fácil', eco: 1.2, think: 20, army: 900, nerve: 1.35, hold: 2, wit: 0.55, memory: 90, raids: 90, dare: 0.3, text: 'Ya te obliga a jugar bien: explora, defiende y contraataca.' },
-  { name: 'Normal', eco: 1.5, think: 12, army: 850, nerve: 1.2, hold: 1.9, wit: 0.75, memory: 150, raids: 60, burst: true, dare: 0.35, text: 'Fabrica lo que gana a lo tuyo y no te deja crecer tranquilo.' },
-  { name: 'Difícil', eco: 1.9, think: 8, army: 800, nerve: 1.05, hold: 1.8, wit: 0.9, memory: 220, raids: 40, burst: true, focus: true, dare: 0.4, text: 'Te espía, te asalta por donde flojeas y usa todo el arsenal.' },
-  { name: 'Brutal', eco: 2.5, think: 5, army: 750, nerve: 0.95, hold: 1.7, wit: 1, memory: 300, raids: 25, burst: true, focus: true, dare: 0.5, tricks: true, mind: true, text: 'No para ni un segundo. Con ventaja de recursos y una respuesta para cada cosa que hagas. Si mueves una luna o lanzas un misil nuclear, adivina adónde va.' },
+  { name: 'Fácil', think: 45, army: 900, nerve: 1.35, hold: 2, wit: 0.45, slack: 0.74, memory: 90, raids: 90, dare: 0.3, text: 'Ya te obliga a jugar bien: explora, defiende y contraataca.' },
+  { name: 'Normal', think: 26, army: 850, nerve: 1.2, hold: 1.9, wit: 0.7, slack: 0.65, memory: 150, raids: 60, burst: true, dare: 0.35, text: 'Fabrica lo que gana a lo tuyo y no te deja crecer tranquilo.' },
+  { name: 'Difícil', think: 13, army: 800, nerve: 1.05, hold: 1.8, wit: 0.88, slack: 0.45, memory: 220, raids: 40, burst: true, focus: true, dare: 0.4, text: 'Te espía, te asalta por donde flojeas y usa todo el arsenal.' },
+  { name: 'Brutal', think: 4, army: 750, nerve: 0.95, hold: 1.7, wit: 1, memory: 300, raids: 25, burst: true, focus: true, dare: 0.5, tricks: true, mind: true, text: 'No para ni un segundo y tiene una respuesta para cada cosa que hagas. Si mueves una luna o lanzas un misil nuclear, adivina adónde va.' },
   // The last one of the list, so that the others keep their number: the easiest. calm: minutes before it attacks anybody. cap: how many units it ever has.
-  { name: 'Principiante', eco: 0.7, think: 40, army: 700, nerve: 1.7, hold: 1.4, wit: 0.3, memory: 60, dare: 0.2, calm: 12, cap: 40, text: 'Para aprender con calma: va despacio, no te ataca hasta el minuto 12 y nunca usa titanes, misiles nucleares ni lunas.' },
-  // Above everybody: it takes seven of the best to bring it down (tools/orbital-sim/siete.mjs). genius: it plans against each of them on its own, see victim() and gambit(). sees: nothing is hidden from it. hands: how much faster it builds. room: how many units it may have, of the rest.
-  { name: 'Dios de la Aniquilación Planetaria', short: 'Dios', eco: 3.8, think: 3, army: 700, nerve: 0.85, hold: 2, wit: 1, memory: 900, raids: 15, burst: true, focus: true, dare: 0.6, tricks: true, mind: true, genius: true, sees: true, hands: 2.1, room: 2.2, text: 'No es justo ni lo pretende. Os estudia uno a uno y caza primero al más descuidado: arañas explosivas, bombarderos, nucleares sobre tu ejército en marcha. Si le conviene, huye a otro mundo y parte el planeta con todos dentro. Hacen falta siete Brutales para tumbarlo.' },
+  { name: 'Principiante', think: 80, army: 700, nerve: 1.7, hold: 1.4, wit: 0.3, slack: 0.85, memory: 60, dare: 0.2, calm: 12, cap: 40, text: 'Para aprender con calma: va despacio, no te ataca hasta el minuto 12 y nunca usa titanes, misiles nucleares ni lunas.' },
+  // Above everybody: six of the best together do not bring it down (tools/orbital-sim/siete.mjs). genius: it reads the war and picks a way to end it, see ark(), victim() and gambit(). sees: nothing is hidden from it.
+  { name: 'Dios de la Aniquilación Planetaria', short: 'Dios', think: 3, army: 700, nerve: 0.85, hold: 2, wit: 1, memory: 900, raids: 15, burst: true, focus: true, dare: 0.6, tricks: true, mind: true, genius: true, sees: true, text: 'Empieza con lo mismo que tú y gana pensando. Mira cuántos sois, dónde estáis y qué mundos hay, y elige: se muda a otro mundo y os tira la luna, caza a los Comandantes desde la órbita, os inunda de arañas o se atrinchera. Si algo falla, cambia de plan. Tumba él solo a seis Brutales juntos.' },
 ]);
 // How they are offered, from the easiest to the hardest, and how good each one is (0 to 3).
 export const LEVEL_ORDER = Object.freeze([4, 0, 1, 2, 3, 5]);
-const rank = b => (LEVELS[b].calm ? 0 : Math.min(3, b)), roomOf = (S, s) => Math.round(S.opt.cap * (s.bot !== null ? LEVELS[s.bot]?.room || 1 : 1));
+const rank = b => (LEVELS[b].calm ? 0 : Math.min(3, b)), roomOf = S => S.opt.cap;
 
 // ---------------- Numbers that never differ ----------------
 export function rnd(S) { S.rng = (S.rng + 0x6d2b79f5) | 0; let t = Math.imul(S.rng ^ (S.rng >>> 15), 1 | S.rng); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -530,7 +531,7 @@ export function step(S) {
 // Mineral and energy come and go by the second. Everybody who builds asks at once, and if there is not enough for all, all go slower.
 function economy(S, dt) {
   const need = S.sides.map(() => [0, 0]), jobs = [];
-  for (const s of S.sides) { const k = S.opt.eco * (1 + (CLASSES[s.cls]?.eco || 0) + 0.2 * (s.prize || 0)) * (s.bot !== null ? LEVELS[s.bot].eco : 1); s.km = k * (1 + 0.08 * lv(s, 'mina')); s.ke = k * (1 + 0.1 * lv(s, 'energia')); s.mi = s.wild ? 0 : 10 * S.opt.eco; s.ei = s.wild ? 0 : 200 * S.opt.eco; s.mMax = 1500; s.eMax = 9000; s.up = 0; }
+  for (const s of S.sides) { const k = S.opt.eco * (1 + (CLASSES[s.cls]?.eco || 0) + 0.2 * (s.prize || 0)); s.km = k * (1 + 0.08 * lv(s, 'mina')); s.ke = k * (1 + 0.1 * lv(s, 'energia')); s.mi = s.wild ? 0 : 10 * S.opt.eco; s.ei = s.wild ? 0 : 200 * S.opt.eco; s.mMax = 1500; s.eMax = 9000; s.up = 0; }
   const gas = new Map(); for (const e of S.ents) if (e.k === 'cosechadora' && e.hp > 0 && !e.tr) gas.set(e.b, (gas.get(e.b) || 0) + 1);
   for (const e of S.ents) {
     if (e.hp <= 0) continue; const D = DEFS[e.k], s = side(S, e.s);
@@ -542,10 +543,10 @@ function economy(S, dt) {
 }
 // What it is spending on right now: a building it raises, a unit it makes, a missile, a repair.
 function job(S, e) {
-  const D = DEFS[e.k]; if (e.pg < 1 || e.hl) return null; const sd = side(S, e.s), hand = (1 + 0.12 * lv(sd, 'obras')) * (sd.bot !== null ? LEVELS[sd.bot]?.hands || 1 : 1);
+  const D = DEFS[e.k]; if (e.pg < 1 || e.hl) return null; const sd = side(S, e.s), hand = (1 + 0.12 * lv(sd, 'obras'));
   if (e.rq) { if (!e.rq.length) return null; const t = e.rq[0], cost = TECH_COST[Math.min(2, lv(sd, t))]; return { rate: D.lab * hand, go: v => { e.rv = (e.rv || 0) + v; if (e.rv >= cost) { e.rv = 0; e.rq.shift(); sd.tech[t] = lv(sd, t) + 1; note(S, { k: 'tech', s: e.s, t, n: sd.tech[t] }); } } }; }
   if (e.pq) {
-    if (!e.pq.length) return null; const k = e.pq[0], U = UNITS[k]; if (S.sides[e.s].n >= roomOf(S, S.sides[e.s])) return null;
+    if (!e.pq.length) return null; const k = e.pq[0], U = UNITS[k]; if (S.sides[e.s].n >= roomOf(S)) return null;
     return { rate: D.br * hand * (CLASSES[sd.cls].fac?.includes(e.k) ? 1.25 : 1), go: v => { e.pp = (e.pp || 0) + v; if (e.pp >= U.cost) { e.pp = 0; e.pq.shift(); if (e.rp) e.pq.push(k); leave(S, e, k); } } };
   }
   if (D.ammo) { if (!wants(S, e)) return null; return { rate: D.ammo[2], go: v => { e.ap += v; if (e.ap >= D.ammo[1]) { e.ap = 0; e.am++; if (e.aq > 0) e.aq--; note(S, { k: 'ammo', s: e.s, t: e.k, i: e.i }); } } }; }
@@ -649,7 +650,7 @@ function act(S, e, dt) {
   else if (o.o === 'am' || o.o === 'pa') { const W = D.w?.[0]; if (!W) { if (go(S, e, o, dt)) arrive(S, e, o, next); return; } if ((S.t + e.i) % 4 === 0 || !e.tg) { const t = prey(S, e, W, Math.max(W.rng, D.vis)); e.tg = t ? t.i : 0; } const t = e.tg && byId(S, e.tg); if (t && t.hp > 0) fight(S, e, t, W, dt); else { e.tg = 0; if (go(S, e, o, dt)) arrive(S, e, o, next); } }
   else if (o.o === 'at') { const t = byId(S, o.t); if (!t || t.hp <= 0 || !enemies(S, e.s, t.s) || (!D.boom && !canHit(e.k, t.k))) { next(); return; } if (t.b !== e.b) { cross(S, e, { b: t.b, x: t.x, y: t.y, z: t.z }, dt, next); return; } e.tg = t.i; const W = D.w?.find(q => q.hit.includes(letter(t.k))) || D.w?.[0]; if (D.boom) { go(S, e, t, dt, 0.2); return; } if (!W) { next(); return; } if (D.plane) pass(S, e, t, W.rng, dt); else if (chord(t, e) * R(S, e) > W.rng * 0.92 + (isB(t.k) ? BUILDS[t.k].r : 0) && go(S, e, t, dt)) { if (s.bot === null) note(S, { k: 'far', s: e.s, b: t.b, x: t.x, y: t.y, z: t.z }); next(); } }
   else if (o.o === 'bd') build(S, e, o, dt, next);
-  else if (o.o === 'as') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b) { next(); return; } const reach = 2.6 + (isB(t.k) ? BUILDS[t.k].r : 0); if (chord(t, e) * R(S, e) > reach) { e.bj = 0; go(S, e, t, dt); } else { e.bj = !isB(t.k) && t.bj ? t.bj : t.i; if (isB(t.k) && !(t.pg < 1) && t.hp >= DEFS[t.k].hp && !t.rq?.length && !(BUILDS[t.k].ammo && wants(S, t)) && (!t.pq || (s.bot !== null && (!t.pq.length || s.n >= roomOf(S, s) || S.t % 600 === e.i % 600)))) { e.bj = 0; next(); } else if (s.bot !== null && !isB(t.k) && !t.bj && t.hp >= DEFS[t.k].hp) { e.bj = 0; next(); } } }
+  else if (o.o === 'as') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b) { next(); return; } const reach = 2.6 + (isB(t.k) ? BUILDS[t.k].r : 0); if (chord(t, e) * R(S, e) > reach) { e.bj = 0; go(S, e, t, dt); } else { e.bj = !isB(t.k) && t.bj ? t.bj : t.i; if (isB(t.k) && !(t.pg < 1) && t.hp >= DEFS[t.k].hp && !t.rq?.length && !(BUILDS[t.k].ammo && wants(S, t)) && (!t.pq || (s.bot !== null && (!t.pq.length || s.n >= roomOf(S) || S.t % 600 === e.i % 600)))) { e.bj = 0; next(); } else if (s.bot !== null && !isB(t.k) && !t.bj && t.hp >= DEFS[t.k].hp) { e.bj = 0; next(); } } }
   else if (o.o === 'ld') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.in.length >= UNITS[t.k].hold) { next(); return; } if (t.tr || t.b !== e.b) { if (t.q[0]?.o !== 'pk' || t.q[0].b !== e.b) next(); return; } if (go(S, e, t, dt, 1.6) || chord(t, e) * R(S, e) < 2.2) { t.in.push([e.k, e.hp]); note(S, { k: 'aboard', i: e.i, t: e.k, s: e.s, b: e.b, to: t.i }); e.hp = 0; e.gone = 1; } }
   else next();
 }
@@ -1061,10 +1062,10 @@ export function think(S, s) {
   const put = (e, k, p) => { if (!p) return false; order(S, s.i, { k: 'bd', u: [e.i], b: k, p: { b: e.b, x: p.x, y: p.y, z: p.z } }); planning[k] = (planning[k] || 0) + 1; if (BUILDS[k].on === 'spot') { const l = veins.get(e.b); if (l) for (const q of l) if (chord(q.p, p) * S.bodies[e.b].R < 1) q.no = true; } return true; };
   const inc = s.mi, airFoe = F.air > 0; if (genius && !off.ark && ark({ S, s, A, L, F, P, mine, of, has, going, cap, home, spotFree, site, put, mins, cut, sea })) return; if (genius && !off.blitz && blitz({ S, s, A, L, F, P, mine, of, has, going, cap, home, body, T, spotFree, site, put, mins })) return; if (genius && !off.gambit) gambit(S, s, A, mine, cap, F, P, inc);
   // What it could be spending each second and what it does spend: mineral in the store wins no war.
-  const hv = genius ? L.hands || 1 : 1, crew = mine.filter(e => UNITS[e.k]?.br && e.k !== 'capitana'), power = hv * mine.reduce((n, e) => n + (e.pq && !(e.pg < 1) ? DEFS[e.k].br : e.k === 'silo' ? 65 : 0), 0) + hv * [...FACS, 'forja'].reduce((n, k) => n + (going(k) - has(k)) * BUILDS[k].br, 0), rich = s.m > s.mMax * 0.55 && inc > 30, crewP = hv * crew.reduce((n, e) => n + UNITS[e.k].br, 0), eRich = (s.ei > s.eo * 1.15 + 40 && s.e > s.eMax * 0.15) || s.ei > (power + crewP) * 8 + 150, short = rich && power < inc * (bot > 1 ? 1.1 : 0.8);
+  const crew = mine.filter(e => UNITS[e.k]?.br && e.k !== 'capitana'), power = mine.reduce((n, e) => n + (e.pq && !(e.pg < 1) ? DEFS[e.k].br : e.k === 'silo' ? 65 : 0), 0) + [...FACS, 'forja'].reduce((n, k) => n + (going(k) - has(k)) * BUILDS[k].br, 0), rich = s.m > s.mMax * 0.55 && inc > 30, crewP = crew.reduce((n, e) => n + UNITS[e.k].br, 0), eRich = (s.ei > s.eo * 1.15 + 40 && s.e > s.eMax * 0.15) || s.ei > (power + crewP) * 8 + 150, short = rich && power < inc * (bot > 1 ? 1.1 : 0.8);
   // Everybody else lives on another world: until there is a way across, a big army is only in the way.
   const apart = foes.length > 0 && foes.every(o => o.home && o.home.b !== cap.b && !S.bodies[o.home.b].dead) && !F.l.some(q => q.b === cap.b), stuck = apart && !has('catapulta');
-  const n = s.n || 0, CAP = Math.min(roomOf(S, s), L.cap || 999), quiet = L.calm > mins, full = n >= CAP - 8, own = {}; let all = 0; const units = mine.filter(e => !isB(e.k)); for (const e of units) if (UNITS[e.k].w && e.k !== 'capitana') { own[e.k] = (own[e.k] || 0) + UNITS[e.k].cost; all += UNITS[e.k].cost; }
+  const n = s.n || 0, CAP = Math.min(roomOf(S), L.cap || 999), quiet = L.calm > mins, full = n >= CAP - 8, own = {}; let all = 0; const units = mine.filter(e => !isB(e.k)); for (const e of units) if (UNITS[e.k].w && e.k !== 'capitana') { own[e.k] = (own[e.k] || 0) + UNITS[e.k].cost; all += UNITS[e.k].cost; }
   const useful = k => { const y = UNITS[k].layer; return y === 'land' ? !cut || (own[k] || 0) < 700 : y === 'air' ? !apart || FIGHTERS.includes(k) : y === 'orb' ? true : !!sea && !apart; }, score = k => (useful(k) ? rate(F, own, all, k, A) : -9), bestOf = f => { let b = null, bv = -9; for (const k of ARMY[f]) { const v = score(k) + (L.wit < 1 ? rnd(S) * (1 - L.wit) * 0.8 : 0); if (v > bv && unlocked(S, s.i, k)) { bv = v; b = k; } } return [b, bv]; };
   // The Comandante does not wander: she stays by her base, and hurt or against several she goes back to it (or away, if the trouble is at home).
   if (cap.k === 'capitana') {
@@ -1084,7 +1085,7 @@ export function think(S, s) {
   // --- Builders
   const workers0 = crew.length, wantT2 = inc > (genius ? 170 : bot > 2 ? 62 : bot > 1 ? 72 : 90) && !(L.calm && mins < L.calm + 4);
   for (const e of mine) {
-    if (!UNITS[e.k]?.br || e.tr || e.q.length || (e.bj && byId(S, e.bj)?.pg < 1)) continue;
+    if (!UNITS[e.k]?.br || e.tr || e.q.length || (e.bj && byId(S, e.bj)?.pg < 1)) continue; if (L.slack && rnd(S) < L.slack) continue;
     const can = canBuild(e.k), local = mine.filter(q => q.b === e.b), adv = can.includes('fusion'), Rb = S.bodies[e.b].R, isCap = e.k === 'capitana'; let k = null, p = null;
     // Drowning in mineral: most hands stop digging and raise what spends it (factories, titans, missiles). A full store is an army that does not exist.
     const sated = mind && !off.spend && !isCap && rich && inc > 420 && power < inc * 0.9 && (e.i + A.n) % 4 > 0;
@@ -1154,6 +1155,7 @@ export function think(S, s) {
   const few = k => (own[k] || 0) / UNITS[k].cost, cnt = k => of(k).length, workers = crew.length, advs = cnt('mecanico') + cnt('topadora'), wantW = advs + Math.max(4, Math.min(5 + Math.floor(inc / 20) + bot + (rich ? 4 + bot * 3 : 0), 13 + bot * 5) - Math.floor(advs * 0.6)), wantA = Math.min(3 + bot + Math.floor(inc / 70), 10 + bot * 6), room = n < (stuck ? 70 : CAP - 6), later = inc > 260 && has('taller2') + has('blindados2') > 0 && n > CAP * (inc > 900 ? 0.35 : 0.6);
   if (n < CAP - 1) for (const f of mine) {
     if (!f.pq || f.pg < 1 || f.pq.length >= 2) continue; const r = rnd(S); let u = null;
+    if (L.slack && rnd(S) < L.slack) continue;
     if (f.k === 'taller') { if (plot && waiting.length < plot && workers > (genius ? 13 : 7)) u = 'chispa'; else if (workers < wantW && (workers < 6 + bot || r < (thin && mins > 2.5 ? 0.25 : rich ? 0.8 : 0.45))) u = 'obrero'; else if (!later) u = mins < 4 ? RAMP[A.i++ % RAMP.length] : bestOf('taller')[0]; if (u === 'obrero' && workers >= wantW) u = 'soldado'; if (!u && workers < wantW) u = 'obrero'; }
     else if (f.k === 'blindados') { if (L.wit > 0 && cnt('batidor') < 1 + (bot > 1 ? 1 : 0) && !cut && !apart) u = 'batidor'; else if (workers < wantW && r < 0.3) u = 'zapa'; else if (!later) u = bestOf('blindados')[0]; }
     else if (f.k === 'taller2') u = cnt('mecanico') < 3 || ((cnt('mecanico') < Math.ceil(wantA / 2) || (!has('blindados2') && advs < wantA)) && r < (thin ? 0.2 : 0.5)) ? 'mecanico' : bestOf('taller2')[0]; else if (f.k === 'blindados2') u = advs < wantA && r < (thin ? 0.2 : 0.5) ? 'topadora' : bestOf('blindados2')[0];
