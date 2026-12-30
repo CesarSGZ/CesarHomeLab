@@ -57,3 +57,11 @@ test('the order of the day: three tries, the best one counts and the score is wo
   const want = M.dayPlay(day, good).score; let [, r] = await send(good); assert.deepEqual([r.score, r.best, r.tries], [want, want, 1]); [, r] = await send([]); assert.deepEqual([r.score, r.best, r.tries], [0, want, 2]); assert.equal((await send([]))[0], 200); assert.equal((await send(good))[0], 409); [, r] = await call(dia, env, a, 'dia'); assert.deepEqual([r.tries, r.best, r.top.length], [3, want, 1]);
 });
 test('the door knows the game', () => { const s = readFileSync('control/deriva.js', 'utf8'); for (const t of ["id: 'almacen'", './almacen/juego.js', '/control/almacen.css', 'almacen.dispose()']) assert.ok(s.includes(t), t); });
+
+test('every scanned thing, wall and floor a room asks for is there, and none is too heavy', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs'); const dir = new URL('../control/almacen/m/', import.meta.url), have = new Set(readdirSync(dir)), src = readFileSync(new URL('../control/almacen/room.js', import.meta.url), 'utf8');
+  const { SCANS, LOOK } = await import('../control/almacen/room.js'); assert.deepEqual(Object.keys(SCANS), M.ROOMS.map(r => r.id)); assert.deepEqual(Object.keys(LOOK), M.ROOMS.map(r => r.id));
+  for (const id in SCANS) { assert.equal(SCANS[id].length, 8, id); for (const k of SCANS[id]) if (Array.isArray(k)) for (const l of k) assert.ok(have.has(`${l[0]}.m9`), l[0]); }
+  for (const [, id] of src.matchAll(/'(d_[a-z0-9]+)'/g)) assert.ok(have.has(`${id}.m9`), id); for (const [, id] of src.matchAll(/S\('([a-z0-9_]+)'/g)) for (const k of 'cnm') assert.ok(have.has(`${id}_${k}.webp`), id);
+  assert.ok(have.has('small_hangar_01.webp')); for (const f of have) assert.ok(statSync(new URL(f, dir)).size < 1.8e6, f);
+});

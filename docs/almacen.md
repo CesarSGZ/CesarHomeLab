@@ -9,17 +9,32 @@ Está en Click Noiz (`/control/#deriva`) y lo tienen todas las cuentas, como DER
 - `control/almacen-model.js`: tablas y funciones sin estado. Salas, combinaciones (`judge`), etiquetas (`fits`), mejoras, técnicas, sellos, estrellas, leyes,
   reliquias, logros (`MEDALS`), retos (`FEATS`), objetivos (`STEPS`), pedido del día (`dayCargo`, `dayPlay`), almacenes abandonados (`rescue`) y `cleanSave`.
 - `control/almacen/sim.js`: el motor (`Game`). No sabe nada de pantallas; deja lo que pasa en `ev`. `hold` son las cosas que se llevan en la bandeja: ni robots ni triturador las tocan.
-- `control/almacen/hall.js`: la nave en 3D. Muebles (tres baldas cada uno), robots, drones, puertas con pasillo, ojos de buey, luz y partículas. Solo pinta lo que se le dice.
-- `control/almacen/kit.js`, `things.js`, `lens.js`: el taller de piezas y materiales, los 64 objetos y 48 reliquias, y el brillo y color finales.
+- `control/almacen/hall.js`: la nave en 3D y todo lo que se mueve en ella: objetos, robots, drones, puertas, grúa, ventana y partículas. Solo pinta lo que se le dice.
+- `control/almacen/room.js`: cómo está hecha cada sala. `LOOK` (suelo, paredes, estantería, luces), `SCANS` (qué objeto escaneado es cada tipo y cómo se tiñe), `DRESS`, `FREE` y `SWAP` (lo que hay por ahí).
+  `hall.load(o)` trae lo que necesita una sala y se espera siempre antes de `hall.build(o)`. Si un modelo no llega, sale el dibujado de `things.js`.
+- `control/almacen/scan.js`: lee los modelos, las superficies y la luz de `control/almacen/m/`, y tiene sus materiales.
+- `control/almacen/kit.js`, `things.js`, `lens.js`: el taller de piezas, los objetos y reliquias dibujados, y lo último de la imagen (sombra de contacto, brillo y color).
 - `control/almacen/juego.js`: quien juega (andar, coger, colocar, avisos, tutorial, guardado, visitas). `panels.js` son los menús y `sound.js`, sonido y música hechos al vuelo.
 - `functions/control/api/almacen/`: `partida.js` (guardar), `vecinos.js` (visitas y propinas) y `dia.js` (pedido del día).
+
+## Objetos y materiales reales
+
+Los modelos, superficies y luz son de Poly Haven (polyhaven.com), con licencia CC0: se pueden usar sin citar. Los originales pesan 263 MB y no están en el repo;
+`tools/almacen-assets/build.py <carpeta de originales> [id…]` los reduce según `list.json` y escribe `control/almacen/m/` (17 MB; la primera sala pide 6,5 y cada una de las demás, entre 1 y 2).
+El navegador los guarda un año: si cambia algún fichero de esa carpeta, sube `VER` en `scan.js`.
+El color de un objeto tiene que leerse sin mirar la etiqueta: tras cambiar un tinte en `SCANS`, míralo con los ocho colores.
+
+## Rendimiento
+
+Tres calidades (`TIERS`). En automático se empieza en alta, o en media con móvil o gráfica integrada, y se baja sola si no llega a 48 imágenes por segundo.
+Lo más caro es lo que se calcula por píxel: luces puntuales, sombras y `lens.js`. Lo cercano se dibuja primero (`renderOrder`) y las sombras se rehacen una vez cada dos imágenes.
 
 ## Reglas
 
 - **Una balda** puntúa por color, por tipo y por número, una combinación de cada, y se multiplican. Las tres a la vez son una Obra maestra. Cada sala añade la suya (`esp`).
 - **Robots**: solo llenan baldas con etiqueta. Lo hecho a mano vale más. A partir de cierta velocidad son drones.
 - **Mudanza**: da sellos según lo ganado y borra salas y créditos; quedan reliquias, técnicas, retos y catálogo. Más adelante se sube de categoría y se ganan estrellas.
-  Una estación puede tener una ley rara, con premio. Cada estación tiene otro planeta en la ventana (`WORLD`).
+  Una estación puede tener una ley rara, con premio. Cada estación tiene otro planeta en la ventana (`WORLD`, en `room.js`).
 - **Fuera de la página** se cobra una parte de lo que dan los robots, hasta un número de horas que se amplía.
 - **Pedido del día**: la misma carga para todos, tres intentos. La página manda los movimientos y el servidor calcula la puntuación: nadie puede mandar un número.
 - **Visitas**: se recorre una copia del almacén de otra persona, en marcha, sin cambiarle nada. Una propina al día por vecino.
