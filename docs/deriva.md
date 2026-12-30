@@ -986,7 +986,7 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
   `Nukes.blast` la crea para misiles, titanes y lunas; `war` a true solo en los misiles: onda de polvo, fuegos que duran, brasas y tropas por los aires (`took`).
 - **Daño** (`NOVA`): en `core` muere todo al instante; de ahí a `r` la onda (`trans` de clase `shock`) avanza `wave` casillas por segundo y daña al llegar, menos cuanto más lejos.
 - **El terreno se queda tocado:** las reglas guardan los impactos en `body.nukes` (los ocho últimos). `groundAt` hace el cráter, `char` quema los árboles y el sombreador del suelo pinta la ceniza y lo fundido, que se enfría.
-- **Dios de la Aniquilación Planetaria** (`LEVELS[5]`, el último de `LEVEL_ORDER`): `sees` lo ve todo, `hands` construye más rápido, `room` más tropas. Desde `20270129o` hacen falta siete Brutales (abajo).
+- **Dios de la Aniquilación Planetaria** (`LEVELS[5]`, el último de `LEVEL_ORDER`): `sees` lo ve todo. Desde `20270129p` juega con los mismos recursos que todos y gana pensando (abajo).
 - **Brutal** (`mind`): recuerda qué le mata y qué le funciona (`tally`, `learn`, `lesson`), prueba planes y repite los que salen bien (`PLANS`, `verdict`: recto, pinza, cebo, masa), maneja la batalla (`battle`: concentra el fuego y retrocede
   disparando), junta misiles, bombarderos y ejército en el mismo golpe, y vuelve a casa cuando van a por su Comandante. Con el mineral a tope deja de poner extractores y levanta silo y titanes (`sated`): antes lo tiraba.
   Cada parte se apaga para medirla: `duelo-bots.mjs 3 3-spend` (también `-mind`, `-hands`, `-plans`, `-lesson`, `-watch`). Medido: manejar la batalla, 25–7; gastar el mineral, 12–4.
@@ -1005,5 +1005,22 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **Lluvia:** misiles nucleares sobre ejércitos en marcha, apuntando a donde van a estar.
 - **Partir el planeta** (`gambit`): con tres o más rivales en su mundo y otro donde refugiarse, levanta catapulta y taladro destructor, saca a su Comandante y lo enciende. Sale el aviso de siempre: hay 75 segundos para tirar el taladro o huir.
 - **Exilio:** si la acorralan se va a otro mundo con sus constructores y sigue desde allí. **Cañón de cristal:** en mapas con mundo de cristal pone los cinco puntos y borra el mundo con más rivales.
-- **Diales:** `eco`, `hands` y `room`. Se mide con `node tools/orbital-sim/siete.mjs 7 llanura,pangea 5 500` (rivales, mapas, semillas, segundos); se apagan partes con un quinto valor, como `plague-gambit` (también `sky`, `isles`).
+- **Se mide** con `node tools/orbital-sim/siete.mjs 7 llanura,pangea 5 500` (rivales, mapas, semillas, segundos); se apagan partes con un quinto valor, como `plague-gambit` (también `sky`, `isles`).
 - **Medido:** contra seis gana 10 de 12; contra siete, 5 de 13 (Llanura 1–2, Pangea 1–4, Islotes 3–2). Con los rivales repartidos por varios mundos (Los Siete, La Corona) gana casi siempre: no se ayudan a tiempo.
+
+### Mismos recursos para todos y un Dios que piensa (`20270129p`)
+
+César: todos los bots con los mismos recursos y que solo cambie la inteligencia; el Dios, capaz de ganar a seis Brutales en cualquier mapa y adaptarse; un duelo de dioses, largo. Lo de `eco`, `hands` y `room` de las secciones de arriba ya no existe.
+
+- **Niveles** (`LEVELS`): ninguno tiene más mineral, energía, manos ni tropas que una persona. Cambia cada cuánto piensan (`think`), lo que saben elegir (`wit`), lo que usan (`focus`, `tricks`, `mind`, `genius`) y `slack`: cuántas veces dejan parado un robot o una fábrica. Es lo que más separa los niveles; pensar más despacio casi no se nota.
+- **El Dios ve todo el mapa** (`sees`). Es información, no recursos, y es la única ventaja que le queda.
+- **Su plan** (`ark`, constantes en `ARK`, cada una se puede probar con `DIAL`):
+  - Si comparte mundo con rivales, abre rápido, embarca a su Comandante con robots y se muda (`X.h`) a un mundo sin rivales, mejor si es una luna que puede partir el de ellos. Si ya está sola, se queda.
+  - Mira dónde hay más rivales y con qué acabar con ellos: `moon` (propulsores en la luna y lanzarla, con ella en vuelo si hace falta) o `fleet` (plataformas Ancla que saltan sobre el Comandante peor defendido; `toll` calcula cuántas hacen falta y vuelve a cerrar filas entre golpe y golpe). Entre islas, astillero y barcazas para las vetas del mar y luego la flota.
+  - Después del golpe caza a los que escaparon. Sin vetas libres mejora las que tiene (`extractor2`).
+  - Se defiende según lo que viene: pulsos, espinos, soldados, agujas y avispas contra lo que esté en órbita, antimisiles, y rompe propulsores y taladros ajenos (`alarm`). Se aparta de los misiles (`duck`). Si no puede aguantar, se muda al mundo con menos peligro (`peril`); siempre deja una nave a su lado.
+  - Sin luz (`X.dim`), todas las manos a un generador. Sin robots, primero un taller.
+  - Sin mundo al que huir (un solo planeta sin mar) usa la cabeza general y la plaga de arañas (`blitz`).
+- **Dios contra Dios:** se queda en casa, levanta agujas antes de que haga falta y, si pasan 6,5 minutos sin caídas (`xlate`), suma la cabeza general: titanes, silos y ejército.
+- **Trampas al medir:** el Dios se pierde si `ark` devuelve `true` sin haber mirado los misiles; y en `funde` una partida a la que se le acaba el tiempo no cuenta, así que da segundos de sobra.
+- **Medido:** con semillas nuevas, contra seis Brutales aliados en siete mapas: gana 24 de 27, pierde 2 (Gemelas e Islotes) y una queda sin acabar. Contra seis Brutales sueltos, 9 de 10. Uno contra uno, 8–0 a Brutal. Dios contra Dios, doce duelos: de 12 a más de 30 minutos, unos 18 de media. Entre niveles (6 a 8 partidas por pareja): Fácil 7–1 Principiante, Normal 8–0 Fácil, Difícil 6–2 Normal, Brutal 5–3 Difícil; después se acercó un poco Fácil y se alejó Difícil (Brutal 3–1). Siete bots a la vez, unos 9 ms por paso de media en lo más cargado.
