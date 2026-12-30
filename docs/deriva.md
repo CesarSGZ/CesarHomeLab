@@ -1024,3 +1024,15 @@ César: todos los bots con los mismos recursos y que solo cambie la inteligencia
 - **Dios contra Dios:** se queda en casa, levanta agujas antes de que haga falta y, si pasan 6,5 minutos sin caídas (`xlate`), suma la cabeza general: titanes, silos y ejército.
 - **Trampas al medir:** el Dios se pierde si `ark` devuelve `true` sin haber mirado los misiles; y en `funde` una partida a la que se le acaba el tiempo no cuenta, así que da segundos de sobra.
 - **Medido:** con semillas nuevas, contra seis Brutales aliados en siete mapas: gana 24 de 27, pierde 2 (Gemelas e Islotes) y una queda sin acabar. Contra seis Brutales sueltos, 9 de 10. Uno contra uno, 8–0 a Brutal. Dios contra Dios, doce duelos: de 12 a más de 30 minutos, unos 18 de media. Entre niveles (6 a 8 partidas por pareja): Fácil 7–1 Principiante, Normal 8–0 Fácil, Difícil 6–2 Normal, Brutal 5–3 Difícil; después se acercó un poco Fácil y se alejó Difícil (Brutal 3–1). Siete bots a la vez, unos 9 ms por paso de media en lo más cargado.
+
+### Cola al momento, patrullas por zona y planetas enteros (`20270129q`)
+
+César: los clics seguidos en la cola se perdían; patrullar debía coger una zona o un planeta; arrastrar extractores se cortaba en el borde; ver los propulsores que pide cada luna; constructores que aceleren los misiles.
+
+- **Clics perdidos:** el panel se rehacía con cada cambio de la cola y, si pasaba entre pulsar y soltar, el navegador no daba clic. Ahora la cola se cambia sin rehacer el panel (`counts`), lo pedido se cuenta al instante (`queueUp`, `waiting`; `heard` lo descuenta cuando la orden se juega) y, si aun así desaparece el botón, el clic se da en `pointerup`.
+- **Patrulla por zona:** `pa` con `r`. Cada uno va de un sitio a otro del círculo (`roam`); con `r` igual a dos radios del mundo, por todo él. Los sitios son siempre los mismos de cada zona, para que compartan camino. No persiguen a nadie muy fuera. Una fábrica con zona manda allí lo que hace.
+- **Arrastrar más allá del borde** (`Hud.sweep`): el círculo sigue por detrás hasta coger el mundo entero. Vale para extractores, patrulla, chatarra y recoger tropa.
+- **Muchos extractores:** una sola orden `bd` con `l` (números de veta), ordenada de cerca a lejos. Las vetas a las que ese constructor no llega (`gets`) no se encargan y se dice cuántas son.
+- **Propulsores:** la lista de mundos enseña los que tienes y los que pide cada luna (`.ow-eng`).
+- **Silos:** los constructores ya podían ayudar, pero se iban si no había misil encargado y el panel no contaba su ayuda. Ahora se quedan y se ve cuántos ayudan y el tiempo real. Medido: 185 s solo, 40 s con diez avanzados. A los bots no les cambia nada: sus partidas salen idénticas.
+- **Brutal también usa todo:** en seis partidas de tres Brutales lanzó misiles en todas y estrelló una luna en una. En el mismo número, Difícil estrelló dos lunas.

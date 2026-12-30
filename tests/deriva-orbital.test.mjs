@@ -285,3 +285,20 @@ test('Dios se aparta de un misil nuclear aunque esté a mitad de su plan', () =>
 test('Dios, con los cinco cañones de cristal, borra el mundo donde hay más rivales y nunca el suyo', () => {
   const S = gods('siete', 5), m = S.bodies.find(b => O.KINDS[b.kind].crystal), mine = cap(S, 0).b; for (const p of O.terrain(m).poles) O.add(S, 0, 'resonador', m.i, p); run(S, 330); const gone = S.bodies.filter(b => b.dead); assert.equal(gone.length, 1); assert.notEqual(gone[0].i, mine); assert.ok(S.sides.slice(1, 6).some(s => !s.alive));
 });
+const crew = (S, s, k, n, x = 0) => { const c = cap(S, s), b = S.bodies[c.b], T = O.terrain(b); return Array.from({ length: n }, (_, i) => O.add(S, s, k, c.b, O.nearestPass(T, O.offset(c, x + i % 6, 3 + i / 6, b.R), 'land'))); };
+const rich = (S, n, until = () => false) => { let i = 0; for (; i < n && !until(); i++) { const s = S.sides[0]; s.m = s.mMax = 1e5; s.e = s.eMax = 1e5; O.step(S); } return i; };
+test('patrullar una zona: no paran, no se salen y con el planeta entero llegan al otro lado', () => {
+  for (const all of [false, true]) {
+    const S = two('pangea'), c = cap(S, 0), R = S.bodies[c.b].R, l = crew(S, 0, 'halcon', 12), r = all ? R * 2 : 15; O.order(S, 0, { k: 'pa', u: l.map(e => e.i), p: { b: c.b, x: c.x, y: c.y, z: c.z }, r }); let far = 0; for (let i = 0; i < 30; i++) { run(S, 50); for (const e of l) far = Math.max(far, O.chord(e, c) * R); }
+    assert.ok(l.every(e => e.q.length === 1 && e.q[0].r === r), 'siguen'); if (all) assert.ok(far > R * 1.6, `${far}`); else assert.ok(far < 26 && far > 8, `${far}`);
+  }
+});
+test('lo que sale de una fábrica con zona de patrulla va a patrullarla', () => {
+  const S = two('pangea'), c = cap(S, 0), f = crew(S, 0, 'taller', 1, 8)[0]; O.order(S, 0, { k: 'pa', u: [f.i], p: { b: c.b, x: c.x, y: c.y, z: c.z }, r: 20 }); O.order(S, 0, { k: 'pr', f: f.i, t: 'soldado', n: 1 }); rich(S, 600, () => S.ents.some(e => e.k === 'soldado')); assert.equal(S.ents.find(e => e.k === 'soldado').q[0].r, 20);
+});
+test('los constructores aceleran un misil nuclear, aunque se les mande antes de encargarlo', () => {
+  const secs = [0, 4].map(n => { const S = two('pangea'), s = crew(S, 0, 'silo', 1, 9)[0], u = crew(S, 0, 'mecanico', n, 8).map(e => e.i); if (n) O.order(S, 0, { k: 'as', u, t: s.i }); s.aq = 0; rich(S, 200); O.order(S, 0, { k: 'aq', u: [s.i], n: 1 }); assert.equal(O.helped(S, s).n, n); return rich(S, 4000, () => s.am > 0); }); assert.ok(secs[1] < secs[0] * 0.5, secs.join());
+});
+test('una sola orden encarga extractores en todas las vetas que se pidan', () => {
+  const S = two('pangea'), c = cap(S, 0), e = crew(S, 0, 'obrero', 1)[0], T = O.terrain(S.bodies[c.b]), l = T.spots.map((_, i) => i).filter(i => O.gets(S, e, c.b, T.spots[i], 'extractor')); assert.ok(l.length > 100 && l.length < T.spots.length); O.order(S, 0, { k: 'bd', u: [e.i], b: 'extractor', p: { b: c.b, x: c.x, y: c.y, z: c.z }, l }); assert.equal(e.q.length, l.length); assert.ok(e.q.every((o, i) => O.chord(o, T.spots[l[i]]) < 1e-6));
+});
