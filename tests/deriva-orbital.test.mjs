@@ -233,7 +233,7 @@ test('el bot fabrica y construye contra lo que ha visto', () => {
 
 test('los niveles van de menos a más y la tabla de quién gana a quién solo nombra unidades que existen', () => {
   assert.deepEqual([...O.LEVEL_ORDER].sort(), O.LEVELS.map((_, i) => i)); const L = O.LEVEL_ORDER.map(i => O.LEVELS[i]); assert.equal(L[0].name, 'Principiante');
-  for (let i = 1; i < L.length; i++) { assert.ok(L[i].eco > L[i - 1].eco); assert.ok(L[i].think < L[i - 1].think); assert.ok(L[i].wit >= L[i - 1].wit); }
+  for (let i = 1; i < L.length; i++) { assert.ok(L[i].think < L[i - 1].think); assert.ok((L[i].slack || 0) <= (L[i - 1].slack || 0)); assert.ok(L[i].wit >= L[i - 1].wit); }
   for (const [k, l] of Object.entries(O.COUNTER)) { assert.ok(O.UNITS[k]); for (const [t, v] of Object.entries(l)) { assert.ok(O.UNITS[t], t); assert.ok(Math.abs(v) <= 9); } }
 });
 
@@ -263,22 +263,25 @@ test('la onda de un misil nuclear llega más tarde cuanto más lejos y hace meno
   assert.ok(l[0].hp <= 0, 'nothing is left in the middle'); assert.ok(hit[1] > hit[0] && hit[2] > hit[1], JSON.stringify(hit)); assert.equal(hit[3], undefined, 'out of reach'); assert.ok(l[2].hp > Math.max(0, l[1].hp)); assert.equal(S.bodies[c.b].nukes.length, 1); assert.deepEqual(JSON.parse(JSON.stringify(S)), S);
 });
 
-test('el nivel Dios va el último, lo ve todo, manda más tropas y lo antiguo ya no se construye', () => {
-  const g = O.LEVELS[O.LEVEL_ORDER.at(-1)]; assert.equal(g.short, 'Dios'); assert.ok(g.sees && g.mind && g.tricks && g.room > 1 && g.hands > 1); for (const k of ['obrero', 'mecanico', 'capitana']) assert.ok(!O.canBuild(k).includes('misil')); assert.ok(O.BUILDS.misil, 'old wars still load');
-  const S = O.newGame({ map: 'duelo', seed: 3, wild: 0, sides: [{ name: 'a', bot: 5, team: 0 }, { name: 'b', bot: 3, team: 1 }] }); for (let i = 0; i < 900; i++) { S.ev = []; O.step(S); } assert.ok(S.sides[0].km > S.sides[1].km);
+test('todos los niveles juegan con lo mismo que una persona: solo cambia la cabeza', () => {
+  for (const l of O.LEVELS) for (const k of ['eco', 'hands', 'room']) assert.equal(l[k], undefined, `${l.name} ${k}`);
+  const S = O.newGame({ map: 'pangea', seed: 3, wild: 0, sides: [null, ...O.LEVEL_ORDER].map((bot, i) => ({ name: 'x', bot, team: i })) }); run(S, 5); for (const q of S.sides.slice(1, 7)) assert.deepEqual([q.km, q.ke, q.mMax, q.eMax], [S.sides[0].km, S.sides[0].ke, S.sides[0].mMax, S.sides[0].eMax]);
+});
+test('el nivel Dios va el último, lo ve todo y lo antiguo ya no se construye', () => {
+  const g = O.LEVELS[O.LEVEL_ORDER.at(-1)]; assert.equal(g.short, 'Dios'); assert.ok(g.sees && g.mind && g.tricks); for (const k of ['obrero', 'mecanico', 'capitana']) assert.ok(!O.canBuild(k).includes('misil')); assert.ok(O.BUILDS.misil, 'old wars still load');
 });
 
 const gods = (map, n, seed = 3) => O.newGame({ map, seed, wild: 0, sides: [{ name: 'dios', bot: 5, team: 0 }, ...Array.from({ length: n }, (_, i) => ({ name: `b${i}`, bot: null, team: 1 }))] });
-test('Dios, con tres o más rivales en su mundo, saca a su Comandante y parte el planeta con ellos dentro', () => {
-  const S = gods('llanura', 3), me = cap(S, 0), T = O.terrain(S.bodies[0]), put = (k, d) => O.add(S, 0, k, 0, O.nearestPass(T, O.offset(me, d, d, S.bodies[0].R), 'land')); assert.ok(!O.LEVELS[3].genius, 'only for the last level');
-  let n = 0; for (const p of T.spots) if (n < 30 && T.pass[T.cell(p)] === 1) { O.add(S, 0, 'extractor2', 0, p); n++; } for (let i = 0; i < 4; i++) put('fusion', 6 + i * 3); put('catapulta', 4); put('perforador', -7);
-  for (let i = 0; i < 1500 && !S.over; i++) { S.ev = []; O.step(S); const d = S.ents.find(e => e.dr > 0); if (d) assert.notEqual(cap(S, 0)?.b, 0, 'never with her still on it'); }
-  assert.ok(S.bodies[0].dead, 'the world is gone'); assert.equal(S.over?.team, 0);
+test('Dios, con una luna a mano, se muda a ella, la lanza y no deja a nadie en el mundo de abajo', () => {
+  assert.ok(!O.LEVELS[3].genius, 'only for the last level'); const S = gods('pangea', 5), at0 = cap(S, 0).b; let moved = 0, hit = 0; for (let i = 0; i < 9000 && !S.over; i++) { S.ev = []; O.step(S); const c = S.ents.find(e => e.s === 0 && e.k === 'capitana'); if (c && c.b !== at0) moved = 1; if (S.ev.some(e => e.k === 'smash' && e.s === 0)) hit = 1; }
+  assert.ok(moved, 'she leaves'); assert.ok(hit, 'the moon goes'); assert.ok(S.bodies[at0].dead); assert.equal(S.over?.team, 0);
 });
 test('Dios caza a los Comandantes de uno en uno, y Brutal no usa nada de esto', () => {
-  const S = gods('llanura', 3, 9); let hit = 0; for (let i = 0; i < 3000 && !S.over; i++) { S.ev = []; O.step(S); if (S.ents.some(e => e.k === 'chispa' && e.s === 0 && e.q[0]?.o === 'at' && O.byId(S, e.q[0].t)?.k === 'capitana')) hit = 1; } assert.ok(hit); assert.ok(S.sides.slice(1).some(s => !s.alive), 'somebody has fallen');
+  const S = gods('llanura', 3, 9); let hit = 0; for (let i = 0; i < 9000 && !S.over; i++) { S.ev = []; O.step(S); if (S.ents.some(e => e.k === 'ancla' && e.s === 0 && e.q[0]?.o === 'at' && O.byId(S, e.q[0].t)?.k === 'capitana')) hit = 1; } assert.ok(hit); assert.equal(S.over?.team, 0, 'one after another');
   const B = O.newGame({ map: 'llanura', seed: 3, wild: 0, sides: [3, 3].map((bot, i) => ({ name: 'x', bot, team: i })) }); run(B, 900); for (const s of B.sides.slice(0, 2)) for (const k of ['foes', 'prey', 'doom', 'hide', 'wing']) assert.equal(s.ai[k], undefined, k);
 });
+test('Dios se aparta de un misil nuclear aunque esté a mitad de su plan', () => {
+  const S = gods('pangea', 3); run(S, 100); const c = cap(S, 0), was = { x: c.x, y: c.y, z: c.z }; S.trans.push({ k: 'nova', i: 999999, s: 1, b: c.b, from: c.b, ...{ fx: c.x, fy: c.y, fz: c.z }, ...was, t: 12.5, T: 14 }); run(S, 120); assert.ok(O.chord(c, was) * S.bodies[c.b].R > 15, 'she has run'); });
 test('Dios, con los cinco cañones de cristal, borra el mundo donde hay más rivales y nunca el suyo', () => {
   const S = gods('siete', 5), m = S.bodies.find(b => O.KINDS[b.kind].crystal), mine = cap(S, 0).b; for (const p of O.terrain(m).poles) O.add(S, 0, 'resonador', m.i, p); run(S, 330); const gone = S.bodies.filter(b => b.dead); assert.equal(gone.length, 1); assert.notEqual(gone[0].i, mine); assert.ok(S.sides.slice(1, 6).some(s => !s.alive));
 });
