@@ -434,20 +434,23 @@ export function order(S, sd, c) {
   let full = 0; const mine = (Array.isArray(c.u) ? c.u.slice(0, 400) : []).map(i => byId(S, i)).filter(e => e && e.s === sd && e.hp > 0), give = (e, o) => { if (!c.q) { e.q = []; e.bj = 0; e.tg = 0; e.via = 0; } delete e.hx; delete e.hd; e.no = 0; if (e.q.length < QUEUE) e.q.push(o); else full = 1; };
   const b = c.p && S.bodies[c.p.b | 0] ? c.p.b | 0 : null;
   if ((c.k === 'mv' || c.k === 'am' || c.k === 'pa') && b !== null) {
-    const at = pt(c.p), body = S.bodies[b], movers = mine.filter(e => !isB(e.k)), T = terrain(body);
+    const at = pt(c.p), body = S.bodies[b], r0 = Math.min(body.R * 2, Number(c.r) || 0), area = r0 >= 2 ? r0 : 0, movers = mine.filter(e => !isB(e.k)), T = terrain(body);
     line(movers, at, c.p2 ? pt(c.p2) : null, body).forEach(([e, p]) => {
+      if (c.k === 'pa' && area) { const o = { o: 'pa', b, r: area, cx: at.x, cy: at.y, cz: at.z, ...at }; give(e, Object.assign(o, roam(S, e, o))); return; }
       if (c.k === 'pa') { if (!c.q || !e.q.some(o => o.o === 'pa')) { const x = { o: 'pa', b: e.b, x: e.x, y: e.y, z: e.z }; give(e, { o: 'pa', b, ...p }); e.q.push(x); } else e.q.push({ o: 'pa', b, ...p }); return; }
       give(e, { o: c.k, b, ...p });
     });
     // Told to go where nobody can walk: they will wait on the nearest shore, and whoever sent them should know.
-    if (s.bot === null && movers.length && movers.every(e => e.b === b && UNITS[e.k].layer !== 'air' && reach(T, e, at, ways(UNITS[e.k])) >= 0)) note(S, { k: 'far', s: sd, b, x: at.x, y: at.y, z: at.z });
-    for (const e of mine) if (isB(e.k) && e.pq) e.rl = { b, x: at.x, y: at.y, z: at.z, pa: c.k === 'pa' ? 1 : 0 };
+    if (s.bot === null && !(c.k === 'pa' && area) && movers.length && movers.every(e => e.b === b && UNITS[e.k].layer !== 'air' && reach(T, e, at, ways(UNITS[e.k])) >= 0)) note(S, { k: 'far', s: sd, b, x: at.x, y: at.y, z: at.z });
+    for (const e of mine) if (isB(e.k) && e.pq) e.rl = { b, x: at.x, y: at.y, z: at.z, pa: c.k === 'pa' ? 1 : 0, ...(c.k === 'pa' && area ? { r: area } : {}) };
   } else if (c.k === 'at') { const t = byId(S, c.t); if (t) for (const e of mine) if (!isB(e.k)) give(e, { o: 'at', t: t.i }); else e.tg = t.i; }
   else if (c.k === 'st') for (const e of mine) { e.q = []; e.tg = 0; e.bj = 0; delete e.hx; if (!isB(e.k) && DEFS[e.k].w) { e.hd = 1; if (UNITS[e.k].layer === 'air') { e.ax = e.x; e.ay = e.y; e.az = e.z; } } }
   else if (c.k === 'md') { const v = Math.max(0, Math.min(2, c.v | 0)); for (const e of mine) if (DEFS[e.k].w) { e.st = v; if (v) { e.tg = 0; delete e.hx; } } }
   else if (c.k === 'uc' && b !== null) { for (const e of mine) if (e.k === 'capitana') give(e, { o: 'uc', b, ...pt(c.p) }); }
-  else if (c.k === 'rm' && b !== null) { const r = Math.max(2, Math.min(20, Number(c.r) || 6)); for (const e of mine) if (DEFS[e.k].br && !isB(e.k)) give(e, { o: 'rm', b, ...pt(c.p), r }); }
+  else if (c.k === 'rm' && b !== null) { const r = Math.max(2, Math.min(S.bodies[b].R * 2, Number(c.r) || 6)); for (const e of mine) if (DEFS[e.k].br && !isB(e.k)) give(e, { o: 'rm', b, ...pt(c.p), r }); }
   else if (c.k === 'pg' && b !== null) note(S, { k: 'ping', s: sd, b, ...pt(c.p) });
+  // l: a whole list of deposits (their numbers) in one order, so that a planet full of extractors travels as one.
+  else if (c.k === 'bd' && b !== null && Array.isArray(c.l)) { const T = terrain(S.bodies[b]); c.l.slice(0, QUEUE).forEach((n, i) => { const p = T.spots[n | 0]; if (p) order(S, sd, { k: 'bd', u: c.u, b: c.b, p: { b, x: p.x, y: p.y, z: p.z }, q: c.q || i ? 1 : 0 }); }); }
   else if (c.k === 'bd' && b !== null && BUILDS[c.b]) { const p0 = pt(c.p), on = BUILDS[c.b].on, own = c.q ? null : new Set(mine), p = on === 'spot' ? spotAt(S, b, p0) || p0 : on === 'pole' ? poleAt(S, b, p0) || p0 : s.bot === null ? fitPlace(S, sd, c.b, b, p0, planned(S, sd, b, e => own?.has(e))) || p0 : p0; for (const e of mine) if (canBuild(e.k).includes(c.b)) give(e, { o: 'bd', k: c.b, b, x: p.x, y: p.y, z: p.z }); }
   else if (c.k === 'as') { const t = byId(S, c.t); if (t && !enemies(S, sd, t.s)) for (const e of mine) if (DEFS[e.k].br && !isB(e.k) && e !== t) give(e, { o: 'as', t: t.i }); }
   else if (c.k === 'rc') { const t = byId(S, c.t); if (t && t.s === sd && t.k !== 'capitana') { t.hp = 0; if (isB(t.k)) t.scrap = 1; } }
@@ -561,7 +564,7 @@ function job(S, e) {
 }
 function leave(S, f, k) {
   const body = S.bodies[f.b], T = terrain(body), U = UNITS[k], a = rnd(S) * 2 - 1, b = rnd(S) * 2 - 1, p = nearestPass(T, offset(f, a * 2.5, b * 2.5, body.R), U.layer), u = add(S, f.s, k, f.b, p); side(S, f.s).made++; side(S, f.s).n = (side(S, f.s).n || 0) + 1;
-  if (f.rl) { const { pa, ...to } = f.rl; if (pa) u.q.push({ o: 'pa', ...to }, { o: 'pa', b: f.b, x: p.x, y: p.y, z: p.z }); else u.q.push({ o: U.w ? 'am' : 'mv', ...to }); } else if (U.w) u.q.push({ o: 'mv', b: f.b, ...nearestPass(T, offset(f, a * 5, b * 5, body.R), U.layer) }); note(S, { k: 'made', s: f.s, t: k, b: f.b, x: p.x, y: p.y, z: p.z });
+  if (f.rl) { const { pa, ...to } = f.rl; if (pa && to.r) { const o = { o: 'pa', ...to, cx: to.x, cy: to.y, cz: to.z }; u.q.push(Object.assign(o, roam(S, u, o))); } else if (pa) u.q.push({ o: 'pa', ...to }, { o: 'pa', b: f.b, x: p.x, y: p.y, z: p.z }); else u.q.push({ o: U.w ? 'am' : 'mv', ...to }); } else if (U.w) u.q.push({ o: 'mv', b: f.b, ...nearestPass(T, offset(f, a * 5, b * 5, body.R), U.layer) }); note(S, { k: 'made', s: f.s, t: k, b: f.b, x: p.x, y: p.y, z: p.z });
 }
 const R = (S, e) => S.bodies[e.b].R;
 // Turns towards a direction along the ground and moves the way it is facing: it speeds up, slows to turn and brakes. (fx, fy, fz) is its nose, v its speed.
@@ -639,7 +642,7 @@ function act(S, e, dt) {
   const o = e.q[0]; if (!o) { idle(S, e, D, dt); if (!e.mv) e.v = 0; return; } const next = () => { e.q.shift(); e.tg = 0; e.no = 0; e.rw = 0; if (D.plane || D.layer === 'air') { const w = o.b === e.b && o.o !== 'at' && chord(e, o) * R(S, e) < 5 ? o : e; e.ax = w.x; e.ay = w.y; e.az = w.z; e.rest = 0; } };
   // Walking and getting nowhere: first it squeezes through (no > 0: neither friends nor buildings hold it), near enough is there, and only after a long
   // while it gives that order up.
-  if (!D.plane && (S.t + e.i) % 15 === 0) { const Rb = R(S, e); if (walked && e.px !== undefined && e.pb === e.b && chord(e, { x: e.px, y: e.py, z: e.pz }) * Rb < D.spd * 0.3) e.no = (e.no || 0) + 1; else e.no = Math.max(0, (e.no || 0) - 1); e.px = e.x; e.py = e.y; e.pz = e.z; e.pb = e.b; if (e.no >= 2 && (o.o === 'mv' || o.o === 'am' || o.o === 'pa') && o.b === e.b && chord(e, o) * Rb < 5) { arrive(S, e, o, next); return; } if (e.no >= 14) { e.via = 0; next(); return; } }
+  if (!D.plane && (S.t + e.i) % 15 === 0) { const Rb = R(S, e); if (walked && e.px !== undefined && e.pb === e.b && chord(e, { x: e.px, y: e.py, z: e.pz }) * Rb < D.spd * 0.3) e.no = (e.no || 0) + 1; else e.no = Math.max(0, (e.no || 0) - 1); e.px = e.x; e.py = e.y; e.pz = e.z; e.pb = e.b; if (e.no >= 2 && (o.o === 'mv' || o.o === 'am' || o.o === 'pa') && o.b === e.b && chord(e, o) * Rb < 5) { arrive(S, e, o, next); return; } if (e.no >= 14) { e.via = 0; if (o.r && o.o === 'pa') arrive(S, e, o, next); else next(); return; } }
   // Another world: whoever flies in orbit jumps; the rest needs a portal at both ends or a catapult.
   if (o.b !== undefined && o.b !== e.b && o.o !== 'at') { if (S.bodies[o.b].dead) { next(); return; } cross(S, e, o, dt, next); return; }
   if (o.o === 'mv') { e.tg = 0; if (go(S, e, o, dt)) { if (D.hold && e.in.length) unload(S, e); next(); if (s.bot === null && !e.q.length) e.hd = 1; } }
@@ -647,14 +650,29 @@ function act(S, e, dt) {
   else if (o.o === 'uc') { if (e.k !== 'capitana') { next(); return; } if (chord(e, o) * R(S, e) > BURST.rng) { if (go(S, e, o, dt, BURST.rng - 0.5)) next(); return; } if (e.bc > 0) return; if (s.e < BURST.e) { if (s.bot === null) note(S, { k: 'noburst', s: e.s }); next(); return; } s.e -= BURST.e; e.bc = BURST.cd; e.fx = o.x - e.x; e.fy = o.y - e.y; e.fz = o.z - e.z; note(S, { k: 'shot', fx: 'burst', b: e.b, s: e.s, i: e.i, x: e.x, y: e.y, z: e.z, tx: o.x, ty: o.y, tz: o.z, big: BURST.r, up: 'g' }); S.trans.push({ k: 'shell', s: e.s, b: e.b, x: o.x, y: o.y, z: o.z, t: 0.7, dmg: BURST.dmg * boost(s, 'capitana'), r: BURST.r, hit: 'gn' }); next(); }
   else if (o.o === 'rm') { const q = e.rw ? S.wrecks.find(z => z.i === e.rw) : null; if (q) return; let w = null, bd = 1e9; for (const z of S.wrecks) { if (z.b !== e.b || chord(z, o) * R(S, e) > o.r) continue; const d = chord(z, e); if (d < bd) { bd = d; w = z; } } if (!w) { next(); return; } if (bd * R(S, e) > 3) { if (go(S, e, w, dt, 2.6) && chord(w, e) * R(S, e) > 4) w.m = Math.min(w.m, 0.01); return; } e.rw = w.i; }
   else if (o.o === 'pa' && D.br) { if ((S.t + e.i) % 10 === 0 && chores(S, e)) return; if (go(S, e, o, dt)) arrive(S, e, o, next); }
-  else if (o.o === 'am' || o.o === 'pa') { const W = D.w?.[0]; if (!W) { if (go(S, e, o, dt)) arrive(S, e, o, next); return; } if ((S.t + e.i) % 4 === 0 || !e.tg) { const t = prey(S, e, W, Math.max(W.rng, D.vis)); e.tg = t ? t.i : 0; } const t = e.tg && byId(S, e.tg); if (t && t.hp > 0) fight(S, e, t, W, dt); else { e.tg = 0; if (go(S, e, o, dt)) arrive(S, e, o, next); } }
+  else if (o.o === 'am' || o.o === 'pa') { const W = D.w?.[0]; if (!W) { if (go(S, e, o, dt)) arrive(S, e, o, next); return; } if ((S.t + e.i) % 4 === 0 || !e.tg) { const t = prey(S, e, W, Math.max(W.rng, D.vis)); e.tg = t ? t.i : 0; } const t = e.tg && byId(S, e.tg); if (t && t.hp > 0 && !(o.cx !== undefined && chord(t, { x: o.cx, y: o.cy, z: o.cz }) * R(S, e) > o.r + W.rng + 4)) fight(S, e, t, W, dt); else { e.tg = 0; if (go(S, e, o, dt)) arrive(S, e, o, next); } }
   else if (o.o === 'at') { const t = byId(S, o.t); if (!t || t.hp <= 0 || !enemies(S, e.s, t.s) || (!D.boom && !canHit(e.k, t.k))) { next(); return; } if (t.b !== e.b) { cross(S, e, { b: t.b, x: t.x, y: t.y, z: t.z }, dt, next); return; } e.tg = t.i; const W = D.w?.find(q => q.hit.includes(letter(t.k))) || D.w?.[0]; if (D.boom) { go(S, e, t, dt, 0.2); return; } if (!W) { next(); return; } if (D.plane) pass(S, e, t, W.rng, dt); else if (chord(t, e) * R(S, e) > W.rng * 0.92 + (isB(t.k) ? BUILDS[t.k].r : 0) && go(S, e, t, dt)) { if (s.bot === null) note(S, { k: 'far', s: e.s, b: t.b, x: t.x, y: t.y, z: t.z }); next(); } }
   else if (o.o === 'bd') build(S, e, o, dt, next);
-  else if (o.o === 'as') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b) { next(); return; } const reach = 2.6 + (isB(t.k) ? BUILDS[t.k].r : 0); if (chord(t, e) * R(S, e) > reach) { e.bj = 0; go(S, e, t, dt); } else { e.bj = !isB(t.k) && t.bj ? t.bj : t.i; if (isB(t.k) && !(t.pg < 1) && t.hp >= DEFS[t.k].hp && !t.rq?.length && !(BUILDS[t.k].ammo && wants(S, t)) && (!t.pq || (s.bot !== null && (!t.pq.length || s.n >= roomOf(S) || S.t % 600 === e.i % 600)))) { e.bj = 0; next(); } else if (s.bot !== null && !isB(t.k) && !t.bj && t.hp >= DEFS[t.k].hp) { e.bj = 0; next(); } } }
+  else if (o.o === 'as') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.b !== e.b) { next(); return; } const reach = 2.6 + (isB(t.k) ? BUILDS[t.k].r : 0); if (chord(t, e) * R(S, e) > reach) { e.bj = 0; go(S, e, t, dt); } else { e.bj = !isB(t.k) && t.bj ? t.bj : t.i; if (isB(t.k) && !(t.pg < 1) && t.hp >= DEFS[t.k].hp && (s.bot !== null || !(t.rq || BUILDS[t.k].ammo)) && !t.rq?.length && !(BUILDS[t.k].ammo && wants(S, t)) && (!t.pq || (s.bot !== null && (!t.pq.length || s.n >= roomOf(S) || S.t % 600 === e.i % 600)))) { e.bj = 0; next(); } else if (s.bot !== null && !isB(t.k) && !t.bj && t.hp >= DEFS[t.k].hp) { e.bj = 0; next(); } } }
   else if (o.o === 'ld') { const t = byId(S, o.t); if (!t || t.hp <= 0 || t.in.length >= UNITS[t.k].hold) { next(); return; } if (t.tr || t.b !== e.b) { if (t.q[0]?.o !== 'pk' || t.q[0].b !== e.b) next(); return; } if (go(S, e, t, dt, 1.6) || chord(t, e) * R(S, e) < 2.2) { t.in.push([e.k, e.hp]); note(S, { k: 'aboard', i: e.i, t: e.k, s: e.s, b: e.b, to: t.i }); e.hp = 0; e.gone = 1; } }
   else next();
 }
-function arrive(S, e, o, next) { next(); if (o.o === 'pa') e.q.push(o); }
+function arrive(S, e, o, next) { next(); if (o.o === 'pa') e.q.push(o.cx === undefined ? o : Object.assign(o, roam(S, e, o))); }
+// Where to go next when guarding a whole area (o: its centre cx, cy, cz and its radius r; twice the world's is all of it). The places are always the same
+// few for that area, so that a hundred walkers share their ways.
+function roam(S, e, o) {
+  const body = S.bodies[o.b], T = terrain(body), Rb = body.R, way = ways(UNITS[e.k]), c = { x: o.cx, y: o.cy, z: o.cz }, n = Math.max(6, Math.min(48, Math.floor(o.r * o.r / 40))), here = e.b === o.b;
+  for (let i = 0; i < 12; i++) {
+    let h = Math.imul(Math.floor(rnd(S) * n) + 1, 0x9e3779b1), p = null; const u = () => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + 0x6d2b79f5 | 0; return ((h ^ (h >>> 13)) >>> 0) / 2147483648 - 1; };
+    for (let j = 0; j < 40 && !p; j++) { const x = u(), y = u(), z = o.r > Rb * 0.8 ? u() : 0, l = x * x + y * y + z * z; if (l > 1 || l < 0.01) continue; const q = z ? norm({ x, y, z }) : offset(c, x * o.r, y * o.r, Rb); if (chord(q, c) * Rb <= o.r) p = q; }
+    if (!p) continue; const a = rnd(S) * 6 - 3, b = rnd(S) * 6 - 3; p = nearestPass(T, offset(p, a, b, Rb), way); const shore = here ? reach(T, e, p, way) : -1; if (shore >= 0) p = { x: T.x[shore], y: T.y[shore], z: T.z[shore] }; if (here && i < 11 && chord(p, e) * Rb < Math.min(8, o.r * 0.6)) continue; return { x: p.x, y: p.y, z: p.z };
+  }
+  return here ? { x: e.x, y: e.y, z: e.z } : c;
+}
+// Whether a builder can get near enough to raise something there (another island, or water for one on foot, is out of reach). One that is in another world will see.
+export function gets(S, e, b, p, k) { if (e.b !== b) return true; const T = terrain(S.bodies[b]), h = reach(T, e, p, ways(UNITS[e.k])); return h < 0 || chord({ x: T.x[h], y: T.y[h], z: T.z[h] }, p) * S.bodies[b].R < 2 + BUILDS[k].r; }
+// Builders that are putting their hands to something, and how much it goes forward a second with them.
+export function helped(S, t) { const sd = side(S, t.s), hand = 1 + 0.12 * lv(sd, 'obras'); let n = 0, rate = 0; for (const e of S.ents) if (e.bj === t.i && e.hp > 0 && DEFS[e.k].br && !isB(e.k)) { n++; rate += DEFS[e.k].br * hand; } return { n, rate }; }
 // Closing in on somebody while fighting: up to its range and there it stands, a little to one side of the rest.
 function fight(S, e, t, W, dt) { if (UNITS[e.k].plane) { pass(S, e, t, W.rng, dt); return; } if (e.st === 1) return; const d = chord(t, e) * R(S, e), far = W.rng * 0.88 + (isB(t.k) ? BUILDS[t.k].r : 0); if (d > far) go(S, e, t, dt); }
 // Something useful within reach for a builder: finish it, mend it, or pick up a wreck.
