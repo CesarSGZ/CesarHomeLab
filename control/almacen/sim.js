@@ -3,7 +3,7 @@ import * as M from '../almacen-model.js';
 const { ROOMS, UPS, SHIPS, chance } = M, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NIGHT = 4 * 3600;
 
 export class Game {
-  constructor(S) { this.S = S; this.ev = []; this.beat = 0; this.racha = 0; this.rachaT = 0; for (const r of Object.values(S.rooms)) this.shape(r); this.mods(); if (!S.orders.length) this.fillOrders(); }
+  constructor(S) { this.S = S; this.hold = []; this.ev = []; this.beat = 0; this.racha = 0; this.rachaT = 0; for (const r of Object.values(S.rooms)) this.shape(r); this.mods(); if (!S.orders.length) this.fillOrders(); }
   // An odd way of playing that has just been managed.
   feat(id) { const S = this.S; if (S.feats.includes(id)) return false; const f = M.FEATS.find(q => q.id === id); if (!f) return false; S.feats.push(id); this.mods(); this.say('feat', { f }); return true; }
   say(k, o) { if (this.ev.length < 400) this.ev.push({ k, ...o }); }
@@ -44,8 +44,8 @@ export class Game {
   }
   work(id, r, dt) {
     const Z = this.size(r); r.age += dt; r.t -= dt; const per = this.period(r); for (const q of r.q) { if (id === 'tiempo' && Math.floor((q.b + dt) / 12) !== Math.floor(q.b / 12)) { const n = this.pool(r).c; do { q.c = (q.c + 1) % n; } while (r.off.c.includes(q.c) && r.off.c.length < n); this.say('turn', { r: id, q }); } q.b += dt; } if (id === 'frio') for (const l of r.sh) for (const q of l) if (q) q.b += dt;
-    let guard = 0; while (r.t <= 0 && guard++ < 60) {
-      if (r.q.length >= Z.hold) { let i = -1; if (r.up.bin && r.tags.some(Boolean)) i = r.q.findIndex(q => !this.useful(id, r, q)); if (i < 0) { r.t = 0; break; } this.shred(id, r, i, false); }
+    let guard = 0, own = 0; if (this.hold.length) for (const q of r.q) if (this.hold.includes(q.i)) own++; while (r.t <= 0 && guard++ < 60) {
+      if (r.q.length - own >= Z.hold) { let i = -1; if (r.up.bin && r.tags.some(Boolean)) i = r.q.findIndex(q => !this.hold.includes(q.i) && !this.useful(id, r, q)); if (i < 0) { r.t = 0; break; } this.shred(id, r, i, false); }
       const q = this.make(id, r); r.q.push(q); r.t += per; this.say('in', { r: id, q });
     }
     if (Z.arms && r.q.length) { const T = this.armTime(r); for (let a = 0; a < Z.arms; a++) { r.at[a] = (r.at[a] || 0) - dt; let g = 0; while (r.at[a] <= 0 && g++ < 12) { const p = this.plan(id, r); if (!p) { r.at[a] = 0.12; break; } const q = r.q[p.i]; r.at[a] += T; this.place(id, p.i, p.s, p.x, a); if (!q) break; } } }
@@ -54,7 +54,7 @@ export class Game {
   // The best thing an arm can do now: the shelf nearest to being full, and among those the hardest to please.
   plan(id, r) {
     const P = this.pool(r); let best = null, bv = -1; for (let s = 0; s < r.sh.length; s++) { const t = r.tags[s]; if (!t) continue; const l = r.sh[s]; let n = 0; for (const q of l) if (q) n++; const base = n * 10 + M.tagSize(t) * 4; if (base + 9 <= bv) continue;
-      for (let i = 0; i < r.q.length; i++) { const v = base + r.q[i].f * 3 + (id === 'frio' ? 3 - i * 0.3 : 1 - i * 0.05); if (v <= bv) continue; for (let x = 0; x < l.length; x++) if (M.fits(l, t, x, r.q[i], P, id)) { bv = v; best = { i, s, x }; break; } } } return best;
+      for (let i = 0; i < r.q.length; i++) { if (this.hold.includes(r.q[i].i)) continue; const v = base + r.q[i].f * 3 + (id === 'frio' ? 3 - i * 0.3 : 1 - i * 0.05); if (v <= bv) continue; for (let x = 0; x < l.length; x++) if (M.fits(l, t, x, r.q[i], P, id)) { bv = v; best = { i, s, x }; break; } } } return best;
   }
   // From the belt to a shelf. arm: which one did it, or -1 for a hand.
   place(id, i, s, x, arm = -1) {
@@ -63,7 +63,10 @@ export class Game {
   }
   // Moving something that is already on a shelf: to a gap, or changing places.
   move(id, s, x, s2, x2) { const r = this.S.rooms[id], a = r?.sh[s], b = r?.sh[s2]; if (!a?.[x] || !b || x2 < 0 || x2 >= b.length || (s === s2 && x === x2)) return false; [a[x], b[x2]] = [b[x2], a[x]]; if (s !== s2 && !a[x]) { r.hand[s] = Math.max(0, r.hand[s] - 1); r.hand[s2]++; } const w = this.walk ||= {}; if (w.i === b[x2].i) { if (++w.n >= 20) this.feat('curioso'); } else Object.assign(w, { i: b[x2].i, n: 1 }); this.say('move', { r: id, s, x, s2, x2, q: b[x2] }); if (b.every(Boolean)) this.ship(id, s2); if (s !== s2 && a.every(Boolean)) this.ship(id, s); return true; }
-  back(id, s, x) { const r = this.S.rooms[id], q = r?.sh[s]?.[x]; if (!q || r.q.length >= this.size(r).hold + 2) return false; r.sh[s][x] = null; r.hand[s] = Math.max(0, r.hand[s] - 1); r.q.push(q); this.say('back', { r: id, s, x, q }); return true; }
+  // How many things fit in the hands, and how fast one walks.
+  bag() { return 5 + (this.S.tech.bolsa || 0); }
+  pace() { return 1.08 ** (this.S.tech.patines || 0); }
+  back(id, s, x) { const r = this.S.rooms[id], q = r?.sh[s]?.[x]; if (!q || r.q.length >= this.size(r).hold + this.bag()) return false; r.sh[s][x] = null; r.hand[s] = Math.max(0, r.hand[s] - 1); r.q.push(q); this.say('back', { r: id, s, x, q }); return true; }
   toss(id, i) { const r = this.S.rooms[id]; if (!r?.q[i]) return false; this.shred(id, r, i, true); return true; }
   tossAt(id, s, x) { const r = this.S.rooms[id], q = r?.sh[s]?.[x]; if (!q) return false; r.sh[s][x] = null; r.hand[s] = Math.max(0, r.hand[s] - 1); this.binned(q, true); const v = this.value(id, q) * 0.12; this.earn(v, r, false); this.say('bin', { r: id, q, v, hand: true, s, x }); return true; }
   look(id, l) { const r = this.S.rooms[id], res = M.judge(l, id, this.m.plv, { gray: this.m.gray, fresh: this.m.fresh, eco: r.eco, ecoMax: this.m.eco }); if (id === 'tiempo') { const sign = res.sign; if (sign !== r.sign) { res.hits = res.hits.filter(h => h.id !== 'esp'); res.mult = res.hits.reduce((a, h) => a * h.x, 1); } } if (this.m.noColor > 1 && res.hits.some(h => ['k', 'n'].includes(M.PATTERNS[h.id]?.axis))) res.mult *= this.m.noColor; return res; }
@@ -115,7 +118,7 @@ export class Game {
   cost(id, k, n = 1) { const r = this.S.rooms[id]; if (!r || r.up[k] >= UPS[k].max) return Infinity; let v = 0; for (let i = 0; i < n; i++) v += M.upCost(k, id, r.up[k] + i, this.m); return v; }
   // How many levels of the rate the money is enough for.
   most(id) { let n = 0, v = 0; const r = this.S.rooms[id]; while (n < 500) { const c = M.upCost('val', id, r.up.val + n, this.m); if (v + c > this.S.cr) break; v += c; n++; } return Math.max(1, n); }
-  why(id, k) { const r = this.S.rooms[id]; if (this.S.law === 'chica' && k === 'rows') return 'El techo no da para más.'; if (this.S.law === 'manos' && ['arms', 'quick', 'brain'].includes(k)) return 'Los robots están en huelga.'; if (['quick', 'brain'].includes(k) && !r.up.arms) return 'Antes necesitas un brazo.'; if (this.S.law === 'caos' && k === 'pool') return 'Ya llega todo.'; return ''; }
+  why(id, k) { const r = this.S.rooms[id]; if (this.S.law === 'chica' && k === 'rows') return 'El techo no da para más.'; if (this.S.law === 'manos' && ['arms', 'quick', 'brain'].includes(k)) return 'Los robots están en huelga.'; if (['quick', 'brain'].includes(k) && !r.up.arms) return 'Antes necesitas un robot.'; if (this.S.law === 'caos' && k === 'pool') return 'Ya llega todo.'; return ''; }
   buy(id, k, quiet) { const S = this.S, r = S.rooms[id]; if (!r || this.why(id, k)) return false; const c = this.cost(id, k); if (!(c <= S.cr)) return false; S.cr -= c; r.up[k]++; S.run.buys++; if (k === 'val') S.run.val++; this.shape(r); if (!quiet) this.say('buy', { r: id, what: k }); return true; }
   roomCost(id) { return M.roomOf(id).cost * this.m.rooms * this.m.cheap; }
   nextRoom() { const i = ROOMS.findIndex(r => !this.S.rooms[r.id]); return i < 0 || (this.S.law === 'corta' && i >= 3) ? null : ROOMS[i]; }
@@ -133,6 +136,11 @@ export class Game {
     if (chance(S) < C.relic * this.m.relic || (S.st.crates >= 3 && !Object.keys(S.rel).length)) { const miss = M.RELICS.filter(r => !S.rel[r.id]), near = miss.length && chance(S) < 0.35 + n * 0.12 ? miss : M.RELICS, r = near[Math.floor(chance(S) * near.length)]; out.relic = r.id; const had = S.rel[r.id] || 0; if (had >= 5) { out.dup = true; out.pl += 15 * (n + 1); } else S.rel[r.id] = had + 1; out.level = S.rel[r.id]; const s = r.set; if (!had && M.SETS[s].items.every((_, j) => S.rel[s * 6 + j])) this.say('set', { set: s }); }
     this.earn(out.cr); this.plans(out.pl); this.mods(); this.say('unpack', out); return out;
   }
+
+  // ---------------- Other jobs: an abandoned store, the order of the day, and what comes with the date ----------------
+  rescued(moves, par, rows, secs) { const S = this.S, n = S.resc.n, stars = moves <= par ? 3 : moves <= par * 1.5 ? 2 : 1, cr = this.minutes(3 + rows + stars * 2), pl = Math.max(1, Math.round((2 + Math.sqrt(n) * 1.4) * (0.7 + stars * 0.3) * this.m.tip)); S.resc.n++; S.resc.stars += stars; if (moves <= par) this.feat('rescatefino'); if (rows >= 4 && secs <= 45) this.feat('rescateya'); this.earn(cr); this.plans(pl); const box = (n + 1) % 10 === 0 ? 3 : (n + 1) % 5 === 0 ? 2 : stars === 3 ? 1 : 0; this.crate(box); return { n, stars, cr, pl, box }; }
+  daily(day, score) { const S = this.S; if (S.day.d !== day) S.day = { d: day, best: 0, tries: 0, paid: S.day.paid }; S.day.tries++; S.day.best = Math.max(S.day.best, score); if (score >= 1500) this.feat('diaria'); if (S.day.paid === day) return null; S.day.paid = day; S.st.daily = (S.st.daily || 0) + 1; const box = score >= 1500 ? 3 : score >= 600 ? 2 : 1, pl = Math.round((10 + Math.sqrt(score)) * this.m.tip); this.crate(box); this.plans(pl); return { box, pl }; }
+  gift(day) { const S = this.S; if (S.gift === day) return false; S.gift = day; this.crate(1); return true; }
 
   // ---------------- The foreman ----------------
   goal() { const q = M.STEPS[this.S.step]; return q ? { ...q, now: Math.min(q.goal, q.get(this.S)), i: this.S.step } : null; }

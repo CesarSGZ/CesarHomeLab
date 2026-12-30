@@ -202,14 +202,19 @@ solo se llega por Tailscale; la sección lo muestra dentro. Su dirección es pri
 
 ## Última Señal: la supervivencia de Click Noiz
 
-Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Última Señal, DERIVA y Aniquilación Planetaria (`GAMES` en `control/deriva.js`).
-Los invitados ven DERIVA y Aniquilación Planetaria. Última Señal pide `games:all`, que solo tiene César, y `gameAllowed` (`functions/_lib/auth.js`) corta también sus ficheros y APIs.
+Click Noiz (`/control/#deriva`) abre en una portada con los juegos: Muelle 9, Última Señal, DERIVA y Aniquilación Planetaria (`GAMES` en `control/deriva.js`).
+Los invitados ven Muelle 9, DERIVA y Aniquilación Planetaria. Última Señal pide `games:all`, que solo tiene César, y `gameAllowed` (`functions/_lib/auth.js`) corta también sus ficheros y APIs.
 Última Señal vive en `control/marea/`, `control/marea-model.js` y `functions/control/api/marea/`. **Antes de tocarlo, lee `docs/ultima-senal.md`.**
 Valen las mismas reglas que en DERIVA: el progreso se migra y `marea_saves` es de solo lectura. Usa la misma `VERSION`.
 
+## Muelle 9: ordenar un almacén en primera persona
+
+En Click Noiz, para todas las cuentas. Vive en `control/almacen/`, `control/almacen-model.js` y `functions/control/api/almacen/`. **Antes de tocarlo, lee `docs/almacen.md`.**
+Mismas reglas que DERIVA: el progreso se migra, las tablas `almacen_*` son de solo lectura, los precios pasan por `tools/almacen-sim/` y usa la misma `VERSION`.
+
 ## Cuentas: invitados que solo juegan
 
-Las cuentas que no son la de César (perfil `standard`) solo ven Click Noiz, con DERIVA y Aniquilación Planetaria: ni Home ni ningún otro dato o API. César las gestiona en
+Las cuentas que no son la de César (perfil `standard`) solo ven Click Noiz, con Muelle 9, DERIVA y Aniquilación Planetaria: ni Home ni ningún otro dato o API. César las gestiona en
 `/control/#cuentas` (`control/cuentas.js`, API `functions/control/api/admin/users.js`, capacidad `users:admin`): crear una cuenta,
 ponerle la contraseña que quiera o generar una. La contraseña temporal se ve en el panel (tabla `admin_temp_passwords`) hasta que
 la persona la cambia al entrar; la que elija después solo existe como hash (PBKDF2 con `AUTH_PEPPER`) y nadie puede leerla.

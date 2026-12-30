@@ -17,7 +17,7 @@ export const ROOMS = [
   { id: 'boveda', name: 'Bóveda', b: 96000, cost: 2.7e14, u: 500, tone: '#d3b052', kinds: ['Lingote', 'Gema', 'Moneda', 'Corona', 'Reloj', 'Anillo', 'Máscara', 'Ídolo'], esp: { name: 'Equilibrio', x: 4 }, tag: true, rule: 'Equilibrio: el número es el peso. Si las dos mitades de la balda pesan igual, vale ×4.', open: 'Aquí todo pesa. Literalmente.' },
   { id: 'reactor', name: 'Reactor', b: 2.5e6, cost: 1.1e18, u: 2500, tone: '#7fd08a', kinds: ['Barra', 'Isótopo', 'Celda', 'Toroide', 'Núcleo', 'Prisma', 'Cápsula', 'Esfera'], esp: { name: 'Cadena crítica', x: 8 }, tag: true, rule: 'Cadena: dos vecinos que suman 10 exactos dan +×1. Toda la balda así vale ×8. Si alguna pareja pasa de 10, se recalienta y vale la mitad.', open: 'Zumba, brilla y no conviene equivocarse.' },
   { id: 'galeria', name: 'Galería', b: 7.2e7, cost: 5.4e21, u: 12000, tone: '#d9cfc0', kinds: ['Jarrón', 'Busto', 'Cuadro', 'Cubo', 'Tótem', 'Concha', 'Obelisco', 'Lazo'], esp: { name: 'Exposición', x: 5 }, tag: true, rule: 'Exposición: aquí un Espejo (igual desde los dos lados) vale ×5 más.', open: 'Arte de doce mundos. Que quede bonito.' },
-  { id: 'tiempo', name: 'Archivo del Tiempo', b: 2.7e9, cost: 5e25, u: 60000, tone: '#9a8bd0', kinds: ['Reloj de arena', 'Péndulo', 'Astrolabio', 'Esfera armilar', 'Brújula', 'Cinta', 'Amonites', 'Llave'], esp: { name: 'Eco', x: 6 }, rule: 'Eco: repetir la misma combinación que la balda anterior suma +×0,5, hasta ×6. Y las cosas cambian de color cada 12 segundos mientras esperan en la cinta.', open: 'Nada de aquí dentro se está quieto.' },
+  { id: 'tiempo', name: 'Archivo del Tiempo', b: 2.7e9, cost: 5e25, u: 60000, tone: '#9a8bd0', kinds: ['Reloj de arena', 'Péndulo', 'Astrolabio', 'Esfera armilar', 'Brújula', 'Cinta', 'Amonites', 'Llave'], esp: { name: 'Eco', x: 6 }, rule: 'Eco: repetir la misma combinación que la balda anterior suma +×0,5, hasta ×6. Y las cosas cambian de color cada 12 segundos mientras esperan en el suelo.', open: 'Nada de aquí dentro se está quieto.' },
 ];
 export const roomOf = id => ROOMS.find(r => r.id === id);
 
@@ -91,12 +91,12 @@ export function tagProblem(t, W, pool, room) {
 // ---------------- What is bought with credits, in each room ----------------
 export const UPS = {
   val: { name: 'Tarifa', text: 'Lo que pagan por cada cosa de esta sala. Cada 25 niveles, el doble.', max: Infinity, c0: 9, g: 1.155 },
-  belt: { name: 'Cinta', text: 'Llegan cosas más deprisa.', max: 16, c0: 30, g: 2.7 },
-  hold: { name: 'Hueco en la cinta', text: 'Caben más cosas esperando.', max: 8, c0: 90, g: 3.45 },
+  belt: { name: 'Cinta de entrada', text: 'Caen cosas más deprisa.', max: 16, c0: 30, g: 2.7 },
+  hold: { name: 'Zona de descarga', text: 'Caben más cosas esperando en el suelo.', max: 8, c0: 90, g: 3.45 },
   rows: { name: 'Baldas', text: 'Una balda más que llenar a la vez.', max: 5, c0: 140, g: 6.9 },
-  arms: { name: 'Brazos robóticos', text: 'Colocan solos en las baldas que tengan etiqueta.', max: 6, c0: 260, g: 8.05 },
-  quick: { name: 'Motores', text: 'Los brazos se mueven más rápido.', max: 16, c0: 320, g: 2.64 },
-  bin: { name: 'Triturador', text: 'Si la cinta se llena, deshace lo que no sirve y te paga algo.', max: 1, c0: 900, g: 1 },
+  arms: { name: 'Robots', text: 'Recogen del suelo y colocan solos en las baldas que tengan etiqueta.', max: 6, c0: 260, g: 8.05 },
+  quick: { name: 'Motores', text: 'Los robots van más rápido. Desde el nivel 9 vuelan.', max: 16, c0: 320, g: 2.64 },
+  bin: { name: 'Triturador', text: 'Si el suelo se llena, deshace solo lo que no sirve y te paga algo.', max: 1, c0: 900, g: 1 },
   pool: { name: 'Catálogo', text: 'Llegan un tipo, un color y un tamaño más, y todo vale un 70 % más.', max: 5, c0: 1500, g: 19.55 },
   brain: { name: 'Lógica', text: 'Una condición más en cada etiqueta.', max: 3, c0: 2600, g: 29.9 },
   wide: { name: 'Balda larga', text: 'Un hueco más en todas las baldas de la sala. Las largas pagan mucho más.', max: 3, c0: 9000, g: 46.0 },
@@ -112,7 +112,9 @@ export const TECH = [
   { id: 'mano', name: 'Buen ojo', text: 'Lo que ordenas a mano vale un 40 % más por nivel.', max: 25, c: 2, g: 1.4 },
   { id: 'racha', name: 'En racha', text: 'La racha a mano puede subir cinco baldas más.', max: 10, c: 4, g: 1.7 },
   { id: 'suerte', name: 'Taller de pulido', text: 'Llegan más cosas pulidas, doradas y prismáticas: un 25 % más por nivel.', max: 20, c: 4, g: 1.5 },
-  { id: 'brazos', name: 'Aceite nuevo', text: 'Todos los brazos, un 8 % más rápidos por nivel.', max: 12, c: 5, g: 1.6 },
+  { id: 'brazos', name: 'Aceite nuevo', text: 'Todos los robots, un 8 % más rápidos por nivel.', max: 12, c: 5, g: 1.6 },
+  { id: 'bolsa', name: 'Bandeja grande', text: 'Llevas una cosa más en las manos.', max: 3, c: 4, g: 2.6 },
+  { id: 'patines', name: 'Suelas de carrera', text: 'Andas un 8 % más rápido por nivel.', max: 5, c: 3, g: 1.9 },
   { id: 'cinta', name: 'Rodillos finos', text: 'Todas las cintas, un 6 % más rápidas por nivel.', max: 12, c: 5, g: 1.6 },
   { id: 'filtro', name: 'Manifiesto', text: 'Puedes vetar un tipo y un color más en cada sala: dejan de llegar.', max: 4, c: 12, g: 3 },
   { id: 'noche', name: 'Turno de noche', text: 'Con el juego cerrado, dos horas más de trabajo por nivel.', max: 10, c: 5, g: 1.6 },
@@ -130,7 +132,7 @@ export const techCost = (t, lv) => Math.ceil(t.c * t.g ** lv);
 export const PERKS = [
   { id: 'fama', name: 'Fama', text: 'Todo vale el doble por nivel.', max: 20, c: 1, g: 2.1 },
   { id: 'fondo', name: 'Fondo de mudanza', text: 'Empiezas cada estación con mucho más dinero.', max: 8, c: 1, g: 2.2 },
-  { id: 'equipo', name: 'Equipo fijo', text: 'Cada sala nueva abre ya con un brazo más.', max: 3, c: 3, g: 4 },
+  { id: 'equipo', name: 'Equipo fijo', text: 'Cada sala nueva abre ya con un robot más.', max: 3, c: 3, g: 4 },
   { id: 'obra', name: 'Obra ligera', text: 'Todo cuesta un 10 % menos por nivel.', max: 8, c: 3, g: 2 },
   { id: 'plantilla', name: 'Etiquetas guardadas', text: 'Las etiquetas de cada sala se conservan al mudarte.', max: 1, c: 2, g: 1 },
   { id: 'compra', name: 'Encargada de compras', text: 'Compra sola la Tarifa de cada sala. Con el nivel 2, también lo demás.', max: 2, c: 5, g: 6 },
@@ -149,13 +151,13 @@ export const STARS = [
   { id: 'archivo', name: 'Archivo central', text: 'Conservas un 15 % de los planos gastados por nivel al subir de categoría.', max: 5, c: 2, g: 2 },
   { id: 'academia', name: 'Academia', text: 'Cada combinación empieza con dos niveles más.', max: 10, c: 2, g: 1.7 },
   { id: 'lanzadera', name: 'Lanzadera propia', text: 'Empiezas cada estación con una sala más ya abierta.', max: 7, c: 2, g: 1.8 },
-  { id: 'enjambre', name: 'Enjambre', text: 'Todos los brazos, un 20 % más rápidos por nivel.', max: 6, c: 3, g: 1.9 },
+  { id: 'enjambre', name: 'Enjambre', text: 'Todos los robots, un 20 % más rápidos por nivel.', max: 6, c: 3, g: 1.9 },
 ];
 export const starCost = (t, lv) => Math.ceil(t.c * t.g ** lv);
 
 // ---------------- Odd stations: a law while one is there, a prize for ever ----------------
 export const LAWS = [
-  { id: 'manos', name: 'Huelga de robots', text: 'No hay brazos: todo a mano.', prize: 'Lo hecho a mano, ×1,6', goal: 2e6 },
+  { id: 'manos', name: 'Huelga de robots', text: 'No hay robots: todo a mano.', prize: 'Lo hecho a mano, ×1,6', goal: 2e6 },
   { id: 'gris', name: 'Estación gris', text: 'Los colores no puntúan.', prize: 'Familia, Surtido y números, ×1,3', goal: 5e8 },
   { id: 'chica', name: 'Techo bajo', text: 'Tres baldas por sala, ni una más.', prize: 'Baldas largas, ×1,4', goal: 5e8 },
   { id: 'caos', name: 'Aduana abierta', text: 'Llega todo el catálogo desde el primer día.', prize: 'Todo, ×1,35', goal: 1e9 },
@@ -180,7 +182,8 @@ export const RELICS = SETS.flatMap((s, i) => s.items.map((name, j) => ({ id: i *
 export const CRATES = [{ name: 'Caja de cartón', relic: 0.1, mins: 4, plans: 2 }, { name: 'Caja de acero', relic: 0.3, mins: 12, plans: 6 }, { name: 'Caja fuerte', relic: 0.7, mins: 40, plans: 18 }, { name: 'Caja de otro mundo', relic: 1, mins: 150, plans: 60 }];
 
 // ---------------- Medals ----------------
-const track = (id, name, text, goals, get) => goals.map((g, i) => ({ id: `${id}${i}`, name: `${name} ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}`, text: text.replace('#', fmt(g)), goal: g, get }));
+const ONE = [['Obras maestras', 'Obra maestra'], ['Espejos', 'Espejo'], ['reliquias distintas', 'reliquia'], ['veces', 'vez'], ['almacenes abandonados', 'almacén abandonado'], ['pedidos del', 'pedido del'], ['almacenes', 'almacén'], ['naves especiales', 'nave especial'], ['cosas prismáticas', 'cosa prismática'], ['estaciones raras', 'estación rara']];
+const track = (id, name, text, goals, get) => goals.map((g, i) => ({ id: `${id}${i}`, name: `${name} ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}`, text: g === 1 ? ONE.reduce((t, [a, b]) => t.replace(a, b), text.replace('#', '1')) : text.replace('#', fmt(g)), goal: g, get }));
 export function fmt(v) { if (!Number.isFinite(v)) return '∞'; const s = v < 0 ? '−' : '', a = Math.abs(v); if (a < 1000) return s + (a < 10 && a % 1 > 0.049 ? a.toFixed(1).replace('.', ',') : String(Math.floor(a + 1e-9))); let e = Math.floor(Math.log10(a) / 3 + 1e-12), m = a / 1000 ** e; if (m >= 999.5) { m /= 1000; e++; } const U = ['', 'K', 'M', 'B', 'T'], u = e < 5 ? U[e] : String.fromCharCode(97 + Math.floor((e - 5) / 26) % 26, 97 + (e - 5) % 26); return `${s}${(m < 10 ? m.toFixed(2) : m < 100 ? m.toFixed(1) : m.toFixed(0)).replace('.', ',')} ${u}`; }
 const st = k => S => S.st[k] || 0;
 export const MEDALS = [
@@ -205,31 +208,31 @@ export const FEATS = [
   { id: 'mal10', set: 'mal', name: 'Qué desastre', text: 'Completa 10 baldas seguidas a mano sin ninguna combinación.' }, { id: 'mal40', set: 'mal', name: 'Ni queriendo', text: 'Completa 40 baldas seguidas a mano sin ninguna combinación.' }, { id: 'malsala', set: 'mal', name: 'El peor almacén de la galaxia', text: 'Abre la Biblioteca sin haber hecho ni una sola combinación en esa estación.' }, { id: 'malsala2', set: 'mal', name: 'Clausurado por Sanidad', text: 'Abre la Cámara fría sin haber hecho ni una sola combinación en esa estación.' },
   { id: 'banquete', set: 'mal', name: 'Banquete', text: 'Consigue cuatro comidos en una sola balda del Terrario.' }, { id: 'fusion', set: 'mal', name: 'Eso no debería brillar', text: 'Recalienta 25 baldas del Reactor a mano.' }, { id: 'caducado', set: 'mal', name: 'Huele raro', text: 'Envía una balda de la Cámara fría con todo caducado hace más de cinco minutos.' }, { id: 'tirar', set: 'mal', name: 'Síndrome contrario a Diógenes', text: 'Tritura a mano 300 cosas en una estación.' }, { id: 'tiraroro', set: 'mal', name: 'Me duele a mí más que a ti', text: 'Tritura a mano una cosa prismática.' },
   { id: 'x100', set: 'fino', name: 'Por cien', text: 'Una balda a mano con un multiplicador de ×100.' }, { id: 'x1000', set: 'fino', name: 'Por mil', text: 'Una balda a mano con un multiplicador de ×1000.' }, { id: 'x10000', set: 'fino', name: 'Por diez mil', text: 'Una balda a mano con un multiplicador de ×10 000.' }, { id: 'clones', set: 'fino', name: 'Clones', text: 'A mano: mismo color, mismo tipo y mismo número en toda la balda.' }, { id: 'clones8', set: 'fino', name: 'El ejército de clones', text: 'Lo mismo, en una balda de ocho.' }, { id: 'obras5', set: 'fino', name: 'En estado de gracia', text: 'Cinco Obras maestras seguidas a mano.' }, { id: 'manias', set: 'fino', name: 'Manías', text: 'Quince baldas seguidas a mano, todas del mismo color.' }, { id: 'racha50', set: 'fino', name: 'Imparable', text: 'Haz 60 baldas seguidas a mano con combinación, sin dejar que se enfríe la racha.' }, { id: 'arco8', set: 'fino', name: 'El arcoíris entero', text: 'A mano: los ocho colores en orden en una balda de ocho.' }, { id: 'rescatefino', set: 'fino', name: 'Ni un movimiento de más', text: 'Ordena un almacén abandonado con los movimientos justos.' }, { id: 'rescateya', set: 'fino', name: 'Visto y no visto', text: 'Ordena un almacén abandonado de 4 baldas o más en 45 segundos.' }, { id: 'diaria', set: 'fino', name: 'Buen día', text: 'Llega a 1500 puntos en el pedido del día.' },
-  { id: 'dorada', set: 'raro', name: 'Todo lo que brilla', text: 'Una balda entera de cosas doradas.' }, { id: 'prisma', set: 'raro', name: 'Luz blanca', text: 'Una balda entera de cosas prismáticas.' }, { id: 'casi', set: 'raro', name: 'A falta de una', text: 'Ten a la vez cuatro baldas o más a falta de una sola cosa.', hide: true }, { id: 'siesta', set: 'raro', name: 'Buenos días', text: 'Vuelve después de ocho horas cerrado.' }, { id: 'escoba', set: 'raro', name: 'Como una patena', text: 'Deja la cinta y todas las baldas vacías, con 50 baldas ya enviadas.', hide: true }, { id: 'curioso', set: 'raro', name: '¿Y esto qué hace?', text: 'Lleva la misma cosa de un sitio a otro veinte veces.', hide: true }, { id: 'treces', set: 'raro', name: 'Martes', text: 'Envía a mano una balda cuyos números sumen 13.', hide: true }, { id: 'paciencia', set: 'raro', name: 'Paciencia infinita', text: 'Deja una cosa esperando en la cinta una hora entera de juego.', hide: true },
+  { id: 'dorada', set: 'raro', name: 'Todo lo que brilla', text: 'Una balda entera de cosas doradas.' }, { id: 'prisma', set: 'raro', name: 'Luz blanca', text: 'Una balda entera de cosas prismáticas.' }, { id: 'casi', set: 'raro', name: 'A falta de una', text: 'Ten a la vez cuatro baldas o más a falta de una sola cosa.', hide: true }, { id: 'siesta', set: 'raro', name: 'Buenos días', text: 'Vuelve después de ocho horas cerrado.' }, { id: 'escoba', set: 'raro', name: 'Como una patena', text: 'Deja el suelo y todas las baldas vacías, con 50 baldas ya enviadas.', hide: true }, { id: 'curioso', set: 'raro', name: '¿Y esto qué hace?', text: 'Lleva la misma cosa de un sitio a otro veinte veces.', hide: true }, { id: 'treces', set: 'raro', name: 'Martes', text: 'Envía a mano una balda cuyos números sumen 13.', hide: true }, { id: 'paciencia', set: 'raro', name: 'Paciencia infinita', text: 'Deja una cosa esperando en el suelo una hora entera de juego.', hide: true },
 ];
 
 // ---------------- The foreman's list: one thing after another, from the first minute ----------------
 const R = (S, i) => S.rooms[ROOMS[i].id], ups = (S, k) => Math.max(0, ...Object.values(S.rooms).map(r => r.up[k]));
 export const STEPS = [
-  { t: 'Completa una balda', d: 'Arrastra cosas de la cinta a una balda. También vale tocar la cosa y luego el hueco.', get: S => S.st.ship, goal: 1, cr: 30 },
+  { t: 'Completa una balda', d: 'Coge cosas del suelo, llévalas a la estantería y déjalas en los huecos.', get: S => S.st.ship, goal: 1, cr: 30 },
   { t: 'Una balda de un solo color', d: 'Monocromo: cinco cosas del mismo color pagan el triple.', get: S => S.pat.mono || 0, goal: 1, cr: 60 },
   { t: 'Una balda con números en orden', d: 'De menor a mayor, o al revés. Fíjate en el número de la chapa.', get: S => (S.pat.asc || 0) + (S.pat.run || 0), goal: 1, cr: 80 },
-  { t: 'Sube la Tarifa a nivel 5', d: 'Abre «Mejorar» y paga por la Tarifa del muelle.', get: S => R(S, 0).up.val, goal: 5, cr: 100 },
+  { t: 'Sube la Tarifa a nivel 5', d: 'En el mostrador de mejoras, o con «Mejorar», sube la Tarifa del muelle.', get: S => R(S, 0).up.val, goal: 5, cr: 100 },
   { t: 'Una Familia', d: 'Cinco cosas del mismo tipo. Si además son del mismo color, se multiplican las dos.', get: S => S.pat.fam || 0, goal: 1, cr: 150 },
   { t: 'Compra una balda más', d: 'Más baldas, más combinaciones a medias a la vez.', get: S => ups(S, 'rows'), goal: 1, cr: 200 },
-  { t: 'Compra un brazo robótico', d: 'Ordenará por ti en cuanto le digas cómo.', get: S => ups(S, 'arms'), goal: 1, cr: 300 },
-  { t: 'Pon una etiqueta en una balda', d: 'Toca la chapa de la izquierda de una balda y elige, por ejemplo, un color. Los brazos solo tocan baldas con etiqueta.', get: S => Object.values(S.rooms).some(r => r.tags.some(Boolean)) ? 1 : 0, goal: 1, cr: 300 },
-  { t: 'Compra el triturador', d: 'Sin él, la cinta se atasca cuando nada sirve.', get: S => ups(S, 'bin'), goal: 1, cr: 500, pl: 2 },
+  { t: 'Compra un robot', d: 'Ordenará por ti en cuanto le digas cómo.', get: S => ups(S, 'arms'), goal: 1, cr: 300 },
+  { t: 'Pon una etiqueta en una balda', d: 'Apunta a la pantalla que hay sobre una balda y elige, por ejemplo, un color. Los robots solo tocan baldas con etiqueta.', get: S => Object.values(S.rooms).some(r => r.tags.some(Boolean)) ? 1 : 0, goal: 1, cr: 300 },
+  { t: 'Compra el triturador', d: 'Sin él, el suelo se llena cuando nada sirve.', get: S => ups(S, 'bin'), goal: 1, cr: 500, pl: 2 },
   { t: 'Entrega un pedido', d: 'Los clientes piden baldas concretas y pagan con planos.', get: S => S.st.orders, goal: 1, pl: 4 },
   { t: 'Mejora una combinación', d: 'En «Planos» suben de nivel para siempre.', get: S => Object.keys(S.plv).length + Object.keys(S.tech).length, goal: 1, box: 0 },
   { t: 'Abre la Biblioteca', d: 'Cada sala tiene su regla y vale mucho más que la anterior.', get: S => (R(S, 1) ? 1 : 0), goal: 1, box: 1 },
   { t: 'Una Escalera', d: 'Cinco números seguidos, en su sitio.', get: S => S.pat.run || 0, goal: 1, pl: 5 },
   { t: 'Aprovecha una nave especial', d: 'De vez en cuando atraca una con carga a elegir. Avisa arriba.', get: S => S.st.ships || 0, goal: 1, pl: 5 },
-  { t: 'Rescata un almacén abandonado', d: 'Está en «Rescates»: ordénalo sin prisa, cambiando cosas de sitio.', get: S => S.resc.n, goal: 1, box: 1 },
+  { t: 'Rescata un almacén abandonado', d: 'Está en «Retos»: ordénalo sin prisa, cambiando cosas de sitio.', get: S => S.resc.n, goal: 1, box: 1 },
   { t: 'Amplía el catálogo de una sala', d: 'Más tipos, colores y tamaños: más difícil y mejor pagado.', get: S => ups(S, 'pool'), goal: 1, pl: 6 },
   { t: 'Una Obra maestra', d: 'Color, tipo y número a la vez. La más rara y la mejor pagada.', get: S => S.pat.obra || 0, goal: 1, box: 2 },
   { t: 'Abre la Cámara fría', d: 'Aquí la prisa paga.', get: S => (R(S, 2) ? 1 : 0), goal: 1, box: 1 },
-  { t: 'Enseña una reliquia', d: 'Salen de las cajas. Se colocan solas en tu vitrina y dan ventajas para siempre.', get: S => Object.keys(S.rel).length, goal: 1, pl: 8 },
+  { t: 'Enseña una reliquia', d: 'Salen de las cajas. Dan ventajas para siempre y puedes exponerlas en la nave.', get: S => Object.keys(S.rel).length, goal: 1, pl: 8 },
   { t: 'Juega el pedido del día', d: 'La misma carga para todos. ¿Quién la ordena mejor?', get: S => S.st.daily || 0, goal: 1, box: 1 },
   { t: 'Múdate a otra estación', d: 'Empiezas de cero, pero con sellos: valen para siempre y todo irá mucho más deprisa.', get: S => S.st.moves || 0, goal: 1, box: 2 },
   { t: 'Abre el Terrario', d: 'Cuidado con quién pones al lado de quién.', get: S => (R(S, 3) ? 1 : 0), goal: 1, box: 2 },
@@ -246,15 +249,15 @@ export const STEPS = [
 export const CLIENTS = [['Orla', 'capitana de la Garza'], ['Bruno Sal', 'cocinero de la cubierta 4'], ['La doctora Ngai', 'enfermería'], ['Tío Volta', 'chatarrero'], ['Irune', 'archivera'], ['Los gemelos Kade', 'contrabando legal'], ['Madame Ruis', 'coleccionista'], ['Unidad 77', 'robot de aduanas']];
 export const SHIPS = [
   { id: 'color', name: 'Carga de un color', text: 'Todo llega del mismo color.' }, { id: 'tipo', name: 'Carga de un tipo', text: 'Todo llega del mismo tipo.' }, { id: 'brillo', name: 'Carga pulida', text: 'Lo pulido, dorado y prismático sale quince veces más.' },
-  { id: 'prisa', name: 'Descarga urgente', text: 'La cinta y los brazos van al doble.' }, { id: 'pago', name: 'Cliente rico', text: 'Todo lo que envíes vale el triple.' }, { id: 'escalera', name: 'Carga numerada', text: 'Los números llegan seguidos, uno detrás de otro.' },
+  { id: 'prisa', name: 'Descarga urgente', text: 'La cinta y los robots van al doble.' }, { id: 'pago', name: 'Cliente rico', text: 'Todo lo que envíes vale el triple.' }, { id: 'escalera', name: 'Carga numerada', text: 'Los números llegan seguidos, uno detrás de otro.' },
 ];
 
 // ---------------- A saved game ----------------
 export const catCount = S => Object.values(S.cat).reduce((a, m) => a + (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1), 0);
 export const newRun = () => ({ t: 0, buys: 0, val: 0, combo: 0, robot: 0, bin: 0, orders: 0, ship: 0, bad: 0, badRow: 0, hot: 0, obra: 0, tone: -1, toneRow: 0, good: 0, toss: 0 });
 export const setsDone = S => SETS.filter((_, i) => SETS[i].items.every((__, j) => S.rel[i * 6 + j])).length;
-export const newRoom = (arms = 0) => ({ up: { val: 0, belt: 0, hold: 0, rows: 0, arms, quick: 0, bin: 0, pool: 0, brain: 0, wide: 0 }, sh: [], tags: [], hand: [], q: [], off: { k: [], c: [] }, t: 0, rate: 0, age: 0, eco: 0, sign: '' });
-export const LOOKS = { floor: ['Roble', 'Hormigón', 'Mármol negro', 'Terrazo', 'Acero'], light: ['Cálida', 'Blanca', 'Atardecer', 'Azul noche', 'Verde agua'], wall: ['Yeso', 'Ladrillo', 'Madera oscura', 'Panel de nave', 'Azulejo'] };
+export const newRoom = (arms = 0) => ({ up: { val: 0, belt: 0, hold: 0, rows: 0, arms, quick: 0, bin: 0, pool: 0, brain: 0, wide: 0 }, sh: [], tags: [], hand: [], q: [], off: { k: [], c: [] }, t: -12, rate: 0, age: 0, eco: 0, sign: '' });
+export const LOOKS = { floor: ['El de la sala', 'Hormigón', 'Mármol negro', 'Terrazo', 'Acero', 'Roble'], light: ['Cálida', 'Blanca', 'Atardecer', 'Azul noche', 'Verde agua'], wall: ['La de la sala', 'Ladrillo', 'Madera oscura', 'Panel de nave', 'Azulejo', 'Yeso'] };
 export const newSave = (seed = 1) => ({ v: SAVE_VERSION, rng: seed | 0, next: 1, name: 'Muelle 9', cr: 0, tot: 0, all: 0, pl: 0, plUsed: 0, seals: 0, sealsAll: 0, stars: 0, starsAll: 0, rooms: { muelle: newRoom() }, kept: {}, pat: {}, plv: {}, tech: {}, perk: {}, star: {}, rel: {}, cat: {}, laws: {}, law: '', box: [0, 0, 0, 0], luck: 0, med: [], feats: [], run: newRun(), step: 0, orders: [], orderT: 0, ship: null, shipT: 240, resc: { n: 0, stars: 0 }, look: { floor: 0, light: 0, wall: 0, top: [] }, auto: { val: 1, all: 1 }, day: { d: '', best: 0, tries: 0, paid: '' }, gift: '', st: { ship: 0, hand: 0, orders: 0, crates: 0 }, played: 0, at: 0 });
 
 const num = (v, a, b, d = a) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d), int = (v, a, b, d = a) => Math.floor(num(v, a, b, d)), BIG = 1e300;
@@ -265,7 +268,7 @@ export const cleanText = (v, n = 24) => String(v ?? '').replace(/[^\p{L}\p{N} .,
 function cleanRoom(r) {
   const o = newRoom(); for (const k in UPS) o.up[k] = int(r?.up?.[k], 0, UPS[k].max === Infinity ? 1e5 : UPS[k].max); const { rows, W, hold } = shapeOf(o);
   for (let s = 0; s < rows; s++) { const l = Array.isArray(r?.sh?.[s]) ? r.sh[s] : []; o.sh.push(Array.from({ length: W }, (_, i) => thing(l[i]))); if (o.sh[s].every(Boolean)) o.sh[s] = Array(W).fill(null); o.tags.push(tagOf(r?.tags?.[s])); o.hand.push(int(r?.hand?.[s], 0, W)); }
-  o.q = (Array.isArray(r?.q) ? r.q : []).map(thing).filter(Boolean).slice(0, hold); for (const k of ['k', 'c']) o.off[k] = [...new Set((Array.isArray(r?.off?.[k]) ? r.off[k] : []).filter(v => Number.isInteger(v) && v >= 0 && v < 8))].slice(0, 4);
+  o.q = (Array.isArray(r?.q) ? r.q : []).map(thing).filter(Boolean).slice(0, hold + 8); for (const k of ['k', 'c']) o.off[k] = [...new Set((Array.isArray(r?.off?.[k]) ? r.off[k] : []).filter(v => Number.isInteger(v) && v >= 0 && v < 8))].slice(0, 4);
   o.rate = num(r?.rate, 0, BIG); o.age = num(r?.age, 0, 1e9); o.eco = int(r?.eco, 0, 99); o.sign = String(r?.sign || '').slice(0, 60); o.t = num(r?.t, 0, 60); return o;
 }
 // Whatever comes from outside is put right; what is not a game at all is null.
@@ -307,7 +310,7 @@ export function rescue(n) {
       const r = chance(o), c = Math.floor(chance(o) * 8), k = Math.floor(chance(o) * 8), two = chance(o) < hard; t = { c: '', k: '', n: '', e: 0 }; if (r < 0.4) t.c = c; else if (r < 0.7) t.k = k; else if (r < 0.85) t.n = W <= 7 ? 'run' : 'asc'; else t.c = 'rain'; if (two) { if (t.n === '') t.n = W <= 7 && chance(o) < 0.5 ? 'run' : 'asc'; else t.k = k; } const id = JSON.stringify(t); if (used.has(id)) continue; used.add(id);
       const z = Math.floor(chance(o) * (10 - W)), c0 = Math.floor(chance(o) * (9 - W)), ns = Array.from({ length: W }, () => 1 + Math.floor(chance(o) * 9)).sort((a, b) => a - b); l = ns.map((v, i) => ({ i: 0, k: t.k !== '' ? t.k : Math.floor(chance(o) * 8), c: t.c === 'rain' ? c0 + i : t.c !== '' ? t.c : Math.floor(chance(o) * 8), n: t.n === 'run' ? 1 + z + i : t.n === 'asc' ? v : 1 + Math.floor(chance(o) * 9), f: 0, b: 0 }));
     } goal.push(l); tags.push(t);
-  } const flat = goal.flat(); flat.forEach((q, i) => { q.i = i + 1; }); const mess = shuffle([...flat], o), seen = new Set(); let par = 0; for (let i = 0; i < flat.length; i++) { let j = i, len = 0; while (!seen.has(j)) { seen.add(j); j = flat.indexOf(mess[j]); len++; } if (len) par += len - 1; }
+  } const flat = goal.flat(); flat.forEach((q, i) => { q.i = i + 1; }); const mess = shuffle([...flat], o), seen = new Set(); let par = 0; for (let i = 0; i < flat.length; i++) { let j = i, len = 0; while (!seen.has(j)) { seen.add(j); j = flat.indexOf(mess[j]); len++; } if (len > 1) par += len; }
   return { room, rows, W, tags, par, sh: goal.map((_, s) => mess.slice(s * W, s * W + W)) };
 }
 // Whether a full shelf does what its label says (in a rescue the numbers may also go down).
