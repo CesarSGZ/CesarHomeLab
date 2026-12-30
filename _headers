@@ -3,3 +3,6 @@
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/control/almacen/m/*
+  Cache-Control: private, max-age=31536000, immutable
