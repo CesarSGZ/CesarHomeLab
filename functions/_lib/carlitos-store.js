@@ -1,5 +1,5 @@
 // Where Carlitos lives: both training Sheets are read, and what the two of them did with him is kept in D1.
-import { CESAR_COLUMNS, MARIA_COLUMNS, madridToday, monday } from './rivalry.js';
+import { CESAR_COLUMNS, MARIA_COLUMNS, madridToday, mariaNames, monday } from './rivalry.js';
 import { TREAT_COST, activity, applyAction, carlitosState } from './carlitos.js';
 
 const LOG = 'carlitos-lab';
@@ -41,7 +41,7 @@ export async function carlitosFor(env, { cesarRows, mariaRows } = {}) {
     dataset(env, 'carlitos-fechas')
   ]);
   if (!cesar || !maria) return null;
-  const acts = { cesar: activity(cesar, CESAR_COLUMNS), maria: activity(maria, MARIA_COLUMNS) };
+  const acts = { cesar: activity(cesar, CESAR_COLUMNS), maria: activity(mariaNames(maria).rows, MARIA_COLUMNS) };
   const dates = days?.dates || [];
   return { acts, log, dates, today, state: carlitosState(acts, { ...log, dates }, today) };
 }

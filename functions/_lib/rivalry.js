@@ -20,6 +20,29 @@ export const number = value => (value === '' || value === null || value === unde
 // Epley up to 15 reps; beyond that a set says nothing about strength.
 const e1rm = (kg, reps) => (kg > 0 && reps >= 1 && reps <= 15 ? (reps === 1 ? kg : kg * (1 + reps / 30)) : 0);
 
+// Marialópoda lets her rename exercises without rewriting her rows: the names travel in a note row, 'rutina-YYYY-MM-DD',
+// as { nombres: { old: new }, raiz: { new: the name the rules know } }. Here every set goes back to the known name, so records
+// and both-sides tonnage survive a rename, and `label` gives the name she sees.
+const ROUTINE_ROW = /^rutina-\d{4}-\d{2}-\d{2}$/;
+export function mariaNames(rows) {
+  let names = null, newest = '';
+  for (const r of rows) {
+    const id = String(r[9] ?? '');
+    if (!ROUTINE_ROW.test(id) || id < newest) continue;
+    try { const p = JSON.parse(r[7]); if (Array.isArray(p?.dias)) { names = p; newest = id; } } catch { /* an unreadable version: keep the previous one */ }
+  }
+  const renamed = new Map(Object.entries(names?.nombres || {})), root = new Map(Object.entries(names?.raiz || {}));
+  if (!renamed.size && !root.size) return { rows, label: name => name };
+  const shown = new Map([...root].map(([now, known]) => [known, now]));
+  const known = name => { const now = renamed.get(name) || name; return root.get(now) || now; };
+  return { rows: rows.map(r => (known(r[2]) === r[2] ? r : r.map((v, i) => (i === 2 ? known(v) : v)))), label: name => shown.get(name) || name };
+}
+export function summarizeMaria(allRows, today) {
+  const { rows, label } = mariaNames(allRows), s = summarize(rows, MARIA_COLUMNS, today);
+  const top = s.tonnage.top && { ...s.tonnage.top, ejercicio: label(s.tonnage.top.ejercicio) };
+  return { ...s, records: s.records.map(r => ({ ...r, ejercicio: label(r.ejercicio) })), tonnage: { ...s.tonnage, top } };
+}
+
 export function walkKm(row, c) {
   const m = /^([\d.,]+) km\/h/.exec(String(row[c.NOTA] || ''));
   const speed = m ? parseFloat(m[1].replace(',', '.')) : 0, minutes = number(row[c.REPS]) || 0;
