@@ -267,3 +267,18 @@ test('el nivel Dios va el último, lo ve todo, manda más tropas y lo antiguo ya
   const g = O.LEVELS[O.LEVEL_ORDER.at(-1)]; assert.equal(g.short, 'Dios'); assert.ok(g.sees && g.mind && g.tricks && g.room > 1 && g.hands > 1); for (const k of ['obrero', 'mecanico', 'capitana']) assert.ok(!O.canBuild(k).includes('misil')); assert.ok(O.BUILDS.misil, 'old wars still load');
   const S = O.newGame({ map: 'duelo', seed: 3, wild: 0, sides: [{ name: 'a', bot: 5, team: 0 }, { name: 'b', bot: 3, team: 1 }] }); for (let i = 0; i < 900; i++) { S.ev = []; O.step(S); } assert.ok(S.sides[0].km > S.sides[1].km);
 });
+
+const gods = (map, n, seed = 3) => O.newGame({ map, seed, wild: 0, sides: [{ name: 'dios', bot: 5, team: 0 }, ...Array.from({ length: n }, (_, i) => ({ name: `b${i}`, bot: null, team: 1 }))] });
+test('Dios, con tres o más rivales en su mundo, saca a su Comandante y parte el planeta con ellos dentro', () => {
+  const S = gods('llanura', 3), me = cap(S, 0), T = O.terrain(S.bodies[0]), put = (k, d) => O.add(S, 0, k, 0, O.nearestPass(T, O.offset(me, d, d, S.bodies[0].R), 'land')); assert.ok(!O.LEVELS[3].genius, 'only for the last level');
+  let n = 0; for (const p of T.spots) if (n < 30 && T.pass[T.cell(p)] === 1) { O.add(S, 0, 'extractor2', 0, p); n++; } for (let i = 0; i < 4; i++) put('fusion', 6 + i * 3); put('catapulta', 4); put('perforador', -7);
+  for (let i = 0; i < 1500 && !S.over; i++) { S.ev = []; O.step(S); const d = S.ents.find(e => e.dr > 0); if (d) assert.notEqual(cap(S, 0)?.b, 0, 'never with her still on it'); }
+  assert.ok(S.bodies[0].dead, 'the world is gone'); assert.equal(S.over?.team, 0);
+});
+test('Dios caza a los Comandantes de uno en uno, y Brutal no usa nada de esto', () => {
+  const S = gods('llanura', 3, 9); let hit = 0; for (let i = 0; i < 3000 && !S.over; i++) { S.ev = []; O.step(S); if (S.ents.some(e => e.k === 'chispa' && e.s === 0 && e.q[0]?.o === 'at' && O.byId(S, e.q[0].t)?.k === 'capitana')) hit = 1; } assert.ok(hit); assert.ok(S.sides.slice(1).some(s => !s.alive), 'somebody has fallen');
+  const B = O.newGame({ map: 'llanura', seed: 3, wild: 0, sides: [3, 3].map((bot, i) => ({ name: 'x', bot, team: i })) }); run(B, 900); for (const s of B.sides.slice(0, 2)) for (const k of ['foes', 'prey', 'doom', 'hide', 'wing']) assert.equal(s.ai[k], undefined, k);
+});
+test('Dios, con los cinco cañones de cristal, borra el mundo donde hay más rivales y nunca el suyo', () => {
+  const S = gods('siete', 5), m = S.bodies.find(b => O.KINDS[b.kind].crystal), mine = cap(S, 0).b; for (const p of O.terrain(m).poles) O.add(S, 0, 'resonador', m.i, p); run(S, 330); const gone = S.bodies.filter(b => b.dead); assert.equal(gone.length, 1); assert.notEqual(gone[0].i, mine); assert.ok(S.sides.slice(1, 6).some(s => !s.alive));
+});

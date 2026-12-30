@@ -986,8 +986,7 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
   `Nukes.blast` la crea para misiles, titanes y lunas; `war` a true solo en los misiles: onda de polvo, fuegos que duran, brasas y tropas por los aires (`took`).
 - **Daño** (`NOVA`): en `core` muere todo al instante; de ahí a `r` la onda (`trans` de clase `shock`) avanza `wave` casillas por segundo y daña al llegar, menos cuanto más lejos.
 - **El terreno se queda tocado:** las reglas guardan los impactos en `body.nukes` (los ocho últimos). `groundAt` hace el cráter, `char` quema los árboles y el sombreador del suelo pinta la ceniza y lo fundido, que se enfría.
-- **Dios de la Aniquilación Planetaria** (`LEVELS[5]`, el último de `LEVEL_ORDER`): `sees` lo ve todo, `hands` construye más rápido, `room` más tropas. Medido con `duelo-bots.mjs 5 3+3`: 8–0 contra dos Brutales y 4–3 contra tres.
-  Si cambias la cabeza de Brutal, vuelve a medirlo: el dial es `eco`.
+- **Dios de la Aniquilación Planetaria** (`LEVELS[5]`, el último de `LEVEL_ORDER`): `sees` lo ve todo, `hands` construye más rápido, `room` más tropas. Desde `20270129o` hacen falta siete Brutales (abajo).
 - **Brutal** (`mind`): recuerda qué le mata y qué le funciona (`tally`, `learn`, `lesson`), prueba planes y repite los que salen bien (`PLANS`, `verdict`: recto, pinza, cebo, masa), maneja la batalla (`battle`: concentra el fuego y retrocede
   disparando), junta misiles, bombarderos y ejército en el mismo golpe, y vuelve a casa cuando van a por su Comandante. Con el mineral a tope deja de poner extractores y levanta silo y titanes (`sated`): antes lo tiraba.
   Cada parte se apaga para medirla: `duelo-bots.mjs 3 3-spend` (también `-mind`, `-hands`, `-plans`, `-lesson`, `-watch`). Medido: manejar la batalla, 25–7; gastar el mineral, 12–4.
@@ -995,3 +994,16 @@ Reglas en `control/deriva-merchant.js` (`save.trader`), figura y mostrador en `c
 - **Unidades:** el francotirador baja de 700 a 650 y la coraza del Comandante (`PLATE`) frena los disparos grandes que no sean de un titán: veinticinco francotiradores lo mataban de una andanada. `COUNTER` sale de `duelos.mjs tabla`; hay que regenerarla al tocar una unidad.
 - **Torres:** cada una dice en la tarjeta a qué dispara (`hitTag`) y Arsenal → Defensa abre con «Qué pones contra qué» (`GUARDS`). El lanzamisiles de crucero sobraba: `old: true`, ya no se construye pero las partidas guardadas cargan.
   `tools/orbital-sim/torres.mjs` mide cada torre contra cada unidad y `fortaleza.mjs`, un bot contra una base muy defendida.
+
+### Dios contra siete (`20270129o`)
+
+`LEVELS[5].genius` enciende una cabeza propia; ningún otro nivel la usa, y las partidas entre los demás salen idénticas a las de antes. Todo pasa por `order`, como si lo pidiera un jugador.
+
+- **Mira a cada rival por separado** (`census`): dónde está su Comandante, qué tropas y torres tiene cerca y cuánto antiaéreo. Elige una presa (`victim`): la más barata de matar para lo cerca que está, así que ataca cuando su ejército ha salido.
+- **La plaga:** arañas explosivas, las justas para esa Comandante y su guardia. Mientras esperan son minas que andan contra quien se acerque.
+- **El ala:** todos los bombarderos sobre la Comandante con menos antiaéreo, y luego la siguiente. Entre islas es su guerra principal, con silos.
+- **Lluvia:** misiles nucleares sobre ejércitos en marcha, apuntando a donde van a estar.
+- **Partir el planeta** (`gambit`): con tres o más rivales en su mundo y otro donde refugiarse, levanta catapulta y taladro destructor, saca a su Comandante y lo enciende. Sale el aviso de siempre: hay 75 segundos para tirar el taladro o huir.
+- **Exilio:** si la acorralan se va a otro mundo con sus constructores y sigue desde allí. **Cañón de cristal:** en mapas con mundo de cristal pone los cinco puntos y borra el mundo con más rivales.
+- **Diales:** `eco`, `hands` y `room`. Se mide con `node tools/orbital-sim/siete.mjs 7 llanura,pangea 5 500` (rivales, mapas, semillas, segundos); se apagan partes con un quinto valor, como `plague-gambit` (también `sky`, `isles`).
+- **Medido:** contra seis gana 10 de 12; contra siete, 5 de 13 (Llanura 1–2, Pangea 1–4, Islotes 3–2). Con los rivales repartidos por varios mundos (Los Siete, La Corona) gana casi siempre: no se ayudan a tiempo.
