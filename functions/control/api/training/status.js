@@ -1,6 +1,6 @@
 import { userCan, validCsrf } from '../../../_lib/auth.js';
 import { json, methodNotAllowed } from '../../../_lib/http.js';
-import { CESAR_COLUMNS, MARIA_COLUMNS, madridToday, summarize } from '../../../_lib/rivalry.js';
+import { CESAR_COLUMNS, madridToday, summarize, summarizeMaria } from '../../../_lib/rivalry.js';
 import { carlitosAction, carlitosFor } from '../../../_lib/carlitos-store.js';
 
 const DATASET = 'training-lab';
@@ -87,7 +87,7 @@ export async function onRequest({ request, env, data }) {
     if (request.method === 'GET') {
       if (!lab?.sheet) return json({ ok: true, connected: false });
       const [sheet, mariaRows] = await Promise.all([readSheet(lab.sheet), rivalRows(env)]);
-      const rival = mariaRows ? summarize(mariaRows, MARIA_COLUMNS, madridToday()) : null;
+      const rival = mariaRows ? summarizeMaria(mariaRows, madridToday()) : null;
       const me = rival && Array.isArray(sheet.filas) ? summarize(sheet.filas, CESAR_COLUMNS, madridToday()) : null;
       const carlitos = mariaRows && Array.isArray(sheet.filas) ? await carlitosFor(env, { cesarRows: sheet.filas, mariaRows }).catch(() => null) : null;
       return json({ ok: true, connected: true, ...sheet, bodyWeight: lab.bodyWeight || [], rival, me, carlitos: carlitos?.state || null, previousPlan: lab.previousPlan || null });
