@@ -142,9 +142,9 @@ html[data-theme] [data-workspace] :is(.module-action,.galaxy-syncbar button){bac
 .hb-curve path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.hb-curve .s{stroke:var(--sec-fill)}.hb-curve .b{stroke:var(--mc-muted);stroke-dasharray:4 4}
 .hb-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mc-muted)}
 .hb-key span::before{content:"";display:inline-block;width:14px;margin-right:6px;border-top:2.5px solid var(--sec-fill);vertical-align:4px}.hb-key .b::before{border-top:2.5px dashed var(--mc-muted)}
-.hb-games{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1;min-height:150px}
+.hb-games{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;flex:1;min-height:150px}
 .hb-games i{border-radius:10px;background:var(--mc-2) center/cover}
-.hb-games+.hb-line{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;color:var(--mc-ink)}
+.hb-games+.hb-line{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;color:var(--mc-ink)}
 .hb-runs{display:flex;flex-wrap:wrap;gap:6px}
 .hb-runs li{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:8px;background:var(--mc-2);font-size:13px}
 .hb-runs i{width:8px;height:8px;border-radius:50%;background:var(--mc-line2)}.hb-runs .ok i{background:var(--mc-ok)}.hb-runs .bad i{background:var(--mc-late)}.hb-runs .run i{background:var(--mc-blue)}
