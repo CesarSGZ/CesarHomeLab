@@ -48,6 +48,11 @@ Lo más caro es lo que se calcula por píxel: luces puntuales, sombras y `lens.j
 - **Visitas**: se recorre una copia del almacén de otra persona, en marcha, sin cambiarle nada. Una propina al día por vecino.
 - **Retos** (`FEATS`): contrarreloj, sin mejorar nada, todo mal colocado a propósito y cosas raras. Cada uno da un 4 % para siempre.
 
+## Que se entienda y se pueda pulsar
+
+- Con el ratón en la cámara no se puede pulsar nada: **C** (o Alt) lo suelta sin parar el juego y lo devuelve. Todo botón que se ve jugando tiene además su tecla, escrita en él (F, Esc, H, B, T, Tab). Uno nuevo también la necesita.
+- Planos, Colección y Mudanza abren con una explicación en tres pasos (`guide`, en `panels.js`) que se pliega al leerla. Colección enseña cuánto multiplica cada parte (`bonusOf`, la misma cuenta que usa el juego) y Planos, qué conviene comprar (`bestPlan`).
+
 ## Lo que nunca se salta
 
 - **El progreso no se pierde.** Si cambia la forma de la partida, sube `SAVE_VERSION` y migra en `cleanSave`. Los ids de salas, técnicas, reliquias, logros y retos no cambian.

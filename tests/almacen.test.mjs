@@ -73,3 +73,9 @@ test('the window: every world has its pictures, and what is seen outside is reme
   assert.deepEqual(M.newSave(1).eggs, []); for (const e of M.EGGS) assert.ok(e.name && (FLEET[e.id] || LOST[e.id]) && life.length, e.id); assert.equal(new Set(M.EGGS.map(e => e.id)).size, M.EGGS.length);
   assert.deepEqual(M.cleanSave({ ...M.newSave(1), eggs: ['pato', 'pato', 'nada', 7] }).eggs, ['pato']); const old = M.newSave(1); delete old.eggs; assert.deepEqual(M.cleanSave(old).eggs, []);
 });
+
+test('the pages say the truth: the bonus shown is the one applied, and the advice can be paid', () => {
+  const S = M.newSave(1), g = new Game(S), base = g.m.all; assert.equal(M.bonusOf(S).all, 1); S.rel = { 0: 2, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }; S.cat = { muelle0: 3 }; S.med = ['bal0']; S.feats = ['pelo1']; g.mods(); const b = M.bonusOf(S);
+  assert.ok(Math.abs(g.m.all / base - b.rel * b.cat * b.med) < 1e-9); assert.ok(Math.abs(b.rel - 1.28 * 1.5) < 1e-9); assert.ok(Math.abs(b.cat - 1.02) < 1e-9);
+  assert.equal(M.bestPlan(S).can, false); S.pl = 50; S.pat = { mono: 30, asc: 1 }; const p = M.bestPlan(S, g.m.plv); assert.ok(p.can && p.cost <= S.pl); S.tech.precio = 12; const q = M.bestPlan(S, g.m.plv); assert.deepEqual([q.id, q.tab], ['mono', 0]);
+});
