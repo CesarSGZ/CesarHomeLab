@@ -224,7 +224,7 @@ export const STEPS = [
   { t: 'Pon una etiqueta en una balda', d: 'Apunta a la pantalla que hay sobre una balda y elige, por ejemplo, un color. Los robots solo tocan baldas con etiqueta.', get: S => Object.values(S.rooms).some(r => r.tags.some(Boolean)) ? 1 : 0, goal: 1, cr: 300 },
   { t: 'Compra el triturador', d: 'Sin él, el suelo se llena cuando nada sirve.', get: S => ups(S, 'bin'), goal: 1, cr: 500, pl: 2 },
   { t: 'Entrega un pedido', d: 'Los clientes piden baldas concretas y pagan con planos.', get: S => S.st.orders, goal: 1, pl: 4 },
-  { t: 'Mejora una combinación', d: 'En «Planos» suben de nivel para siempre.', get: S => Object.keys(S.plv).length + Object.keys(S.tech).length, goal: 1, box: 0 },
+  { t: 'Mejora una combinación', d: 'Los clientes pagan con planos. Gástalos en «Planos»: esa clase de balda pagará más para siempre.', get: S => Object.keys(S.plv).length + Object.keys(S.tech).length, goal: 1, box: 0 },
   { t: 'Abre la Biblioteca', d: 'Cada sala tiene su regla y vale mucho más que la anterior.', get: S => (R(S, 1) ? 1 : 0), goal: 1, box: 1 },
   { t: 'Una Escalera', d: 'Cinco números seguidos, en su sitio.', get: S => S.pat.run || 0, goal: 1, pl: 5 },
   { t: 'Aprovecha una nave especial', d: 'De vez en cuando atraca una con carga a elegir. Avisa arriba.', get: S => S.st.ships || 0, goal: 1, pl: 5 },
@@ -256,6 +256,14 @@ export const SHIPS = [
 export const catCount = S => Object.values(S.cat).reduce((a, m) => a + (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1), 0);
 export const newRun = () => ({ t: 0, buys: 0, val: 0, combo: 0, robot: 0, bin: 0, orders: 0, ship: 0, bad: 0, badRow: 0, hot: 0, obra: 0, tone: -1, toneRow: 0, good: 0, toss: 0 });
 export const setsDone = S => SETS.filter((_, i) => SETS[i].items.every((__, j) => S.rel[i * 6 + j])).length;
+// What the collection makes everything worth, part by part: the pages show it and the game multiplies by it.
+export const bonusOf = S => { const rel = (1 + 0.04 * Object.values(S.rel).reduce((a, n) => a + n, 0)) * 1.5 ** setsDone(S), cat = 1 + 0.01 * catCount(S), med = (1 + 0.02 * S.med.length) * (1 + 0.04 * S.feats.length); return { rel, cat, med, all: rel * cat * med }; };
+// What is worth buying first with blueprints: what each one adds to the income for what it costs. Among what can be paid; without money for anything, the cheapest good one.
+export function bestPlan(S, plv = {}) {
+  const n = Object.values(S.pat).reduce((a, k) => a + k, 0), l = [{ tab: 1, id: 'precio', name: TECH[0].name, cost: techCost(TECH[0], S.tech.precio || 0), up: 0.25 }];
+  if ((S.tech.precio || 0) >= TECH[0].max) l.pop(); if (n) for (const id in PATTERNS) if (id !== 'esp' && S.pat[id]) { const L = plv[id] ?? (S.plv[id] || 0); l.push({ tab: 0, id, name: PATTERNS[id].name, cost: patCost(S.plv[id] || 0), up: S.pat[id] / n * (patX(id, L + 1) / patX(id, L) - 1) }); }
+  const can = l.filter(q => q.cost <= S.pl), b = (can.length ? can : l).sort((a, b) => b.up / b.cost - a.up / a.cost)[0]; return b ? { ...b, can: can.length > 0 } : null;
+}
 export const newRoom = (arms = 0) => ({ up: { val: 0, belt: 0, hold: 0, rows: 0, arms, quick: 0, bin: 0, pool: 0, brain: 0, wide: 0 }, sh: [], tags: [], hand: [], q: [], off: { k: [], c: [] }, t: -12, rate: 0, age: 0, eco: 0, sign: '' });
 export const LOOKS = { floor: ['El de la sala', 'Hormigón', 'Mármol negro', 'Terrazo', 'Acero', 'Roble'], light: ['Cálida', 'Blanca', 'Atardecer', 'Azul noche', 'Verde agua'], wall: ['La de la sala', 'Ladrillo', 'Madera oscura', 'Panel de nave', 'Azulejo', 'Yeso'] };
 // What sometimes goes by outside and nobody will believe. Seen when one points at it and presses.

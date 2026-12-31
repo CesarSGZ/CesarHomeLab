@@ -10,10 +10,10 @@ export class Game {
   lv(set, id) { return this.S[set][id] || 0; }
   // Every multiplier that does not depend on a room, put together once and again when something is bought.
   mods() {
-    const S = this.S, t = id => S.tech[id] || 0, p = id => S.perk[id] || 0, s = id => S.star[id] || 0, w = id => S.laws[id] || 0, sets = M.setsDone(S), rel = Object.values(S.rel).reduce((a, n) => a + n, 0), law = S.law, plv = {};
+    const S = this.S, t = id => S.tech[id] || 0, p = id => S.perk[id] || 0, s = id => S.star[id] || 0, w = id => S.laws[id] || 0, law = S.law, plv = {};
     for (const id in M.PATTERNS) plv[id] = (S.plv[id] || 0) + s('academia') * 2 + (id === 'obra' ? t('maestro') * 1.4 : 0);
     this.m = {
-      plv, all: 1.25 ** t('precio') * 2 ** p('fama') * 3 ** s('imperio') * (1 + 0.1 * S.sealsAll) * (1 + 0.01 * M.catCount(S)) * (1 + 0.04 * rel) * 1.5 ** sets * (1 + 0.02 * S.med.length) * (1 + 0.04 * S.feats.length) * 1.35 ** w('caos'),
+      plv, all: 1.25 ** t('precio') * 2 ** p('fama') * 3 ** s('imperio') * (1 + 0.1 * S.sealsAll) * M.bonusOf(S).all * 1.35 ** w('caos'),
       hand: 2 * 1.4 ** t('mano') * 2 ** p('oro') * 1.6 ** w('manos'), racha: 10 + 5 * t('racha'), luck: 1.25 ** t('suerte'), arm: 1.08 ** t('brazos') * 1.2 ** s('enjambre'), belt: 1.06 ** t('cinta') * 1.06 ** w('lenta') * (law === 'lenta' ? 0.5 : 1), veto: t('filtro'),
       night: NIGHT + 7200 * t('noche'), rest: 0.5 + 0.05 * t('vigia'), orders: 3 + t('tablon'), tip: 1.2 ** t('propina') * 1.25 ** p('delineante'), crate: 1.15 ** t('grua'), shipT: 0.9 ** t('naves'), shipL: (60 + 8 * t('naves')) * (p('jefa') ? 1.5 : 1), fresh: 75 + 15 * t('hielo'), eco: 10 + 2 * t('eco'),
       cheap: 0.9 ** p('obra') * 0.94 ** w('cara'), rooms: 0.2 ** p('licencia'), relic: 1.2 ** p('arqueologa'), seals: 1.15 ** p('sello') * 1.5 ** s('legado'), long: 1.4 ** w('chica'), noColor: 1.3 ** w('gris'), first: 2.5 ** w('corta'), gray: law === 'gris', infl: law === 'cara',
