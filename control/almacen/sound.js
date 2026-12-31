@@ -39,6 +39,25 @@ export class Snd {
     else if (id === 'horn') { for (const f of [98, 146.8, 196]) this.note('sawtooth', f, 1.3, 0.05, { a: 0.12, lp: 620, hall: 1 }); }
     else if (id === 'open') { this.hiss(1.4, 0.16, 180, { to: 900, a: 0.4, hall: 0.7 }); this.note('sine', 48, 1.2, 0.36, { to: 70, a: 0.2 }); [0, 4, 7, 12, 16].forEach((k, i) => this.note('triangle', hz(base + k), 1.6, 0.1, { at: 0.7 + i * 0.08, hall: 1 })); }
     else if (id === 'move') { this.note('sine', 40, 2.6, 0.5, { to: 130, a: 0.6 }); this.hiss(2.8, 0.26, 120, { to: 3600, a: 1.2, hall: 0.8 }); [0, 7, 12, 16, 19, 24].forEach((k, i) => this.note('triangle', hz(base - 12 + k), 2.4, 0.09, { at: 2 + i * 0.1, hall: 1 })); }
+    // Outside and its people. Each client has a voice: two or three syllables that are not words.
+    else if (id === 'dock') { this.note('sine', 52, 0.9, 0.5, { to: 30, hall: 0.5 }); this.hiss(0.16, 0.3, 300, { to: 120, hall: 0.6 }); this.note('triangle', 196, 0.5, 0.06, { at: 0.03, to: 184, hall: 0.9 }); this.hiss(1.7, 0.1, 3200, { at: 0.3, to: 900, a: 0.08, q: 0.6, hall: 0.4 }); }
+    else if (id === 'undock') { this.hiss(0.5, 0.12, 2600, { to: 700 }); this.note('sine', 70, 0.3, 0.3, { to: 45 }); this.note('sine', 42, 3.4, 0.24, { at: 0.6, a: 0.9, to: 88 }); this.hiss(3.4, 0.09, 140, { at: 0.6, a: 1.2, to: 700, hall: 0.4 }); }
+    else if (id === 'pasa') { this.hiss(1.5, 0.12, 240, { a: 0.55, to: 1100, q: 1.2, at: o.n || 0, hall: 0.3 }); this.note('sawtooth', 190, 1.3, 0.03, { a: 0.5, to: 92, lp: 700, at: o.n || 0 }); }
+    else if (id === 'claxon') { for (const at of [0, 0.2]) for (const f of [392, 494]) this.note('square', f, 0.13, 0.03, { at, lp: 1500, hall: 0.5 }); }
+    else if (id === 'lluvia') { for (let i = 0; i < 7; i++) this.note('sine', 2600 + Math.random() * 1600, 0.6, 0.012, { at: Math.random() * 5, to: 1100, hall: 1 }); }
+    else if (id === 'ascensor') { this.note('sine', 74, 2, 0.1, { a: 0.2, to: 92 }); this.hiss(2, 0.035, 480, { a: 0.2, q: 3 }); this.note('sine', 880, 0.4, 0.05, { at: 2.05, hall: 0.6 }); }
+    else if (id === 'hola') { const w = o.n || 0, f = [300, 128, 330, 105, 280, 420, 250, 520, 160][w] || 220, s = 2 + Math.floor(Math.random() * 2); for (let i = 0; i < s; i++) { const g = f * (0.9 + Math.random() * 0.35) * (i === s - 1 ? 1.12 : 1), at = i * 0.15; if (w === 7) this.note('square', g, 0.09, 0.03, { at, lp: 2400 }); else { this.note('sawtooth', g, 0.14, 0.05, { at, a: 0.02, to: g * 0.92, lp: 900 + Math.random() * 900, lpTo: 500, hall: 0.25 }); this.note('sine', g * 2, 0.12, 0.03, { at, a: 0.02 }); } if (w === 5) this.note('sawtooth', g * 1.26, 0.13, 0.04, { at: at + 0.06, lp: 1300 }); } }
+    else if (id === 'rico') { [0, 4, 7, 12].forEach((k, i) => { this.note('sawtooth', hz(65 + k), i === 3 ? 0.9 : 0.16, 0.045, { at: 0.5 + i * 0.13, a: 0.01, lp: 2200, hall: 0.6 }); this.note('triangle', hz(53 + k), i === 3 ? 0.9 : 0.16, 0.06, { at: 0.5 + i * 0.13 }); }); }
+    else if (id === 'confeti') { this.hiss(0.09, 0.3, 1800); for (let i = 0; i < 16; i++) this.note('sine', 2400 + Math.random() * 2600, 0.25, 0.022, { at: 0.08 + Math.random() * 0.8, hall: 0.5 }); }
+    else if (id === 'mareo') { for (let i = 0; i < 9; i++) this.note('square', 620 + (i % 2) * 240 + i * 34, 0.09, 0.022, { at: i * 0.13, lp: 2600 }); }
+    else if (id === 'pato') { for (const at of [0, 0.24]) { this.note('sawtooth', 560, 0.17, 0.11, { at, a: 0.012, to: 380, lp: 2100, hall: 0.3 }); this.note('square', 283, 0.15, 0.05, { at, to: 195, lp: 1500 }); } }
+    else if (id === 'gato') { this.note('sawtooth', 480, 0.65, 0.07, { a: 0.14, to: 330, lp: 900, lpTo: 2200, hall: 0.4 }); this.note('sine', 962, 0.6, 0.06, { a: 0.14, to: 655, hall: 0.4 }); }
+    else if (id === 'tetera') { this.note('sine', 1500, 1.8, 0.07, { a: 0.7, to: 2350, hall: 0.5 }); this.hiss(1.8, 0.05, 2600, { a: 0.7, to: 4200, q: 3 }); }
+    else if (id === 'ovni' || id === 'ovniva') { const up = id === 'ovniva'; for (let i = 0; i < 9; i++) this.note('sine', 420 + (i % 2) * 210 + (up ? i * 190 : 0), 0.24, 0.05, { at: i * 0.13, to: 640 - (i % 2) * 210 + (up ? i * 230 : 0), hall: 0.7 }); }
+    else if (id === 'coche') { for (const f of [349, 440]) { this.note('sawtooth', f, 0.12, 0.06, { lp: 2000 }); this.note('sawtooth', f, 0.45, 0.06, { at: 0.18, lp: 2000, hall: 0.3 }); } }
+    else if (id === 'ballena') { this.note('sine', 130, 2.6, 0.2, { a: 0.6, to: 235, hall: 1 }); this.note('sine', 236, 1.9, 0.14, { at: 2.1, a: 0.4, to: 98, hall: 1 }); this.note('triangle', 392, 2.2, 0.03, { at: 0.5, a: 0.8, to: 530, hall: 1 }); }
+    else if (id === 'monolito') { for (const k of [36, 43, 48, 55, 60.5, 66.3]) this.note('sine', hz(k), 4.2, 0.075, { a: 1.6, hall: 1 }); }
+    else if (id === 'busto') { [62, 69, 65, 57].forEach((k, i) => this.note('triangle', hz(k), 0.9, 0.07, { at: i * 0.17, hall: 0.9 })); }
     else if (id === 'cold') this.note('sine', 520, 0.4, 0.05, { to: 210, hall: 0.4 });
   }
   // The music, half a beat at a time.

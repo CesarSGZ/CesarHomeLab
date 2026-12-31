@@ -13,6 +13,10 @@ Está en Click Noiz (`/control/#deriva`) y lo tienen todas las cuentas, como DER
 - `control/almacen/room.js`: cómo está hecha cada sala. `LOOK` (suelo, paredes, estantería, luces), `SCANS` (qué objeto escaneado es cada tipo y cómo se tiñe), `DRESS`, `FREE` y `SWAP` (lo que hay por ahí).
   `hall.load(o)` trae lo que necesita una sala y se espera siempre antes de `hall.build(o)`. Si un modelo no llega, sale el dibujado de `things.js`.
 - `control/almacen/scan.js`: lee los modelos, las superficies y la luz de `control/almacen/m/`, y tiene sus materiales.
+- `control/almacen/motion.js`: cómo se mueve cada cosa (cae, rueda, viaja por la cinta, la lleva un robot). Nada se queda en el aire ni dentro de otra cosa.
+- `control/almacen/space.js`: lo que se ve por la ventana. `WORLD` son los siete mundos; el cielo, el planeta con sus nubes y su noche, la luna y los anillos salen de un solo dibujo a pantalla completa. También el material de las naves.
+- `control/almacen/fleet.js`: cómo es cada nave (`FLEET`), cada cliente con su traje (`CAST`) y las máquinas pequeñas (`TOOLS`).
+- `control/almacen/life.js`: lo que pasa sin que nadie toque nada: naves que esperan, atracan con remolcadores y se van; clientes que suben por el ascensor, esperan y recogen su pedido; el ricachón del yate; cajas que trae un dron; la fregona; tráfico y avistamientos.
 - `control/almacen/kit.js`, `things.js`, `lens.js`: el taller de piezas, los objetos y reliquias dibujados, y lo último de la imagen (sombra de contacto, brillo y color).
 - `control/almacen/juego.js`: quien juega (andar, coger, colocar, avisos, tutorial, guardado, visitas). `panels.js` son los menús y `sound.js`, sonido y música hechos al vuelo.
 - `functions/control/api/almacen/`: `partida.js` (guardar), `vecinos.js` (visitas y propinas) y `dia.js` (pedido del día).
@@ -24,6 +28,10 @@ Los modelos, superficies y luz son de Poly Haven (polyhaven.com), con licencia C
 El navegador los guarda un año: si cambia algún fichero de esa carpeta, sube `VER` en `scan.js`.
 El color de un objeto tiene que leerse sin mirar la etiqueta: tras cambiar un tinte en `SCANS`, míralo con los ocho colores.
 
+Los planetas se fabrican con `tools/almacen-assets/planets.py` (relieve, mares, nubes y luces, todo calculado; nada descargado). `py tools/almacen-assets/planets.py <carpeta> [mundo…]`; con `--small`, a la mitad de tamaño para probar.
+
+Avistamientos: ocho cosas raras que cruzan la ventana de vez en cuando (`EGGS`, en el modelo). Al tocarlas quedan apuntadas en Colección → Logros; sus ids no cambian nunca.
+
 ## Rendimiento
 
 Tres calidades (`TIERS`). En automático se empieza en alta, o en media con móvil o gráfica integrada, y se baja sola si no llega a 48 imágenes por segundo.
@@ -34,7 +42,7 @@ Lo más caro es lo que se calcula por píxel: luces puntuales, sombras y `lens.j
 - **Una balda** puntúa por color, por tipo y por número, una combinación de cada, y se multiplican. Las tres a la vez son una Obra maestra. Cada sala añade la suya (`esp`).
 - **Robots**: solo llenan baldas con etiqueta. Lo hecho a mano vale más. A partir de cierta velocidad son drones.
 - **Mudanza**: da sellos según lo ganado y borra salas y créditos; quedan reliquias, técnicas, retos y catálogo. Más adelante se sube de categoría y se ganan estrellas.
-  Una estación puede tener una ley rara, con premio. Cada estación tiene otro planeta en la ventana (`WORLD`, en `room.js`).
+  Una estación puede tener una ley rara, con premio. Cada estación tiene otro planeta en la ventana (`WORLD`, en `space.js`).
 - **Fuera de la página** se cobra una parte de lo que dan los robots, hasta un número de horas que se amplía.
 - **Pedido del día**: la misma carga para todos, tres intentos. La página manda los movimientos y el servidor calcula la puntuación: nadie puede mandar un número.
 - **Visitas**: se recorre una copia del almacén de otra persona, en marcha, sin cambiarle nada. Una propina al día por vecino.

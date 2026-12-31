@@ -65,3 +65,11 @@ test('every scanned thing, wall and floor a room asks for is there, and none is 
   for (const [, id] of src.matchAll(/'(d_[a-z0-9]+)'/g)) assert.ok(have.has(`${id}.m9`), id); for (const [, id] of src.matchAll(/S\('([a-z0-9_]+)'/g)) for (const k of 'cnm') assert.ok(have.has(`${id}_${k}.webp`), id);
   assert.ok(have.has('small_hangar_01.webp')); for (const f of have) assert.ok(statSync(new URL(f, dir)).size < 1.8e6, f);
 });
+
+test('the window: every world has its pictures, and what is seen outside is remembered', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs'), have = new Set(readdirSync(new URL('../control/almacen/m/', import.meta.url))), { WORLD } = await import('../control/almacen/space.js'), { FLEET, CAST, LOST } = await import('../control/almacen/fleet.js'), life = readFileSync(new URL('../control/almacen/life.js', import.meta.url), 'utf8');
+  assert.equal(new Set(WORLD.map(w => w.id)).size, 7); for (const w of [...WORLD.map(w => w.id), 'cielo', 'luna']) assert.ok(have.has(`p_${w}_c.webp`), String(w));
+  for (const s of M.SHIPS) assert.ok(FLEET[s.id], s.id); assert.ok(CAST.length > M.CLIENTS.length, 'a suit for each client, and the rich one');
+  assert.deepEqual(M.newSave(1).eggs, []); for (const e of M.EGGS) assert.ok(e.name && (FLEET[e.id] || LOST[e.id]) && life.length, e.id); assert.equal(new Set(M.EGGS.map(e => e.id)).size, M.EGGS.length);
+  assert.deepEqual(M.cleanSave({ ...M.newSave(1), eggs: ['pato', 'pato', 'nada', 7] }).eggs, ['pato']); const old = M.newSave(1); delete old.eggs; assert.deepEqual(M.cleanSave(old).eggs, []);
+});

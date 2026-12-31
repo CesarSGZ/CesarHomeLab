@@ -48,3 +48,10 @@ export function thingMaterial(p, dye = [0, 0, 0, 1], time) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  totalEmissiveRadiance += (diffuseColor.rgb + .06) * vFin.y; float rim = pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.); vec3 rb = .5 + .5 * cos(6.283 * (vec3(0., .33, .67) + rim * 1.4 + vLoc.y * .8 + uTime * .12)); totalEmissiveRadiance += prism * rb * (.1 + .8 * rim) + gold * vec3(1., .62, .18) * rim * .25; float spark = pow(max(0., n3(vLoc * 46. + uTime * .25) - .72) * 3.6, 3.) * step(1.5, fin4); totalEmissiveRadiance += spark * mix(vec3(1., .8, .4), rb, prism) * 1.6;`); }; m.customProgramCacheKey = () => 'muelle-thing'; return m;
 }
+// A world of the window: ground (c), clouds (n), and its relief to the east (x), to the north (y) and its mask (m). Half the size where there is little memory.
+const worlds = new Map();
+export const world = async (id, small) => { if (worlds.has(id)) return worlds.get(id); const im = async k => { const b = await (await get(`p_${id}_${k}.webp`)).blob(); return small && k !== 'm' ? createImageBitmap(b, { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: 2048, resizeHeight: 1024, resizeQuality: 'high' }) : bitmap(b); }, tex = (i, col) => { const t = texture(i, col, true); t.wrapT = T.ClampToEdgeWrapping; if (!col) t.format = T.RedFormat; return t; }, gas = '14'.includes(id), W = { c: null };
+  const [c, n, m] = await Promise.all([im('c'), gas || id === 'luna' || id === 'cielo' ? null : im('n'), gas || id === 'cielo' ? null : im('m')]); W.c = tex(c, true); if (n) W.n = tex(n); if (m) { const h = m.height / 3, l = await Promise.all([0, 1, 2].map(k => createImageBitmap(m, 0, k * h, m.width, h))); W.x = tex(l[0]); W.y = tex(l[1]); W.m = tex(l[2]); } worlds.set(id, W); return W; };
+world.at = id => worlds.get(id);
+// Another world is on: what the others take in the graphics memory is given back (they come back on their own if they are needed).
+world.only = id => { for (const [k, W] of worlds) if (k !== id && k.length === 1) for (const q in W) W[q]?.dispose(); };
