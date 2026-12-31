@@ -105,7 +105,7 @@ export class Game {
   newOrder() {
     const S = this.S, open = ROOMS.filter(r => S.rooms[r.id]), r = open[Math.max(0, open.length - 1 - Math.floor(chance(S) ** 1.6 * open.length))], R = S.rooms[r.id], P = this.pool(R), { W } = this.size(R), hard = { mono: 1, fam: 1.2, asc: 1.1, half: 1.6, chess: 3, sort: 1.8, mirror: 3.2, run: 2.6, twin: 2.8, rain: 3.4, obra: 9, esp: 2.4 };
     const can = Object.keys(hard).filter(p => !(p === 'rain' && P.c < W) && !(p === 'sort' && P.k < W) && !(p === 'run' && P.n < W) && !(p === 'esp' && !r.esp) && !(p === 'obra' && !(S.pat.obra > 0) && S.st.orders < 8) && !(this.m.gray && ['mono', 'half', 'chess', 'rain'].includes(p)) && !S.orders.some(o => o.r === r.id && o.p === p)), p = can[Math.floor(chance(S) * can.length)] || 'mono', n = Math.max(1, Math.round((2 + chance(S) * 4) / Math.sqrt(hard[p]) * Math.min(4, 1 + S.st.orders / 60)));
-    const w = hard[p] * n * (1 + ROOMS.indexOf(r) * 0.35), z = chance(S); S.orders.push({ who: Math.floor(chance(S) * M.CLIENTS.length), r: r.id, p, n, got: 0, pl: Math.max(1, Math.round(w * 0.55)), mins: Math.round((1.5 + w * 0.35) * 10) / 10, box: z < 0.12 ? 1 : z < 0.3 ? 0 : -1 });
+    const w = hard[p] * n * (1 + ROOMS.indexOf(r) * 0.35), z = chance(S), free = M.CLIENTS.map((c, i) => i).filter(i => !S.orders.some(o => o.who === i)); S.orders.push({ who: free[Math.floor(chance(S) * free.length)] ?? 0, r: r.id, p, n, got: 0, pl: Math.max(1, Math.round(w * 0.55)), mins: Math.round((1.5 + w * 0.35) * 10) / 10, box: z < 0.12 ? 1 : z < 0.3 ? 0 : -1 });
   }
   // What a prize that is measured in minutes is worth here and now.
   minutes(n) { const S = this.S; return Math.max(60 * M.valX(S.rooms.muelle.up.val) * this.m.all, this.rate() * 60, (S.st.best || 0) * 0.02) * n; }
