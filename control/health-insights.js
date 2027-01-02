@@ -68,13 +68,14 @@ export function usual(days, f, before) {
 
 // ---------- History ----------
 const monday = d => addDays(d, -((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7));
-export function history(days, f, range, today) {
-  const end = wholeDay(f, today), first = pointsFor(days, f)[0]?.day, from = range ? addDays(end, 1 - range) : first || end, l = pointsFor(days, f, from, end), long = daysBetween(from, end) + 1;
-  const by = long <= 45 ? 'day' : long <= 240 ? 'week' : 'month', key = d => (by === 'day' ? d : by === 'week' ? monday(d) : `${d.slice(0, 7)}-01`), next = d => (by === 'day' ? addDays(d, 1) : by === 'week' ? addDays(d, 7) : `${addDays(d, 32).slice(0, 7)}-01`);
+// `until` and `by` let him look at any stretch, by days, weeks or months.
+export function history(days, f, range, today, { until = null, by: wanted = null } = {}) {
+  const whole = wholeDay(f, today), end = until && until < whole ? until : whole, first = pointsFor(days, f)[0]?.day, from = range ? addDays(end, 1 - range) : first || end, l = pointsFor(days, f, from, end), long = daysBetween(from, end) + 1;
+  const fits = { day: long <= 200, week: long >= 21 && long <= 800, month: long >= 80 }, can = ['day', 'week', 'month'].filter(b => fits[b]), by = can.includes(wanted) ? wanted : long <= 45 ? 'day' : long <= 240 ? 'week' : 'month', key = d => (by === 'day' ? d : by === 'week' ? monday(d) : `${d.slice(0, 7)}-01`), next = d => (by === 'day' ? addDays(d, 1) : by === 'week' ? addDays(d, 7) : `${addDays(d, 32).slice(0, 7)}-01`);
   const box = new Map(); for (const p of l) (box.get(key(p.day)) || box.set(key(p.day), []).get(key(p.day))).push(p.v);
   const list = []; if (l.length) for (let d = key(from); d <= end; d = next(d)) list.push({ day: d, v: box.has(d) ? mean(box.get(d)) : null, n: box.get(d)?.length || 0 });
   const before = range ? pointsFor(days, f, addDays(from, -range), addDays(from, -1)).map(p => p.v) : [], v = l.map(p => p.v), top = v.length ? l.reduce((a, p) => (p.v > a.v ? p : a)) : null, low = v.length ? l.reduce((a, p) => (p.v < a.v ? p : a)) : null;
-  return { by, list, from, n: l.length, avg: mean(v), prev: before.length >= Math.min(10, range / 3) ? mean(before) : null, top, low };
+  return { by, can, list, from, end, n: l.length, avg: mean(v), prev: before.length >= Math.min(10, range / 3) ? mean(before) : null, top, low };
 }
 export function weekdays(days, f, today, back = 182) {
   const box = Array.from({ length: 7 }, () => []);

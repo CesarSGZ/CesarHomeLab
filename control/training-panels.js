@@ -351,8 +351,8 @@ export function createPanels(ctx) {
   }
   const side = createHealthPanel({ S, F, model, E, N, N0, today, shortDate, ring, inner, once, doc: () => doc, google: () => google, readiness: () => H.readiness(doc, today()), gym: ctx.gym, paint: ctx.paint, food, createCoachPanel, paintNight, paintPulse, paintGoogle });
   // Returns true when the tap was for this file.
-  async function click(b) {
-    if (b.dataset.hp) return side.click(b);
+  async function click(b, event) {
+    if (b.dataset.hp) return side.click(b, event);
     if (b.dataset.hc) return side.coach.click(b);
     const d = b.dataset, f = findings()[+d.n], redraw = () => { ctx.paint(); return true; };
     if (d.p !== 'copy' && d.p !== 'same-gym') status = '';
