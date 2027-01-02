@@ -19,6 +19,12 @@ export async function onRequest(context) {
 
   if (request.method === 'GET') {
     const url = new URL(request.url);
+    if (url.searchParams.get('only') === 'robot-log') {       // registro privado del robot de IBKR, para leerlo en el navegador
+      const registro = (await readRow(env, 'ibkr-paper-registro'))?.payload?.ejecuciones || [];
+      const texto = registro.slice().reverse().map(x => `===== ${x.fecha} · ${x.modo}\n${x.texto}`).join('\n\n');
+      return new Response(texto || 'Todavía no hay registros.', {headers: {'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store', 'x-content-type-options': 'nosniff'}});
+    }
     const soloPeticion = url.searchParams.get('only') === 'request';
     const [result, pending, paper] = await Promise.all([
       soloPeticion ? null : readRow(env, 'backtest-lab'),
