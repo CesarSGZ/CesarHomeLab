@@ -332,7 +332,8 @@ function renderPaper() {
     <section class="bt-card"><h3 class="bt-h">Últimas operaciones</h3>
       <div class="bt-table"><table><thead><tr><th>Día</th><th>Operación</th><th>Precio</th></tr></thead><tbody>${ops.map(e => `
         <tr><td>${fecha(e.fecha)}</td><td><span class="${e.lado === 'compra' ? 'up' : 'down'}">${e.lado === 'compra' ? '▲ Compra' : '▼ Venta'}</span> ${nf(0).format(e.acciones)} <b>${esc(e.simbolo)}</b></td><td>${num(e.precio)} ${esc(e.divisa)}</td></tr>`).join('')}</tbody></table></div></section>
-    <p class="bt-foot">Dinero ficticio en la cuenta paper de Interactive Brokers. Cada lunes el robot aplica la cartera objetivo de las dos estrategias con el plan del dinero.</p>`;
+    <p class="bt-foot">Dinero ficticio en la cuenta paper de Interactive Brokers. Cada lunes el robot aplica la cartera objetivo de las dos estrategias con el plan del dinero.
+      <a href="/control/api/backtest/status?only=robot-log" target="_blank" rel="noopener">Registro del robot</a></p>`;
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sid = b.dataset.s; render(); });
   app.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { vistaPaper = b.dataset.vp; renderPaper(); });
   graficoPaper(h, e ? vistaPaper : null, inicial);

@@ -122,13 +122,13 @@ test('the workflow uses only the scoped runner token and never deploys or pushes
 
 test('IBKR paper snapshots: only paper accounts, one history point per day, stored through the bridge', async () => {
   const {limpiarFoto, combinar, guardar} = await import('../scripts/ibkr-paper-foto.mjs');
-  const base = {fecha: '2026-10-12T13:07:52+00:00', cuenta: 'DUR260665', divisa: 'EUR', valor: 994867.8, efectivo: 199180.7,
+  const base = {fecha: '2026-10-12T13:07:52+00:00', cuenta: 'DUX000001', divisa: 'EUR', valor: 900000, efectivo: 180000,
     sp500eur: 15671.06, ordenesPendientes: 0, posiciones: [{simbolo: 'TEAM', divisa: 'USD', acciones: 180, precio: 208.8, gananciaPct: -0.0057, extra: 'x'}],
     ejecuciones: [{fecha: '2026-10-12', simbolo: 'TEAM', lado: 'compra', acciones: 180, precio: 210}]};
   assert.throws(() => limpiarFoto({...base, cuenta: 'U1234567'}), /cuenta_no_paper/);
   assert.throws(() => limpiarFoto({...base, valor: 'mucho'}), /foto_incompleta/);
   const limpia = limpiarFoto(JSON.stringify({...base, capitalInicial: 1e6,
-    estrategias: {fundamental: {nombre: 'Valor + momentum', asignado: 5e5, valor: 493746.5, invertido: 474431.6, noRealizada: -6253.5, realizada: 0, posiciones: 19},
+    estrategias: {fundamental: {nombre: 'Valor + momentum', asignado: 5e5, valor: 490000, invertido: 470000, noRealizada: -6000, realizada: 0, posiciones: 19},
       'NO VALIDA': {valor: 1}}}));
   assert.equal(limpia.posiciones[0].extra, undefined);
   assert.deepEqual(Object.keys(limpia.estrategias), ['fundamental'], 'only well-formed strategy keys');
@@ -142,9 +142,9 @@ test('IBKR paper snapshots: only paper accounts, one history point per day, stor
   assert.deepEqual(conSemaforo.posiciones[0].semaforo, {alertas: ['va_por_libre', 'loteria'], sinDato: ['diluye'], fecha: '2026-10-09', aprox: true},
     'risk-light alerts: only known keys, no raw data');
   assert.equal(conSemaforo.cerradas[0].semaforo, null);
-  assert.deepEqual(limpiarFoto({...base, saldos: {EUR: 830000.5, USD: -630000, BASE: 1, JPY: 'x'}}).saldos, {EUR: 830000.5, USD: -630000}, 'cash per currency');
+  assert.deepEqual(limpiarFoto({...base, saldos: {EUR: 1000.5, USD: -2000, BASE: 1, JPY: 'x'}}).saldos, {EUR: 1000.5, USD: -2000}, 'cash per currency');
   assert.equal(limpia.saldos, null);
-  assert.equal(combinar(null, limpia).historial[0].estrategias.fundamental, 493746.5);
+  assert.equal(combinar(null, limpia).historial[0].estrategias.fundamental, 490000);
   const dos = combinar(combinar(null, limpia), {...limpia, fecha: '2026-10-12T20:00:00+00:00', valor: 1000100});
   assert.equal(dos.historial.length, 1, 'same day replaces');
   const tres = combinar(dos, {...limpia, fecha: '2026-10-13T20:00:00+00:00', valor: 1001000});
@@ -162,17 +162,32 @@ test('IBKR paper snapshots: only paper accounts, one history point per day, stor
   const {db, sqlite} = d1();
   await guardar(bridge({CONTROL_DB: db}), limpia);
   const fila = JSON.parse(sqlite.prepare("SELECT payload FROM personal_datasets WHERE name='ibkr-paper'").get().payload);
-  assert.equal(fila.ultima.cuenta, 'DUR260665');
+  assert.equal(fila.ultima.cuenta, 'DUX000001');
   const status = await (await call({CONTROL_DB: db}, owner)).json();
   assert.equal(status.paper.historial.length, 1);
   await assert.rejects(runtimeDatabase({CONTROL_DB: db}, {action: 'runtime-db', sql: "INSERT INTO personal_datasets(name,payload,updated_at) VALUES('ibkr-paper',?,?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at", params: ['{}', '2020-01-01T00:00:00Z']}));
 });
 
-test('the snapshot workflow passes the input through an environment variable and only uses the runner token', () => {
-  const wf = readFileSync(new URL('../.github/workflows/ibkr-paper-foto.yml', import.meta.url), 'utf8');
-  assert.match(wf, /FOTO: \$\{\{ inputs\.foto \}\}/);
-  assert.doesNotMatch(wf, /run: .*\$\{\{ inputs/);
-  assert.doesNotMatch(wf, /CLOUDFLARE_|wrangler|contents: write|git push/);
+test('robot logs and the archive stay private in D1, and a reset keeps a verified copy', async () => {
+  const {guardarRegistro, archivar} = await import('../scripts/ibkr-paper-registro.mjs');
+  const {guardar: guardarLibro} = await import('../scripts/ibkr-paper-libro.mjs');
+  const {guardar: guardarFoto, limpiarFoto} = await import('../scripts/ibkr-paper-foto.mjs');
+  const {db, sqlite} = d1(), runner = bridge({CONTROL_DB: db});
+  const fila = n => JSON.parse(sqlite.prepare('SELECT payload FROM personal_datasets WHERE name=?').get(n).payload);
+  for (let i = 0; i < 62; i++) await guardarRegistro(runner, `linea ${i}`, 'foto');
+  assert.equal(fila('ibkr-paper-registro').ejecuciones.length, 60); assert.equal(fila('ibkr-paper-registro').ejecuciones.at(-1).texto, 'linea 61');
+  await assert.rejects(archivar(runner), /No hay libreta/);
+  await guardarLibro(runner, JSON.stringify({capitalInicial: 1e6, asignacion: {MU: 'precio'}}));
+  const foto = dia => limpiarFoto({fecha: `${dia}T20:00:00+00:00`, cuenta: 'DUX000001', divisa: 'EUR', valor: 1e6});
+  await guardarFoto(runner, foto('2027-01-04')); await guardarFoto(runner, foto('2027-01-05'));
+  assert.equal(await archivar(runner), 1);
+  await guardarFoto(runner, foto('2027-01-06'), {reinicio: true});
+  assert.equal(fila('ibkr-paper').historial.length, 1, 'the chart starts again');
+  const copia = fila('ibkr-paper-archivo').copias[0];
+  assert.equal(copia.historico.historial.length, 2); assert.equal(copia.libro.asignacion.MU, 'precio');
+  assert.equal(await archivar(runner), 2, 'copies accumulate');
+  const log = new Request('https://fixture.example/control/api/backtest/status?only=robot-log');
+  assert.equal((await onRequest({request: log, env: {CONTROL_DB: db}, data: {}})).status, 401, 'the log needs a session');
 });
 
 test('robot ledger round-trips through the allowlisted bridge and rejects malformed ledgers', async () => {
@@ -190,5 +205,7 @@ test('the cloud robot only uses paper mode, secrets via env, and never deploys o
   assert.match(wf, /TRADING_MODE=paper/);
   assert.match(wf, /TWS_PASSWORD: \$\{\{ secrets\.IBKR_PAPER_PASSWORD \}\}/);
   assert.doesNotMatch(wf, /run: .*secrets\./);
+  assert.doesNotMatch(wf, /run: .*inputs\.confirmar/);
   assert.doesNotMatch(wf, /CLOUDFLARE_|wrangler|contents: write|git push|TRADING_MODE=live/);
+  for (const l of wf.split('\n').filter(x => /python -u ibkr_paper\.py/.test(x))) assert.match(l, />> "\$LOG" 2>&1/, 'public logs never show the account');
 });

@@ -14,6 +14,10 @@ Uso (con IB Gateway abierto y conectado a la cuenta PAPER):
   python ibkr_paper.py --ejecutar            envía las órdenes a la cuenta paper
   python ibkr_paper.py --aporte 1000         registra un ingreso real hecho este mes (cuenta sin bolsa simulada)
   python ibkr_paper.py --cartera ruta.json   usa un fichero de cartera local en vez de descargarlo
+  python ibkr_paper.py --liquidar            vendería todo y pasaría el efectivo a euros (con --ejecutar, lo hace y
+                                             deja el robot en pausa: no vuelve a comprar hasta --reiniciar)
+  python ibkr_paper.py --reiniciar           comprueba que la cuenta está vacía tras el reinicio de IBKR (con
+                                             --ejecutar, deja la libreta como nueva)
 
 Seguridad: solo se conecta al puerto paper (4002 por defecto) y se para si alguna cuenta no empieza
 por "DU" (las cuentas paper de IBKR). Nunca opera en una cuenta real.
@@ -337,9 +341,102 @@ def cambiar_divisa(ib, saldos, flujos, fx, valor_cuenta, base, ejecutar):
     return fallos
 
 
-def foto(puerto, enviar=True, salida=None):
+def conectar(puerto, ejecutar):
+    """Conexión a la cuenta paper, con las comprobaciones de seguridad. Devuelve (ib, cuenta, resumen)."""
+    from ib_async import IB
+    if puerto not in PUERTOS_PAPER:
+        raise SystemExit(f"Puerto {puerto} no es de paper trading. Me paro.")
+    ib = IB()
+    ib.connect("127.0.0.1", puerto, clientId=17, readonly=not ejecutar, timeout=20)
+    cuentas = ib.managedAccounts()
+    if len(cuentas) != 1 or not cuentas[0].startswith("DU"):
+        ib.disconnect()
+        raise SystemExit("La cuenta no parece PAPER (debe empezar por DU). Me paro.")
+    return ib, cuentas[0], {v.tag: v for v in ib.accountSummary(cuentas[0])}
+
+
+def wall_street_abierto(ahora=None):
+    """Lunes a viernes de 9:35 a 15:50 de Nueva York (los festivos no se miran: la orden no se completaría)."""
+    from zoneinfo import ZoneInfo
+    t = (ahora or datetime.now(timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    return t.weekday() < 5 and (9, 35) <= (t.hour, t.minute) < (15, 50)
+
+
+def liquidar(puerto, ejecutar):
+    """Vende todas las posiciones y pasa el efectivo a euros, para poder pedir el reinicio de la cuenta en IBKR."""
+    from ib_async import MarketOrder
+    ib, cuenta, res = conectar(puerto, ejecutar)
+    saldos = saldos_por_divisa(ib.accountValues(cuenta))
+    posiciones = [it for it in ib.portfolio(cuenta) if it.position and it.contract.secType != "CASH"]
+    log(f"LIQUIDAR ({'SE ENVÍA' if ejecutar else 'SIMULACIÓN, no se envía nada'}): {len(posiciones)} posiciones")
+    for it in posiciones:
+        log(f"  VENDER {it.position:>10,} {it.contract.symbol:<8s} {it.contract.currency}  (~{it.marketValue:,.0f})")
+    flujos, fallos = {}, []
+    if ejecutar:
+        pendientes = len(ib.reqAllOpenOrders())
+        if pendientes:
+            raise SystemExit(f"Hay {pendientes} órdenes pendientes en la cuenta: no vendo encima. Me paro.")
+        if posiciones and not wall_street_abierto():
+            raise SystemExit("Wall Street está cerrado: lánzalo de lunes a viernes de 15:35 a 21:45 (hora de España). No se ha vendido nada.")
+        libro = leer_libro()
+        libro["pausa"] = datetime.now().date().isoformat()     # antes de vender: pase lo que pase, el lunes no recompra
+        guardar_libro(libro)
+        ordenes = []
+        for it in posiciones:
+            c = it.contract
+            c.exchange = c.primaryExchange if c.primaryExchange in DIRECTAS else "SMART"
+            ordenes.append(ib.placeOrder(c, MarketOrder("SELL" if it.position > 0 else "BUY", abs(it.position), tif="DAY")))
+            ib.sleep(0.5)
+        for _ in range(60):
+            if all(t.isDone() for t in ordenes):
+                break
+            ib.sleep(2)
+        for t in ordenes:
+            d, x = t.contract.currency, t.orderStatus.filled * t.orderStatus.avgFillPrice
+            flujos[d] = flujos.get(d, 0.0) + (x if t.order.action == "SELL" else -x)
+            if t.orderStatus.status != "Filled":
+                fallos.append(t.contract.symbol)
+                log(f"  {t.contract.symbol}: {t.orderStatus.status}")
+    else:
+        for it in posiciones:
+            flujos[it.contract.currency] = flujos.get(it.contract.currency, 0.0) + it.marketValue
+    fallos += cambiar_divisa(ib, saldos, flujos, {}, float(res["NetLiquidation"].value), res["NetLiquidation"].currency, ejecutar)
+    ib.disconnect()
+    if fallos:
+        raise SystemExit(f"Sin completar: {', '.join(fallos)}. Vuelve a lanzar la liquidación.")
+    log("Todo vendido. El robot queda en pausa hasta el reinicio." if ejecutar else "Simulación terminada.")
+
+
+def reiniciar(puerto, capital, ejecutar):
+    """Tras el reinicio hecho en la web de IBKR: comprueba que la cuenta está limpia y estrena libreta."""
+    ib, cuenta, res = conectar(puerto, False)
+    valor, efectivo = float(res["NetLiquidation"].value), float(res["TotalCashValue"].value)
+    posiciones = [it for it in ib.portfolio(cuenta) if it.position and it.contract.secType != "CASH"]
+    pendientes = len(ib.reqAllOpenOrders())
+    saldos = saldos_por_divisa(ib.accountValues(cuenta))
+    ib.disconnect()
+    log(f"Cuenta: valor {valor:,.0f} {res['NetLiquidation'].currency}, {len(posiciones)} posiciones, {pendientes} órdenes pendientes, saldos {saldos}")
+    pegas = []
+    if res["NetLiquidation"].currency != "EUR":
+        pegas.append("la divisa base no es EUR")
+    if posiciones or pendientes:
+        pegas.append("quedan posiciones u órdenes")
+    if abs(valor / capital - 1) > 0.01 or abs(efectivo / capital - 1) > 0.01:
+        pegas.append(f"la cuenta no vale {capital:,.0f}: ¿ha aplicado ya IBKR el reinicio?")
+    if pegas:
+        raise SystemExit("No se reinicia la libreta: " + "; ".join(pegas))
+    if ejecutar:
+        viejo = leer_libro()
+        LIBRO.write_text("{}", encoding="utf-8")
+        nuevo = leer_libro()
+        nuevo.update(capitalInicial=round(valor, 2), nombres=viejo["nombres"], pesos=PL.Plan.leer().pesos)
+        guardar_libro(nuevo)
+    log("Libreta nueva lista: el robot empieza el próximo lunes." if ejecutar else "La cuenta está lista para reiniciar la libreta.")
+
+
+def foto(puerto, salida=None):
     """Foto de la cuenta paper para la web: valor, posiciones, operaciones recientes y S&P 500 del día.
-    Se manda a GitHub (workflow ibkr-paper-foto.yml), que la guarda en la base de datos de la web."""
+    ibkr-paper-robot.yml la guarda en la base de datos privada de la web (nunca por un registro público)."""
     import yfinance as yf
     from ib_async import IB, ExecutionFilter
     ib = IB()
@@ -488,10 +585,6 @@ def foto(puerto, enviar=True, salida=None):
     if salida:
         Path(salida).write_text(texto, encoding="utf-8")
         log(f"Foto guardada en {salida}")
-    elif enviar:
-        subprocess.run(["gh", "workflow", "run", "ibkr-paper-foto.yml", "-R", REPO, "--ref", "main", "-f", f"foto={texto}"],
-                       check=True)
-        log("Foto enviada a GitHub; en 1-2 minutos aparece en la web.")
 
 
 def main():
@@ -501,14 +594,22 @@ def main():
     ap.add_argument("--cartera", help="fichero cartera_objetivo.json local")
     ap.add_argument("--aporte", type=float, default=0.0, help="ingreso real hecho este mes (EUR)")
     ap.add_argument("--max-dias", type=int, default=9, help="no operar con una cartera más antigua que esto")
-    ap.add_argument("--foto", action="store_true", help="solo sacar la foto de la cuenta y mandarla a la web")
-    ap.add_argument("--sin-enviar", action="store_true", help="con --foto: guardarla en local sin mandarla")
+    ap.add_argument("--foto", action="store_true", help="solo sacar la foto de la cuenta")
+    ap.add_argument("--liquidar", action="store_true", help="vender todo y pasar a euros (simulación sin --ejecutar)")
+    ap.add_argument("--reiniciar", action="store_true", help="estrenar libreta tras el reinicio de IBKR (comprobación sin --ejecutar)")
+    ap.add_argument("--capital", type=float, default=CAPITAL_INICIAL, help="con --reiniciar: valor esperado de la cuenta")
     ap.add_argument("--salida-foto", help="con --foto: escribirla en este fichero (lo usa GitHub Actions)")
     args = ap.parse_args()
     if args.foto:
         if args.puerto not in PUERTOS_PAPER:
             raise SystemExit("Puerto no paper. Me paro.")
-        return foto(args.puerto, enviar=not args.sin_enviar, salida=args.salida_foto)
+        return foto(args.puerto, salida=args.salida_foto)
+    if args.liquidar:
+        return liquidar(args.puerto, args.ejecutar)
+    if args.reiniciar:
+        return reiniciar(args.puerto, args.capital, args.ejecutar)
+    if leer_libro().get("pausa"):
+        return log("Robot en pausa desde la liquidación: no se opera hasta reiniciar la libreta.")
     if args.puerto not in PUERTOS_PAPER:
         raise SystemExit(f"Puerto {args.puerto} no es de paper trading ({sorted(PUERTOS_PAPER)}). Me paro.")
     plan = PL.Plan.leer()

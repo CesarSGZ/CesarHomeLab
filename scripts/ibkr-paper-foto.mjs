@@ -1,4 +1,4 @@
-// Cartera paper de IBKR · guarda en D1 la foto que manda backtest-lab/ibkr_paper.py --foto (vía workflow_dispatch).
+// Cartera paper de IBKR · guarda en D1 la foto que manda backtest-lab/ibkr_paper.py --foto (la lanza ibkr-paper-robot.yml).
 // Solo acepta campos conocidos y con el tipo esperado; añade un punto al histórico (uno por día).
 import {cloudDatabase} from './cloud-db.mjs';
 
@@ -88,11 +88,12 @@ export function combinar(anterior, foto) {
   return {schema: 1, inicio: historial[0].fecha, ultima: {...foto, ejecuciones: undefined}, historial: historial.slice(-2000), ejecuciones};
 }
 
-export async function guardar(db, foto) {
+// reinicio: empieza un histórico nuevo (el anterior ya está en ibkr-paper-archivo)
+export async function guardar(db, foto, {reinicio = false} = {}) {
   const row = await db.prepare("SELECT payload,updated_at FROM personal_datasets WHERE name='ibkr-paper'").first();
   let anterior = null;
   try { anterior = row ? JSON.parse(row.payload) : null; } catch { anterior = null; }
-  const datos = combinar(anterior, foto);
+  const datos = combinar(reinicio ? null : anterior, foto);
   await db.prepare("INSERT INTO personal_datasets(name,payload,updated_at) VALUES('ibkr-paper',?,?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at")
     .bind(JSON.stringify(datos), new Date().toISOString()).run();
   return datos;
@@ -101,6 +102,6 @@ export async function guardar(db, foto) {
 if (process.argv[1]?.replaceAll('\\', '/').endsWith('/ibkr-paper-foto.mjs')) {
   const {readFileSync} = await import('node:fs');
   const foto = limpiarFoto(process.env.FOTO_FILE ? readFileSync(process.env.FOTO_FILE, 'utf8') : (process.env.FOTO || ''));
-  const datos = await guardar(cloudDatabase(), foto);
-  console.log(`Guardada la foto de ${foto.cuenta}: ${datos.historial.length} puntos en el histórico, ${foto.posiciones.length} posiciones.`);
+  const datos = await guardar(cloudDatabase(), foto, {reinicio: process.env.REINICIO === 'si'});
+  console.log(`Foto guardada: ${datos.historial.length} puntos en el histórico.`);   // registro público: sin cuenta ni importes
 }

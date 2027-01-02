@@ -5,6 +5,9 @@ name: IBKR paper robot
 # con las credenciales PAPER guardadas como secretos, ejecuta backtest-lab/ibkr_paper.py y lo apaga.
 #   lunes 07:40 UTC  -> aplica la cartera objetivo de la semana (órdenes) + foto para la web
 #   L-V   20:45 UTC  -> solo foto para la web (al cierre de Wall Street)
+# A mano, para empezar de cero: liquidar (vende todo y deja el robot en pausa) y reiniciar (tras el reinicio en la web
+# de IBKR, archiva lo anterior y estrena libreta). Sin la palabra de confirmación solo simulan.
+# El repositorio es público: lo que dice el robot (cuenta, saldos, órdenes) va a la base privada, nunca a este registro.
 on:
   schedule:
     - cron: '40 7 * * 1'
@@ -12,11 +15,16 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: 'simulacion (no envía órdenes), ejecutar (envía órdenes a la paper) o foto'
+        description: 'simulacion y foto no operan; ejecutar envía las órdenes de la semana; liquidar y reiniciar piden confirmación'
         required: true
         default: simulacion
         type: choice
-        options: [simulacion, ejecutar, foto]
+        options: [simulacion, ejecutar, foto, liquidar, reiniciar]
+      confirmar:
+        description: 'VENDER para liquidar de verdad, REINICIAR para estrenar libreta. Vacío: solo simula'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -37,10 +45,17 @@ jobs:
 
       - name: Which run is this?
         id: modo
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then m="${{ inputs.modo }}";
           elif [ "${{ github.event.schedule }}" = "40 7 * * 1" ]; then m=ejecutar; else m=foto; fi
-          echo "modo=$m" >> "$GITHUB_OUTPUT"; echo "Modo: $m"
+          v=no
+          if [ "$m" = ejecutar ]; then v=si; fi
+          if [ "$m" = liquidar ] && [ "$CONFIRMAR" = VENDER ]; then v=si; fi
+          if [ "$m" = reiniciar ] && [ "$CONFIRMAR" = REINICIAR ]; then v=si; fi
+          echo "modo=$m" >> "$GITHUB_OUTPUT"; echo "deverdad=$v" >> "$GITHUB_OUTPUT"
+          echo "LOG=$RUNNER_TEMP/robot.log" >> "$GITHUB_ENV"; echo "Modo: $m (de verdad: $v)"
 
       - name: Check paper credentials are configured
         id: cred
@@ -63,7 +78,7 @@ jobs:
         run: |
           docker run -d --name ibgw -p 127.0.0.1:4002:4004 \
             -e TWS_USERID -e TWS_PASSWORD -e TRADING_MODE=paper \
-            -e READ_ONLY_API=${{ steps.modo.outputs.modo == 'ejecutar' && 'no' || 'yes' }} \
+            -e READ_ONLY_API=${{ steps.modo.outputs.deverdad == 'si' && steps.modo.outputs.modo != 'reiniciar' && 'no' || 'yes' }} \
             -e TIME_ZONE=Europe/Madrid -e TWS_ACCEPT_INCOMING=accept \
             ghcr.io/gnzsnz/ib-gateway:stable
 
@@ -92,7 +107,7 @@ jobs:
               ib = IB()
               try:
                   ib.connect("127.0.0.1", 4002, clientId=99, readonly=True, timeout=10)
-                  print("IB Gateway listo. Cuentas:", ib.managedAccounts())
+                  print("IB Gateway listo.")
                   ib.disconnect()
                   raise SystemExit(0)
               except SystemExit:
@@ -109,14 +124,28 @@ jobs:
           OFFICE_DEV_TOKEN: ${{ secrets.OFFICE_DEV_TOKEN }}
         run: node scripts/ibkr-paper-libro.mjs leer "$RUNNER_TEMP/libro.json"
 
+      - name: Keep a private copy before a reset
+        if: steps.cred.outputs.ok == 'true' && steps.modo.outputs.modo == 'reiniciar' && steps.modo.outputs.deverdad == 'si'
+        env:
+          OFFICE_DEV_TOKEN: ${{ secrets.OFFICE_DEV_TOKEN }}
+        run: node scripts/ibkr-paper-registro.mjs archivar
+
       - name: Run the robot
+        id: robot
         if: steps.cred.outputs.ok == 'true' && (steps.modo.outputs.modo != 'foto')
         working-directory: backtest-lab
         env:
           GH_TOKEN: ${{ github.token }}
           IBKR_LIBRO: ${{ runner.temp }}/libro.json
           PYTHONIOENCODING: utf-8
-        run: python -u ibkr_paper.py ${{ steps.modo.outputs.modo == 'ejecutar' && '--ejecutar' || '' }}
+          MODO: ${{ steps.modo.outputs.modo }}
+          DEVERDAD: ${{ steps.modo.outputs.deverdad }}
+        run: |
+          a=()
+          if [ "$MODO" = liquidar ] || [ "$MODO" = reiniciar ]; then a+=("--$MODO"); fi
+          if [ "$DEVERDAD" = si ]; then a+=(--ejecutar); fi
+          python -u ibkr_paper.py "${a[@]}" >> "$LOG" 2>&1 || { echo "::error::El robot ha fallado. El detalle está en Mission Control, Registro del robot."; exit 1; }
+          echo "Robot terminado. El detalle está en Mission Control, Registro del robot."
 
       - name: Take the snapshot
         if: always() && steps.cred.outputs.ok == 'true'
@@ -125,7 +154,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IBKR_LIBRO: ${{ runner.temp }}/libro.json
           PYTHONIOENCODING: utf-8
-        run: python -u ibkr_paper.py --foto --salida-foto "$RUNNER_TEMP/foto.json"
+        run: |
+          python -u ibkr_paper.py --foto --salida-foto "$RUNNER_TEMP/foto.json" >> "$LOG" 2>&1 || { echo "::error::La foto ha fallado. El detalle está en Mission Control, Registro del robot."; exit 1; }
 
       # la libreta primero y aunque algo haya fallado: sin ella el plan del dinero perdería las órdenes ya enviadas
       - name: Store the robot's ledger in Mission Control
@@ -139,7 +169,15 @@ jobs:
         env:
           OFFICE_DEV_TOKEN: ${{ secrets.OFFICE_DEV_TOKEN }}
           FOTO_FILE: ${{ runner.temp }}/foto.json
+          REINICIO: ${{ steps.modo.outputs.modo == 'reiniciar' && steps.modo.outputs.deverdad == 'si' && steps.robot.outcome == 'success' && 'si' || 'no' }}
         run: node scripts/ibkr-paper-foto.mjs
+
+      - name: Store the private log
+        if: always() && steps.cred.outputs.ok == 'true'
+        env:
+          OFFICE_DEV_TOKEN: ${{ secrets.OFFICE_DEV_TOKEN }}
+          MODO: ${{ steps.modo.outputs.modo }}
+        run: node scripts/ibkr-paper-registro.mjs guardar "$LOG" "$MODO"
 
       - name: Stop IB Gateway
         if: steps.cred.outputs.ok == 'true' && (always())

@@ -28,7 +28,7 @@ const call = (env, body, auth = token) => onRequest({request: new Request('https
 
 test('solo se permiten las sentencias del Backtest Lab y de IBKR paper', () => {
   assert.ok(runtimeSqlStatements.length > 0);
-  for (const sql of runtimeSqlStatements) assert.match(sql, /personal_datasets.* WHERE name='(backtest-lab-request|ibkr-paper|ibkr-paper-libro)'|VALUES\('(backtest-lab|ibkr-paper|ibkr-paper-libro)'/);
+  for (const sql of runtimeSqlStatements) assert.match(sql, /personal_datasets.* WHERE name='(backtest-lab-request|ibkr-paper(-libro|-registro|-archivo)?)'|VALUES\('(backtest-lab|ibkr-paper(-libro|-registro|-archivo)?)'/);
   for (const sql of ['SELECT * FROM trading_state WHERE id=1', 'SELECT cipher FROM trading_secrets', 'SELECT token_hash FROM trading_dev_auth WHERE id=1', "SELECT payload,updated_at FROM personal_datasets WHERE name='backtest-lab-request'; DROP TABLE users"])
     assert.throws(() => validateRuntimeDbRequest(statement(sql)), /fuera de la lista/);
   const write = "INSERT INTO personal_datasets(name,payload,updated_at) VALUES('ibkr-paper',?,?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at";
