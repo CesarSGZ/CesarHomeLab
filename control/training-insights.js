@@ -106,7 +106,7 @@ export function sessionForecast(rows, dia, plannedSets, today) {
 const startHour = id => { if (!/^a[0-9a-z]{6,}$/.test(String(id))) return null; const d = new Date(parseInt(String(id).slice(1, -5), 36)); return Number.isNaN(+d) ? null : d.getHours() + d.getMinutes() / 60; };
 // One line per workout: strength against his own last three times on the same lifts, sets, minutes per set, and what came before it.
 // Warm-ups count as a yes or no from the first one he ever logged: before that, nobody knows whether he did them.
-export function workouts(rows, doc, today, warmups = []) {
+export function workouts(rows, doc, today, warmups = [], pauses = new Map()) {
   const warmed = new Set(warmups.map(r => r[F.FECHA])), firstWarm = [...warmed].sort()[0] ?? null;
   const app = rows.filter(r => r[F.ORIGEN] === 'app' && !isWalk(r) && r[F.FECHA] <= today), dates = [...new Set(app.map(r => r[F.FECHA]))].sort(), lasted = new Map(sessionDurations(rows).map(s => [s.fecha, s]));
   const measures = new Map([...new Set(app.map(r => r[F.EJ]))].map(n => [n, sessionMeasures(rows, n).filter(s => s.rm)])), walks = new Set(rows.filter(isWalk).map(r => r[F.FECHA]));
@@ -120,11 +120,11 @@ export function workouts(rows, doc, today, warmups = []) {
     const t = lasted.get(fecha), yesterday = addDays(fecha, -1), hours = mine.map(r => startHour(r[F.ID])).filter(h => h !== null);
     return { fecha, lifts, force: lifts.length >= 2 ? mean(lifts.map(l => l.ratio)) * 100 : null, sets: mine.length, pace: t && t.sets >= 6 ? t.minutes / t.sets : null,
       sleep: day(fecha, 'sleep'), hrv: day(fecha, 'hrv'), rhr: day(fecha, 'rhr'), energy: doc?.days ? readiness(doc, fecha)?.score ?? null : null, steps: day(yesterday, 'steps'), kcal: day(yesterday, 'kcal'), prot: day(yesterday, 'prot'),
-      rest: i ? Math.min(14, daysBetween(dates[i - 1], fecha)) : null, hour: hours.length ? Math.min(...hours) : null, walk: walks.has(fecha) ? 1 : 0, warm: firstWarm && fecha >= firstWarm ? (warmed.has(fecha) ? 1 : 0) : null };
+      rest: i ? Math.min(14, daysBetween(dates[i - 1], fecha)) : null, hour: hours.length ? Math.min(...hours) : null, walk: walks.has(fecha) ? 1 : 0, pause: pauses.get(fecha) ?? null, warm: firstWarm && fecha >= firstWarm ? (warmed.has(fecha) ? 1 : 0) : null };
   });
 }
 export const OUTCOMES = { force: { unit: '%', min: 1, good: 1 }, sets: { unit: 'series', min: 1.5, good: 1 }, pace: { unit: 'min por serie', min: 0.3, good: -1 } };
-export const FACTORS = { sleep: { health: true }, energy: { health: true }, hrv: { health: true }, rhr: { health: true }, kcal: { health: true }, prot: { health: true }, steps: { health: true }, rest: {}, hour: {}, walk: { cut: 1 }, warm: { cut: 1 } };
+export const FACTORS = { sleep: { health: true }, energy: { health: true }, hrv: { health: true }, rhr: { health: true }, kcal: { health: true }, prot: { health: true }, steps: { health: true }, rest: {}, hour: {}, walk: { cut: 1 }, warm: { cut: 1 }, pause: { skip: 'pace' } };
 export const SIDE = 6;
 // Chance of a gap this big if the factor did nothing: shuffles the sessions, always with the same seed.
 function shuffled(a, b, runs = 1500) {
@@ -139,6 +139,7 @@ function shuffled(a, b, runs = 1500) {
 export function patterns(list) {
   const out = [];
   for (const [factor, f] of Object.entries(FACTORS)) for (const outcome of Object.keys(OUTCOMES)) {
+    if (f.skip === outcome) continue;
     const l = list.filter(s => s[factor] !== null && s[outcome] !== null), cut = f.cut ?? median(l.map(s => s[factor]));
     let high = l.filter(s => s[factor] >= cut), low = l.filter(s => s[factor] < cut);
     // Many equal values (one day of rest): the cut goes just above them.
