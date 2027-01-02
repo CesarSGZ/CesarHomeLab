@@ -238,6 +238,14 @@ export function groupByExercise(options, currentBase = '') {
 export const WALK = 'Caminadora';
 export const WALK_DEFAULT = { vel: 6, inc: 0, min: 20 };
 export const isWalk = row => row[F.EJ] === WALK;
+// Sets he marks as warm-up. They are kept in the Sheet but live apart from the rest: no volume, records, averages or sets done.
+export const WARMUP = 'Calentamiento';
+export const isWarmup = row => /^calentamiento\b/i.test(String(row[F.NOTA] ?? ''));
+// The next warm-up before a working weight: half, then 70 %, then 85 %, with fewer reps each time.
+export function nextWarmup(workKg, done, step = 2.5) {
+  const [part, reps] = [[0.5, 10], [0.7, 5], [0.85, 3]][Math.min(done, 2)];
+  return { kg: workKg > 0 ? Math.round(Math.max(0, Math.round(workKg * part / step) * step) * 100) / 100 : 0, reps };
+}
 const decimal = value => parseFloat(String(value).replace(',', '.'));
 export function walkOf(row) {
   const m = /^([\d.,]+) km\/h, ([\d.,]+)°/.exec(String(row[F.NOTA] || ''));

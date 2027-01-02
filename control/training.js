@@ -9,7 +9,7 @@
     done: ['Entreno apuntado. El Excel ya no tiene que adivinar nada.', 'Hecho. Ahora come, que el músculo no se hace con Python.', 'Sesión cerrada. Díselo a Marialópoda, que le hará ilusión.']
   };
   let model, F, coachModel = null, panels = null, planner = null, csrf = '', S = {
-    connected: null, rutina: [], alternativas: [], filas: [], bodyWeight: [], tab: 'dia', dia: null, ejercicio: null, draft: {}, chosen: {},
+    connected: null, rutina: [], alternativas: [], filas: [], warmups: [], parked: {}, bodyWeight: [], tab: 'dia', dia: null, ejercicio: null, draft: {}, chosen: {},
     muscle: null, chart: null, measures: {}, strength: null, allEx: false, recentMore: false, more: false, editing: null, rest: null, restSeconds: 150, busy: false, error: '', hello: '', queue: [], recent: [], plan: null, swaps: {}, kind: {}
   };
   const read = (k, d) => { try { const v = localStorage.getItem('training.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
@@ -27,7 +27,12 @@
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const shortDate = iso => { const [y, m, d] = iso.split('-'); const label = `${+d} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m - 1]}`; return y === today().slice(0, 4) ? label : `${label} ${y.slice(2)}`; };
 
-  const saveCache = () => write('cache', { rutina: S.rutina, alternativas: S.alternativas, filas: S.filas, bodyWeight: S.bodyWeight, rival: S.rival, me: S.me, carlitos: S.carlitos, previousPlan: S.previousPlan });
+  // Warm-ups are read and saved with the rest, and kept apart from everything that counts.
+  const everyRow = () => S.filas.concat(S.warmups);
+  const setRows = rows => { S.filas = rows.filter(f => !model.isWarmup(f)); S.warmups = rows.filter(model.isWarmup); };
+  const warmToday = (dia, name) => S.warmups.filter(f => f[F.FECHA] === today() && f[F.DIA] === dia && f[F.EJ] === name).sort((a, b) => a[F.SERIE] - b[F.SERIE]);
+  const warming = r => S.kind[r.ejercicio] === 'warm' && !todayRows(S.dia, r.ejercicio).length;
+  const saveCache = () => write('cache', { rutina: S.rutina, alternativas: S.alternativas, filas: everyRow(), bodyWeight: S.bodyWeight, rival: S.rival, me: S.me, carlitos: S.carlitos, previousPlan: S.previousPlan });
 
   // ---------- Today's plan: skips, order and extras expire with the date; a swapped exercise stays until changed back ----------
   const saveSwaps = () => write('cambios', S.swaps);
@@ -283,7 +288,7 @@
     // What has just gone up may be missing from an answer that left the Sheet before: it stays for two minutes.
     S.recent = S.recent.filter(x => Date.now() - x.at < 120000);
     for (const op of [...S.recent.map(x => x.op), ...S.queue]) { if (op.tipo === 'borrar') { deleted.add(op.id); pending.delete(op.id); } else if (op.tipo === 'guardar') { deleted.delete(op.fila.id); pending.set(op.fila.id, toRow(op.fila)); } }
-    S.filas = serverRows.filter(f => !deleted.has(f[F.ID]) && !pending.has(f[F.ID])).concat([...pending.values()]);
+    setRows(serverRows.filter(f => !deleted.has(f[F.ID]) && !pending.has(f[F.ID])).concat([...pending.values()]));
   }
   async function load() {
     const data = await call('GET');
@@ -344,7 +349,7 @@
   // ---------- Paint ----------
   // Two sides: his health, which is the front page, and the gym. In the middle of a workout it opens in the gym.
   const HEALTH = [['dia', 'Tu día'], ['metricas', 'Métricas'], ['analisis', 'Análisis'], ['cuerpo', 'Cuerpo']], GYM = [['hoy', 'Hoy'], ['plan', 'Plan'], ['patrones', 'Patrones'], ['evo', 'Evolución']];
-  const working = () => { const l = S.filas.filter(f => f[F.FECHA] === today() && /^a[0-9a-z]{6,}$/.test(String(f[F.ID]))).map(f => parseInt(String(f[F.ID]).slice(1, -5), 36)); return l.length > 0 && Date.now() - Math.max(...l) < 40 * 6e4; };
+  const working = () => { const l = everyRow().filter(f => f[F.FECHA] === today() && /^a[0-9a-z]{6,}$/.test(String(f[F.ID]))).map(f => parseInt(String(f[F.ID]).slice(1, -5), 36)); return l.length > 0 && Date.now() - Math.max(...l) < 40 * 6e4; };
   function gymToday() {
     const list = exercises(S.dia), sets = S.filas.filter(f => f[F.FECHA] === today() && !model.isWalk(f)).length, total = list.reduce((t, x) => t + x.series, 0);
     return list.length ? { name: days().find(d => d.dia === S.dia)?.nombre || `Día ${S.dia}`, done: sets > 0, sets, text: `${list.length} ejercicios, ${total} series` } : null;
@@ -407,6 +412,10 @@
       ${paintWalkToday()}
     </aside></div>`;
   }
+  function warmLine(name, fecha) {
+    const l = S.warmups.filter(f => f[F.EJ] === name && f[F.FECHA] === fecha).sort((a, b) => a[F.SERIE] - b[F.SERIE]);
+    return l.length ? `<p class="tl-warm-line">Calentamiento: ${l.map(f => `${N(+f[F.REPS])} × ${N(+f[F.KG])}`).join(', ')}</p>` : '';
+  }
   function paintPrevious(r) {
     const s = setState(r), all = model.sessions(S.filas, r.ejercicio, s.complete && s.done.length ? null : today());
     if (!all.length) return '<p class="tl-note">Sin historial. Esta primera serie marca la referencia.</p>';
@@ -423,7 +432,7 @@
         const role = roles[c] === 'drop' ? ' drop' : roles[c] === 'warmup' ? ' warm' : '';
         cells.push(`<span class="tl-cell${role}" style="--h:${Math.round((kg || 0) / top * 100)}%"${role ? ` title="${roles[c] === 'drop' ? 'Dropset' : 'Calentamiento'}"` : ''}><b>${kg === null ? '—' : N(kg)}</b><small>${reps === null ? 'sin repes' : `×${reps}`}${rpe ? ` @${N(rpe)}` : ''}${roles[c] === 'drop' ? ' drop' : ''}</small></span>`);
       }
-      return `<div class="tl-prev-row${i ? '' : ' last'}" style="--cols:${cols}"><span class="tl-date">${s.fecha === today() ? 'Hoy' : shortDate(s.fecha)}${s.fecha !== today() && note === undefined && work < r.series - 1 ? '<small>corta</small>' : ''}</span>${cells.join('')}</div>`;
+      return `<div class="tl-prev-row${i ? '' : ' last'}" style="--cols:${cols}"><span class="tl-date">${s.fecha === today() ? 'Hoy' : shortDate(s.fecha)}${s.fecha !== today() && note === undefined && work < r.series - 1 ? '<small>corta</small>' : ''}</span>${cells.join('')}</div>${warmLine(r.ejercicio, s.fecha)}`;
     }).join('')}</div>`;
   }
   function paintFocus(r) {
@@ -431,7 +440,8 @@
     const live = model.e1rm(d.kg, d.reps, d.rpe);
     const reto = challengeOf(r.ejercicio), coach = r.test || !panels ? '' : reto ? panels.challenge(r) : s.done.length ? '' : panels.coach(r);
     const hint = s.done.length || coach ? null : model.suggestion(model.sessions(S.filas, r.ejercicio, today())[0], r);
-    const cells = [];
+    const warm = warming(r), warmed = warmToday(S.dia, r.ejercicio);
+    const cells = warmed.map(f => `<button type="button" class="warm" data-edit="${E(f[F.ID])}" aria-label="Corregir calentamiento">C ${E(f[F.REPS])}<small>${N(+f[F.KG])} kg</small></button>`);
     for (let i = 1; i <= Math.max(r.series, ...s.done.map(f => f[F.SERIE]), s.complete ? 0 : s.active); i++) {
       const f = s.done.find(x => x[F.SERIE] === i);
       if (f) cells.push(`<button type="button" class="ok" data-edit="${E(f[F.ID])}" aria-label="Corregir serie ${i}">${E(f[F.REPS])}<small>${N(+f[F.KG])} kg${f[F.RPE] !== '' ? ` @${N(+f[F.RPE])}` : ''}</small></button>`);
@@ -444,19 +454,33 @@
       ${testBanner(r)}${paintPrevious(r)}
       <div class="tl-under"><span>${mark.bestE1rm ? `Mejor e1RM ${N0(mark.bestE1rm)} kg · Máximo ${N(mark.bestKg)} kg` : ''}</span>${model.sessions(S.filas, r.ejercicio, today()).length > 2 ? `<button type="button" class="tl-link" data-act="more">${S.more ? 'Ver menos' : 'Ver más'}</button>` : ''}</div>
       ${paintDuel(r)}${coach}
-      ${hint ? `<button type="button" class="tl-hint" data-hint-kg="${hint.kg}" data-hint-reps="${hint.reps}">${E(hint.text)}</button>` : ''}
+      ${!s.done.length ? `<div class="tl-kind" role="group" aria-label="Qué es esta serie"><button type="button" data-kind="warm" aria-pressed="${warm}">Calentamiento</button><button type="button" data-kind="set" aria-pressed="${!warm}">Serie</button></div>` : ''}
+      ${hint && !warm ? `<button type="button" class="tl-hint" data-hint-kg="${hint.kg}" data-hint-reps="${hint.reps}">${E(hint.text)}</button>` : ''}
       <div class="tl-inputs">
         <div class="tl-input"><label for="tl-kg">Kilos</label><input id="tl-kg" inputmode="decimal" value="${N(d.kg).replace(/\./g, '')}" autocomplete="off"><div><button type="button" data-step="kg" data-v="${-r.salto}" aria-label="Quitar ${N(r.salto)} kilos">−</button><button type="button" data-step="kg" data-v="${r.salto}" aria-label="Añadir ${N(r.salto)} kilos">+</button></div></div>
         <div class="tl-input"><label for="tl-reps">Repes</label><input id="tl-reps" inputmode="numeric" value="${d.reps}" autocomplete="off"><div><button type="button" data-step="reps" data-v="-1" aria-label="Una repetición menos">−</button><button type="button" data-step="reps" data-v="1" aria-label="Una repetición más">+</button></div></div>
       </div>
-      <fieldset class="tl-rpe"><legend>RPE <span>10 = última repe posible</span></legend><div>${model.RPES.map(v => `<button type="button" data-rpe="${v}" aria-pressed="${d.rpe === v}" style="--heat:${(v - 6) / 4}">${N(v)}</button>`).join('')}</div></fieldset>
-      <p class="tl-readout" id="tl-readout">${paintReadout(live, mark)}</p>
+      ${warm ? '<p class="tl-note tl-warm-note">Queda apuntado, pero no cuenta en tus kilos, récords ni medias.</p>' : `<fieldset class="tl-rpe"><legend>RPE <span>10 = última repe posible</span></legend><div>${model.RPES.map(v => `<button type="button" data-rpe="${v}" aria-pressed="${d.rpe === v}" style="--heat:${(v - 6) / 4}">${N(v)}</button>`).join('')}</div></fieldset>
+      <p class="tl-readout" id="tl-readout">${paintReadout(live, mark)}</p>`}
       ${s.complete ? `<div class="tl-kind" role="group" aria-label="Qué es esta serie"><button type="button" data-kind="extra" aria-pressed="${S.kind[r.ejercicio] !== 'drop'}">Serie extra</button><button type="button" data-kind="drop" aria-pressed="${S.kind[r.ejercicio] === 'drop'}">Dropset</button></div>` : ''}
-      <button type="button" class="tl-primary" data-act="set">${s.complete && S.kind[r.ejercicio] === 'drop' ? 'Dropset hecho' : `Serie ${s.active} hecha`}</button>
+      <button type="button" class="tl-primary" data-act="set">${warm ? 'Calentamiento hecho' : s.complete && S.kind[r.ejercicio] === 'drop' ? 'Dropset hecho' : `Serie ${s.active} hecha`}</button>
       <div class="tl-sets">${cells.join('')}</div>
       ${s.complete ? `<p class="tl-note">${s.done.length > r.series ? `Llevas ${s.done.length} series, ${s.done.length - r.series} más de lo previsto: volumen que suma.` : 'Ejercicio terminado.'} ¿Otra? Márcala como serie extra o como dropset: el dropset no baja tu media ni cuenta como bajón.</p>` : `<button type="button" class="tl-link center" data-act="skip">Saltar serie ${s.active}</button>`}
     </section>`;
   }
+  // A warm-up: logged, with a short rest, and back to the working set.
+  function doWarmup(r) {
+    const d = draftFor(r), kg = readNumber('tl-kg', d.kg), reps = readNumber('tl-reps', d.reps);
+    const fila = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), fecha: today(), dia: S.dia, ejercicio: r.ejercicio, musculo: r.musculo, serie: warmToday(S.dia, r.ejercicio).length + 1, reps, kg, rpe: null, nota: model.WARMUP };
+    S.warmups.push(toRow(fila));
+    enqueue({ tipo: 'guardar', fila });
+    endWarmup(r.ejercicio);
+    S.rest = { end: Date.now() + Math.min(60, S.restSeconds) * 1000, phrase: 'Calentando.', warned: false };
+    wakeLock(); paint(); chime('set'); buzz(14);
+    pop($(`.tl-sets [data-edit="${CSS.escape(fila.id)}"]`));
+  }
+  // Back to the weight he had ready before warming up.
+  function endWarmup(name) { delete S.kind[name]; if (S.parked[name]) S.draft[name] = S.parked[name]; else delete S.draft[name]; delete S.parked[name]; }
   function paintReadout(value, mark) {
     if (!value) return 'e1RM estimado: indica kilos y hasta 15 repes';
     const gap = mark.bestE1rm ? value - mark.bestE1rm : null;
@@ -483,7 +507,9 @@
     return coachModel.say(done === Math.ceil(total / 2) ? 'mitad' : Math.random() < 0.5 ? 'serie' : 'descanso');
   }
   function doSet() {
-    const r = exercises(S.dia).find(x => x.ejercicio === S.ejercicio), d = draftFor(r);
+    const r = exercises(S.dia).find(x => x.ejercicio === S.ejercicio);
+    if (warming(r)) return doWarmup(r);
+    const d = draftFor(r);
     const kg = readNumber('tl-kg', d.kg), reps = readNumber('tl-reps', d.reps), reto = challengeOf(r.ejercicio), mark = model.marks(S.filas, r.ejercicio);
     const fila = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), fecha: today(), dia: S.dia, ejercicio: r.ejercicio, musculo: r.musculo, serie: d.serie, reps, kg, rpe: d.rpe, nota: (setState(r).complete && S.kind[r.ejercicio] === 'drop') || reto?.sets[d.serie - 1]?.drop ? 'Dropset' : '' };
     const records = model.recordsFor({ kg, reps, rpe: d.rpe }, mark);
@@ -632,7 +658,7 @@
   // The same change here, so the screen is right before the Sheet is read again.
   function renameHere(from, to) {
     const swap = n => (n === from ? to : n);
-    S.filas.forEach(f => { f[F.EJ] = swap(f[F.EJ]); });
+    everyRow().forEach(f => { f[F.EJ] = swap(f[F.EJ]); });
     S.rutina = S.rutina.map(r => ({ ...r, ejercicio: swap(r.ejercicio) }));
     S.alternativas = S.alternativas.map(a => ({ ...a, ejercicio: swap(a.ejercicio) })).filter((a, i, l) => l.findIndex(b => b.ejercicio === a.ejercicio) === i);
     const p = plan();
@@ -660,27 +686,42 @@
     return undefined;
   }
 
+  const KINDS = [['set', 'Serie'], ['drop', 'Dropset'], ['warm', 'Calentamiento']];
+  const kindOf = f => (model.isWarmup(f) ? 'warm' : /drop/i.test(String(f[F.NOTA] || '')) ? 'drop' : 'set');
   function layerEdit(id) {
-    const f = S.filas.find(x => x[F.ID] === id);
+    const f = everyRow().find(x => x[F.ID] === id);
     if (!f) return;
-    S.editing = id;
-    showLayer(`<div class="tl-card plain" role="dialog" aria-label="Corregir serie"><h3>Serie ${f[F.SERIE]}</h3><p class="tl-note">${E(f[F.EJ])}</p><div class="tl-inputs"><div class="tl-input"><label for="tl-ekg">Kilos</label><input id="tl-ekg" inputmode="decimal" value="${E(f[F.KG])}"></div><div class="tl-input"><label for="tl-ereps">Repes</label><input id="tl-ereps" inputmode="numeric" value="${E(f[F.REPS])}"></div></div>
+    const kind = kindOf(f);
+    S.editing = id; S.editKind = kind;
+    showLayer(`<div class="tl-card plain" role="dialog" aria-label="Corregir serie"><h3>${kind === 'warm' ? 'Calentamiento' : `Serie ${f[F.SERIE]}`}</h3><p class="tl-note">${E(f[F.EJ])}</p><div class="tl-kind three" role="group" aria-label="Qué es esta serie">${KINDS.map(([k, t]) => `<button type="button" data-ekind="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div><div class="tl-inputs"><div class="tl-input"><label for="tl-ekg">Kilos</label><input id="tl-ekg" inputmode="decimal" value="${E(f[F.KG])}"></div><div class="tl-input"><label for="tl-ereps">Repes</label><input id="tl-ereps" inputmode="numeric" value="${E(f[F.REPS])}"></div></div>
       <label class="tl-field" for="tl-erpe">RPE</label><input class="tl-text" id="tl-erpe" inputmode="decimal" value="${E(f[F.RPE])}"><label class="tl-field" for="tl-enote">Nota</label><input class="tl-text" id="tl-enote" value="${E(f[F.NOTA])}">
       <button type="button" class="tl-primary" data-act="edit-save">Guardar cambios</button><button type="button" class="tl-link center" data-act="edit-delete">Borrar serie</button><button type="button" class="tl-link center" data-act="close">Cancelar</button></div>`);
   }
   function saveEdit() {
-    const f = S.filas.find(x => x[F.ID] === S.editing);
+    const f = everyRow().find(x => x[F.ID] === S.editing);
     if (!f) return closeLayer();
     f[F.KG] = readNumber('tl-ekg', +f[F.KG]); f[F.REPS] = readNumber('tl-ereps', +f[F.REPS]);
     const rpe = parseFloat(String(document.getElementById('tl-erpe').value).replace(',', '.'));
     f[F.RPE] = Number.isFinite(rpe) && rpe >= 1 && rpe <= 10 ? rpe : '';
     f[F.NOTA] = document.getElementById('tl-enote').value.trim();
+    if (S.editKind !== kindOf(f)) {
+      const rest = f[F.NOTA].replace(/^calentamiento\b[.,:;\s]*/i, '').replace(/\bdrop[\s-]?(sets?)?\b[.,:;\s]*/gi, '').trim(), word = { warm: model.WARMUP, drop: 'Dropset' }[S.editKind];
+      f[F.NOTA] = word ? (rest ? `${word}. ${rest}` : word) : rest;
+    }
+    // Changing sides changes its number too: the next free one among the warm-ups or the sets of that day.
+    const was = S.warmups.includes(f);
+    if (was !== model.isWarmup(f)) {
+      const used = new Set((was ? S.filas : S.warmups).filter(x => x !== f && x[F.FECHA] === f[F.FECHA] && x[F.DIA] === f[F.DIA] && x[F.EJ] === f[F.EJ]).map(x => +x[F.SERIE]));
+      let n = 1; while (used.has(n)) n++;
+      f[F.SERIE] = n;
+      setRows(everyRow()); delete S.kind[f[F.EJ]]; delete S.parked[f[F.EJ]];
+    }
     enqueue({ tipo: 'guardar', fila: { id: f[F.ID], fecha: f[F.FECHA], dia: f[F.DIA], ejercicio: f[F.EJ], musculo: f[F.MUSC], serie: f[F.SERIE], reps: f[F.REPS], kg: f[F.KG], rpe: f[F.RPE] === '' ? null : f[F.RPE], nota: f[F.NOTA] } });
     S.draft = {}; closeLayer(); paint();
   }
   function deleteEdit() {
     const id = S.editing;
-    S.filas = S.filas.filter(x => x[F.ID] !== id);
+    setRows(everyRow().filter(x => x[F.ID] !== id));
     S.queue = S.queue.filter(op => !(op.tipo === 'guardar' && op.fila.id === id));
     enqueue({ tipo: 'borrar', id });
     S.draft = {}; closeLayer(); paint();
@@ -1082,8 +1123,19 @@
     if (d.rpe) { keepDraft(); const v = +d.rpe, draft = S.draft[S.ejercicio]; draft.rpe = draft.rpe === v ? null : v; app.querySelectorAll('[data-rpe]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.rpe === draft.rpe))); $('#tl-readout').innerHTML = paintReadout(model.e1rm(draft.kg, draft.reps, draft.rpe), model.marks(S.filas, S.ejercicio, today())); return undefined; }
     if (d.step) { const draft = S.draft[S.ejercicio]; keepDraft(); draft[d.step] = Math.max(0, Math.round((draft[d.step] + +d.v) * 100) / 100); return paint(); }
     if (d.hintKg) { const draft = S.draft[S.ejercicio]; draft.kg = +d.hintKg; draft.reps = +d.hintReps; return paint(); }
+    if (d.ekind) { S.editKind = d.ekind; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return undefined; }
     if (d.kind) {
-      keepDraft(); S.kind[S.ejercicio] = d.kind;
+      const was = S.kind[S.ejercicio];
+      keepDraft();
+      if (d.kind === 'set') { if (was === 'warm') endWarmup(S.ejercicio); return paint(); }
+      if (d.kind === 'warm') {
+        if (was === 'warm') return undefined;
+        const r = exercises(S.dia).find(x => x.ejercicio === S.ejercicio), ready = draftFor(r);
+        S.kind[S.ejercicio] = 'warm'; S.parked[S.ejercicio] = ready;
+        S.draft[S.ejercicio] = { serie: ready.serie, rpe: null, ...model.nextWarmup(ready.kg, warmToday(S.dia, S.ejercicio).length, r.salto || 2.5) };
+        return paint();
+      }
+      S.kind[S.ejercicio] = d.kind;
       // A dropset starts about a quarter lighter than the last set, rounded to the machine's step.
       const r = exercises(S.dia).find(x => x.ejercicio === S.ejercicio), draft = S.draft[S.ejercicio], last = todayRows(S.dia, S.ejercicio).at(-1);
       if (d.kind === 'drop' && last && draft) { const step = r.salto || 2.5; draft.kg = Math.max(step, Math.round(model.num(last[F.KG]) * 0.75 / step) * step); }
@@ -1158,7 +1210,7 @@
     if (!event.target.matches('#tl-kg, #tl-reps')) return;
     keepDraft();
     const draft = S.draft[S.ejercicio];
-    $('#tl-readout').innerHTML = paintReadout(model.e1rm(draft.kg, draft.reps, draft.rpe), model.marks(S.filas, S.ejercicio, today()));
+    if ($('#tl-readout')) $('#tl-readout').innerHTML = paintReadout(model.e1rm(draft.kg, draft.reps, draft.rpe), model.marks(S.filas, S.ejercicio, today()));
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { paintRest(); if (S.rest) wakeLock(); flush(); panels?.sync(); } });
   window.addEventListener('online', flush);
@@ -1174,7 +1226,7 @@
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20261228d'), import('./training-plan-panel.js?v=20261225a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20270102a'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
         panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), gym: gymToday, challenge: challengeOf, accept: acceptChallenge,
           addToday,
@@ -1185,7 +1237,7 @@
       // Swaps used to last one day: today's carry on.
       if (S.plan?.fecha === today() && Object.keys(S.plan.cambios || {}).length) { S.swaps = { ...S.plan.cambios, ...S.swaps }; S.plan.cambios = {}; saveSwaps(); savePlan(); }
       const cache = read('cache', null);
-      if (cache) { Object.assign(S, cache); S.connected = true; if (working()) S.tab = 'hoy'; paint(); }
+      if (cache) { Object.assign(S, cache); setRows(S.filas); S.connected = true; if (working()) S.tab = 'hoy'; paint(); }
       await flush();
       try { await load(); } catch (error) {
         if (!cache && error.message !== 'session') throw error;

@@ -3,7 +3,7 @@
 // do with him (cuddles, treats, purchases, notes): everything else (how fed he is, his level, his tricks, the
 // weekly event, the surprises) is worked out again from both training logs, so both apps always see the same dog.
 // He never dies or falls ill: the worst that can happen is that he misses them.
-import { NOT_A_SET, WALK, monday, number, shift, sidesOf, walkKm } from './rivalry.js';
+import { NOT_A_SET, WALK, isWarmup, monday, number, shift, sidesOf, walkKm } from './rivalry.js';
 
 export const NAMES = { cesar: 'Cesarlópodo', maria: 'Marialópoda' };
 const WHO = ['cesar', 'maria'];
@@ -147,7 +147,7 @@ export function activity(rows, c) {
   const days = new Map();
   for (const r of rows || []) {
     const fecha = String(r[c.FECHA] || '');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || NOT_A_SET.test(r[c.EJ] || '')) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || NOT_A_SET.test(r[c.EJ] || '') || isWarmup(r, c)) continue;
     const d = days.get(fecha) || { kg: 0, sets: 0, legs: false, km: 0, parts: new Set() };
     if (WALK.test(r[c.EJ] || '')) d.km += walkKm(r, c);
     else {
