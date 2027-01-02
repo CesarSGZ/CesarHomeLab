@@ -19,7 +19,7 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - 
 export const mean = l => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
 export const median = l => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
-export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {}, hours: {}, moves: {}, libra: {} });
+export const emptyDoc = () => ({ days: {}, raw: {}, profile: {}, goal: null, reviewed: [], marks: {}, tries: [], sources: {}, received: null, pulse: {}, hours: {}, moves: {}, libra: {}, sessions: {} });
 
 // ---------- Health Connect, sent by a bridge app ----------
 // The day a moment belongs to: its own offset if it has one; a UTC time is turned into the phone's zone.
@@ -179,6 +179,7 @@ export function applyOps(doc, ops) {
       const sets = (Array.isArray(t.sets) ? t.sets : []).slice(0, 12).map(s => ({ kg: +s.kg, reps: +s.reps, ...(s.drop ? { drop: true } : {}) })).filter(s => s.kg >= 0 && s.kg < 1000 && s.reps > 0 && s.reps < 100), others = (next.tries || []).filter(x => x.fecha !== t.fecha || x.name !== name);
       next = { ...next, tries: (sets.length ? [...others, { fecha: t.fecha, name, mode, sets }] : others).slice(-400) };
     }
+    else if (op?.op === 'session') { if (!DAY.test(String(op.day))) throw new Error('invalid_day'); const sessions = { ...next.sessions }, flags = (Array.isArray(op.flags) ? op.flags : []).filter((f, i, l) => /^[a-z]{2,12}$/.test(f) && l.indexOf(f) === i).slice(0, 8); if (flags.length) sessions[op.day] = flags; else delete sessions[op.day]; next = { ...next, sessions }; }
     else if (op?.op === 'mark') { if (!DAY.test(String(op.day))) throw new Error('invalid_day'); const marks = { ...next.marks }; if (op.out) marks[op.day] = 'out'; else delete marks[op.day]; next = { ...next, marks }; }
     else throw new Error('invalid_op');
   }

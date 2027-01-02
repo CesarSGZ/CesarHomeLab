@@ -57,21 +57,23 @@ function learn(prior, samples, noise) {
 const idealOf = b => clamp(FADE * Math.log(Math.max(b, 1e-6) / SPARE), LOW, HIGH);
 const round = s => Math.round(s / 15) * 15;
 
+// `odd` are days he marked as hurried or distracted: what the rest did to the set is as true as any other day, so they
+// teach the same, but they are not how he usually rests.
 // The ideal rest of one lift, recalculated from every set he has logged. `sure` goes from 0 (only the reference) to 1.
-export function idealRest(samples, name, reps = 8) {
+export function idealRest(samples, name, reps = 8, odd = new Set()) {
   const kind = kindOf(name, reps), start = KINDS[kind], good = samples.filter(s => s.change !== null), b0 = costOf(start), first = { b: b0, sd: b0 * 0.6 };
   const spread = good.length >= 15 ? Math.sqrt(mean(good.map(s => (s.change - mean(good.map(x => x.change))) ** 2))) : 3, noise = clamp(spread, 2, 5);
   const mine = good.filter(s => s.name === name), like = good.filter(s => s.name !== name && (kindOf(s.name) === 'aislado') === (kind === 'aislado'));
   const group = learn(first, like, noise), own = learn({ b: group.b, sd: Math.hypot(group.sd, b0 * 0.25) }, mine, noise);
-  const all = samples.filter(s => s.name === name).slice(-12), seconds = round(idealOf(own.b)), sure = clamp(1 - own.sd / Math.hypot(first.sd, b0 * 0.25), 0, 1);
+  const all = samples.filter(s => s.name === name && !odd.has(s.fecha)).slice(-12), seconds = round(idealOf(own.b)), sure = clamp(1 - own.sd / Math.hypot(first.sd, b0 * 0.25), 0, 1);
   return { name, kind, start, seconds, low: Math.min(seconds - 15, round(idealOf(own.b - own.sd))), high: Math.max(seconds + 15, round(idealOf(own.b + own.sd))), n: mine.length, similar: like.length, sure, stage: sure >= 0.5 && mine.length >= 20 ? 'tuyo' : sure >= 0.25 && mine.length + like.length >= 30 ? 'aprendiendo' : 'referencia', usual: all.length ? Math.round(median(all.map(s => s.rest))) : null };
 }
 // The last weeks as a whole: what he usually rests, how each length went, and the time over the ideal per workout.
-export function restReport(rows, reps = {}) {
-  const all = restSamples(rows), days = [...new Set(all.map(s => s.fecha))].sort(), recent = all.filter(s => days.slice(-12).includes(s.fecha));
-  if (all.length < 10) return null;
+export function restReport(rows, reps = {}, odd = new Set()) {
+  const all = restSamples(rows), days = [...new Set(all.map(s => s.fecha))].filter(d => !odd.has(d)).sort(), recent = all.filter(s => days.slice(-12).includes(s.fecha));
+  if (all.length < 10 || !recent.length) return null;
   const count = new Map(); recent.forEach(s => count.set(s.name, (count.get(s.name) || 0) + 1));
-  const lifts = [...count].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([n]) => idealRest(all, n, reps[n] || 8)), ideal = new Map(lifts.map(l => [l.name, l.seconds]));
+  const lifts = [...count].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([n]) => idealRest(all, n, reps[n] || 8, odd)), ideal = new Map(lifts.map(l => [l.name, l.seconds]));
   const over = days.slice(-12).map(d => recent.filter(s => s.fecha === d && ideal.has(s.name)).reduce((t, s) => t + Math.max(0, s.rest - ideal.get(s.name)), 0) / 60);
   const good = all.filter(s => s.change !== null), bands = [[0, 150], [150, 240], [240, Infinity]].map(([from, to]) => { const l = good.filter(s => s.rest >= from && s.rest < to); return { from, to, n: l.length, change: l.length ? mean(l.map(s => s.change)) : null }; });
   return { n: all.length, usual: Math.round(median(recent.map(s => s.rest))), lifts, bands, spare: Math.round(median(over)) };

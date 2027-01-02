@@ -2,6 +2,7 @@
 // from health-insights.js and the document from training-panels.js.
 import * as X from './health-insights.js';
 import * as Y from './health-days.js';
+import * as K from './training-context.js';
 import { addDays, daysBetween } from './health-model.js';
 
 const RANGES = [[7, '7 días'], [30, '1 mes'], [182, '6 meses'], [365, '1 año'], [0, 'Todo']], WEEK = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], DAYS = ['los lunes', 'los martes', 'los miércoles', 'los jueves', 'los viernes', 'los sábados', 'los domingos'];
@@ -19,7 +20,7 @@ export function createHealthPanel(ctx) {
   const days = () => once('h-days', () => X.joinDays(doc(), { gym: gymDays(), weights: S.bodyWeight || [] }));
   const have = () => once('h-have', () => { const out = {}; for (const f of Object.keys(X.METRICS)) { const l = X.pointsFor(days(), f); if (l.length) out[f] = { n: l.length, from: l[0].day, last: l.at(-1) }; } return out; });
   // These take a moment: they are worked out again only when the data changes.
-  const kept = {}, slow = (k, make) => { const d = doc(), stamp = `${today()}|${d.received}|${S.filas.length}|${S.bodyWeight?.length}|${JSON.stringify([d.goal, d.profile, d.marks, d.days[today()]])}`; if (kept[k]?.stamp !== stamp) kept[k] = { stamp, value: make() }; return kept[k].value; };
+  const kept = {}, slow = (k, make) => { const d = doc(), stamp = `${today()}|${d.received}|${S.filas.length}|${S.bodyWeight?.length}|${JSON.stringify([d.goal, d.profile, d.marks, d.sessions, d.days[today()]])}`; if (kept[k]?.stamp !== stamp) kept[k] = { stamp, value: make() }; return kept[k].value; };
   const hm = m => { const t = Math.round(m), h = Math.floor(t / 60); return h ? `${h} h${t % 60 ? ` ${String(t % 60).padStart(2, '0')}` : ''}` : `${t} min`; };
   const clock = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   const round = (m, v) => Math.round(v * 10 ** (m.digits || 0)) / 10 ** (m.digits || 0);
@@ -137,7 +138,7 @@ export function createHealthPanel(ctx) {
   function gymOf(d, whole) {
     const g = training()[d]; if (!g) return '';
     const l = [...g.lifts].sort((a, b) => (b.ratio ?? -99) - (a.ratio ?? -99)), force = g.force === null ? '' : Math.abs(g.force) < 1 ? 'Fuerza como sueles' : `${N(Math.abs(Math.round(g.force * 10) / 10))} % ${g.force > 0 ? 'más' : 'menos'} de fuerza que tus últimas veces`;
-    return `<h5>Entreno</h5><p class="tp-line"><b class="${g.force >= 1 ? 'up' : g.force <= -1 ? 'down' : ''}">${force || plural(g.sets, 'serie', 'series')}</b><span>${force ? `${plural(g.sets, 'serie', 'series')}, ` : ''}${N0(g.kg)} kg movidos, ${LOAD[Y.loadOf(training(), d)]}.</span></p>${whole ? `<ul class="tp-vitals">${l.map(x => `<li><span>${E(x.name.split(' · ')[0])}<small>${plural(x.sets, 'serie', 'series')}${x.kg ? `, mejor ${N(x.reps)} × ${N(x.kg)} kg` : ''}</small></span><b class="${x.ratio >= 1 ? 'up' : x.ratio <= -1 ? 'down' : ''}">${x.ratio === null ? '' : Math.abs(x.ratio) < .05 ? 'Igual' : `${x.ratio > 0 ? '+' : '−'}${N(Math.abs(Math.round(x.ratio * 10) / 10))} %`}</b></li>`).join('')}</ul>` : ''}`;
+    return `<h5>Entreno</h5><p class="tp-line"><b class="${g.force >= 1 ? 'up' : g.force <= -1 ? 'down' : ''}">${force || plural(g.sets, 'serie', 'series')}</b><span>${force ? `${plural(g.sets, 'serie', 'series')}, ` : ''}${N0(g.kg)} kg movidos, ${LOAD[Y.loadOf(training(), d)]}.${K.cleanFlags(doc().sessions?.[d]).map(k => ` ${K.FLAGS[k].day}.`).join('')}</span></p>${whole ? `<ul class="tp-vitals">${l.map(x => `<li><span>${E(x.name.split(' · ')[0])}<small>${plural(x.sets, 'serie', 'series')}${x.kg ? `, mejor ${N(x.reps)} × ${N(x.kg)} kg` : ''}</small></span><b class="${x.ratio >= 1 ? 'up' : x.ratio <= -1 ? 'down' : ''}">${x.ratio === null ? '' : Math.abs(x.ratio) < .05 ? 'Igual' : `${x.ratio > 0 ? '+' : '−'}${N(Math.abs(Math.round(x.ratio * 10) / 10))} %`}</b></li>`).join('')}</ul>` : ''}`;
   }
   function nightOf(v) {
     if (v.sleep === undefined) return '';
@@ -169,7 +170,7 @@ export function createHealthPanel(ctx) {
 
   // ---------- With his training ----------
   function withTraining(f) {
-    const g = training(), a = Y.beforeTraining(days(), g, f, today()), b = Y.afterTraining(days(), g, f, today()); if (!a && !b) return '';
+    const g = training(), even = Object.fromEntries(Object.entries(g).map(([d, v]) => [d, K.isOut(doc().sessions, d, 'force') ? { ...v, force: null } : v])), a = Y.beforeTraining(days(), even, f, today()), b = Y.afterTraining(days(), g, f, today()); if (!a && !b) return '';
     const m = X.METRICS[f], name = (m.short || m.name).replace(/^(?!HRV|VO)./, c => c.toLowerCase()), TAG = { claro: ['Patrón claro', 'up'], apunta: ['Apunta a algo', ''], nada: ['Sin diferencia clara', ''] }, tag = l => `<span class="tp-pill ${TAG[l][1]}">${TAG[l][0]}</span>`, pc = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${N(Math.abs(Math.round(v * 10) / 10))} %`, wait = (n, need, text) => `<ul class="tp-wait"><li><span>${text}</span><div><i style="width:${Math.min(100, n / need * 100).toFixed(0)}%"></i></div><b>${n >= need ? 'Falta variedad' : `${n} de ${need}`}</b></li></ul>`, out = [];
     if (a) {
       const high = m.kind === 'clock' ? `Después de las ${clock(a.cut)}` : `Con más de ${show(f, a.cut)}`, low = m.kind === 'clock' ? `Antes de las ${clock(a.cut)}` : `Con menos de ${show(f, a.cut)}`;
