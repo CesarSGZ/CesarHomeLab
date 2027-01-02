@@ -476,7 +476,7 @@
     S.warmups.push(toRow(fila));
     enqueue({ tipo: 'guardar', fila });
     endWarmup(r.ejercicio);
-    S.rest = { end: Date.now() + Math.min(60, S.restSeconds) * 1000, phrase: 'Calentando.', warned: false };
+    S.rest = { end: Date.now() + Math.min(60, S.restSeconds) * 1000, id: fila.id, phrase: 'Calentando.', warned: false };
     wakeLock(); paint(); chime('set'); buzz(14);
     pop($(`.tl-sets [data-edit="${CSS.escape(fila.id)}"]`));
   }
@@ -525,7 +525,7 @@
     const from = document.querySelector('#training-app [data-act="set"]')?.getBoundingClientRect();
     advance(r);
     const ideal = restOf(r);
-    S.rest = { end: Date.now() + (ideal?.seconds || S.restSeconds) * 1000, phrase: (!finished && shortRest(fila.id, ideal)) || cheer(reto, finished, r.ejercicio), warned: false };
+    S.rest = { end: Date.now() + (ideal?.seconds || S.restSeconds) * 1000, phrase: (!finished && shortRest(fila.id, ideal)) || cheer(reto, finished, r.ejercicio), id: fila.id, warned: false };
     wakeLock();
     paint();
     // The reward: the new set pops in; a finished exercise lights up in the list and gets a longer chime.
@@ -694,8 +694,9 @@
     const f = everyRow().find(x => x[F.ID] === id);
     if (!f) return;
     const kind = kindOf(f);
-    S.editing = id; S.editKind = kind;
+    S.editing = id; S.editKind = kind; S.editTime = momentOf(f);
     showLayer(`<div class="tl-card plain" role="dialog" aria-label="Corregir serie"><h3>${kind === 'warm' ? 'Calentamiento' : `Serie ${f[F.SERIE]}`}</h3><p class="tl-note">${E(f[F.EJ])}</p><div class="tl-kind three" role="group" aria-label="Qué es esta serie">${KINDS.map(([k, t]) => `<button type="button" data-ekind="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div><div class="tl-inputs"><div class="tl-input"><label for="tl-ekg">Kilos</label><input id="tl-ekg" inputmode="decimal" value="${E(f[F.KG])}"></div><div class="tl-input"><label for="tl-ereps">Repes</label><input id="tl-ereps" inputmode="numeric" value="${E(f[F.REPS])}"></div></div>
+      ${S.editTime ? `<div class="tl-when"><span>Acabada a las</span><button type="button" data-when="-1" aria-label="Un minuto antes">−1 min</button><b id="tl-when">${hourOf(S.editTime)}</b><button type="button" data-when="1" aria-label="Un minuto después">+1 min</button></div>` : ''}
       <label class="tl-field" for="tl-erpe">RPE</label><input class="tl-text" id="tl-erpe" inputmode="decimal" value="${E(f[F.RPE])}"><label class="tl-field" for="tl-enote">Nota</label><input class="tl-text" id="tl-enote" value="${E(f[F.NOTA])}">
       <button type="button" class="tl-primary" data-act="edit-save">Guardar cambios</button><button type="button" class="tl-link center" data-act="edit-delete">Borrar serie</button><button type="button" class="tl-link center" data-act="close">Cancelar</button></div>`);
   }
@@ -719,6 +720,7 @@
       setRows(everyRow()); delete S.kind[f[F.EJ]]; delete S.parked[f[F.EJ]];
     }
     enqueue({ tipo: 'guardar', fila: { id: f[F.ID], fecha: f[F.FECHA], dia: f[F.DIA], ejercicio: f[F.EJ], musculo: f[F.MUSC], serie: f[F.SERIE], reps: f[F.REPS], kg: f[F.KG], rpe: f[F.RPE] === '' ? null : f[F.RPE], nota: f[F.NOTA] } });
+    if (S.editTime && S.editTime !== momentOf(f)) { const by = moveSet(f, S.editTime); if (S.rest?.id === f[F.ID]) S.rest.end += by; }
     S.draft = {}; closeLayer(); paint();
   }
   function deleteEdit() {
@@ -754,7 +756,7 @@
     showLayer(`<div class="tl-card tl-finish" role="dialog" aria-label="Entreno terminado"><small>SESIÓN CERRADA</small><strong>${N(Math.round(rep.tonnes * 10) / 10)} t</strong><p class="tl-finish-lead">${E(lead)}</p>
       <div class="tl-finish-stats"><span><b>${rep.sets}</b>series</span><span><b>${rep.exercises}</b>${rep.exercises === 1 ? 'ejercicio' : 'ejercicios'}</span>${rep.minutes ? `<span><b>${rep.minutes}</b>min</span>` : ''}${rep.rpe ? `<span><b>${N(Math.round(rep.rpe * 10) / 10)}</b>RPE medio</span>` : ''}</div>
       ${won.length ? `<p class="tl-won">${won.map(m => `<span>Medalla: ${E(m.name.toLowerCase())}, ${N0(m.got)} ${m.unit}</span>`).join('')}</p>` : ''}${wins.length ? `<ul class="tl-finish-wins">${wins.join('')}</ul>` : ''}
-      ${walkLine()}${finishDuel()}${CARLITOS_VISIBLE && S.carlitos ? '<p>🐶 Carlitos ya tiene sus croquetas: tu entreno cuenta para él.</p>' : ''}
+      ${flagChips(today())}${walkLine()}${finishDuel()}${CARLITOS_VISIBLE && S.carlitos ? '<p>🐶 Carlitos ya tiene sus croquetas: tu entreno cuenta para él.</p>' : ''}
       <button type="button" class="tl-primary" data-act="close-finish">Hecho</button></div>`);
     paintRest();
     chime('finish'); buzz([20, 60, 20, 60, 40]); confetti();
@@ -803,14 +805,39 @@
   // ---------- Rest timer: stores the end time, so a sleeping phone still shows the truth ----------
   // How long to rest after a set of this lift: recalculated from the real gaps between his sets, whatever the timer said.
   let restMemo = { key: '' };
-  const restSamples = () => { const key = `${S.filas.length}|${S.filas.at(-1)?.[F.ID]}`; if (restMemo.key !== key) restMemo = { key, list: restModel.restSamples(S.filas) }; return restMemo.list; };
-  const restOf = r => { try { return restModel?.idealRest(restSamples(), r.ejercicio, r.reps || 8) || null; } catch { return null; } };
+  const restSamples = () => { const key = `${S.filas.length}|${S.filas.at(-1)?.[F.ID]}|${S.moved || 0}`; if (restMemo.key !== key) restMemo = { key, list: restModel.restSamples(S.filas) }; return restMemo.list; };
+  const restOf = r => { try { return restModel?.idealRest(restSamples(), r.ejercicio, r.reps || 8, panels?.oddRests()) || null; } catch { return null; } };
   // The rest he has just taken, said only when it was clearly short and the set paid for it.
   function shortRest(id, ideal) { const s = ideal && restSamples().find(x => x.id === id); return s && s.rest < ideal.seconds - 40 && s.change !== null && s.change < -3 ? `Solo ${restModel.clock(s.rest)} de descanso y lo has notado. Ahora, ${restModel.clock(ideal.seconds)}.` : ''; }
   function restLine(r) {
     const i = restOf(r);
     return i ? `<p class="tl-rest-line">Descanso ideal <b>${restModel.clock(i.seconds)}</b>${i.usual ? ` · tú sueles ${restModel.clock(i.usual)}` : ''}</p>` : '';
   }
+  // He forgot to press when the set ended: its moment moves, and with it the rest. The moment lives inside the id, so the
+  // set is saved with a new one and the old one goes, in the same batch.
+  const momentOf = f => (/^a[0-9a-z]{6,}$/.test(String(f[F.ID])) ? parseInt(String(f[F.ID]).slice(1, -5), 36) : null);
+  function roomOf(f) {
+    const t = momentOf(f), others = everyRow().filter(x => x !== f && x[F.FECHA] === f[F.FECHA]).map(momentOf).filter(Boolean);
+    return { from: Math.max(t - 90 * 6e4, ...others.filter(x => x < t).map(x => x + 20e3)), to: Math.min(Date.now(), ...others.filter(x => x > t).map(x => x - 20e3)) };
+  }
+  function moveSet(f, wanted) {
+    const t = momentOf(f), room = roomOf(f), to = Math.round(Math.max(Math.min(room.from, t), Math.min(Math.max(room.to, t), wanted))); if (!t || to === t) return 0;
+    const old = f[F.ID]; f[F.ID] = `a${to.toString(36)}${String(old).slice(-5)}`; S.moved = (S.moved || 0) + 1;
+    enqueue({ tipo: 'guardar', fila: { id: f[F.ID], fecha: f[F.FECHA], dia: f[F.DIA], ejercicio: f[F.EJ], musculo: f[F.MUSC], serie: f[F.SERIE], reps: f[F.REPS], kg: f[F.KG], rpe: f[F.RPE] === '' ? null : f[F.RPE], nota: f[F.NOTA] } });
+    enqueue({ tipo: 'borrar', id: old });
+    if (S.rest?.id === old) S.rest.id = f[F.ID];
+    return to - t;
+  }
+  const hourOf = t => new Date(t).toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit' });
+  function setBefore() {
+    const f = everyRow().find(x => x[F.ID] === S.rest?.id); if (!f) return undefined;
+    const by = moveSet(f, momentOf(f) - 6e4);
+    if (by) { S.rest.end += by; S.rest.said = `Serie acabada a las ${hourOf(momentOf(f))}.`; buzz(10); keepDraft(); paint(); } else S.rest.said = 'Justo después de la anterior. No puede ser antes.';
+    return paintRest();
+  }
+  // What the app cannot know: one touch, or nothing.
+  const flagChips = day => (panels ? `<div class="tl-ask"><b>¿Algo fuera de lo normal?</b><div class="tl-chips">${Object.entries(panels.FLAGS).map(([k, v]) => `<button type="button" data-flag="${k}" data-d="${day}" aria-pressed="${panels.sessionOf(day).includes(k)}">${v.name}</button>`).join('')}</div><small>Si no marcas nada, cuenta como un entreno normal.</small></div>` : '');
+  function layerContext(day) { showLayer(`<div class="tl-card plain" role="dialog" aria-label="Cómo fue el entreno"><h3>Entreno del ${shortDate(day)}</h3>${flagChips(day)}<button type="button" class="tl-primary" data-act="close-finish">Hecho</button></div>`); }
   let told = 0;
   function tellPhone() {
     const end = S.rest?.end || 0;
@@ -825,9 +852,9 @@
     if (!node) return;
     if (!S.rest || S.tab !== 'hoy' || !document.getElementById('training')?.classList.contains('active')) { node.hidden = true; return; }
     const left = Math.ceil((S.rest.end - Date.now()) / 1000), over = left <= 0;
-    if (node.hidden || !node.firstChild) { node.innerHTML = `<b role="timer"></b><span></span><button type="button" data-act="rest-more" aria-label="Sumar 30 segundos">+30</button><button type="button" data-act="rest-stop">Listo</button>`; node.hidden = false; }
+    if (node.hidden || !node.firstChild) { node.innerHTML = `<b role="timer"></b><span></span><button type="button" data-act="rest-before" aria-label="Acabé la serie un minuto antes">−1 min</button><button type="button" data-act="rest-more" aria-label="Sumar 30 segundos">+30 s</button><button type="button" data-act="rest-stop">Listo</button>`; node.hidden = false; }
     node.querySelector('b').textContent = over ? `+${Math.floor(-left / 60)}:${String(-left % 60).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    node.querySelector('span').textContent = over ? 'A por la siguiente.' : S.rest.phrase;
+    node.querySelector('span').textContent = S.rest.said || (over ? 'A por la siguiente.' : S.rest.phrase);
     node.classList.toggle('over', over);
     if (over && !S.rest.warned) { S.rest.warned = true; if (!phone) beep(); }
   }
@@ -1078,7 +1105,7 @@
         const series = rows.filter(f => f[F.EJ] === n).sort((a, b) => a[F.SERIE] - b[F.SERIE]);
         const text = n === model.WALK ? series.map(f => { const w = model.walkOf(f); return `${N(w.min)} min a ${N(w.vel)} km/h, ${N(w.inc)}°`; }).join(' + ') : setsText(series);
         return `<tr><td>${E(n)}</td><td>${E(text)}</td></tr>`;
-      }).join('')}</tbody></table></article>`;
+      }).join('')}</tbody></table>${panels && rows.some(f => f[F.ORIGEN] === 'app') ? `<button type="button" class="tl-link" data-context="${fecha}">${panels.sessionOf(fecha).map(k => panels.FLAGS[k].day).join(', ') || '¿Algo fuera de lo normal?'}</button>` : ''}</article>`;
     }).join('')}<button type="button" class="tl-link" data-act="recent-more">${S.recentMore ? 'Ver menos' : 'Ver más entrenos'}</button></section>`;
   }
 
@@ -1135,6 +1162,9 @@
     if (d.rpe) { keepDraft(); const v = +d.rpe, draft = S.draft[S.ejercicio]; draft.rpe = draft.rpe === v ? null : v; app.querySelectorAll('[data-rpe]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.rpe === draft.rpe))); $('#tl-readout').innerHTML = paintReadout(model.e1rm(draft.kg, draft.reps, draft.rpe), model.marks(S.filas, S.ejercicio, today())); return undefined; }
     if (d.step) { const draft = S.draft[S.ejercicio]; keepDraft(); draft[d.step] = Math.max(0, Math.round((draft[d.step] + +d.v) * 100) / 100); return paint(); }
     if (d.hintKg) { const draft = S.draft[S.ejercicio]; draft.kg = +d.hintKg; draft.reps = +d.hintReps; return paint(); }
+    if (d.flag) { const had = panels.sessionOf(d.d), on = !had.includes(d.flag); panels.setSession(d.d, on ? [...had, d.flag] : had.filter(x => x !== d.flag)); b.setAttribute('aria-pressed', String(on)); return undefined; }
+    if (d.context) { keepDraft(); return layerContext(d.context); }
+    if (d.when) { const f = everyRow().find(x => x[F.ID] === S.editing), room = roomOf(f); S.editTime = Math.max(Math.min(room.from, momentOf(f)), Math.min(Math.max(room.to, momentOf(f)), S.editTime + +d.when * 6e4)); document.getElementById('tl-when').textContent = hourOf(S.editTime); return undefined; }
     if (d.ekind) { S.editKind = d.ekind; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return undefined; }
     if (d.kind) {
       const was = S.kind[S.ejercicio];
@@ -1201,6 +1231,7 @@
       case 'finish': keepDraft(); return finish();
       case 'close-finish': closeLayer(); S.ejercicio = null; S.hello = ''; return paint();
       case 'rest-more': if (S.rest) { S.rest.end = Math.max(S.rest.end, Date.now()) + 30000; S.rest.warned = false; paintRest(); } return undefined;
+      case 'rest-before': return setBefore();
       case 'rest-stop': S.rest = null; return paintRest();
       case 'connect': {
         b.disabled = true; b.textContent = 'Conectando…';
@@ -1238,7 +1269,7 @@
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20270102c'), import('./training-plan-panel.js?v=20261225a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20270102d'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
         restModel = await import('./training-rest.js');
         panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), gym: gymToday, challenge: challengeOf, accept: acceptChallenge,

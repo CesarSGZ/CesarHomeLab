@@ -7,7 +7,7 @@ import { libraConnect, libraEnd, libraInfo, libraSync, libraWrite } from '../../
 import { saveToSheet, sheetInfo } from '../../../_lib/health-sheet.js';
 import { publicDoc } from '../../../../control/health-model.js';
 
-const MAX_BODY = 1_500_000, MAX_OPS = 50, OPS = new Set(['days', 'profile', 'goal', 'review', 'mark', 'try']);
+const MAX_BODY = 1_500_000, MAX_OPS = 50, OPS = new Set(['days', 'profile', 'goal', 'review', 'mark', 'try', 'session']);
 
 export async function onRequest({ request, env, data, waitUntil }) {
   if (!['GET', 'POST'].includes(request.method)) return methodNotAllowed(['GET', 'POST']);

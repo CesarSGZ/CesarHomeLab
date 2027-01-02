@@ -7,7 +7,7 @@ const SHELL = [
   '/control/entreno/', '/control/entreno/entreno.js', '/control/entreno/entreno.css',
   '/theme.js', '/theme.css', '/assets/favicon.svg',
   '/control/mission-tokens.css', '/control/control.css', '/control/refinement.css', '/control/training.css', '/control/flight-control.css', '/control/rounded.css', '/control/mission.css',
-  '/control/training.js', '/control/training-model.js', '/control/training-coach.js', '/control/training-rest.js', '/control/training-insights.js', '/control/training-panels.js',
+  '/control/training.js', '/control/training-model.js', '/control/training-coach.js', '/control/training-rest.js', '/control/training-context.js', '/control/training-insights.js', '/control/training-panels.js',
   '/control/training-plan.js', '/control/training-plan-panel.js', '/control/health-model.js', '/control/health-panel.js', '/control/health-insights.js', '/control/health-days.js', '/control/health-coach.js', '/control/health-coach-panel.js'
 ];
 // All or nothing: while a new version spreads, Cloudflare may still send an old file, or the home page in place of a new one. If one is not

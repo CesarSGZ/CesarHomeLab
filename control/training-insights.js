@@ -53,15 +53,16 @@ export function fillers(rows, today, count = 3) {
 
 // ---------- One lift: how it goes, what to expect and what to try ----------
 const STEP = 2.5;
-export function liftReport(rows, name, today, { step: given = STEP, reps: planned = 8, included = false } = {}) {
+export function liftReport(rows, name, today, { step: given = STEP, reps: planned = 8, included = false, excused = new Set() } = {}) {
   const { step, snap } = loadsOf(rows, name, given);
   const all = sessionMeasures(rows, name).filter(s => s.rm > 0 && s.fecha <= today), past = included ? all : all.filter(s => s.fecha < today);
   if (!past.length) return null;
   const last = past.at(-1), away = daysBetween(last.fecha, today), recent = past.filter(s => s.fecha >= addDays(today, -200)), best = Math.max(...past.map(s => s.rm));
   // How far the previous session was from the next one, on this lift: the honest margin of any forecast.
   const errors = past.slice(1).map((s, i) => Math.abs(s.rm / past[i].rm - 1)), margin = errors.length >= 4 ? Math.max(0.025, median(errors.slice(-12))) : null;
-  const top = recent.length ? Math.max(...recent.map(s => s.rm)) : 0, topAt = recent.findIndex(s => s.rm >= top * 0.99), since = recent.length ? recent.length - 1 - topAt : 0;
-  const a = recent.slice(-2).map(s => s.rm), b = recent.slice(-5, -2).map(s => s.rm);
+  // A day in a hurry or in pain counts if it went well, and never against him.
+  const top = recent.length ? Math.max(...recent.map(s => s.rm)) : 0, fair = recent.filter(s => s.rm >= top * 0.99 || !excused.has(s.fecha)), topAt = fair.findIndex(s => s.rm >= top * 0.99), since = fair.length ? fair.length - 1 - topAt : 0;
+  const a = fair.slice(-2).map(s => s.rm), b = fair.slice(-5, -2).map(s => s.rm);
   const state = away > 45 ? 'parado' : recent.length < 3 ? 'nuevo' : b.length >= 2 && median(a) < median(b) * 0.95 ? 'baja' : since >= 3 ? 'estancado' : recent.at(-1).rm > recent[0].rm * 1.015 ? 'sube' : 'estable';
   // Better sessions so far: did the load go up, or the reps?
   let byKg = 0, byReps = 0;
@@ -87,9 +88,9 @@ export function liftReport(rows, name, today, { step: given = STEP, reps: planne
   return { name, points: past.map(s => ({ fecha: s.fecha, value: s.rm })), n: past.length, recent: recent.length, last: { fecha: last.fecha, kg: topKg, reps, rpe: hardest, rm: last.rm }, away, best, margin, since, state, byKg, byReps, next, goal, sets: recent.reduce((t, s) => t + s.work, 0), change: recent.length >= 3 ? recent.at(-1).rm / recent[0].rm - 1 : null };
 }
 // Everything trained lately, the most used first.
-export function liftBoard(rows, today, targets = {}) {
+export function liftBoard(rows, today, targets = {}, excused = new Set()) {
   const names = [...new Set(rows.filter(r => r[F.ORIGEN] === 'app' && !isWalk(r) && r[F.FECHA] >= addDays(today, -75)).map(r => r[F.EJ]))];
-  return names.map(n => { const r = liftReport(rows, n, today, { ...targets[n], included: true }); return r && { ...r, group: muscleOf(n), covers: 1 + helpersOf(n).length }; }).filter(Boolean).sort((a, b) => b.recent - a.recent || (a.last.fecha < b.last.fecha ? 1 : -1));
+  return names.map(n => { const r = liftReport(rows, n, today, { ...targets[n], included: true, excused }); return r && { ...r, group: muscleOf(n), covers: 1 + helpersOf(n).length }; }).filter(Boolean).sort((a, b) => b.recent - a.recent || (a.last.fecha < b.last.fecha ? 1 : -1));
 }
 // What to change to when a lift is stuck: another one of the same muscle that is going up.
 export const swapFor = (board, stuck) => board.filter(b => b.name !== stuck.name && b.group === stuck.group && b.state === 'sube').sort((a, b) => b.change - a.change)[0] || null;

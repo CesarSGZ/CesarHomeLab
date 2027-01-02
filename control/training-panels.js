@@ -4,6 +4,7 @@ import * as H from './health-model.js';
 import * as I from './training-insights.js';
 import * as C from './training-coach.js';
 import * as R from './training-rest.js';
+import * as K from './training-context.js';
 import { createCoachPanel } from './health-coach-panel.js';
 import { createHealthPanel } from './health-panel.js';
 
@@ -35,7 +36,7 @@ export function createPanels(ctx) {
   const findings = () => once('audit', () => I.audit(S.filas, today(), doc.reviewed));
   const rows = () => once('rows', () => I.trusted(S.filas, findings()));
   const targets = () => once('targets', () => Object.fromEntries(S.rutina.filter(r => r.ejercicio).map(r => [r.ejercicio, { step: r.salto || 2.5, reps: r.reps || 8 }])));
-  const board = () => once('board', () => I.liftBoard(rows(), today(), targets()));
+  const board = () => once('board', () => I.liftBoard(rows(), today(), targets(), K.daysOut(doc.sessions, 'force')));
   const health = () => doc;
   const food = () => once('food', () => H.analyse(health(), { libra: S.bodyWeight, trained: [...new Set(S.filas.filter(f => !model.isWalk(f)).map(f => f[F.FECHA]))], today: today() }));
 
@@ -99,13 +100,14 @@ export function createPanels(ctx) {
   const ring = (share, inside, label, size = 132) => { const r = 52, c = 2 * Math.PI * r; return `<div class="tp-ring" style="width:${size}px" role="img" aria-label="${E(label)}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}"/><circle class="on${share > 1.08 ? ' over' : ''}" cx="60" cy="60" r="${r}" stroke-dasharray="${(Math.min(1, share) * c).toFixed(1)} ${c.toFixed(1)}"/></svg><div>${inside}</div></div>`; };
 
   // ---------- Hoy: what to try on each lift ----------
-  const learned = () => once('learn', () => C.learn(rows(), today())), ends = () => once('ends', () => C.outcomes(S.filas, doc.tries, today()));
+  const learned = () => once('learn', () => C.learn(rows(), today())), ends = () => once('ends', () => K.fairEnds(C.outcomes(S.filas, doc.tries, today()), doc.sessions));
+  const allWorkouts = () => once('works', () => I.workouts(rows(), health(), today(), S.warmups, pauses()));
   const low = () => H.readiness(doc, today())?.score < 45, fresh = () => once('fresh', () => H.isFresh(doc, today()));
   // One look at the whole workout, so the proposals differ from one lift to the next.
   const ideas = () => once('ideas', () => {
     const week = new Map(I.coverage(rows(), today(), 7).map(m => [m.id, m.sets])), used = [], out = new Map();
     for (const r of ctx.todayList()) {
-      const report = I.liftReport(rows(), r.ejercicio, today(), { step: r.salto || 2.5, reps: r.reps || 8 }), l = C.propose(rows(), { ...r, series: r.planned || r.series }, report, today(), { learned: learned(), ends: ends(), used, weekSets: week.get(model.muscleOf(r.ejercicio, r.musculo)) ?? null, low: low(), fresh: fresh() });
+      const report = I.liftReport(rows(), r.ejercicio, today(), { step: r.salto || 2.5, reps: r.reps || 8, excused: K.daysOut(doc.sessions, 'force') }), l = C.propose(rows(), { ...r, series: r.planned || r.series }, report, today(), { learned: learned(), ends: ends(), used, weekSets: week.get(model.muscleOf(r.ejercicio, r.musculo)) ?? null, low: low(), fresh: fresh() });
       const taken = ctx.challenge(r.ejercicio)?.mode; if (taken || l[0]) used.push(taken || l[0].mode);
       out.set(r.ejercicio, { report, list: l });
     }
@@ -177,7 +179,7 @@ export function createPanels(ctx) {
   // The usual rest of each workout, in minutes: from four rests measured.
   function pauses() { const by = new Map(); R.restSamples(rows()).forEach(s => by.set(s.fecha, [...(by.get(s.fecha) || []), s.rest])); return new Map([...by].filter(([, l]) => l.length >= 4).map(([d, l]) => [d, H.median(l) / 60])); }
   function paintRests() {
-    const r = once('rests', () => R.restReport(rows(), Object.fromEntries(S.rutina.filter(x => x.ejercicio).map(x => [x.ejercicio, x.reps]))));
+    const r = once('rests', () => R.restReport(rows(), Object.fromEntries(S.rutina.filter(x => x.ejercicio).map(x => [x.ejercicio, x.reps])), K.daysOut(doc.sessions, 'rest')));
     if (!r) return '';
     const TOP = 360, at = s => `${Math.min(100, s / TOP * 100).toFixed(1)}%`, shown = P.rests ? r.lifts : r.lifts.slice(0, 5), stage = l => ({ tuyo: 'con tus datos', aprendiendo: 'aprendiendo de ti', referencia: 'referencia general' })[l.stage];
     const [a, b, c] = r.bands, ready = r.bands.every(x => x.n >= 10);
@@ -188,8 +190,14 @@ export function createPanels(ctx) {
       <h4>Fuerza de una serie a la siguiente</h4>${ready ? `<ul class="tp-trio even">${[[a, 'menos de 2:30'], [b, 'de 2:30 a 4:00'], [c, 'más de 4:00']].map(([x, t]) => `<li><b>${signed(Math.round(x.change * 10) / 10)} %</b>${t} (${x.n})</li>`).join('')}</ul>` : '<p class="tp-small">Faltan descansos de varias duraciones para compararlo.</p>'}
       <p class="tp-small">Sale de la hora de cada serie, así que es aproximado. La banda es el margen de duda y se estrecha con tus series. El contador usa el ideal y, si descansas otra cosa, aprende de lo que hiciste.</p></section>`;
   }
+  // Hurried, distracted, in pain: those days next to the normal ones.
+  function paintContext() {
+    const l = once('context', () => K.contextReport(allWorkouts(), doc.sessions)); if (!l.length) return '';
+    const say = (v, unit, min) => (v === null || Math.abs(v) < min ? '' : `${signed(Math.round(v * 10) / 10)} ${unit}`);
+    return `<section class="tp-panel"><h3>Cuando algo se tuerce</h3><ul class="tp-vitals">${l.map(r => { const parts = [say(r.force, '% de fuerza', .5), say(r.sets, 'series', .5), say(r.pace, 'min por serie', .2)].filter(Boolean); return `<li><span>${K.FLAGS[r.flag].day}<small>${r.n < K.LEAST || r.normal < K.LEAST ? `Con ${K.LEAST} días así, y otros ${K.LEAST} normales, comparo` : parts.join(', ') || 'Igual que un día normal'}</small></span><b>${plural(r.n, 'día', 'días')}</b></li>`; }).join('')}</ul><p class="tp-small">Frente a tus entrenos normales. Los días con prisa o molestias no cuentan en los demás patrones ni como bajón.</p></section>`;
+  }
   function paintWhen() {
-    const all = once('pat', () => I.patterns(I.workouts(rows(), health(), today(), S.warmups, pauses()))).filter(p => p.outcome === P.outcome), order = { claro: 0, apunta: 1, nada: 2 }, tested = all.filter(p => p.level !== 'faltan').sort((a, b) => order[a.level] - order[b.level] || a.p - b.p), waiting = all.filter(p => p.level === 'faltan' && (!p.health || connected())).sort((a, b) => b.n - a.n), none = tested.filter(p => p.level === 'nada'), need = 2 * I.SIDE;
+    const all = once('pat', () => I.patterns(K.fairWorkouts(allWorkouts(), doc.sessions))).filter(p => p.outcome === P.outcome), order = { claro: 0, apunta: 1, nada: 2 }, tested = all.filter(p => p.level !== 'faltan').sort((a, b) => order[a.level] - order[b.level] || a.p - b.p), waiting = all.filter(p => p.level === 'faltan' && (!p.health || connected())).sort((a, b) => b.n - a.n), none = tested.filter(p => p.level === 'nada'), need = 2 * I.SIDE;
     const u = OUTCOME[P.outcome], tag = { claro: ['Patrón claro', 'up'], apunta: ['Apunta a algo', ''] };
     return `<section class="tp-panel"><h3>Cuándo rindes más</h3><div class="tp-seg wide" role="group" aria-label="Qué mirar">${Object.entries(OUTCOME).map(([id, [l]]) => `<button type="button" data-p="outcome" data-n="${id}" aria-pressed="${P.outcome === id}">${l}</button>`).join('')}</div><p class="tp-small">${u[2]}</p>
       ${tested.filter(p => p.level !== 'nada').map(p => { const [name, hi, lo] = FACTOR[p.factor], [label, cls] = tag[p.level]; return `<article class="tp-pattern ${p.level}"><h4>${name}<span class="tp-pill ${cls}">${label}</span></h4><p class="tp-line"><b>${signed(Math.round(p.diff * 10) / 10)} ${u[1]}</b><span>${hi(p.cut)}, de media.</span></p><div class="tp-strip-key"><span class="a">${hi(p.cut)} (${p.high})</span><span class="b">${lo(p.cut)} (${p.low})</span></div>${strip(p)}</article>`; }).join('')}
@@ -209,7 +217,7 @@ export function createPanels(ctx) {
     };
     return `<section class="tp-panel" id="tp-audit"><h3>Revisa ${plural(l.length, 'dato raro', 'datos raros')}</h3><p class="tp-small">Mientras no los revises, los pesos raros no cuentan en los patrones. Al corregir, el valor antiguo queda escrito en la nota de tu Sheet.</p>${status ? `<p class="tl-error" role="status">${E(status)}</p>` : ''}<ul class="tp-audit">${l.map(card).join('')}</ul></section>`;
   }
-  function paintPatterns() { return `<div class="tp-grid"><div>${paintLifts()}${paintHow()}</div><div>${paintRests()}${paintWorks()}${paintWhen()}${paintAudit()}</div></div>`; }
+  function paintPatterns() { return `<div class="tp-grid"><div>${paintLifts()}${paintHow()}</div><div>${paintRests()}${paintWorks()}${paintWhen()}${paintContext()}${paintAudit()}</div></div>`; }
 
   // ---------- Cuerpo ----------
   function paintWeight(a) {
@@ -406,6 +414,7 @@ export function createPanels(ctx) {
     }
   }
   return {
+    sessionOf: day => K.cleanFlags(doc.sessions?.[day]), setSession: (day, flags) => change({ op: 'session', day, flags: K.cleanFlags(flags) }), FLAGS: K.FLAGS, oddRests: () => K.daysOut(doc.sessions, 'rest'),
     load, flush, click, coach, arrive, sync: () => sync(), challenge, minutes, figure, ring, selected: () => P.muscle, outcome: name => ends().find(x => x.fecha === today() && x.name === name)?.result, paintPatterns, paintHealth, paintDay: side.paintDay, paintMetrics: side.paintMetrics, paintAnalysis: side.paintAnalysis, reset: () => { memo = {}; },
     body: id => { P.muscle = P.muscle === id ? null : id; ctx.paint(); },
     file: input => readFiles([...input.files]),
