@@ -8,7 +8,7 @@
     record: ['Esto va al historial y no se borra.', 'Nuevo techo. Mañana será suelo.', 'Marialópoda te lo va a reconocer. En privado.', 'Ni el 2022 tuyo se lo cree.'],
     done: ['Entreno apuntado. El Excel ya no tiene que adivinar nada.', 'Hecho. Ahora come, que el músculo no se hace con Python.', 'Sesión cerrada. Díselo a Marialópoda, que le hará ilusión.']
   };
-  let model, F, coachModel = null, panels = null, planner = null, csrf = '', S = {
+  let model, F, coachModel = null, restModel = null, panels = null, planner = null, csrf = '', S = {
     connected: null, rutina: [], alternativas: [], filas: [], warmups: [], parked: {}, bodyWeight: [], tab: 'dia', dia: null, ejercicio: null, draft: {}, chosen: {},
     muscle: null, chart: null, measures: {}, strength: null, allEx: false, recentMore: false, more: false, editing: null, rest: null, restSeconds: 150, busy: false, error: '', hello: '', queue: [], recent: [], plan: null, swaps: {}, kind: {}
   };
@@ -465,6 +465,7 @@
       ${s.complete ? `<div class="tl-kind" role="group" aria-label="Qué es esta serie"><button type="button" data-kind="extra" aria-pressed="${S.kind[r.ejercicio] !== 'drop'}">Serie extra</button><button type="button" data-kind="drop" aria-pressed="${S.kind[r.ejercicio] === 'drop'}">Dropset</button></div>` : ''}
       <button type="button" class="tl-primary" data-act="set">${warm ? 'Calentamiento hecho' : s.complete && S.kind[r.ejercicio] === 'drop' ? 'Dropset hecho' : `Serie ${s.active} hecha`}</button>
       <div class="tl-sets">${cells.join('')}</div>
+      ${s.complete ? '' : restLine(r)}
       ${s.complete ? `<p class="tl-note">${s.done.length > r.series ? `Llevas ${s.done.length} series, ${s.done.length - r.series} más de lo previsto: volumen que suma.` : 'Ejercicio terminado.'} ¿Otra? Márcala como serie extra o como dropset: el dropset no baja tu media ni cuenta como bajón.</p>` : `<button type="button" class="tl-link center" data-act="skip">Saltar serie ${s.active}</button>`}
     </section>`;
   }
@@ -523,7 +524,8 @@
     const finished = setState(r).complete, testDone = r.test && finished && testResult(r);
     const from = document.querySelector('#training-app [data-act="set"]')?.getBoundingClientRect();
     advance(r);
-    S.rest = { end: Date.now() + S.restSeconds * 1000, phrase: cheer(reto, finished, r.ejercicio), warned: false };
+    const ideal = restOf(r);
+    S.rest = { end: Date.now() + (ideal?.seconds || S.restSeconds) * 1000, phrase: (!finished && shortRest(fila.id, ideal)) || cheer(reto, finished, r.ejercicio), warned: false };
     wakeLock();
     paint();
     // The reward: the new set pops in; a finished exercise lights up in the list and gets a longer chime.
@@ -799,6 +801,16 @@
   }
 
   // ---------- Rest timer: stores the end time, so a sleeping phone still shows the truth ----------
+  // How long to rest after a set of this lift: recalculated from the real gaps between his sets, whatever the timer said.
+  let restMemo = { key: '' };
+  const restSamples = () => { const key = `${S.filas.length}|${S.filas.at(-1)?.[F.ID]}`; if (restMemo.key !== key) restMemo = { key, list: restModel.restSamples(S.filas) }; return restMemo.list; };
+  const restOf = r => { try { return restModel?.idealRest(restSamples(), r.ejercicio, r.reps || 8) || null; } catch { return null; } };
+  // The rest he has just taken, said only when it was clearly short and the set paid for it.
+  function shortRest(id, ideal) { const s = ideal && restSamples().find(x => x.id === id); return s && s.rest < ideal.seconds - 40 && s.change !== null && s.change < -3 ? `Solo ${restModel.clock(s.rest)} de descanso y lo has notado. Ahora, ${restModel.clock(ideal.seconds)}.` : ''; }
+  function restLine(r) {
+    const i = restOf(r);
+    return i ? `<p class="tl-rest-line">Descanso ideal <b>${restModel.clock(i.seconds)}</b>${i.usual ? ` · tú sueles ${restModel.clock(i.usual)}` : ''}</p>` : '';
+  }
   let told = 0;
   function tellPhone() {
     const end = S.rest?.end || 0;
@@ -814,7 +826,7 @@
     if (!S.rest || S.tab !== 'hoy' || !document.getElementById('training')?.classList.contains('active')) { node.hidden = true; return; }
     const left = Math.ceil((S.rest.end - Date.now()) / 1000), over = left <= 0;
     if (node.hidden || !node.firstChild) { node.innerHTML = `<b role="timer"></b><span></span><button type="button" data-act="rest-more" aria-label="Sumar 30 segundos">+30</button><button type="button" data-act="rest-stop">Listo</button>`; node.hidden = false; }
-    node.querySelector('b').textContent = over ? 'Ya' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    node.querySelector('b').textContent = over ? `+${Math.floor(-left / 60)}:${String(-left % 60).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     node.querySelector('span').textContent = over ? 'A por la siguiente.' : S.rest.phrase;
     node.classList.toggle('over', over);
     if (over && !S.rest.warned) { S.rest.warned = true; if (!phone) beep(); }
@@ -1226,8 +1238,9 @@
     try {
       model = await import('./training-model.js'); F = model.F;
       try {
-        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20270102a'), import('./training-plan-panel.js?v=20261225a')]);
+        const [{ createPanels }, { createPlanner }] = await Promise.all([import('./training-panels.js?v=20270102b'), import('./training-plan-panel.js?v=20261225a')]);
         coachModel = await import('./training-coach.js');
+        restModel = await import('./training-rest.js');
         panels = createPanels({ S, F, model, E, N, N0, today, shortDate, read, write, paint, showLayer, closeLayer, enqueue, calm, csrf: () => csrf, renew, width: () => app.clientWidth, todayList: () => exercises(S.dia), gym: gymToday, challenge: challengeOf, accept: acceptChallenge,
           addToday,
           async rename(from, to) { await flush(); if (S.queue.length) throw new Error('pending'); await call('POST', { action: 'rename', from, to }); renameHere(from, to); } });
