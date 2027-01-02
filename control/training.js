@@ -151,12 +151,19 @@
     const d = duel(), R = S.rival, me = mine();
     if (!d) return;
     const { M, H } = d;
+    // No percentage can mean three things: not enough weeks logged, nobody has lifted yet this week, or nothing to compare with.
+    const note = d.me !== null && d.her !== null ? ''
+      : M.pace == null || H.pace == null ? `El duelo empieza cuando los dos tengáis cuatro semanas enteras apuntadas en la app${[M.since, H.since].filter(Boolean).length ? `: a partir del ${shortDate(new Date(Date.parse(`${[M.since, H.since].filter(Boolean).sort().pop()}T12:00:00Z`) + 28 * 864e5).toISOString().slice(0, 10))}` : ''}.`
+      : !M.week && !H.week ? 'Esta semana aún no ha entrenado ninguno. El duelo arranca cuando los dos tengáis un entreno.'
+      : !H.week ? 'Marialópoda aún no ha entrenado esta semana. El duelo arranca cuando apunte su primer entreno.'
+      : !M.week ? 'Aún no has entrenado esta semana. El duelo arranca con tu primer entreno.'
+      : 'Las semanas anteriores no había entrenos a estas alturas, así que aún no hay con qué comparar.';
     const row = (name, a, b, fmt = weight) => `<tr><td>${name}</td><td class="${a > b ? 'win' : ''}">${fmt(a)}</td><td class="${b > a ? 'win' : ''}">${fmt(b)}</td></tr>`;
-    const box = (who, p, other) => `<div class="${p !== null && (other === null || p > other) ? 'win' : ''}"><small>${who}</small><b>${p === null ? '—' : signed(p)}</b></div>`;
+    const box = (who, p, other) => `<div class="${p !== null && other !== null && p > other ? 'win' : ''}"><small>${who}</small><b>${p === null ? '—' : signed(p)}</b></div>`;
     showLayer(`<div class="tl-card plain tl-rivalry" role="dialog" aria-label="Pique con Marialópoda"><h3>Pique con Marialópoda</h3>
       <p class="tl-note">El duelo de la semana compara lo que mueve cada uno con su propia media de las cuatro semanas anteriores, hasta el mismo día de la semana. Gana quien más se supera, entrene los días que entrene.</p>
       <div class="tl-duelbox">${box('Tú', d.me, d.her)}${box('Marialópoda', d.her, d.me)}</div>
-      ${d.me === null || d.her === null ? `<p class="tl-note">El duelo empieza cuando los dos tengáis cuatro semanas enteras apuntadas en la app${[M.since, H.since].filter(Boolean).length ? `: a partir del ${shortDate(new Date(Date.parse(`${[M.since, H.since].filter(Boolean).sort().pop()}T12:00:00Z`) + 28 * 864e5).toISOString().slice(0, 10))}` : ''}.</p>` : ''}
+      ${note ? `<p class="tl-note">${note}</p>` : ''}
       <table class="tl-rtable"><thead><tr><th></th><th>Tú</th><th>Ella</th></tr></thead><tbody>
         ${row('Esta semana', M.week, H.week)}${row('Semana pasada', M.lastWeek, H.lastWeek)}${row('Por entreno (mes)', M.perSession, H.perSession)}
         ${row('Entreno más pesado', M.best?.kg || 0, H.best?.kg || 0)}${(() => { const m = fair(30), y = fair(365); return `${row(m.cut ? `Desde el ${shortDate(m.start)}` : 'Último mes', m.me, m.her)}${y.start < m.start ? row('Último año', y.me, y.her) : ''}`; })()}
