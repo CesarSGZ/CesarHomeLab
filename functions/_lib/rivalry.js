@@ -7,6 +7,8 @@
 export const CESAR_COLUMNS = { FECHA: 0, EJ: 2, MUSC: 3, REPS: 5, KG: 6, NOTA: 8, ORIGEN: 9 };
 export const MARIA_COLUMNS = { FECHA: 0, EJ: 2, MUSC: 3, REPS: 5, KG: 6, NOTA: 7, ORIGEN: 8 };
 export const WALK = /^caminadora$/i, NOT_A_SET = /^nota$/i;
+// Sets logged as warm-up never count. The same rule as isWarmup() in control/training-model.js.
+export const isWarmup = (row, c) => /^calentamiento\b/i.test(String(row[c.NOTA] ?? ''));
 const BODYWEIGHT = /dominad|fondos|pull[- ]?ups?\b|chin[- ]?ups?\b|\bdips?\b/i;
 
 // One side at a time (one leg, one arm, one dumbbell): the weight is logged per side and moved twice. The same rule as
@@ -51,7 +53,7 @@ export function walkKm(row, c) {
 
 export function summarize(rows, c, today) {
   const week = monday(today), lastWeek = shift(week, -7), recordsFrom = shift(today, -13);
-  const lifts = rows.filter(r => !WALK.test(r[c.EJ]) && !NOT_A_SET.test(r[c.EJ]) && /^\d{4}-\d{2}-\d{2}$/.test(String(r[c.FECHA])) && r[c.FECHA] <= today);
+  const lifts = rows.filter(r => !WALK.test(r[c.EJ]) && !NOT_A_SET.test(r[c.EJ]) && !isWarmup(r, c) && /^\d{4}-\d{2}-\d{2}$/.test(String(r[c.FECHA])) && r[c.FECHA] <= today);
   const walks = rows.filter(r => WALK.test(r[c.EJ]) && r[c.FECHA] <= today);
   const days = from => new Set(lifts.filter(r => r[c.FECHA] >= from).map(r => r[c.FECHA]));
   const thisWeek = days(week), sinceLast = days(lastWeek);
